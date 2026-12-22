@@ -1,0 +1,127 @@
+import { ORIGINS, PRO_PLAYERS } from "../data/gameData";
+import { CREATOR_ROLES, type FamilyOriginDef, type TraitDef } from "../data/creatorData";
+import type { Difficulty, PlayerState, RoleId, Teammate } from "../types/game";
+import { clamp, getFaceitLvl, pingGlobalStatRpc, rand } from "./utils";
+
+export function generateTeammates(isAcademy: boolean): Teammate[] {
+  const roles: RoleId[] = ["IGL", "AWPer", "Entry", "Support"];
+  const names = ["Vexy", "Kiro", "Nox", "Soren", "Lukas", "Dax", "Zeko", "Ryn"];
+  const flags = ["🇫🇷", "🇩🇰", "🇸🇪", "🇷🇺", "🇺🇦", "🇵🇱", "🇩🇪", "🇫🇮"];
+  return roles.map((role, i) => ({
+    id: `tm_${Date.now()}_${i}`,
+    name: `${names[(rand(0, names.length - 1) + i) % names.length]}${rand(10, 99)}`,
+    flag: flags[rand(0, flags.length - 1)],
+    role,
+    age: isAcademy ? rand(15, 18) : rand(19, 27),
+    affinity: rand(52, 74),
+    rating: Number((isAcademy ? 0.94 + Math.random() * 0.24 : 0.98 + Math.random() * 0.26).toFixed(2))
+  }));
+}
+
+export function createNewCareer(opts: {
+  name: string;
+  originId: string;
+  role: RoleId | "Coach";
+  startYear: number;
+  birthYear: number;
+  birthDay?: number;
+  birthMonth?: number;
+  difficulty: Difficulty;
+  family?: FamilyOriginDef;
+  traits?: TraitDef[];
+}): PlayerState {
+  const origin = ORIGINS.find((o) => o.id === opts.originId) ?? ORIGINS[0];
+  const roleDef = CREATOR_ROLES.find((r) => r.id === opts.role) ?? CREATOR_ROLES[0];
+  const age = Math.max(14, Math.min(30, opts.startYear - opts.birthYear));
+  const stats = {
+    aim: 42,
+    sense: 38,
+    mental: 48,
+    clutch: 46,
+    energy: 92,
+    health: 88,
+    form: 55,
+    rep: 6
+  };
+  let startMoney = 280;
+  const apply = (fx?: Partial<{ aim: number; sense: number; mental: number; rep: number; money: number; energy: number }>) => {
+    if (!fx) return;
+    if (fx.money) startMoney += fx.money;
+    if (fx.aim) stats.aim = clamp(stats.aim + fx.aim);
+    if (fx.sense) stats.sense = clamp(stats.sense + fx.sense);
+    if (fx.mental) stats.mental = clamp(stats.mental + fx.mental);
+    if (fx.rep) stats.rep = clamp(stats.rep + fx.rep);
+    if (fx.energy) stats.energy = clamp(stats.energy + fx.energy);
+  };
+  apply(origin.bonus);
+  apply(roleDef.bonus);
+  apply(opts.family?.fx);
+  (opts.traits ?? []).forEach((tr) => apply(tr.fx));
+
+  void pingGlobalStatRpc("increment_total_careers");
+  const normalizedRole: RoleId = opts.role === "Coach" ? "IGL" : opts.role;
+  return {
+    version: "20.0",
+    name: opts.name.trim() || "Kovax",
+    origin: origin.id,
+    originFlag: origin.flag,
+    role: normalizedRole,
+    familyName: opts.family?.name,
+    traits: (opts.traits ?? []).map((tr) => ({ id: tr.id, name: tr.name, rarity: tr.rarity })),
+    birthDay: opts.birthDay ?? 14,
+    birthMonth: opts.birthMonth ?? 0,
+    age,
+    day: 1,
+    month: 0,
+    year: opts.startYear,
+    difficulty: opts.difficulty,
+    elo: 1000,
+    money: startMoney,
+    totalEarned: startMoney,
+    fans: 120,
+    ytSubs: 80,
+    twitchSubs: 5,
+    pracLevel: 0,
+    ap: 6,
+    apMax: 6,
+    workedToday: 0,
+    dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1 },
+    weeklySportLeft: 3,
+    skipAp: { week: 1, month: 1, year: 1 },
+    lastFaceitLvlForSkipAp: getFaceitLvl(1000),
+    tiltLevel: 0,
+    badStreak: 0,
+    matchesPlayed: 0,
+    wins: 0,
+    ratingSum: 0,
+    majorsWon: 0,
+    mvps: 0,
+    sTierWins: 0,
+    lansPlayed: 0,
+    eseaRankIdx: 2,
+    completedSponsors: [],
+    academyHypeBonus: 0,
+    academyCupWins: [],
+    academyCooldowns: {},
+    scrimMainDoneMonth: false,
+    stats,
+    contract: null,
+    academy: null,
+    rivalDMs: [],
+    recentMatches: [],
+    logs: [{ date: `1/01/${opts.startYear}`, text: `Début de carrière V20.0 (React + TypeScript) !`, kind: "major" }],
+    drinks: 2,
+    internetTier: 0,
+    pcBuild: {},
+    skins: [],
+    customTeam: { name: "Mon Stack", tag: "MIX", members: [] },
+    bmOwned: [],
+    suspicion: 0,
+    ended: false
+  };
+}
+
+export function pickRivalPro(year: number) {
+  const pool = PRO_PLAYERS.filter((p) => year >= p.eraStart && year <= p.eraEnd);
+  return pool[rand(0, Math.max(0, pool.length - 1))] ?? PRO_PLAYERS[0];
+}

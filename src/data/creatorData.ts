@@ -1,0 +1,108 @@
+import type { RoleId } from "../types/game";
+
+export type Rarity = "common" | "rare" | "epic" | "legendary" | "mythic";
+
+export interface FamilyOriginDef {
+  id: string;
+  name: string;
+  chance: number;
+  rarity: Rarity;
+  desc: string;
+  fx: Partial<{ aim: number; sense: number; mental: number; rep: number; money: number; energy: number }>;
+}
+
+export interface TraitDef {
+  id: string;
+  name: string;
+  chance: number;
+  rarity: Rarity;
+  desc: string;
+  fx: Partial<{ aim: number; sense: number; mental: number; rep: number; money: number; energy: number }>;
+}
+
+export interface CreatorRoleDef {
+  id: RoleId | "Coach";
+  name: string;
+  desc: string;
+  bonusText: string;
+  bonus: Partial<{ aim: number; sense: number; mental: number; rep: number }>;
+  requiresHoF?: boolean;
+}
+
+export const FAMILY_ORIGINS: FamilyOriginDef[] = [
+  { id: "pro_son", name: "Fils d'ancien joueur pro", chance: 4, rarity: "legendary", desc: "Mentor légendaire. +8 Sense, +8 Rep, +4 Mental.", fx: { sense: 8, rep: 8, mental: 4 } },
+  { id: "semipro_son", name: "Fils de joueur semi-pro", chance: 9, rarity: "epic", desc: "Éducation esport solide. +5 Aim, +5 Sense.", fx: { aim: 5, sense: 5 } },
+  { id: "lvl10_son", name: "Fils de Faceit Lvl 10 (3k Elo)", chance: 15, rarity: "rare", desc: "Bonne culture du jeu. +4 Aim, +4 Mental.", fx: { aim: 4, mental: 4 } },
+  { id: "gamer_fam", name: "Famille gamer casual", chance: 24, rarity: "common", desc: "Parents compréhensifs. +3 Mental, +2 Rep.", fx: { mental: 3, rep: 2 } },
+  { id: "neutral_fam", name: "Parents neutres", chance: 32, rarity: "common", desc: "Aucun bonus ni malus. Tout reste à prouver.", fx: {} },
+  { id: "anti_game", name: "Famille anti-jeux vidéo", chance: 16, rarity: "common", desc: "-3 Mental au départ mais grosse rage de vaincre.", fx: { mental: -3, aim: 3 } }
+];
+
+export const STARTING_TRAITS: TraitDef[] = [
+  { id: "rich_family", name: "Famille riche", rarity: "mythic", chance: 2, desc: "+3 500 $ au départ et +300 $/mois (hors skip).", fx: { money: 3500 } },
+  { id: "champ_genes", name: "Génétique de champion", rarity: "legendary", chance: 5, desc: "+6 Aim, +6 Sense, +5 Mental.", fx: { aim: 6, sense: 6, mental: 5 } },
+  { id: "prodigy", name: "Prodige mécanique", rarity: "epic", chance: 8, desc: "+7 Aim et progression Aim accélérée.", fx: { aim: 7 } },
+  { id: "clutch_king", name: "Roi du clutch", rarity: "epic", chance: 8, desc: "+6 Mental et +6% en rounds clés.", fx: { mental: 6 } },
+  { id: "lan_ice", name: "Sang-froid LAN", rarity: "epic", chance: 7, desc: "+6 Mental, imperturbable devant le public.", fx: { mental: 6 } },
+  { id: "pistol_demon", name: "Maître des pistols", rarity: "rare", chance: 12, desc: "+4 Aim & +3 Sense.", fx: { aim: 4, sense: 3 } },
+  { id: "brain", name: "Cerveau tactique", rarity: "rare", chance: 12, desc: "+6 Game Sense.", fx: { sense: 6 } },
+  { id: "streamer", name: "Streameur né", rarity: "rare", chance: 11, desc: "+10 Réputation & collabs boostées.", fx: { rep: 10 } },
+  { id: "night_owl", name: "Joueur nocturne", rarity: "common", chance: 13, desc: "+3 Aim, mais -6 Énergie initiale.", fx: { aim: 3, energy: -6 } },
+  { id: "good_reflex", name: "Bons réflexes", rarity: "common", chance: 13, desc: "+3 Aim & +2 Mental.", fx: { aim: 3, mental: 2 } },
+  { id: "broken_pc", name: "PC en sueur (60 FPS)", rarity: "common", chance: 9, desc: "-4 Aim au départ, mais gros mental (+5).", fx: { aim: -4, mental: 5 } }
+];
+
+export const CREATOR_ROLES: CreatorRoleDef[] = [
+  { id: "AWPer", name: "AWPer", desc: "Sniper star, décisif sur les premiers kills et les holds.", bonusText: "Aim +6 • Mental +3", bonus: { aim: 6, mental: 3 } },
+  { id: "Entry", name: "Entry Fragger", desc: "Ouvre les sites en premier. Gros risques, gros highlights.", bonusText: "Aim +7 • Rep +3", bonus: { aim: 7, rep: 3 } },
+  { id: "IGL", name: "IGL (Leader)", desc: "Cerveau tactique. Calls, anti-strats et leadership.", bonusText: "Sense +8 • Mental +4", bonus: { sense: 8, mental: 4 } },
+  { id: "Lurker", name: "Lurker", desc: "Maître du timing et des 1v2 impossibles dans le dos.", bonusText: "Sense +6 • Aim +4", bonus: { sense: 6, aim: 4 } },
+  { id: "Support", name: "Support", desc: "Smokes pixel-perfect, flashs pour la team et sang-froid.", bonusText: "Sense +6 • Mental +6", bonus: { sense: 6, mental: 6 } },
+  { id: "Coach", name: "Coach (HoF)", desc: "Rôle secret débloqué après 1 carrière au Hall of Fame !", bonusText: "Sense +12 • Mental +8 • Rep +6", bonus: { sense: 12, mental: 8, rep: 6 }, requiresHoF: true }
+];
+
+function weightedPick<T extends { chance: number }>(items: readonly T[]): T {
+  const total = items.reduce((acc, x) => acc + x.chance, 0);
+  let r = Math.random() * total;
+  for (const item of items) {
+    r -= item.chance;
+    if (r <= 0) return item;
+  }
+  return items[items.length - 1];
+}
+
+export function rollFamilyOrigin(): FamilyOriginDef {
+  return weightedPick(FAMILY_ORIGINS);
+}
+
+export function rollStartingTrait(excludeIds: string[] = []): TraitDef {
+  const pool = STARTING_TRAITS.filter((t) => !excludeIds.includes(t.id));
+  return weightedPick(pool.length ? pool : STARTING_TRAITS);
+}
+
+export function getPrestigePoints(): number {
+  try {
+    const raw = localStorage.getItem("cs2_life_sim_prestige_pts") ?? localStorage.getItem("cs2_life_sim_prestige");
+    return Math.max(0, parseInt(raw ?? "0", 10) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+export function spendPrestigePoints(cost: number): boolean {
+  const cur = getPrestigePoints();
+  if (cur < cost) return false;
+  try { localStorage.setItem("cs2_life_sim_prestige_pts", String(cur - cost)); } catch { /* ignore */ }
+  return true;
+}
+
+export function hasHoFCompletion(): boolean {
+  try {
+    const raw = localStorage.getItem("cs2_life_sim_hof");
+    if (!raw) return false;
+    const arr = JSON.parse(raw) as unknown[];
+    return Array.isArray(arr) && arr.length > 0;
+  } catch {
+    return false;
+  }
+}

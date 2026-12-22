@@ -1,0 +1,443 @@
+import { useState } from "react";
+import { CASES, type CaseDef } from "../../data/extraData";
+import { formatMoney, rand } from "../../engine/utils";
+import type { PlayerState } from "../../types/game";
+
+interface Props {
+  state: PlayerState;
+  onUpdate: (next: PlayerState, log?: string) => void;
+  notify: (msg: string) => void;
+}
+
+type Rarity = "blue" | "purple" | "red" | "gold";
+type CaseMode = "official" | "hellcase" | "souvenir";
+
+interface SkinPool {
+  blue: string[];
+  purple: string[];
+  red: string[];
+  gold: string[];
+}
+
+interface RichCaseDef extends CaseDef {
+  drops: SkinPool;
+}
+
+const OFFICIAL_CASES: RichCaseDef[] = [
+  {
+    id: "recoil",
+    name: "Recoil Case + Clé",
+    price: 2.9,
+    mode: "official",
+    goldChance: 0.26,
+    redChance: 0.64,
+    purpleChance: 3.2,
+    goldValue: [180, 900],
+    redValue: [22, 95],
+    purpleValue: [4, 16],
+    blueValue: [0.15, 1.4],
+    drops: {
+      blue: ["Glock-18 | Winterized", "FAMAS | Meow 36", "Galil AR | Destroyer", "M4A4 | Poly Mag"],
+      purple: ["P250 | Visions", "Dual Berettas | Flora Carnivora", "SG 553 | Dragon Tech", "R8 Revolver | Crazy 8"],
+      red: ["USP-S | Printstream", "AWP | Chromatic Aberration"],
+      gold: ["★ Broken Fang Gloves | Jade", "★ Sport Gloves | Nocts", "★ Driver Gloves | Snow Leopard"]
+    }
+  },
+  {
+    id: "kilowatt",
+    name: "Kilowatt Case + Clé",
+    price: 3.3,
+    mode: "official",
+    goldChance: 0.26,
+    redChance: 0.64,
+    purpleChance: 3.2,
+    goldValue: [220, 1200],
+    redValue: [30, 120],
+    purpleValue: [5, 18],
+    blueValue: [0.2, 1.6],
+    drops: {
+      blue: ["Dual Berettas | Hideout", "MAC-10 | Light Box", "SSG 08 | Dezastre", "Tec-9 | Slag"],
+      purple: ["Glock-18 | Block-18", "M4A4 | Etch Lord", "Zeus x27 | Olympus", "USP-S | Jawbreaker"],
+      red: ["AK-47 | Inheritance", "AWP | Chrome Cannon"],
+      gold: ["★ Kukri Knife | Fade", "★ Kukri Knife | Crimson Web", "★ Kukri Knife | Slaughter"]
+    }
+  },
+  {
+    id: "fracture",
+    name: "Fracture Case + Clé",
+    price: 3.1,
+    mode: "official",
+    goldChance: 0.26,
+    redChance: 0.64,
+    purpleChance: 3.2,
+    goldValue: [190, 950],
+    redValue: [24, 110],
+    purpleValue: [4, 15],
+    blueValue: [0.18, 1.3],
+    drops: {
+      blue: ["Negev | Ultralight", "P2000 | Gnarled", "P250 | Cassette", "PP-Bizon | Runic"],
+      purple: ["MAG-7 | Monster Call", "MAC-10 | Allure", "M4A4 | Tooth Fairy", "Glock-18 | Vogue"],
+      red: ["Desert Eagle | Printstream", "AK-47 | Legion of Anubis"],
+      gold: ["★ Skeleton Knife | Fade", "★ Nomad Knife | Case Hardened", "★ Survival Knife | Crimson Web"]
+    }
+  },
+  {
+    id: "revolution",
+    name: "Revolution Case + Clé",
+    price: 3.2,
+    mode: "official",
+    goldChance: 0.26,
+    redChance: 0.64,
+    purpleChance: 3.2,
+    goldValue: [210, 1150],
+    redValue: [28, 125],
+    purpleValue: [4.5, 17],
+    blueValue: [0.2, 1.5],
+    drops: {
+      blue: ["MAG-7 | Insomnia", "MP5-SD | Liquidation", "SCAR-20 | Fragments", "Tec-9 | Rebel"],
+      purple: ["Glock-18 | Umbral Rabbit", "M4A1-S | Emphorosaur-S", "AWP | Duality", "P2000 | Wicked Sick"],
+      red: ["M4A4 | Temukau", "AK-47 | Head Shot"],
+      gold: ["★ Sport Gloves | Vice", "★ Driver Gloves | King Snake", "★ Specialist Gloves | Marble Fade"]
+    }
+  },
+  {
+    id: "dreams_nightmares",
+    name: "Dreams & Nightmares + Clé",
+    price: 3.5,
+    mode: "official",
+    goldChance: 0.26,
+    redChance: 0.64,
+    purpleChance: 3.2,
+    goldValue: [320, 2600],
+    redValue: [25, 130],
+    purpleValue: [5, 20],
+    blueValue: [0.22, 1.8],
+    drops: {
+      blue: ["Five-SeveN | Scrawl", "MAC-10 | Ensnared", "MAG-7 | Foresight", "SCAR-20 | Poultrygeist"],
+      purple: ["PP-Bizon | Space Cat", "USP-S | Ticket to Hell", "Dual Berettas | Melondrama", "FAMAS | Rapid Eye Movement"],
+      red: ["AK-47 | Nightwish", "MP9 | Starlight Protector"],
+      gold: ["★ Butterfly | Emerald", "★ Butterfly Knife | Gamma Doppler", "★ Shadow Daggers | Lore"]
+    }
+  },
+  {
+    id: "chroma2",
+    name: "Chroma 2 Case + Clé",
+    price: 5.2,
+    mode: "official",
+    goldChance: 0.26,
+    redChance: 0.64,
+    purpleChance: 3.2,
+    goldValue: [350, 2200],
+    redValue: [35, 180],
+    purpleValue: [7, 28],
+    blueValue: [0.4, 2.6],
+    drops: {
+      blue: ["AK-47 | Elite Build", "MP7 | Armor Core", "Desert Eagle | Bronze Deco", "Negev | Man-o'-war"],
+      purple: ["AWP | Worm God", "MAG-7 | Heat", "Five-SeveN | Monkey Business", "FAMAS | Djinn"],
+      red: ["M4A1-S | Hyper Beast", "MAC-10 | Neon Rider"],
+      gold: ["★ Karambit | Doppler", "★ M9 Bayonet | Tiger Tooth", "★ Bayonet | Marble Fade"]
+    }
+  },
+  {
+    id: "operation_bravo",
+    name: "Operation Bravo Case + Clé",
+    price: 45,
+    mode: "official",
+    goldChance: 0.26,
+    redChance: 0.64,
+    purpleChance: 3.2,
+    goldValue: [420, 2400],
+    redValue: [140, 720],
+    purpleValue: [22, 85],
+    blueValue: [4, 18],
+    drops: {
+      blue: ["SG 553 | Wave Spray", "Dual Berettas | Black Limba", "Nova | Tempest", "UMP-45 | Bone Pile"],
+      purple: ["USP-S | Overgrowth", "M4A4 | Zirka", "P90 | Emerald Dragon", "AWP | Graphite"],
+      red: ["AK-47 | Fire Serpent", "Desert Eagle | Golden Koi"],
+      gold: ["★ Karambit | Fade", "★ M9 Bayonet | Crimson Web", "★ Bayonet | Slaughter"]
+    }
+  },
+  {
+    id: "csgo_weapon_case",
+    name: "CS:GO Weapon Case + Clé",
+    price: 95,
+    mode: "official",
+    goldChance: 0.26,
+    redChance: 0.64,
+    purpleChance: 3.2,
+    goldValue: [550, 3800],
+    redValue: [220, 1450],
+    purpleValue: [40, 165],
+    blueValue: [9, 38],
+    drops: {
+      blue: ["MP7 | Skulls", "AUG | Wings", "SG 553 | Ultraviolet"],
+      purple: ["Glock-18 | Dragon Tattoo", "M4A1-S | Dark Water", "AK-47 | Case Hardened"],
+      red: ["AWP | Lightning Strike", "AWP | Asiimov"],
+      gold: ["★ Karambit | Case Hardened", "★ M9 Bayonet | Fade", "★ Butterfly | Emerald"]
+    }
+  }
+];
+
+const HIGH_ROLLER_CASE: RichCaseDef = {
+  id: "hc_high_roller",
+  name: "Hellcase High-Roller",
+  price: 200,
+  mode: "hellcase",
+  goldChance: 2.2,
+  redChance: 10.5,
+  purpleChance: 28,
+  goldValue: [650, 3800],
+  redValue: [180, 680],
+  purpleValue: [55, 165],
+  blueValue: [14, 52],
+  drops: {
+    blue: ["M4A1-S | Mecha Industries", "USP-S | Kill Confirmed", "Desert Eagle | Blaze"],
+    purple: ["AK-47 | Vulcan", "AWP | Asiimov", "M4A4 | The Emperor"],
+    red: ["AK-47 | Inheritance", "USP-S | Printstream", "M4A1-S | Blue Phosphor"],
+    gold: ["★ Butterfly | Emerald", "★ Karambit | Doppler", "★ Sport Gloves | Vice"]
+  }
+};
+
+const HELLCASE_DEFAULT_DROPS: SkinPool = {
+  blue: ["AK-47 | Slate", "AWP | Atheris", "M4A4 | Spider Lily", "USP-S | Cortex"],
+  purple: ["AWP | Asiimov", "AK-47 | Redline", "M4A1-S | Printstream", "Desert Eagle | Code Red"],
+  red: ["AK-47 | Inheritance", "USP-S | Printstream", "M4A4 | Temukau", "AWP | Chrome Cannon"],
+  gold: ["★ Butterfly | Emerald", "★ Karambit | Doppler", "★ M9 Bayonet | Lore", "★ Sport Gloves | Vice"]
+};
+
+const ALL_HELLCASE_BOXES: RichCaseDef[] = [
+  ...CASES.filter((c) => c.mode === "hellcase").map((c) => ({
+    ...c,
+    drops: HELLCASE_DEFAULT_DROPS
+  })),
+  HIGH_ROLLER_CASE
+];
+
+interface SouvenirPackageDef {
+  id: string;
+  name: string;
+  price: number;
+  desc: string;
+}
+
+interface SouvenirDrop {
+  name: string;
+  rarity: Rarity;
+  chance: number;
+  value: [number, number];
+}
+
+const SOUVENIR_PACKAGES: SouvenirPackageDef[] = [
+  { id: "souv_cobble", name: "Cobblestone Souvenir Package", price: 14, desc: "Contient Dragon Lore (0.05%)" },
+  { id: "souv_mirage", name: "Mirage Souvenir Package", price: 8, desc: "Contient Desert Hydra & Panthera Onca" },
+  { id: "souv_dust2", name: "Dust II Souvenir Package", price: 10, desc: "Contient Gold Arabesque & Control Panel" }
+];
+
+const SOUVENIR_DROPS: SouvenirDrop[] = [
+  { name: "AWP | Dragon Lore (Souvenir)", rarity: "gold", chance: 0.05, value: [8500, 14500] },
+  { name: "AK-47 | Gold Arabesque (Souvenir)", rarity: "gold", chance: 0.2, value: [1800, 4200] },
+  { name: "AWP | Desert Hydra (Souvenir)", rarity: "red", chance: 0.65, value: [950, 2400] },
+  { name: "AK-47 | Panthera Onca (Souvenir)", rarity: "red", chance: 1.6, value: [220, 650] },
+  { name: "M4A1-S | Control Panel (Souvenir)", rarity: "purple", chance: 9.5, value: [18, 65] },
+  { name: "P250 | Sand Dune (Souvenir)", rarity: "blue", chance: 88, value: [0.05, 0.45] }
+];
+
+const TRADE_UP_ORDER: Array<Exclude<Rarity, "gold">> = ["blue", "purple", "red"];
+const NEXT_RARITY: Record<Exclude<Rarity, "gold">, Rarity> = {
+  blue: "purple",
+  purple: "red",
+  red: "gold"
+};
+
+const TRADE_UP_POOL: Record<Rarity, { names: string[]; value: [number, number] }> = {
+  blue: { names: ["Skin Mil-Spec"], value: [0.2, 1.5] },
+  purple: { names: ["AK-47 | Slate", "M4A4 | Spider Lily", "USP-S | Cortex", "AWP | Atheris"], value: [6, 24] },
+  red: { names: ["AK-47 | Inheritance", "AWP | Printstream", "M4A1-S | Vaporwave", "Desert Eagle | Code Red"], value: [38, 165] },
+  gold: { names: ["★ Karambit | Doppler", "★ Butterfly Knife | Fade", "★ Sport Gloves | Vice", "★ M9 Bayonet | Lore"], value: [290, 1400] }
+};
+
+function rollFloat(min: number, max: number): number {
+  return Math.round((min + Math.random() * (max - min)) * 100) / 100;
+}
+
+export function CasesTab({ state, onUpdate, notify }: Props) {
+  const [mode, setMode] = useState<CaseMode>("official");
+
+  const openCase = (c: RichCaseDef) => {
+    if (state.money < c.price) { notify("Solde insuffisant !"); return; }
+    const roll = Math.random() * 100;
+    let rarity: Rarity = "blue";
+    let value = c.blueValue[0] + Math.random() * (c.blueValue[1] - c.blueValue[0]);
+    if (roll < c.goldChance) {
+      rarity = "gold";
+      value = rand(c.goldValue[0], c.goldValue[1]);
+    } else if (roll < c.goldChance + c.redChance) {
+      rarity = "red";
+      value = rand(c.redValue[0], c.redValue[1]);
+    } else if (roll < c.goldChance + c.redChance + c.purpleChance) {
+      rarity = "purple";
+      value = rand(c.purpleValue[0], c.purpleValue[1]);
+    }
+    const pool = c.drops[rarity];
+    const pickedName = pool[rand(0, pool.length - 1)];
+    const rounded = Math.round(value * 100) / 100;
+    const item = {
+      id: `sk_${Date.now()}_${rand(1, 999)}`,
+      name: pickedName,
+      rarity,
+      value: rounded
+    };
+    onUpdate({
+      ...state,
+      money: Math.round((state.money - c.price) * 100) / 100,
+      skins: [item, ...state.skins]
+    }, `🎁 ${c.name} → ${item.name} (${formatMoney(item.value)})`);
+    notify(`${item.name} (${formatMoney(item.value)}) !`);
+  };
+
+  const openSouvenir = (pkg: SouvenirPackageDef) => {
+    if (state.money < pkg.price) { notify("Solde insuffisant !"); return; }
+    const roll = Math.random() * 100;
+    let acc = 0;
+    let picked = SOUVENIR_DROPS[SOUVENIR_DROPS.length - 1];
+    for (const drop of SOUVENIR_DROPS) {
+      acc += drop.chance;
+      if (roll < acc) {
+        picked = drop;
+        break;
+      }
+    }
+    const value = rollFloat(picked.value[0], picked.value[1]);
+    const item = {
+      id: `sk_${Date.now()}_${rand(1, 999)}`,
+      name: picked.name,
+      rarity: picked.rarity,
+      value
+    };
+    onUpdate({
+      ...state,
+      money: Math.round((state.money - pkg.price) * 100) / 100,
+      skins: [item, ...state.skins]
+    }, `🏆 ${pkg.name} → ${item.name} (${formatMoney(item.value)})`);
+    notify(`${item.name} (${formatMoney(item.value)}) !`);
+  };
+
+  const getTradeUpCandidate = (): Exclude<Rarity, "gold"> | null => {
+    for (const r of TRADE_UP_ORDER) {
+      if (state.skins.filter((s) => s.rarity === r).length >= 5) return r;
+    }
+    return null;
+  };
+
+  const tradeUpRarity = getTradeUpCandidate();
+
+  const doTradeUp = () => {
+    if (!tradeUpRarity) {
+      notify("Il faut 5 skins de la même rareté (blue, purple ou red) !");
+      return;
+    }
+    const consumedIds = new Set(
+      state.skins
+        .filter((s) => s.rarity === tradeUpRarity)
+        .sort((a, b) => a.value - b.value)
+        .slice(0, 5)
+        .map((s) => s.id)
+    );
+    const consumedSum = state.skins
+      .filter((s) => consumedIds.has(s.id))
+      .reduce((acc, s) => acc + s.value, 0);
+    const upgradedRarity = NEXT_RARITY[tradeUpRarity];
+    const pool = TRADE_UP_POOL[upgradedRarity];
+    const name = pool.names[rand(0, pool.names.length - 1)];
+    const rolled = rollFloat(pool.value[0], pool.value[1]);
+    const value = Math.round(Math.max(rolled, consumedSum * 1.15) * 100) / 100;
+    const item = {
+      id: `sk_${Date.now()}_${rand(1, 999)}`,
+      name,
+      rarity: upgradedRarity,
+      value
+    };
+    onUpdate({
+      ...state,
+      skins: [item, ...state.skins.filter((s) => !consumedIds.has(s.id))]
+    }, `🔁 Trade-Up (5 ${tradeUpRarity} → ${upgradedRarity}) : ${item.name} (${formatMoney(item.value)})`);
+    notify(`Trade-Up réussi : ${item.name} (${upgradedRarity.toUpperCase()}) !`);
+  };
+
+  const sellSkin = (id: string) => {
+    const s = state.skins.find((x) => x.id === id);
+    if (!s) return;
+    onUpdate({
+      ...state,
+      money: Math.round((state.money + s.value) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + s.value) * 100) / 100,
+      skins: state.skins.filter((x) => x.id !== id)
+    });
+  };
+
+  const totalInv = state.skins.reduce((acc, s) => acc + s.value, 0);
+
+  return (
+    <div className="card">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
+        <h2>Caisses &amp; Skins</h2>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <button className={`btn btn-sm ${mode === "official" ? "btn-primary" : ""}`} onClick={() => setMode("official")}>CS:GO / CS2</button>
+          <button className={`btn btn-sm ${mode === "hellcase" ? "btn-primary" : ""}`} onClick={() => setMode("hellcase")}>Hellcase</button>
+          <button className={`btn btn-sm ${mode === "souvenir" ? "btn-primary" : ""}`} onClick={() => setMode("souvenir")}>Souvenir</button>
+        </div>
+      </div>
+
+      {mode === "souvenir" ? (
+        <div style={{ marginBottom: 14 }}>
+          <div className="grid-auto" style={{ marginBottom: 10 }}>
+            {SOUVENIR_PACKAGES.map((pkg) => (
+              <div key={pkg.id} className="schedule-box">
+                <strong>{pkg.name}</strong>
+                <div className="muted">{pkg.desc}</div>
+                <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={state.money < pkg.price} onClick={() => openSouvenir(pkg)}>
+                  Ouvrir ({formatMoney(pkg.price)})
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+            <span className="muted">Table Souvenir :</span>
+            <span className="muted">
+              P250 Sand Dune (88%) • Control Panel (9.5%) • Panthera Onca (1.6%) • Desert Hydra (0.65%) • Gold Arabesque (0.2%) • Dragon Lore 0.05%
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="grid-auto" style={{ marginBottom: 14 }}>
+          {(mode === "official" ? OFFICIAL_CASES : ALL_HELLCASE_BOXES).map((c) => (
+            <div key={c.id} className="schedule-box">
+              <strong>{c.name}</strong>
+              <div className="muted">Or {c.goldChance}% • Rouge {c.redChance}% • Violet {c.purpleChance}%</div>
+              <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={state.money < c.price} onClick={() => openCase(c)}>
+                Ouvrir ({formatMoney(c.price)})
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+        <strong>Inventaire ({state.skins.length} skins • {formatMoney(totalInv)})</strong>
+        <button className="btn btn-sm" disabled={!tradeUpRarity} onClick={doTradeUp}>
+          {tradeUpRarity
+            ? `🔁 Trade-Up (5 ${tradeUpRarity} → ${NEXT_RARITY[tradeUpRarity]})`
+            : "🔁 Trade-Up (5 skins → rareté +1)"}
+        </button>
+      </div>
+      <div className="grid-auto" style={{ marginTop: 8 }}>
+        {state.skins.length === 0 ? <div className="muted">Aucun skin pour l'instant.</div> : state.skins.map((s) => (
+          <div key={s.id} className="row">
+            <span><strong>{s.name}</strong> <span className={`tag ${s.rarity === "gold" ? "tag-gold" : ""}`}>{s.rarity.toUpperCase()}</span></span>
+            <button className="btn btn-sm" onClick={() => sellSkin(s.id)}>Vendre {formatMoney(s.value)}</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

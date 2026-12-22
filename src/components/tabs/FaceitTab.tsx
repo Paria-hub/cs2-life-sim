@@ -1,0 +1,523 @@
+import { useState } from "react";
+import { clamp, getFaceitLvl } from "../../engine/utils";
+import type { PlayerState } from "../../types/game";
+
+interface Props {
+  state: PlayerState;
+  onStartMatch: () => void;
+  notify: (msg: string) => void;
+}
+
+type QueueMode = "solo" | "duo" | "trio" | "stack5";
+
+interface QueueOption {
+  id: QueueMode;
+  label: string;
+  maxFriends: number;
+  eloBonusLabel: string;
+  bonusText: string;
+}
+
+interface MockFriend {
+  id: string;
+  name: string;
+  flag: string;
+  role: string;
+  elo: number;
+}
+
+interface LevelBound {
+  lvl: number;
+  min: number;
+  max: number;
+}
+
+const MAX_FACEIT_ELO = 4100;
+
+const LEVEL_BOUNDS: ReadonlyArray<LevelBound> = [
+  { lvl: 1, min: 100, max: 500 },
+  { lvl: 2, min: 501, max: 750 },
+  { lvl: 3, min: 751, max: 900 },
+  { lvl: 4, min: 901, max: 1050 },
+  { lvl: 5, min: 1051, max: 1200 },
+  { lvl: 6, min: 1201, max: 1350 },
+  { lvl: 7, min: 1351, max: 1530 },
+  { lvl: 8, min: 1531, max: 1750 },
+  { lvl: 9, min: 1751, max: 2000 },
+  { lvl: 10, min: 2001, max: MAX_FACEIT_ELO }
+];
+
+const QUEUE_OPTIONS: ReadonlyArray<QueueOption> = [
+  {
+    id: "solo",
+    label: "Solo Q",
+    maxFriends: 0,
+    eloBonusLabel: "+Elo bonus",
+    bonusText: "Solo Q = +Elo bonus (+15% gain sur victoire)"
+  },
+  {
+    id: "duo",
+    label: "Duo",
+    maxFriends: 1,
+    eloBonusLabel: "+5% synergie",
+    bonusText: "Duo = 1 ami • Communication rapide"
+  },
+  {
+    id: "trio",
+    label: "Trio",
+    maxFriends: 2,
+    eloBonusLabel: "Contrôle mid",
+    bonusText: "Trio = 2 amis • Bon équilibre teamplay"
+  },
+  {
+    id: "stack5",
+    label: "5-Stack",
+    maxFriends: 4,
+    eloBonusLabel: "0% bonus Elo",
+    bonusText: "5-Stack = 4 amis • Cohésion max, lobby tryhard"
+  }
+];
+
+const MOCK_FRIENDS: ReadonlyArray<MockFriend> = [
+  { id: "kairo12", name: "Kairo12", flag: "🇫🇷", role: "Entry", elo: 1680 },
+  { id: "soren77", name: "Soren77", flag: "🇩🇰", role: "IGL", elo: 1920 },
+  { id: "trixy09", name: "Trixy09", flag: "🇸🇪", role: "Lurker", elo: 1540 },
+  { id: "valk31", name: "Valk31", flag: "🇵🇱", role: "Support", elo: 1810 }
+];
+
+const LADDER_STEPS: ReadonlyArray<{
+  id: string;
+  label: string;
+  minElo: number;
+  desc: string;
+}> = [
+  { id: "pugs", label: "Pugs Faceit", minElo: 100, desc: "LVL 1–10" },
+  { id: "fplc", label: "FPL-C", minElo: 2600, desc: "2600+ Elo" },
+  { id: "fpl", label: "FPL", minElo: 3400, desc: "3400+ Elo" }
+];
+
+function getLevelColor(lvl: number): string {
+  if (lvl >= 10) return "#ff5722";
+  if (lvl >= 8) return "#f59e0b";
+  if (lvl >= 4) return "#eab308";
+  return "#22c55e";
+}
+
+function getCurrentLadderStep(elo: number): string {
+  if (elo >= 3400) return "FPL";
+  if (elo >= 2600) return "FPL-C";
+  return "Pugs Faceit";
+}
+
+export function FaceitTab({ state, onStartMatch, notify }: Props) {
+  const [queueMode, setQueueMode] = useState<QueueMode>("solo");
+  const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
+
+  const lvl = getFaceitLvl(state.elo);
+  const levelBound = LEVEL_BOUNDS[lvl - 1] ?? LEVEL_BOUNDS[0];
+  const isMaxLevel = lvl >= 10;
+  const isMaxElo = state.elo >= MAX_FACEIT_ELO;
+  const lvlColor = getLevelColor(lvl);
+
+  const progressPct = isMaxElo
+    ? 100
+    : clamp(
+        Math.round(
+          ((state.elo - levelBound.min) / Math.max(1, levelBound.max - levelBound.min)) * 100
+        ),
+        0,
+        100
+      );
+
+  const nextLevelLabel = isMaxLevel
+    ? `MAX ${MAX_FACEIT_ELO}`
+    : `LVL ${lvl + 1} (${levelBound.max + 1} Elo)`;
+
+  const activeQueue = QUEUE_OPTIONS.find((q) => q.id === queueMode) ?? QUEUE_OPTIONS[0];
+  const playDisabled = state.ap <= 0 || state.stats.energy < 16;
+  const currentLadder = getCurrentLadderStep(state.elo);
+
+  const handleSelectMode = (option: QueueOption) => {
+    setQueueMode(option.id);
+    if (option.maxFriends === 0) {
+      setSelectedFriends([]);
+    } else if (selectedFriends.length > option.maxFriends) {
+      setSelectedFriends((prev) => prev.slice(0, option.maxFriends));
+    }
+    notify(`File FACEIT : ${option.label} (${option.eloBonusLabel})`);
+  };
+
+  const handleToggleFriend = (friend: MockFriend) => {
+    if (queueMode === "solo") {
+      notify("Passe en Duo, Trio ou 5-Stack pour inviter des amis.");
+      return;
+    }
+
+    setSelectedFriends((prev) => {
+      if (prev.includes(friend.id)) {
+        return prev.filter((id) => id !== friend.id);
+      }
+      if (prev.length >= activeQueue.maxFriends) {
+        notify(`${activeQueue.label} complet (${activeQueue.maxFriends} ami(s) max).`);
+        return prev;
+      }
+      return [...prev, friend.id];
+    });
+  };
+
+  const handleStart = () => {
+    if (playDisabled) {
+      if (state.ap <= 0) {
+        notify("Plus d'AP disponibles aujourd'hui.");
+      } else {
+        notify("Énergie insuffisante (16 minimum requis pour jouer).");
+      }
+      return;
+    }
+    onStartMatch();
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {/* FACEIT Level Pill & Progression Ladder */}
+      <div className="card">
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+            marginBottom: 12
+          }}
+        >
+          <div>
+            <h2>FACEIT — Matchmaking CS2</h2>
+            <div className="muted" style={{ marginTop: 2 }}>
+              Pugs Faceit → FPL-C → FPL • Rang actuel : <strong>{currentLadder}</strong>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "6px 14px",
+              borderRadius: 999,
+              border: `1.5px solid ${lvlColor}`,
+              background: "rgba(15, 23, 42, 0.75)",
+              fontFamily: "var(--mono)",
+              fontWeight: 800,
+              fontSize: 13
+            }}
+          >
+            <span
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: "50%",
+                background: lvlColor,
+                display: "inline-block"
+              }}
+            />
+            <span>
+              LVL {lvl} • {state.elo} Elo
+            </span>
+          </div>
+        </div>
+
+        {/* Progress toward next level or MAX 4100 */}
+        <div style={{ marginBottom: 12 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              fontSize: 12,
+              marginBottom: 4
+            }}
+          >
+            <span className="muted">
+              {isMaxElo
+                ? `Sommet atteint — MAX ${MAX_FACEIT_ELO}`
+                : isMaxLevel
+                ? `Progression vers MAX ${MAX_FACEIT_ELO}`
+                : `Progression vers ${nextLevelLabel}`}
+            </span>
+            <span style={{ fontFamily: "var(--mono)", fontWeight: 700 }}>
+              {isMaxElo ? `MAX ${MAX_FACEIT_ELO}` : `${progressPct}%`}
+            </span>
+          </div>
+          <div className="stat-bar" style={{ height: 10 }}>
+            <div
+              className="stat-fill"
+              style={{
+                width: `${progressPct}%`,
+                background: isMaxLevel
+                  ? "linear-gradient(90deg, var(--accent), #ff5722)"
+                  : "linear-gradient(90deg, var(--ct), var(--accent))"
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Ladder step strip */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+          {LADDER_STEPS.map((step) => {
+            const reached = state.elo >= step.minElo;
+            const active = currentLadder === step.label;
+            return (
+              <div
+                key={step.id}
+                style={{
+                  padding: "8px 10px",
+                  borderRadius: 8,
+                  border: active
+                    ? "1.5px solid var(--accent)"
+                    : reached
+                    ? "1px solid rgba(56, 193, 114, 0.45)"
+                    : "1px solid var(--border)",
+                  background: active
+                    ? "var(--accent-soft)"
+                    : reached
+                    ? "rgba(56, 193, 114, 0.1)"
+                    : "var(--bg)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 6
+                }}
+              >
+                <span style={{ fontWeight: active ? 800 : 600, fontSize: 12.5 }}>
+                  {step.label}
+                </span>
+                <span className="muted" style={{ fontSize: 11, fontFamily: "var(--mono)" }}>
+                  {step.desc}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Queue Stack Selector + Launch Action */}
+      <div className="card">
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+            marginBottom: 10
+          }}
+        >
+          <div>
+            <h3>File d&apos;attente &amp; Stack</h3>
+            <div className="muted">{activeQueue.bonusText}</div>
+          </div>
+          <span className={`tag ${queueMode === "solo" ? "tag-gold" : "tag-ok"}`}>
+            {activeQueue.label} • {activeQueue.eloBonusLabel}
+          </span>
+        </div>
+
+        {/* Stack buttons */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+            gap: 8,
+            marginBottom: 12
+          }}
+        >
+          {QUEUE_OPTIONS.map((option) => {
+            const isActive = queueMode === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                className={`btn btn-sm ${isActive ? "btn-primary" : ""}`}
+                onClick={() => handleSelectMode(option)}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 2,
+                  padding: "8px 10px"
+                }}
+              >
+                <span style={{ fontWeight: 800 }}>{option.label}</span>
+                <span style={{ fontSize: 10.5, opacity: 0.9 }}>
+                  {option.eloBonusLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mock Friends Checkboxes */}
+        <div className="schedule-box" style={{ marginBottom: 12 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 8
+            }}
+          >
+            <strong style={{ fontSize: 13 }}>
+              Amis disponibles ({selectedFriends.length}/{activeQueue.maxFriends})
+            </strong>
+            <span className="muted" style={{ fontSize: 11.5 }}>
+              {queueMode === "solo"
+                ? "Solo Q = +Elo bonus (aucun ami invité)"
+                : `Sélectionne jusqu'à ${activeQueue.maxFriends} ami(s)`}
+            </span>
+          </div>
+
+          <div className="grid-2" style={{ gap: 8 }}>
+            {MOCK_FRIENDS.map((friend) => {
+              const checked = selectedFriends.includes(friend.id);
+              const disabled = queueMode === "solo";
+              return (
+                <label
+                  key={friend.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    padding: "7px 10px",
+                    borderRadius: 8,
+                    border: checked
+                      ? "1px solid var(--accent)"
+                      : "1px solid var(--border)",
+                    background: checked ? "var(--accent-soft)" : "var(--bg)",
+                    cursor: disabled ? "not-allowed" : "pointer",
+                    opacity: disabled ? 0.55 : 1,
+                    fontSize: 12.5
+                  }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={disabled}
+                      onChange={() => handleToggleFriend(friend)}
+                    />
+                    <span>
+                      {friend.flag} <strong>{friend.name}</strong>
+                    </span>
+                    <span className="muted" style={{ fontSize: 11 }}>
+                      {friend.role}
+                    </span>
+                  </span>
+                  <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+                    {friend.elo}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Play Button */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10
+          }}
+        >
+          <div className="muted" style={{ fontSize: 12 }}>
+            AP : <strong>{state.ap}/{state.apMax}</strong> • Énergie :{" "}
+            <strong
+              style={{
+                color: state.stats.energy < 16 ? "var(--red)" : undefined
+              }}
+            >
+              {state.stats.energy}/100
+            </strong>
+            {state.stats.energy < 16 && " (min 16 requis)"}
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={playDisabled}
+            onClick={handleStart}
+          >
+            ▶ Jouer (-1 AP)
+          </button>
+        </div>
+      </div>
+
+      {/* Recent Faceit Matches */}
+      <div className="card">
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 8
+          }}
+        >
+          <h3>Recent Faceit Matches</h3>
+          <span className="tag">{state.recentMatches.length}</span>
+        </div>
+
+        {state.recentMatches.length === 0 ? (
+          <div className="muted" style={{ fontSize: 13 }}>
+            Aucun match enregistré pour le moment. Lance un match FACEIT pour voir ton historique.
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {state.recentMatches.slice(0, 12).map((m, i) => (
+              <div key={`${m.date}-${m.enemy}-${i}`} className="row">
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    flexWrap: "wrap"
+                  }}
+                >
+                  <span className={`tag ${m.won ? "tag-ok" : "tag-ko"}`}>
+                    {m.won ? "W" : "L"}
+                  </span>
+                  <strong>{m.score}</strong>
+                  <span>{m.map}</span>
+                  <span className="tag">{m.side}</span>
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    vs {m.enemy}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    fontFamily: "var(--mono)",
+                    fontSize: 12
+                  }}
+                >
+                  <span
+                    style={{
+                      color: m.eloDelta >= 0 ? "var(--green)" : "var(--red)",
+                      fontWeight: 700
+                    }}
+                  >
+                    {m.eloDelta >= 0 ? `+${m.eloDelta}` : m.eloDelta} Elo
+                  </span>
+                  <span>{m.rating.toFixed(2)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

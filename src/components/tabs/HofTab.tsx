@@ -1,0 +1,281 @@
+import { useEffect, useState } from "react";
+import { SUPABASE_CONFIG } from "../../data/gameData";
+import { formatMoney, getCareerRating, getFaceitLvl } from "../../engine/utils";
+import type { PlayerState } from "../../types/game";
+
+interface HofRow {
+  name: string;
+  legacy_score: number;
+  majors: number;
+  rating: number;
+  fans: number;
+}
+
+interface LocalHofEntry {
+  id: string;
+  name: string;
+  legacy_score: number;
+  majors: number;
+  mvps: number;
+  rating: number;
+  elo: number;
+  fans: number;
+  totalEarned: number;
+  year: number;
+  prestigeAwarded: number;
+  suspicion: number;
+  banned: boolean;
+  retiredAt: string;
+}
+
+interface Props {
+  state: PlayerState;
+}
+
+type HofSubtab = "global" | "local" | "shame";
+
+const LOCAL_HOF_KEY = "cs2_life_sim_hof";
+const PRESTIGE_KEY = "cs2_life_sim_prestige_pts";
+
+function loadLocalHof(): LocalHofEntry[] {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_HOF_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is LocalHofEntry => (
+      typeof item === "object" && item !== null &&
+      typeof (item as LocalHofEntry).name === "string" &&
+      typeof (item as LocalHofEntry).legacy_score === "number"
+    ));
+  } catch {
+    return [];
+  }
+}
+
+function loadPrestige(): number {
+  try {
+    const raw = window.localStorage.getItem(PRESTIGE_KEY);
+    const val = raw ? Number(raw) : 0;
+    return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function calcLegacyScore(state: PlayerState, rating: number): number {
+  return Math.round(
+    state.majorsWon * 1500 +
+    state.mvps * 350 +
+    state.sTierWins * 280 +
+    state.lansPlayed * 45 +
+    Math.max(0, state.elo - 800) * 0.45 +
+    Math.max(0, rating - 0.85) * 900 +
+    Math.round(state.fans / 250) +
+    Math.round(state.totalEarned / 500)
+  );
+}
+
+export function HofTab({ state }: Props) {
+  const [subtab, setSubtab] = useState<HofSubtab>("global");
+  const [globalRows, setGlobalRows] = useState<HofRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [localRows, setLocalRows] = useState<LocalHofEntry[]>(() => loadLocalHof());
+  const [prestige, setPrestige] = useState<number>(() => loadPrestige());
+  const [retiredMsg, setRetiredMsg] = useState<string | null>(null);
+
+  const rating = getCareerRating(state);
+  const faceitLvl = getFaceitLvl(state.elo);
+  const legacyScore = calcLegacyScore(state, rating);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,legacy_score,majors,rating,fans&order=legacy_score.desc&limit=100`, {
+      headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}` }
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: HofRow[]) => { if (active) { setGlobalRows(rows); setLoading(false); } })
+      .catch(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const milestones = [
+    { id: "lvl10", label: "Faceit Lvl 10", detail: `LVL ${faceitLvl} (${state.elo} Elo)`, done: faceitLvl >= 10 },
+    { id: "fiber", label: "Fibre Optique", detail: state.internetTier >= 2 ? "Installée" : "Non installée", done: state.internetTier >= 2 },
+    { id: "fans", label: "50k+ Fans", detail: `${state.fans.toLocaleString("fr-FR")} / 50 000`, done: state.fans >= 50000 },
+    { id: "major", label: "Major Winner", detail: `${state.majorsWon} Major(s)`, done: state.majorsWon >= 1 },
+    { id: "money", label: "100k $ earned", detail: `${formatMoney(state.totalEarned)} / 100 000 $`, done: state.totalEarned >= 100000 }
+  ];
+  const doneCount = milestones.filter((m) => m.done).length;
+
+  const shameEntries: Array<{ id: string; name: string; suspicion: number; reason: string; badge: string }> = [];
+  if (state.suspicion >= 50 || state.bmOwned.length > 0) {
+    shameEntries.push({
+      id: "current_player",
+      name: `${state.name} (actuel)`,
+      suspicion: state.suspicion,
+      reason: state.suspicion >= 80 ? "Suspicion critique Anti-Cheat / Risque ban LAN" : "Objets suspects détectés / Surveillance AC",
+      badge: state.suspicion >= 80 ? "BAN IMMINENT" : "SUSPECT"
+    });
+  }
+  for (const entry of localRows) {
+    if (entry.banned || entry.suspicion >= 50) {
+      shameEntries.push({
+        id: entry.id,
+        name: entry.name,
+        suspicion: entry.suspicion,
+        reason: entry.banned ? "Banni définitivement de la scène" : `Retraite sous suspicion AC (${entry.suspicion}%)`,
+        badge: entry.banned ? "BANNÉ" : "SUSPECT"
+      });
+    }
+  }
+
+  const retireCareer = () => {
+    const prestigeAwarded = Math.max(10, Math.round(legacyScore / 50));
+    const ok = window.confirm(
+      `Prendre la retraite de ${state.name} ?\n` +
+      `Legacy Score : ${legacyScore} pts\n` +
+      `Points de Prestige gagnés : +${prestigeAwarded}`
+    );
+    if (!ok) return;
+
+    const entry: LocalHofEntry = {
+      id: `hof_${Date.now()}`,
+      name: state.name,
+      legacy_score: legacyScore,
+      majors: state.majorsWon,
+      mvps: state.mvps,
+      rating,
+      elo: state.elo,
+      fans: state.fans,
+      totalEarned: state.totalEarned,
+      year: state.year,
+      prestigeAwarded,
+      suspicion: state.suspicion,
+      banned: state.suspicion >= 90,
+      retiredAt: new Date().toLocaleDateString("fr-FR")
+    };
+
+    const nextRows = [entry, ...localRows].sort((a, b) => b.legacy_score - a.legacy_score);
+    const nextPrestige = prestige + prestigeAwarded;
+    setLocalRows(nextRows);
+    setPrestige(nextPrestige);
+    try {
+      window.localStorage.setItem(LOCAL_HOF_KEY, JSON.stringify(nextRows));
+      window.localStorage.setItem(PRESTIGE_KEY, String(nextPrestige));
+    } catch {
+      /* ignore storage error */
+    }
+    setSubtab("local");
+    setRetiredMsg(`Carrière sauvegardée dans le HoF local (+${prestigeAwarded} Prestige • total ${nextPrestige}).`);
+  };
+
+  return (
+    <div className="card">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+        <h2>Hall of Fame &amp; Top Mondial Supabase</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <span className="pill">✨ Prestige : {prestige}</span>
+          <button className="btn btn-sm" onClick={retireCareer}>
+            Prendre ma retraite
+          </button>
+        </div>
+      </div>
+
+      {retiredMsg && (
+        <div className="row" style={{ marginBottom: 10 }}>
+          <span>{retiredMsg}</span>
+        </div>
+      )}
+
+      <div className="grid-3" style={{ margin: "10px 0 14px" }}>
+        <div className="row"><span>Rating</span><strong>{rating}</strong></div>
+        <div className="row"><span>Matchs</span><strong>{state.matchesPlayed}</strong></div>
+        <div className="row"><span>Majors</span><strong>{state.majorsWon}</strong></div>
+        <div className="row"><span>MVPs</span><strong>{state.mvps}</strong></div>
+        <div className="row"><span>Elo</span><strong>{state.elo}</strong></div>
+        <div className="row"><span>Gains totaux</span><strong>{formatMoney(state.totalEarned)}</strong></div>
+      </div>
+
+      <div style={{ marginBottom: 14 }}>
+        <strong style={{ display: "block", marginBottom: 8 }}>
+          Objectifs de carrière ({doneCount}/{milestones.length})
+        </strong>
+        <div className="grid-auto">
+          {milestones.map((m) => (
+            <div key={m.id} className="row">
+              <span>{m.done ? "✅" : "⬜"} <strong>{m.label}</strong></span>
+              <span className={`tag ${m.done ? "tag-ok" : ""}`}>{m.detail}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+        <button className={`btn btn-sm ${subtab === "global" ? "btn-primary" : ""}`} onClick={() => setSubtab("global")}>
+          🌍 Top 100 Mondial
+        </button>
+        <button className={`btn btn-sm ${subtab === "local" ? "btn-primary" : ""}`} onClick={() => setSubtab("local")}>
+          💻 Mes carrières locales ({localRows.length})
+        </button>
+        <button className={`btn btn-sm ${subtab === "shame" ? "btn-primary" : ""}`} onClick={() => setSubtab("shame")}>
+          ☠️ Mur de la Honte ({shameEntries.length})
+        </button>
+      </div>
+
+      {subtab === "global" && (
+        <div>
+          <strong style={{ display: "block", marginBottom: 8 }}>🌍 Top 100 Mondial (Supabase en direct)</strong>
+          {loading ? <div className="muted">Chargement...</div> : (
+            <div className="log-list">
+              {globalRows.length === 0 ? <div className="muted">Aucun score en ligne disponible.</div> : globalRows.map((r, i) => (
+                <div key={`${r.name}_${i}`} className="row">
+                  <span><strong>#{i + 1}</strong> {r.name}</span>
+                  <span className="tag tag-gold">{r.legacy_score} pts • {r.majors}M • {Number(r.rating).toFixed(2)} R</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {subtab === "local" && (
+        <div>
+          <strong style={{ display: "block", marginBottom: 8 }}>💻 Mes carrières locales</strong>
+          <div className="log-list">
+            {localRows.length === 0 ? (
+              <div className="muted">Aucune carrière locale enregistrée. Clique sur « Prendre ma retraite » pour archiver {state.name} ({legacyScore} pts).</div>
+            ) : localRows.map((r, i) => (
+              <div key={r.id} className="row">
+                <span>
+                  <strong>#{i + 1}</strong> {r.name} <span className="muted">({r.year} • {r.retiredAt})</span>
+                </span>
+                <span className="tag tag-gold">
+                  {r.legacy_score} pts • {r.majors}M • {Number(r.rating).toFixed(2)} R • +{r.prestigeAwarded} ✨
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {subtab === "shame" && (
+        <div>
+          <strong style={{ display: "block", marginBottom: 8 }}>☠️ Mur de la Honte</strong>
+          <div className="log-list">
+            {shameEntries.length === 0 ? (
+              <div className="muted">Aucune entrée bannie ou à forte suspicion détectée. Carrière propre !</div>
+            ) : shameEntries.map((entry) => (
+              <div key={entry.id} className="row">
+                <span>
+                  <strong>{entry.name}</strong> — <span className="muted">{entry.reason}</span>
+                </span>
+                <span className="tag">{entry.badge} • {entry.suspicion}% AC</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
