@@ -86,10 +86,14 @@ export function StartScreen({
 
   const handleRerollSingleTrait = (idx: 0 | 1) => {
     if (traitSpins <= 0) return;
-    const otherId = traits[idx === 0 ? 1 : 0].id;
-    const nextTrait = rollStartingTrait([otherId]);
+    const otherId = traits[idx === 0 ? 1 : 0]?.id;
+    const nextTrait = rollStartingTrait(otherId ? [otherId] : []);
     setTraitSpins((s) => s - 1);
-    setTraits((prev) => (idx === 0 ? [nextTrait, prev[1]] : [prev[0], nextTrait]));
+    setTraits((prev) => {
+      const a = prev[0] ?? nextTrait;
+      const b = prev[1] ?? nextTrait;
+      return idx === 0 ? [nextTrait, b] : [a, nextTrait];
+    });
   };
 
   const handleBuySpin = () => {
@@ -230,6 +234,7 @@ export function StartScreen({
         <div className="grid-2" style={{ marginBottom: 14 }}>
           {([0, 1] as const).map((idx) => {
             const tr = traits[idx];
+            if (!tr) return null;
             return (
               <div key={idx} className="schedule-box" style={{ borderLeftColor: RARITY_BORDER[tr.rarity], marginBottom: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

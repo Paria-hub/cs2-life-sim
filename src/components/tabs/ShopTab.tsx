@@ -109,7 +109,7 @@ export function ShopTab({ state, onUpdate, notify }: Props) {
       <div className="grid-auto">
         {PC_SLOTS.map((slot) => {
           const curIdx = state.pcBuild[slot.slot] ?? 0;
-          const cur = slot.tiers[curIdx] ?? slot.tiers[0];
+          const cur = slot.tiers[curIdx] ?? slot.tiers[0]!;
           const next = slot.tiers[curIdx + 1];
           const lockedYear = next && next.year > state.year;
           return (

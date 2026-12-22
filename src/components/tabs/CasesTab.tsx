@@ -279,7 +279,7 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
       value = rand(c.purpleValue[0], c.purpleValue[1]);
     }
     const pool = c.drops[rarity];
-    const pickedName = pool[rand(0, pool.length - 1)];
+    const pickedName = pool[rand(0, pool.length - 1)] ?? "Mystery Skin";
     const rounded = Math.round(value * 100) / 100;
     const item = {
       id: `sk_${Date.now()}_${rand(1, 999)}`,
@@ -299,7 +299,7 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
     if (state.money < pkg.price) { notify("Solde insuffisant !"); return; }
     const roll = Math.random() * 100;
     let acc = 0;
-    let picked = SOUVENIR_DROPS[SOUVENIR_DROPS.length - 1];
+    let picked = SOUVENIR_DROPS[SOUVENIR_DROPS.length - 1]!;
     for (const drop of SOUVENIR_DROPS) {
       acc += drop.chance;
       if (roll < acc) {
@@ -348,7 +348,7 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
       .reduce((acc, s) => acc + s.value, 0);
     const upgradedRarity = NEXT_RARITY[tradeUpRarity];
     const pool = TRADE_UP_POOL[upgradedRarity];
-    const name = pool.names[rand(0, pool.names.length - 1)];
+    const name = pool.names[rand(0, pool.names.length - 1)] ?? "Trade-Up Skin";
     const rolled = rollFloat(pool.value[0], pool.value[1]);
     const value = Math.round(Math.max(rolled, consumedSum * 1.15) * 100) / 100;
     const item = {

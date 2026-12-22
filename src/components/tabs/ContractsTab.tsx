@@ -119,7 +119,8 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
 
     const fallbackRival = pickRivalPro(state.year);
     const rival = replacedTeamPro ?? fallbackRival;
-    const rivalStars = getPlayerStars(rival.baseRating, false);
+    const rivalName = rival?.name ?? "Rival";
+    const rivalStars = getPlayerStars(rival?.baseRating ?? 1.05, false);
     const isReplacing5Star = rivalStars >= 5;
 
     const newContract: Contract = {
@@ -141,7 +142,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
       majorsAtSign: state.majorsWon,
       replaced5Star: isReplacing5Star
         ? {
-            name: rival.name,
+            name: rivalName,
             stars: rivalStars,
             majorsAtSign: state.majorsWon,
             mvpsAtSign: state.mvps
@@ -156,7 +157,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
 
     const newDM: RivalDM = {
       id: `dm_${Date.now()}_${rand(100, 999)}`,
-      name: rival.name,
+      name: rivalName,
       teamName: team.name,
       stars: rivalStars,
       text: dmText,
@@ -171,13 +172,13 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
         rivalDMs: [newDM, ...state.rivalDMs]
       },
       `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
-        isReplacing5Star ? ` — Tu remplaces la légende ${rival.name} (${formatStars(rivalStars)}) !` : ""
+        isReplacing5Star ? ` — Tu remplaces la légende ${rivalName} (${formatStars(rivalStars)}) !` : ""
       }`
     );
     notify(
       isReplacing5Star
-        ? `Signé chez ${team.name} ! DM furieux de ${rival.name} (${formatStars(rivalStars)}) reçu.`
-        : `Signé chez ${team.name} ! DM de rivalité de ${rival.name} reçu.`
+        ? `Signé chez ${team.name} ! DM furieux de ${rivalName} (${formatStars(rivalStars)}) reçu.`
+        : `Signé chez ${team.name} ! DM de rivalité de ${rivalName} reçu.`
     );
   };
 

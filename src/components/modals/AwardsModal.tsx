@@ -55,8 +55,8 @@ export function AwardsModal({ state, onClose }: Props) {
     const bestTeam = state.majorsWon >= 2 && state.contract?.tier === 1
       ? { name: state.contract.teamName, country: state.contract.country, note: "Domination Major & régularité Tier 1" }
       : {
-          name: TEAMS[0].name,
-          country: TEAMS[0].country,
+          name: TEAMS[0]?.name ?? "Team Vitality",
+          country: TEAMS[0]?.country ?? "🇫🇷",
           note: "Régularité au sommet du classement mondial"
         };
 
