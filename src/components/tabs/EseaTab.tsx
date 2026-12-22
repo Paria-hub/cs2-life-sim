@@ -181,7 +181,8 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
 
     const opponents = standings.filter((t) => !t.isPlayer);
     const chosenOpp = opponents[rand(0, opponents.length - 1)];
-    const map = MAPS[rand(0, MAPS.length - 1)];
+    if (!chosenOpp) return;
+    const map = MAPS[rand(0, MAPS.length - 1)] ?? "Mirage";
 
     const playerPower =
       state.stats.aim * 0.32 +
@@ -238,6 +239,7 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
     for (let i = 0; i + 1 < shuffled.length; i += 2) {
       const a = shuffled[i];
       const b = shuffled[i + 1];
+      if (!a || !b) continue;
       const aWins = Math.random() * 100 < clamp(50 + (a.rating - b.rating) * 2, 25, 75);
       const margin = rand(2, 9);
       pairResults.set(a.id, { w: aWins ? 1 : 0, l: aWins ? 0 : 1, rd: aWins ? margin : -margin });

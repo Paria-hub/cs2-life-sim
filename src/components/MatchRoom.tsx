@@ -91,14 +91,14 @@ export function MatchRoom({ state, onCancel, onComplete }: Props) {
       const botBan = next[rand(0, next.length - 1)];
       const after = next.filter((x) => x !== botBan);
       if (after.length === 1) {
-        setPickedMap(after[0]);
+        setPickedMap(after[0] ?? m);
         setRemainingMaps(after);
         setPhase("knife");
         return;
       }
       setRemainingMaps(after);
     } else if (next.length === 1) {
-      setPickedMap(next[0]);
+      setPickedMap(next[0] ?? m);
       setRemainingMaps(next);
       setPhase("knife");
     }

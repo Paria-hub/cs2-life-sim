@@ -100,7 +100,7 @@ function getTeamRoster(team: TeamDef): DetailedPlayer[] {
 
   const fillers: DetailedPlayer[] = [];
   for (let i = realPros.length; i < 5; i++) {
-    const role = fallbackRoles.find((r) => !usedRoles.has(r)) ?? fallbackRoles[i % fallbackRoles.length];
+    const role = fallbackRoles.find((r) => !usedRoles.has(r)) ?? fallbackRoles[i % fallbackRoles.length] ?? "Support";
     usedRoles.add(role);
     const seed = (team.rank * 7 + i * 13) % 11;
     const rating = Number((fillerBase + (seed - 5) * 0.02).toFixed(2));
@@ -128,8 +128,8 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
   const idxA = rand(0, pool.length - 1);
   let idxB = rand(0, pool.length - 1);
   if (idxA === idxB) idxB = (idxB + 1) % pool.length;
-  const teamA = pool[idxA];
-  const teamB = pool[idxB];
+  const teamA = pool[idxA]!;
+  const teamB = pool[idxB]!;
 
   const aWins = Math.random() < clamp(0.5 + (teamA.elo - teamB.elo) / 900, 0.25, 0.75);
   const ot = Math.random() < 0.16;
@@ -141,7 +141,7 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
 
   const winnerPros = PRO_PLAYERS.filter((p) => p.team === winnerName);
   const mvp = winnerPros.length > 0
-    ? winnerPros[rand(0, winnerPros.length - 1)].name
+    ? (winnerPros[rand(0, winnerPros.length - 1)]?.name ?? `${(aWins ? teamA : teamB).short}_Star`)
     : `${(aWins ? teamA : teamB).short}_Star`;
 
   return {
@@ -150,8 +150,8 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
     teamB: teamB.name,
     scoreA,
     scoreB,
-    map: MAPS[rand(0, MAPS.length - 1)],
-    event: EVENTS_POOL[rand(0, EVENTS_POOL.length - 1)],
+    map: MAPS[rand(0, MAPS.length - 1)] ?? "Mirage",
+    event: EVENTS_POOL[rand(0, EVENTS_POOL.length - 1)] ?? "IEM Katowice",
     mvp
   };
 }
@@ -269,8 +269,8 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
     const nextMoney = Math.round((state.money + delta) * 100) / 100;
 
     const opponentPool = TEAMS.filter((t) => t.name !== team.name).slice(0, 8);
-    const opp = opponentPool[rand(0, opponentPool.length - 1)];
-    const map = MAPS[rand(0, MAPS.length - 1)];
+    const opp = opponentPool[rand(0, opponentPool.length - 1)]!;
+    const map = MAPS[rand(0, MAPS.length - 1)] ?? "Mirage";
     const winScore = 13;
     const loseScore = rand(6, 11);
 
