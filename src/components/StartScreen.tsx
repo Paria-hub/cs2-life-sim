@@ -11,11 +11,11 @@ import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/gam
 import { DropsModal } from "./modals/DropsModal";
 
 const RARITY_BORDER: Record<Rarity, string> = {
-  common: "#94a3b8",
-  rare: "#4c96eb",
-  epic: "#a78bfa",
-  legendary: "#facc15",
-  mythic: "#ff4fd8"
+  common: "var(--rarity-common)",
+  rare: "var(--rarity-rare)",
+  epic: "var(--rarity-epic)",
+  legendary: "var(--rarity-legendary)",
+  mythic: "var(--rarity-mythic)"
 };
 
 interface Props {
@@ -23,6 +23,8 @@ interface Props {
   t: Translations;
   slot: number;
   slots: Array<SaveSlotSummary | null>;
+  darkMode: boolean;
+  onToggleTheme: () => void;
   onChangeLang: (code: LangCode) => void;
   onSelectSlot: (n: number) => void;
   onLoadSlot: (n: number) => void;
@@ -43,7 +45,7 @@ interface Props {
 }
 
 export function StartScreen({
-  lang, t, slot, slots, onChangeLang, onSelectSlot, onLoadSlot, onDeleteSlot, onShowPatchNotes, onStart
+  lang, t, slot, slots, darkMode, onToggleTheme, onChangeLang, onSelectSlot, onLoadSlot, onDeleteSlot, onShowPatchNotes, onStart
 }: Props) {
   const [name, setName] = useState("Kovax");
   const [originId, setOriginId] = useState("FR");
@@ -65,30 +67,13 @@ export function StartScreen({
   });
   const [showDrops, setShowDrops] = useState(false);
   const [globalStats, setGlobalStats] = useState<GlobalStats | null>(null);
-  const [theme, setTheme] = useState<"dark" | "light">(() => {
-    try {
-      const saved = localStorage.getItem("cs2_life_sim_theme");
-      if (saved === "light" || saved === "dark") return saved;
-    } catch {
-      // ignore storage errors
-    }
-    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
-  });
+  const theme = darkMode ? "dark" : "light";
 
   useEffect(() => {
     void fetchGlobalStats().then((st) => { if (st) setGlobalStats(st); });
   }, []);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("cs2_life_sim_theme", theme);
-    } catch {
-      // ignore storage errors
-    }
-  }, [theme]);
-
-  const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  const toggleTheme = onToggleTheme;
   const isFr = lang === "fr";
 
   const hofUnlocked = hasHoFCompletion();
