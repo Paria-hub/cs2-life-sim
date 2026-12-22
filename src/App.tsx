@@ -1,0 +1,628 @@
+import { useEffect, useState } from "react";
+import { ESEA_OFFICIAL_RANKS, PART_TIME_JOBS } from "./data/gameData";
+import type { FamilyOriginDef, TraitDef } from "./data/creatorData";
+import { createNewCareer } from "./engine/gameLogic";
+import { deleteSlot, getActiveSlot, listSaveSlots, loadFromSlot, saveToSlot, setActiveSlot } from "./engine/saveManager";
+import { isSoundEnabled, playBeep, toggleSound } from "./engine/sound";
+import { clamp, formatMoney, formatStars, getFaceitLvl, getPlayerStars, rand } from "./engine/utils";
+import { getInitialLang, getTranslations, persistLang } from "./i18n";
+import { TeamLogo } from "./components/TeamLogo";
+import { StartScreen } from "./components/StartScreen";
+import { MatchRoom } from "./components/MatchRoom";
+import { AcademyTab } from "./components/tabs/AcademyTab";
+import { ContractsTab } from "./components/tabs/ContractsTab";
+import { FaceitTab } from "./components/tabs/FaceitTab";
+import { RelationsTab } from "./components/tabs/RelationsTab";
+import { CompsTab } from "./components/tabs/CompsTab";
+import { EseaTab } from "./components/tabs/EseaTab";
+import { HltvTab } from "./components/tabs/HltvTab";
+import { YoutubeTab } from "./components/tabs/YoutubeTab";
+import { AdminModal } from "./components/modals/AdminModal";
+import { AwardsModal } from "./components/modals/AwardsModal";
+import { EventModal } from "./components/modals/EventModal";
+import { PickemModal } from "./components/modals/PickemModal";
+import { FeedbackModal } from "./components/modals/FeedbackModal";
+import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
+import { EndScreen } from "./components/EndScreen";
+import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
+import { ShopTab } from "./components/tabs/ShopTab";
+import { CasesTab } from "./components/tabs/CasesTab";
+import { ProTeamTab } from "./components/tabs/ProTeamTab";
+import { DarkMarketTab } from "./components/tabs/DarkMarketTab";
+import { SeekTeamTab } from "./components/tabs/SeekTeamTab";
+import { HofTab } from "./components/tabs/HofTab";
+import type { Difficulty, LangCode, PlayerState, RoleId, TabId } from "./types/game";
+
+export function App() {
+  const [lang, setLang] = useState<LangCode>(() => getInitialLang());
+  const t = getTranslations(lang);
+
+  const [slot, setSlot] = useState<number>(() => getActiveSlot());
+  const [slots, setSlots] = useState(() => listSaveSlots());
+  const [state, setState] = useState<PlayerState | null>(null);
+  const [tab, setTab] = useState<TabId>("play");
+  const [toast, setToast] = useState<string | null>(null);
+  const [showPatchNotes, setShowPatchNotes] = useState(false);
+
+  // Active Match Room & Modals
+  const [matchOpen, setMatchOpen] = useState(false);
+  const [showPickem, setShowPickem] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [showAwards, setShowAwards] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [activeEvent, setActiveEvent] = useState<NarrativeEventDef | null>(null);
+  const [endInfo, setEndInfo] = useState<{ badge: string; summary: string } | null>(null);
+  const [caffeine, setCaffeine] = useState(0);
+  const [autoFocus, setAutoFocus] = useState<"balanced" | "aim" | "sense" | "stream" | "rest">("balanced");
+  const isAdminUrl = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("admin") === "1";
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [hackusations, setHackusations] = useState(0);
+  const [darkMode, setDarkMode] = useState(() => {
+    try { return localStorage.getItem("cs2_life_sim_theme") !== "light"; } catch { return true; }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    try { localStorage.setItem("cs2_life_sim_theme", darkMode ? "dark" : "light"); } catch { /* ignore */ }
+  }, [darkMode]);
+
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  const notify = (msg: string) => setToast(msg);
+
+  const commit = (next: PlayerState, log?: { text: string; kind: PlayerState["logs"][number]["kind"] }) => {
+    const updated: PlayerState = log
+      ? { ...next, logs: [{ date: `${next.day}/${String(next.month + 1).padStart(2, "0")}/${next.year}`, ...log }, ...next.logs].slice(0, 60) }
+      : next;
+    saveToSlot(slot, updated);
+    setState(updated);
+    setSlots(listSaveSlots());
+  };
+
+  const changeLang = (code: LangCode) => {
+    persistLang(code);
+    setLang(code);
+  };
+
+  const handleStart = (opts: {
+    name: string; originId: string; role: RoleId | "Coach"; startYear: number;
+    birthYear: number; birthDay: number; birthMonth: number; difficulty: Difficulty;
+    family: FamilyOriginDef; traits: TraitDef[];
+  }) => {
+    const fresh = createNewCareer(opts);
+    saveToSlot(slot, fresh);
+    setState(fresh);
+    setTab("play");
+    setSlots(listSaveSlots());
+    notify(`Carrière lancée sur Slot ${slot}/4 !`);
+  };
+
+  const handleLoadSlot = (n: number) => {
+    const loaded = loadFromSlot(n);
+    if (!loaded) { setActiveSlot(n); setSlot(n); return; }
+    setActiveSlot(n);
+    setSlot(n);
+    setState(loaded);
+    setTab("play");
+    notify(`Slot ${n}/4 chargé (${loaded.name})`);
+  };
+
+  const handleDeleteSlot = (n: number) => {
+    if (!window.confirm(`Supprimer le Slot ${n} ?`)) return;
+    deleteSlot(n);
+    setSlots(listSaveSlots());
+    notify(`Slot ${n} supprimé (compteur carrières mis à jour).`);
+  };
+
+  const startFaceitMatch = () => {
+    if (!state) return;
+    if (state.ap <= 0) { notify("Plus d'AP ce mois-ci !"); return; }
+    if (state.stats.energy < 16) { notify("Énergie insuffisante (-16 ⚡) !"); return; }
+    setMatchOpen(true);
+  };
+
+  const handleSkip = (kind: "month" | "year") => {
+    if (!state) return;
+    if (kind === "month" && state.skipAp.month <= 0) { notify("AP skip mensuel épuisé (monte de LVL Faceit !)"); return; }
+    if (kind === "year" && state.skipAp.year <= 0) { notify("AP skip +1 An épuisé (1/1 max)"); return; }
+    const months = kind === "year" ? 12 : 6;
+    const nextMonthIdx = (state.month + months) % 12;
+    const nextYear = state.year + Math.floor((state.month + months) / 12);
+    const nextAge = state.age + Math.floor((state.month + months) / 12);
+    const nextElo = Math.max(state.elo - 100, state.elo + rand(-45, 55));
+    commit({
+      ...state,
+      month: nextMonthIdx,
+      year: nextYear,
+      age: nextAge,
+      elo: nextElo,
+      ap: state.apMax,
+      workedToday: 0,
+      dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1 },
+      weeklySportLeft: 3,
+      skipAp: {
+        ...state.skipAp,
+        month: kind === "month" ? 0 : state.skipAp.month,
+        year: kind === "year" ? 0 : state.skipAp.year
+      },
+      twitchSubs: Math.max(0, Math.floor(state.twitchSubs * 0.88))
+    }, { text: `⏭ Skip ${months} mois (revenus passifs/Twitch gelés, protection Elo active : ${nextElo} Elo)`, kind: "major" });
+    notify(`⏭ ${months} mois simulés (revenus passifs gelés).`);
+  };
+
+  const doDaily = (kind: "dm" | "kovaak" | "demos" | "nap" | "rest" | "stream") => {
+    if (!state || state.ap <= 0) return;
+    if (kind !== "nap" && kind !== "rest" && state.dailyQ[kind === "demos" ? "dm" : kind] <= 0 && kind !== "demos") {
+      notify("Quota journalier atteint !");
+      return;
+    }
+    if (kind === "rest" && state.weeklySportLeft <= 0) {
+      notify("Quota Sport (3×/sem) atteint !");
+      return;
+    }
+    const next: PlayerState = {
+      ...state,
+      ap: state.ap - 1,
+      dailyQ: {
+        ...state.dailyQ,
+        dm: kind === "dm" ? state.dailyQ.dm - 1 : state.dailyQ.dm,
+        kovaak: kind === "kovaak" ? state.dailyQ.kovaak - 1 : state.dailyQ.kovaak,
+        stream: kind === "stream" ? state.dailyQ.stream - 1 : state.dailyQ.stream,
+        nap: kind === "nap" ? state.dailyQ.nap - 1 : state.dailyQ.nap
+      },
+      weeklySportLeft: kind === "rest" ? state.weeklySportLeft - 1 : state.weeklySportLeft,
+      fans: kind === "stream" ? state.fans + rand(120, 260) : state.fans,
+      ytSubs: kind === "stream" ? state.ytSubs + rand(20, 70) : state.ytSubs,
+      twitchSubs: kind === "stream" ? state.twitchSubs + rand(2, 6) : state.twitchSubs,
+      tiltLevel: kind === "nap" ? Math.max(0, state.tiltLevel - 15) : kind === "rest" ? Math.max(0, state.tiltLevel - 22) : state.tiltLevel,
+      stats: {
+        ...state.stats,
+        aim: clamp(state.stats.aim + (kind === "kovaak" ? 2 : kind === "dm" ? 1 : 0)),
+        sense: clamp(state.stats.sense + (kind === "demos" ? 2 : 0)),
+        energy: clamp(state.stats.energy + (kind === "nap" ? 20 : kind === "rest" ? 32 : kind === "kovaak" ? -20 : -12)),
+        health: clamp(state.stats.health + (kind === "rest" ? 10 : kind === "kovaak" ? -4 : 0)),
+        mental: clamp(state.stats.mental + (kind === "rest" ? 5 : kind === "nap" ? 2 : 0)),
+        form: clamp(state.stats.form + (kind === "kovaak" ? 3 : kind === "stream" ? 2 : 0)),
+        rep: clamp(state.stats.rep + (kind === "stream" ? 2 : 0))
+      }
+    };
+    commit(next, { text: `Action effectuée : ${kind.toUpperCase()}`, kind: "good" });
+  };
+
+  const doJob = (jobId: string) => {
+    if (!state) return;
+    const job = PART_TIME_JOBS.find((j) => j.id === jobId);
+    if (!job || state.elo < job.minElo) return;
+    const mandatoryFree = state.ap <= 0 && state.workedToday < 1;
+    if (!mandatoryFree && state.ap <= 0) return;
+    const badDay = Math.random() < 1 / 3;
+    const next: PlayerState = {
+      ...state,
+      ap: mandatoryFree ? 0 : state.ap - 1,
+      workedToday: state.workedToday + 1,
+      money: Math.round((state.money + job.pay) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + job.pay) * 100) / 100,
+      tiltLevel: badDay ? clamp(state.tiltLevel + 12) : state.tiltLevel,
+      stats: {
+        ...state.stats,
+        energy: clamp(state.stats.energy - job.energyCost),
+        form: badDay ? clamp(state.stats.form - 6) : state.stats.form,
+        mental: badDay ? clamp(state.stats.mental - 7) : state.stats.mental
+      }
+    };
+    commit(next, { text: badDay ? `😩 Journée de merde : ${job.title} (+${job.pay} $, -6 Forme, -7 Mental)` : `💼 ${job.title} (+${job.pay} $)`, kind: badDay ? "bad" : "good" });
+    notify(badDay ? "😩 Journée de merde au travail (-6 Forme, -7 Mental) !" : `+${job.pay} $`);
+  };
+
+  const nextMonth = () => {
+    if (!state) return;
+    if (state.ap > 0) { notify(`Dépense d'abord tes ${state.ap} AP !`); return; }
+    if (state.workedToday < 1) { notify("🌅 Fais 1 travail le matin avant de passer au mois suivant !"); return; }
+    const newMonth = (state.month + 1) % 12;
+    const newYear = newMonth === 0 ? state.year + 1 : state.year;
+    const newAge = newMonth === 0 ? state.age + 1 : state.age;
+    const twitchPay = Math.round(state.twitchSubs * 2.5);
+    const acPay = state.academy?.allowance ?? 0;
+    const proPay = state.contract ? (state.contract.benched ? Math.round(state.contract.salary * 0.45) : state.contract.salary) : 0;
+    const richPay = state.traits?.some((tr) => tr.id === "rich_family") ? 300 : 0;
+    const totalPay = twitchPay + acPay + proPay + richPay;
+    const nextCooldowns: Record<string, number> = {};
+    Object.entries(state.academyCooldowns).forEach(([k, v]) => {
+      if (v > 1) nextCooldowns[k] = v - 1;
+    });
+
+    const next: PlayerState = {
+      ...state,
+      day: 1,
+      month: newMonth,
+      year: newYear,
+      age: newAge,
+      ap: state.apMax,
+      workedToday: 0,
+      dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1 },
+      weeklySportLeft: 3,
+      scrimMainDoneMonth: false,
+      academyCooldowns: nextCooldowns,
+      money: Math.round((state.money + totalPay) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + totalPay) * 100) / 100,
+      pracLevel: state.academy ? clamp(state.pracLevel + 6) : state.pracLevel,
+      tiltLevel: Math.max(0, state.tiltLevel - 20),
+      stats: { ...state.stats, form: clamp(state.stats.form + 2), mental: clamp(state.stats.mental + 1) },
+      academy: state.academy ? { ...state.academy, monthsPlayed: state.academy.monthsPlayed + 1, monthsLeft: Math.max(0, state.academy.monthsLeft - 1) } : null,
+      contract: state.contract ? { ...state.contract, monthsPlayed: state.contract.monthsPlayed + 1, monthsLeft: Math.max(0, state.contract.monthsLeft - 1) } : null
+    };
+    setCaffeine(0);
+    if (newMonth === 0) setShowAwards(true);
+    if (next.suspicion >= 100) {
+      setEndInfo({ badge: "Banni AC (100% Suspicion)", summary: "L'anti-cheat a détecté tes équipements suspects. Fin de carrière définitive." });
+    } else if (!activeEvent && Math.random() < 0.45) {
+      setActiveEvent(pickRandomEvent(next));
+    }
+    commit(next, { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" });
+    notify(`📅 ${t.months[newMonth]} ${newYear} ! (+${totalPay} $)`);
+  };
+
+  if (!state) {
+    return (
+      <>
+        <StartScreen
+          lang={lang}
+          t={t}
+          slot={slot}
+          slots={slots}
+          onChangeLang={changeLang}
+          onSelectSlot={(n) => { setActiveSlot(n); setSlot(n); }}
+          onLoadSlot={handleLoadSlot}
+          onDeleteSlot={handleDeleteSlot}
+          onShowPatchNotes={() => setShowPatchNotes(true)}
+          onStart={handleStart}
+        />
+        {showPatchNotes && (
+          <div className="modal-bg" onClick={() => setShowPatchNotes(false)}>
+            <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <h2>📝 Patch Notes — V{APP_VERSION}</h2>
+                <button className="btn btn-sm" onClick={() => setShowPatchNotes(false)}>✕</button>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {PATCH_NOTES.map((entry, idx) => (
+                  <div key={entry.version} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: idx === 0 ? "var(--accent)" : "var(--border-strong)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                      <strong style={{ fontFamily: "var(--mono)", color: idx === 0 ? "var(--accent)" : "var(--text)" }}>V{entry.version}</strong>
+                      <span className={`tag ${idx === 0 ? "tag-gold" : ""}`}>{entry.tag} • {entry.date}</span>
+                    </div>
+                    <div className="muted" style={{ marginBottom: 6 }}>{entry.summary}</div>
+                    <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 4, fontSize: 12.2 }}>
+                      {entry.items.map((it, i) => (
+                        <li key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+                          <span className={`tag ${it.type === "new" ? "tag-ok" : it.type === "fix" ? "tag-ko" : "tag-gold"}`} style={{ fontSize: 9.5, flexShrink: 0 }}>
+                            {it.type.toUpperCase()}
+                          </span>
+                          <span>{it.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  const myStars = getPlayerStars(state.elo, true);
+
+  if (endInfo) {
+    return (
+      <EndScreen
+        state={state}
+        badge={endInfo.badge}
+        summary={endInfo.summary}
+        onReplay={() => {
+          setEndInfo(null);
+          setActiveEvent(null);
+          setState(null);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <TeamLogo teamName={state.contract?.teamName ?? state.academy?.parentTeam ?? state.name} size={30} />
+          <div>
+            <strong>{state.originFlag} {state.name}</strong> <span className="tag">{state.role}</span>{" "}
+            <span style={{ color: "var(--gold)", fontSize: 12 }}>{formatStars(myStars)}</span>
+            <div className="muted">{state.age} ans • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <span className="pill">{state.day} {t.months[state.month]} {state.year}</span>
+          <span className="pill" style={{ color: "var(--ct)" }}>LVL {getFaceitLvl(state.elo)} • {state.elo} Elo</span>
+          <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
+          <button
+            className={`btn btn-sm ${state.ap === 0 && state.workedToday >= 1 ? "btn-primary" : ""}`}
+            disabled={state.ap > 0 || state.workedToday < 1}
+            onClick={nextMonth}
+          >
+            {state.ap > 0 ? `${t.spendApFirst} (${state.ap})` : state.workedToday < 1 ? t.workFirst : t.nextMonth}
+          </button>
+          <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
+          <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>⏭ Skip ({state.skipAp.month}/1)</button>
+          <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)}>
+            <option value="fr">🇫🇷 FR</option>
+            <option value="en">🇬🇧 EN</option>
+            <option value="es">🇪🇸 ES</option>
+            <option value="pt">🇧🇷 PT</option>
+            <option value="ru">🇷🇺 RU</option>
+          </select>
+          <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
+          <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son">{soundOn ? "🔊" : "🔇"}</button>
+          <button className="btn btn-sm" onClick={() => setShowFeedback(true)}>💬</button>
+          {isAdminUrl && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Debug">🛠️</button>}
+          <button className="btn btn-sm" onClick={() => {
+            if (window.confirm("Prendre ta retraite et terminer cette carrière ?")) {
+              try {
+                const raw = localStorage.getItem("cs2_life_sim_hof");
+                const list = raw ? (JSON.parse(raw) as unknown[]) : [];
+                const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
+                const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
+                list.unshift({ name: state.name, legacyScore: legacy, majors: state.majorsWon, rating, fans: state.fans, year: state.year, banned: false });
+                localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 50)));
+              } catch { /* ignore */ }
+              setEndInfo({ badge: "FIN DE CARRIÈRE", summary: `Retraite volontaire à ${state.age} ans après ${state.matchesPlayed} matchs.` });
+            }
+          }} title="Retraite">🏁</button>
+          <button className="btn btn-sm" onClick={() => setState(null)}>↺</button>
+        </div>
+      </header>
+
+      <div className="row" style={{ marginBottom: 10, padding: "7px 12px" }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span className="muted">Focus skip :</span>
+          <select className="select" style={{ padding: "4px 8px", fontSize: 12 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)}>
+            <option value="balanced">Équilibré</option>
+            <option value="aim">Full Aim / DM</option>
+            <option value="sense">Démos &amp; Map Pool</option>
+            <option value="stream">Stream &amp; Rep</option>
+            <option value="rest">Récup &amp; Mental</option>
+          </select>
+          <span className="tag tag-gold">Caféine : {caffeine}/2</span>
+          <span className="tag">Grand Slam : {state.sTierWins}/4</span>
+          <span className="tag">Stickers : {state.majorsWon}</span>
+        </div>
+        <button
+          className="btn btn-sm"
+          disabled={state.drinks <= 0 || caffeine >= 2}
+          onClick={() => {
+            setCaffeine((c) => c + 1);
+            commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: "🥤 Canette bue (+20 Énergie)", kind: "good" });
+            playBeep(660, 0.05);
+          }}
+        >
+          🥤 Boire canette ({state.drinks})
+        </button>
+      </div>
+
+      <nav className="tabs">
+        {(Object.keys(t.tabs) as TabId[]).map((id) => (
+          <button key={id} className={`tab-btn ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>
+            {t.tabs[id]}
+          </button>
+        ))}
+      </nav>
+
+      {tab === "play" && (
+        <div className="grid-2">
+          <div className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <strong>Planning 6 AP</strong>
+              <span>
+                🎯 {state.ap}/{state.apMax}
+                <span className="ap-dots">{Array.from({ length: state.apMax }).map((_, i) => <span key={i} className={`ap-dot ${i < state.ap ? "on" : ""}`} />)}</span>
+              </span>
+            </div>
+
+            {matchOpen && (
+              <MatchRoom
+                state={state}
+                onCancel={() => setMatchOpen(false)}
+                onComplete={({ record, eloDelta, won, rating, interviewFx }) => {
+                  const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
+                  const newLvl = getFaceitLvl(nextElo);
+                  const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
+                  setMatchOpen(false);
+                  commit({
+                    ...state,
+                    ap: Math.max(0, state.ap - 1),
+                    elo: nextElo,
+                    matchesPlayed: state.matchesPlayed + 1,
+                    wins: state.wins + (won ? 1 : 0),
+                    ratingSum: state.ratingSum + rating,
+                    badStreak: won ? 0 : state.badStreak + 1,
+                    tiltLevel: won ? Math.max(0, state.tiltLevel - 18) : clamp(state.tiltLevel + 25),
+                    lastFaceitLvlForSkipAp: lvlUp ? newLvl : state.lastFaceitLvlForSkipAp,
+                    skipAp: lvlUp ? { ...state.skipAp, month: 1 } : state.skipAp,
+                    eseaRankIdx: clamp(state.eseaRankIdx + (won && Math.random() < 0.2 ? 1 : 0), 0, ESEA_OFFICIAL_RANKS.length - 1),
+                    stats: {
+                      ...state.stats,
+                      energy: clamp(state.stats.energy - 16),
+                      mental: clamp(state.stats.mental + (won ? 2 : -6) + (interviewFx.mental ?? 0)),
+                      rep: clamp(state.stats.rep + (interviewFx.rep ?? 0)),
+                      form: clamp(state.stats.form + (interviewFx.form ?? 0))
+                    },
+                    recentMatches: [record, ...state.recentMatches].slice(0, 14)
+                  }, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R`, kind: won ? "good" : "bad" });
+                  notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}`);
+                }}
+              />
+            )}
+
+            <div className="schedule-box">
+              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌅 Matinée — Repos &amp; Travail obligatoire ({state.workedToday >= 1 ? "✅ fait" : "⏳ requis"})</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>Sieste ({state.dailyQ.nap}/1 j)</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>Sport ({state.weeklySportLeft}/3 sem)</button>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {PART_TIME_JOBS.map((j) => (
+                  <button key={j.id} className="btn btn-sm" disabled={state.elo < j.minElo || (state.ap <= 0 && state.workedToday >= 1)} onClick={() => doJob(j.id)}>
+                    {j.title} (+{j.pay} $)
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="schedule-box pm">
+              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>☀️ Après-midi — Entraînement</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 j)</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 j)</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0} onClick={() => doDaily("demos")}>Démos &amp; Map Pool</button>
+              </div>
+            </div>
+
+            <div className="schedule-box ev">
+              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌙 Soirée — Compétition &amp; Stream</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>▶ Match FACEIT (-1 AP)</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 j)</button>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <strong style={{ display: "block", marginBottom: 10 }}>Attributs &amp; Journal</strong>
+            <div className="grid-2" style={{ marginBottom: 12 }}>
+              {(Object.entries(state.stats) as [keyof PlayerState["stats"], number][]).map(([k, v]) => (
+                <div key={k}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                    <span style={{ textTransform: "uppercase", color: "var(--muted)" }}>{k}</span>
+                    <strong>{v}</strong>
+                  </div>
+                  <div className="stat-bar"><div className="stat-fill" style={{ width: `${v}%`, background: k === "health" ? "var(--green)" : k === "form" ? "var(--gold)" : "var(--ct)" }} /></div>
+                </div>
+              ))}
+            </div>
+            {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8 }}>😤 TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
+            <div className="row" style={{ marginBottom: 8 }}>
+              <span>🕵️ Hackusations : <strong>{hackusations}%</strong></span>
+              <button className="btn btn-sm" disabled={hackusations <= 0} onClick={() => { setHackusations((h) => Math.max(0, h - 18)); notify("📷 POV / Handcam postée (-18% hackusations) !"); playBeep(520, 0.06); }}>
+                📷 Poster POV / Handcam
+              </button>
+            </div>
+            <div className="log-list">
+              {state.logs.map((l, i) => <div key={i} className={`log-item ${l.kind}`}><strong>{l.date}</strong> — {l.text}</div>)}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "faceit" && (
+        <FaceitTab
+          state={state}
+          onStartMatch={() => { setTab("play"); startFaceitMatch(); }}
+          notify={notify}
+        />
+      )}
+
+      {tab === "esea" && <EseaTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+
+      {tab === "academy" && <AcademyTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
+
+      {tab === "contracts" && <ContractsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
+
+      {tab === "hltv" && (
+        <HltvTab
+          state={state}
+          onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)}
+          notify={notify}
+          onOpenPickem={() => setShowPickem(true)}
+        />
+      )}
+
+      {tab === "youtube" && (
+        <YoutubeTab
+          state={state}
+          onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)}
+          notify={notify}
+        />
+      )}
+
+      {tab === "comps" && <CompsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "relations" && <RelationsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
+      {tab === "seek" && <SeekTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "cases" && <CasesTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "dark" && <DarkMarketTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)} notify={notify} />}
+      {tab === "hof" && <HofTab state={state} />}
+
+      {showPickem && (
+        <PickemModal
+          year={state.year}
+          onClose={() => setShowPickem(false)}
+          onResult={(medal) => {
+            commit({ ...state, fans: state.fans + 500 }, { text: `🏆 Pick'Em ${state.year} : Médaille ${medal}`, kind: "major" });
+            notify(`Médaille Pick'Em obtenue : ${medal} !`);
+          }}
+        />
+      )}
+      {activeEvent && (
+        <EventModal
+          event={activeEvent}
+          onChoice={(fx: EventChoiceFx, label: string) => {
+            setActiveEvent(null);
+            if (fx.ban) {
+              setEndInfo({ badge: "Banni ESIC (322)", summary: "L'enquête matchfixing met fin à ta carrière définitivement." });
+              return;
+            }
+            commit({
+              ...state,
+              elo: Math.max(500, Math.min(4100, state.elo + (fx.elo ?? 0))),
+              money: Math.max(0, Math.round((state.money + (fx.money ?? 0)) * 100) / 100),
+              totalEarned: (fx.money ?? 0) > 0 ? state.totalEarned + (fx.money ?? 0) : state.totalEarned,
+              stats: {
+                ...state.stats,
+                aim: clamp(state.stats.aim + (fx.aim ?? 0)),
+                sense: clamp(state.stats.sense + (fx.sense ?? 0)),
+                mental: clamp(state.stats.mental + (fx.mental ?? 0)),
+                energy: clamp(state.stats.energy + (fx.energy ?? 0)),
+                rep: clamp(state.stats.rep + (fx.rep ?? 0)),
+                form: clamp(state.stats.form + (fx.form ?? 0))
+              }
+            }, { text: `Événement : ${label}`, kind: (fx.mental ?? 0) < 0 ? "bad" : "good" });
+            notify(`Choix validé : ${label}`);
+          }}
+        />
+      )}
+      {showAwards && <AwardsModal state={state} onClose={() => setShowAwards(false)} />}
+      {showAdmin && (
+        <AdminModal
+          state={state}
+          onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)}
+          notify={notify}
+          onClose={() => setShowAdmin(false)}
+        />
+      )}
+      {showFeedback && (
+        <FeedbackModal
+          defaultName={state.name}
+          onClose={() => setShowFeedback(false)}
+          onSent={() => notify("Merci pour ton feedback !")}
+        />
+      )}
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}

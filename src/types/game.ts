@@ -1,0 +1,245 @@
+export type LangCode = "fr" | "en" | "es" | "pt" | "ru";
+export type Difficulty = "normal" | "hard";
+export type RoleId = "AWPer" | "Entry" | "IGL" | "Lurker" | "Support";
+export type TabId =
+  | "play" | "faceit" | "esea" | "comps" | "academy" | "contracts"
+  | "seek" | "proteam" | "hltv" | "youtube" | "relations"
+  | "shop" | "cases" | "dark" | "hof";
+
+export interface Stats {
+  aim: number;
+  sense: number;
+  mental: number;
+  clutch: number;
+  energy: number;
+  health: number;
+  form: number;
+  rep: number;
+}
+
+export interface Teammate {
+  id: string;
+  name: string;
+  flag: string;
+  role: RoleId;
+  age: number;
+  affinity: number;
+  rating: number;
+}
+
+export interface Contract {
+  teamName: string;
+  tier: 1 | 2 | 3;
+  country: string;
+  salary: number;
+  yearsTotal: number;
+  monthsLeft: number;
+  monthsPlayed: number;
+  matchesInTeam: number;
+  trust: number;
+  benched: boolean;
+  isTop5: boolean;
+  minRating: number;
+  minMatches: number;
+  minPrac: number;
+  minChemistry: number;
+  majorsAtSign: number;
+  replaced5Star?: {
+    name: string;
+    stars: number;
+    majorsAtSign: number;
+    mvpsAtSign: number;
+  };
+  teammates: Teammate[];
+}
+
+export interface AcademyContract {
+  id: string;
+  name: string;
+  parentTeam: string;
+  parentTier: 1 | 2 | 3;
+  level: "local" | "eu" | "elite";
+  country: string;
+  allowance: number;
+  monthsLeft: number;
+  monthsPlayed: number;
+  renewed: boolean;
+  trust: number;
+  promoElo: number;
+  youthWins: number;
+  teammates: Teammate[];
+}
+
+export interface RivalDM {
+  id: string;
+  name: string;
+  teamName: string;
+  stars: number;
+  text: string;
+  resolved: boolean;
+}
+
+export interface MatchRecord {
+  date: string;
+  enemy: string;
+  map: string;
+  score: string;
+  won: boolean;
+  rating: number;
+  eloDelta: number;
+  side: "CT" | "T";
+}
+
+export interface LogEntry {
+  date: string;
+  text: string;
+  kind: "normal" | "good" | "bad" | "major" | "leak";
+}
+
+export interface PlayerState {
+  version: "20.0";
+  name: string;
+  origin: string;
+  originFlag: string;
+  role: RoleId;
+  familyName?: string;
+  traits?: Array<{ id: string; name: string; rarity: string }>;
+  birthDay?: number;
+  birthMonth?: number;
+  age: number;
+  day: number;
+  month: number;
+  year: number;
+  difficulty: Difficulty;
+  elo: number;
+  money: number;
+  totalEarned: number;
+  fans: number;
+  ytSubs: number;
+  twitchSubs: number;
+  pracLevel: number;
+  ap: number;
+  apMax: number;
+  workedToday: number;
+  dailyQ: { kovaak: number; dm: number; stream: number; nap: number };
+  weeklySportLeft: number;
+  skipAp: { week: number; month: number; year: number };
+  lastFaceitLvlForSkipAp: number;
+  tiltLevel: number;
+  badStreak: number;
+  matchesPlayed: number;
+  wins: number;
+  ratingSum: number;
+  majorsWon: number;
+  mvps: number;
+  sTierWins: number;
+  lansPlayed: number;
+  eseaRankIdx: number;
+  completedSponsors: string[];
+  academyHypeBonus: number;
+  academyCupWins: string[];
+  academyCooldowns: Record<string, number>;
+  scrimMainDoneMonth: boolean;
+  stats: Stats;
+  contract: Contract | null;
+  academy: AcademyContract | null;
+  rivalDMs: RivalDM[];
+  recentMatches: MatchRecord[];
+  logs: LogEntry[];
+  drinks: number;
+  internetTier: number;
+  pcBuild: Record<string, number>;
+  skins: Array<{ id: string; name: string; rarity: string; value: number }>;
+  customTeam: { name: string; tag: string; members: Teammate[] };
+  bmOwned: string[];
+  suspicion: number;
+  ended: boolean;
+  _savedAt?: number;
+}
+
+export interface SaveSlotSummary {
+  slot: number;
+  name: string;
+  originFlag: string;
+  age: number;
+  year: number;
+  elo: number;
+  money: number;
+  team: string;
+  savedAt: number | null;
+}
+
+export interface TeamDef {
+  name: string;
+  short: string;
+  tier: 1 | 2 | 3;
+  country: string;
+  elo: number;
+  rank: number;
+  logo: { bg: string; fg: string; txt: string; shape: "hex" | "diamond" | "circle" | "slash" | "shield" };
+}
+
+export interface AcademyDef {
+  id: string;
+  name: string;
+  parentTeam: string;
+  parentTier: 1 | 2 | 3;
+  level: "local" | "eu" | "elite";
+  minYear: number;
+  maxYear: number;
+  country: string;
+  minElo: number;
+  minHype: number;
+  minFans: number;
+  salaryRange: [number, number];
+  promoElo: number;
+  spots: number;
+}
+
+export interface AcademyTournamentDef {
+  id: string;
+  name: string;
+  level: "local" | "eu" | "elite";
+  prize: number;
+  fans: number;
+  prac: number;
+  diff: number;
+  desc: string;
+}
+
+export interface SponsorDef {
+  id: string;
+  name: string;
+  minRep: number;
+  minFans: number;
+  cash: number;
+  fansGain: number;
+  desc: string;
+}
+
+export interface StreamerDef {
+  id: string;
+  name: string;
+  region: string;
+  rep: number;
+  fans: number;
+  ytSubs: number;
+  twitchSubs: number;
+  elo: number;
+  lans: number;
+  maxTier: 1 | 2 | null;
+  cash: number;
+  fansGain: number;
+  desc: string;
+}
+
+export interface ProPlayerDef {
+  id: string;
+  name: string;
+  team: string;
+  flag: string;
+  role: RoleId;
+  baseRating: number;
+  eraStart: number;
+  eraEnd: number;
+}

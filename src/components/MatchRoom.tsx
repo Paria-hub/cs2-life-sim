@@ -1,0 +1,297 @@
+import { useEffect, useRef, useState } from "react";
+import { MAPS, MAP_SIDE_BIAS } from "../data/gameData";
+import { calcOfficialFaceitElo, clamp, rand } from "../engine/utils";
+import type { MatchRecord, PlayerState } from "../types/game";
+
+interface LobbyPlayer {
+  name: string;
+  flag: string;
+  elo: number;
+  isYou?: boolean;
+  k?: number;
+  d?: number;
+  rating?: number;
+}
+
+interface Props {
+  state: PlayerState;
+  onCancel: () => void;
+  onComplete: (result: {
+    record: MatchRecord;
+    eloDelta: number;
+    won: boolean;
+    rating: number;
+    interviewFx: { mental?: number; rep?: number; form?: number };
+  }) => void;
+}
+
+const SERVERS = [
+  { id: "paris", label: "🇫🇷 Paris", ping: "18ms" },
+  { id: "frankfurt", label: "🇩🇪 Frankfurt", ping: "26ms" },
+  { id: "stockholm", label: "🇸🇪 Stockholm", ping: "39ms" }
+] as const;
+
+const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
+
+export function MatchRoom({ state, onCancel, onComplete }: Props) {
+  const [phase, setPhase] = useState<"veto" | "knife" | "play" | "interview">("veto");
+  const [remainingMaps, setRemainingMaps] = useState<string[]>([...MAPS]);
+  const [pickedMap, setPickedMap] = useState<string>("Mirage");
+  const [side, setSide] = useState<"CT" | "T">("CT");
+  const [serverId, setServerId] = useState<typeof SERVERS[number]["id"]>("paris");
+  const [ipToast, setIpToast] = useState<string | null>(null);
+  const [timeoutUsed, setTimeoutUsed] = useState(false);
+  const [timeoutRounds, setTimeoutRounds] = useState(0);
+  const [oppElo] = useState(() => Math.max(500, state.elo + rand(-140, 140)));
+
+  const [us, setUs] = useState(0);
+  const [them, setThem] = useState(0);
+  const [log, setLog] = useState<string[]>([]);
+
+  // Mini-jeu timing
+  const [cursor, setCursor] = useState(10);
+  const dirRef = useRef(1);
+  const zoneWidth = Math.max(8, 22 - Math.round(state.tiltLevel * 0.12));
+  const zoneLeft = 50 - zoneWidth / 2;
+
+  // Lobby 5v5
+  const [allies] = useState<LobbyPlayer[]>(() => [
+    { name: state.name, flag: state.originFlag, elo: state.elo, isYou: true },
+    { name: "Kairo12", flag: "🇫🇷", elo: Math.max(500, state.elo + rand(-80, 80)) },
+    { name: "Soren77", flag: "🇩🇰", elo: Math.max(500, state.elo + rand(-80, 80)) },
+    { name: "Trixy09", flag: "🇸🇪", elo: Math.max(500, state.elo + rand(-80, 80)) },
+    { name: "Valk31", flag: "🇵🇱", elo: Math.max(500, state.elo + rand(-80, 80)) }
+  ]);
+  const [opps] = useState<LobbyPlayer[]>(() => [
+    { name: "Daxen44", flag: "🇷🇺", elo: Math.max(500, oppElo + rand(-80, 80)) },
+    { name: "Nylz88", flag: "🇺🇦", elo: Math.max(500, oppElo + rand(-80, 80)) },
+    { name: "Brax23", flag: "🇩🇪", elo: Math.max(500, oppElo + rand(-80, 80)) },
+    { name: "Mavik55", flag: "🇫🇮", elo: Math.max(500, oppElo + rand(-80, 80)) },
+    { name: "PyroX19", flag: "🇪🇸", elo: Math.max(500, oppElo + rand(-80, 80)) }
+  ]);
+
+  const [finalScoreboard, setFinalScoreboard] = useState<LobbyPlayer[]>([]);
+
+  useEffect(() => {
+    if (phase !== "play") return;
+    const id = window.setInterval(() => {
+      setCursor((prev) => {
+        let next = prev + dirRef.current * 2.8;
+        if (next >= 96) { dirRef.current = -1; next = 96; }
+        if (next <= 2) { dirRef.current = 1; next = 2; }
+        return next;
+      });
+    }, 28);
+    return () => window.clearInterval(id);
+  }, [phase]);
+
+  const banMap = (m: string) => {
+    const next = remainingMaps.filter((x) => x !== m);
+    if (next.length > 1) {
+      const botBan = next[rand(0, next.length - 1)];
+      const after = next.filter((x) => x !== botBan);
+      if (after.length === 1) {
+        setPickedMap(after[0]);
+        setRemainingMaps(after);
+        setPhase("knife");
+        return;
+      }
+      setRemainingMaps(after);
+    } else if (next.length === 1) {
+      setPickedMap(next[0]);
+      setRemainingMaps(next);
+      setPhase("knife");
+    }
+  };
+
+  const finishMatch = (finalUs: number, finalThem: number) => {
+    const won = finalUs > finalThem;
+    const rating = Number((won ? 1.08 + Math.random() * 0.42 : 0.72 + Math.random() * 0.34).toFixed(2));
+    setFinalScoreboard(
+      allies.map((p) => ({
+        ...p,
+        k: p.isYou ? Math.round(11 + rating * 10) : rand(9, 22),
+        d: p.isYou ? Math.max(7, Math.round(21 - rating * 5)) : rand(10, 20),
+        rating: p.isYou ? rating : Number((0.76 + Math.random() * 0.56).toFixed(2))
+      })).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    );
+    setUs(finalUs);
+    setThem(finalThem);
+    setPhase("interview");
+  };
+
+  const copyServerIp = () => {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(SERVER_CONNECT_CMD).catch(() => {});
+    }
+    setIpToast(`Copié : ${SERVER_CONNECT_CMD}`);
+    setLog((prev) => [`📋 ${SERVER_CONNECT_CMD}`, ...prev].slice(0, 6));
+    window.setTimeout(() => setIpToast(null), 2600);
+  };
+
+  const callTimeout = () => {
+    if (timeoutUsed) return;
+    setTimeoutUsed(true);
+    setTimeoutRounds(2);
+    setLog((prev) => ["⏸ Timeout tactique activé (+6% morale/round pendant 2 rounds)", ...prev].slice(0, 6));
+  };
+
+  const playRound = (bonus: number, label: string) => {
+    const bias = MAP_SIDE_BIAS[pickedMap];
+    const sideBonus = bias === side ? 4 : bias === "Balanced" ? 0 : -2;
+    const timeoutBonus = timeoutRounds > 0 ? 6 : 0;
+    const pct = clamp(
+      Math.round(
+        50 + (state.stats.aim + state.stats.sense - 90) * 0.35 +
+        (state.stats.form - 50) * 0.2 + (state.stats.health < 50 ? -8 : 0) -
+        state.tiltLevel * 0.2 + sideBonus + timeoutBonus + bonus
+      ),
+      15, 92
+    );
+    if (timeoutRounds > 0) setTimeoutRounds((r) => Math.max(0, r - 1));
+    const wonR = Math.random() * 100 < pct;
+    const gain = rand(2, 4);
+    const nUs = wonR ? us + gain : us + Math.max(0, gain - 2);
+    const nThem = wonR ? them + Math.max(0, gain - 2) : them + gain;
+    setLog((prev) => [`${wonR ? "✅" : "❌"} ${label}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${pct}%) → ${nUs}-${nThem}`, ...prev].slice(0, 6));
+    if (nUs >= 13 && nUs > nThem) { finishMatch(13, Math.min(11, nThem)); return; }
+    if (nThem >= 13 && nThem > nUs) { finishMatch(Math.min(11, nUs), 13); return; }
+    if (nUs >= 12 && nThem >= 12) { finishMatch(wonR ? 16 : 14, wonR ? 14 : 16); return; }
+    setUs(nUs);
+    setThem(nThem);
+  };
+
+  const shootTiming = () => {
+    const hit = cursor >= zoneLeft && cursor <= zoneLeft + zoneWidth;
+    playRound(hit ? 20 : -12, hit ? "🎯 Tir parfait !" : "😬 Tir manqué");
+  };
+
+  const quickSim = () => {
+    const won = Math.random() * 100 < clamp(50 + (state.stats.aim + state.stats.sense - 90) * 0.4 - state.tiltLevel * 0.2, 20, 85);
+    finishMatch(won ? 13 : rand(5, 11), won ? rand(5, 11) : 13);
+  };
+
+  const completeWithInterview = (tone: "humble" | "confident" | "trash") => {
+    const won = us > them;
+    const delta = calcOfficialFaceitElo(state.elo, oppElo, won);
+    const yourRow = finalScoreboard.find((r) => r.isYou);
+    const rating = yourRow?.rating ?? (won ? 1.15 : 0.88);
+    const fx = tone === "humble" ? { mental: 4, rep: 3 } : tone === "confident" ? { rep: 7, form: 4 } : { rep: 12, mental: -3 };
+    onComplete({
+      won,
+      eloDelta: delta,
+      rating,
+      interviewFx: fx,
+      record: {
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
+        enemy: `Mix ${oppElo}`,
+        map: pickedMap,
+        score: `${us}-${them}`,
+        won,
+        rating,
+        eloDelta: delta,
+        side
+      }
+    });
+  };
+
+  return (
+    <div className="schedule-box" style={{ borderColor: "var(--accent)", marginBottom: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+        <strong>🎮 MATCH ROOM 5v5 — {pickedMap} ({side}) • {us} : {them}</strong>
+        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          <select
+            className="select"
+            value={serverId}
+            onChange={(e) => setServerId(e.target.value as typeof SERVERS[number]["id"])}
+            aria-label="Serveur"
+          >
+            {SERVERS.map((s) => (
+              <option key={s.id} value={s.id}>{s.label} ({s.ping})</option>
+            ))}
+          </select>
+          <button className="btn btn-sm" onClick={copyServerIp} title={SERVER_CONNECT_CMD}>📋 IP</button>
+          {phase === "play" && <button className="btn btn-sm" onClick={quickSim}>⚡ Simuler la fin</button>}
+          {phase !== "interview" && <button className="btn btn-danger btn-sm" onClick={onCancel}>Quitter</button>}
+        </div>
+      </div>
+
+      {ipToast && (
+        <div className="tag tag-ok" style={{ marginBottom: 8, display: "inline-block" }}>
+          {ipToast}
+        </div>
+      )}
+
+      <div className="grid-2" style={{ marginBottom: 10 }}>
+        <div>{allies.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong style={{ color: p.isYou ? "var(--gold)" : "var(--text)" }}>{p.name}</strong> • {p.elo}</div>)}</div>
+        <div>{opps.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong>{p.name}</strong> • {p.elo}</div>)}</div>
+      </div>
+
+      {phase === "veto" && (
+        <div>
+          <div className="muted" style={{ marginBottom: 6 }}><strong>Veto Lobby King</strong> — clique sur une map à bannir :</div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {remainingMaps.map((m) => (
+              <button key={m} className="btn btn-danger btn-sm" onClick={() => banMap(m)}>BAN {m}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {phase === "knife" && (
+        <div>
+          <div className="muted" style={{ marginBottom: 6 }}>
+            🔪 <strong>Knife Round gagné sur {pickedMap}</strong> (tendance officielle : <strong>{MAP_SIDE_BIAS[pickedMap]}</strong>) — choisis ton side :
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-primary btn-sm" onClick={() => { setSide("CT"); setPhase("play"); }}>🛡️ CT (!stay)</button>
+            <button className="btn btn-primary btn-sm" onClick={() => { setSide("T"); setPhase("play"); }}>💣 T (!switch)</button>
+          </div>
+        </div>
+      )}
+
+      {phase === "play" && (
+        <div>
+          <div className="muted" style={{ marginBottom: 6 }}>🎯 Mini-jeu de timing (zone dorée : <strong>{zoneWidth}%</strong> {state.tiltLevel > 0 ? `• rétrécie par Tilt ${state.tiltLevel}%` : ""})</div>
+          <div style={{ position: "relative", height: 22, background: "#0b0e14", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
+            <div style={{ position: "absolute", left: `${zoneLeft}%`, width: `${zoneWidth}%`, top: 0, bottom: 0, background: "rgba(250,204,21,0.45)", borderLeft: "2px solid var(--gold)", borderRight: "2px solid var(--gold)" }} />
+            <div style={{ position: "absolute", left: `${cursor}%`, top: 0, bottom: 0, width: 4, background: "#fff", boxShadow: "0 0 8px #fff" }} />
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
+            <button className="btn btn-primary btn-sm" onClick={shootTiming}>🎯 TIRER !</button>
+            <button className="btn btn-sm" onClick={() => playRound(6, "Clutch sécurisé")}>Jouer safe</button>
+            <button className="btn btn-sm" onClick={() => playRound(10, "Entry agressif")}>Push agressif</button>
+            <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
+              {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout actif (${timeoutRounds})` : "⏸ Timeout utilisé") : "⏸ Timeout"}
+            </button>
+          </div>
+          <div className="log-list" style={{ maxHeight: 100 }}>
+            {log.map((l, i) => <div key={i} className="log-item">{l}</div>)}
+          </div>
+        </div>
+      )}
+
+      {phase === "interview" && (
+        <div>
+          <strong style={{ color: us > them ? "var(--green)" : "var(--red)" }}>
+            {us > them ? "🏆 VICTOIRE" : "💔 DÉFAITE"} {us} – {them} sur {pickedMap}
+          </strong>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, margin: "8px 0" }}>
+            {finalScoreboard.map((p) => (
+              <div key={p.name} className="row" style={{ padding: "4px 8px", fontSize: 12 }}>
+                <span style={{ color: p.isYou ? "var(--gold)" : undefined }}>{p.flag} <strong>{p.name}</strong></span>
+                <span className="tag">{p.k}/{p.d} • {p.rating} R</span>
+              </div>
+            ))}
+          </div>
+          <div className="muted" style={{ marginBottom: 6 }}>Interview d'après-match :</div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button className="btn btn-sm" onClick={() => completeWithInterview("humble")}>Humble (+Mental, +Rep)</button>
+            <button className="btn btn-primary btn-sm" onClick={() => completeWithInterview("confident")}>Confiant (+Rep, +Forme)</button>
+            <button className="btn btn-danger btn-sm" onClick={() => completeWithInterview("trash")}>Trash talk (+12 Rep, -Mental)</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

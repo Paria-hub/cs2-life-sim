@@ -1,0 +1,149 @@
+import { useState } from "react";
+import { INTERNET_TIERS, PC_SLOTS } from "../../data/extraData";
+import { clamp, formatMoney } from "../../engine/utils";
+import type { PlayerState } from "../../types/game";
+
+type ResolutionMode = "4:3" | "16:9";
+
+const RES_STORAGE_KEY = "cs2_life_sim_resolution";
+
+function loadResolution(): ResolutionMode {
+  try {
+    const saved = window.localStorage.getItem(RES_STORAGE_KEY);
+    if (saved === "4:3" || saved === "16:9") return saved;
+  } catch {
+    /* ignore storage error */
+  }
+  return "4:3";
+}
+
+interface Props {
+  state: PlayerState;
+  onUpdate: (next: PlayerState, log?: string) => void;
+  notify: (msg: string) => void;
+}
+
+export function ShopTab({ state, onUpdate, notify }: Props) {
+  const [resolution, setResolution] = useState<ResolutionMode>(() => loadResolution());
+
+  const selectResolution = (next: ResolutionMode) => {
+    setResolution(next);
+    try {
+      window.localStorage.setItem(RES_STORAGE_KEY, next);
+    } catch {
+      /* ignore storage error */
+    }
+    notify(next === "4:3" ? "Résolution 4:3 Stretched activée (+Aim focus)" : "Résolution 16:9 Natif activée (+Vision/Sense)");
+  };
+
+  const buyDrink = (qty: number, price: number) => {
+    if (state.money < price) { notify("Solde insuffisant !"); return; }
+    onUpdate({
+      ...state,
+      money: Math.round((state.money - price) * 100) / 100,
+      drinks: state.drinks + qty
+    }, `🥤 +${qty} boisson(s) énergisante(s)`);
+  };
+
+  const drinkOne = () => {
+    if (state.drinks <= 0) return;
+    onUpdate({
+      ...state,
+      drinks: state.drinks - 1,
+      stats: { ...state.stats, energy: clamp(state.stats.energy + 20) }
+    }, "⚡ Boisson bue (+20 Énergie)");
+  };
+
+  const nextNet = INTERNET_TIERS[state.internetTier + 1];
+
+  return (
+    <div className="card">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <h2>Setup PC, Fibre &amp; Énergie</h2>
+        <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
+      </div>
+
+      <div className="row" style={{ marginBottom: 12 }}>
+        <span>🥤 Boissons en stock : <strong>{state.drinks}</strong></span>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <button className="btn btn-sm" disabled={state.drinks <= 0} onClick={drinkOne}>Boire (+20 ⚡)</button>
+          <button className="btn btn-sm" disabled={state.money < 4} onClick={() => buyDrink(1, 4)}>1 canette (4 $)</button>
+          <button className="btn btn-primary btn-sm" disabled={state.money < 20} onClick={() => buyDrink(6, 20)}>Pack 6 (20 $)</button>
+        </div>
+      </div>
+
+      <div className="row" style={{ marginBottom: 12 }}>
+        <span>🌐 Connexion : <strong>{INTERNET_TIERS[state.internetTier]?.name ?? "ADSL"}</strong></span>
+        {nextNet ? (
+          <button
+            className="btn btn-primary btn-sm"
+            disabled={state.money < nextNet.price}
+            onClick={() => onUpdate({ ...state, money: Math.round((state.money - nextNet.price) * 100) / 100, internetTier: state.internetTier + 1 }, `🌐 Upgrade ${nextNet.name}`)}
+          >
+            Passer à {nextNet.name} ({nextNet.price} $)
+          </button>
+        ) : <span className="tag tag-ok">MAX</span>}
+      </div>
+
+      <div className="row" style={{ marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
+        <span>
+          🖥️ Config In-Game (Résolution) :{" "}
+          <strong>{resolution === "4:3" ? "4:3 Stretched (+Aim focus)" : "16:9 Natif (+Vision/Sense)"}</strong>
+        </span>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <button
+            className={`btn btn-sm ${resolution === "4:3" ? "btn-primary" : ""}`}
+            onClick={() => selectResolution("4:3")}
+          >
+            4:3 Stretched (+Aim focus)
+          </button>
+          <button
+            className={`btn btn-sm ${resolution === "16:9" ? "btn-primary" : ""}`}
+            onClick={() => selectResolution("16:9")}
+          >
+            16:9 Natif (+Vision/Sense)
+          </button>
+        </div>
+      </div>
+
+      <div className="grid-auto">
+        {PC_SLOTS.map((slot) => {
+          const curIdx = state.pcBuild[slot.slot] ?? 0;
+          const cur = slot.tiers[curIdx] ?? slot.tiers[0];
+          const next = slot.tiers[curIdx + 1];
+          const lockedYear = next && next.year > state.year;
+          return (
+            <div key={slot.slot} className="schedule-box">
+              <strong>{slot.label}</strong>
+              <div className="muted">Actuel : {cur.name}</div>
+              {next ? (
+                <button
+                  className="btn btn-primary btn-sm"
+                  style={{ marginTop: 8 }}
+                  disabled={lockedYear || state.money < next.price}
+                  onClick={() => {
+                    onUpdate({
+                      ...state,
+                      money: Math.round((state.money - next.price) * 100) / 100,
+                      pcBuild: { ...state.pcBuild, [slot.slot]: curIdx + 1 },
+                      stats: {
+                        ...state.stats,
+                        aim: clamp(state.stats.aim + (next.fx.aim ?? 0)),
+                        sense: clamp(state.stats.sense + (next.fx.sense ?? 0)),
+                        mental: clamp(state.stats.mental + (next.fx.mental ?? 0)),
+                        energy: clamp(state.stats.energy + (next.fx.energy ?? 0))
+                      }
+                    }, `🖥️ Upgrade ${next.name}`);
+                    notify(`${next.name} équipé !`);
+                  }}
+                >
+                  {lockedYear ? `Dispo ${next.year}` : `${next.name} (${next.price} $)`}
+                </button>
+              ) : <span className="tag tag-ok" style={{ display: "inline-block", marginTop: 8 }}>MAX</span>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,155 @@
+import { useEffect, useState } from "react";
+import type { PlayerState } from "../../types/game";
+import { clamp } from "../../engine/utils";
+
+interface Props {
+  state: PlayerState;
+  onUpdate: (next: PlayerState, log?: string) => void;
+  notify: (msg: string) => void;
+  onClose: () => void;
+}
+
+interface FeedbackItem {
+  name?: string;
+  stars?: number;
+  msg?: string;
+  at?: number;
+}
+
+function readFeedbacks(): FeedbackItem[] {
+  try {
+    const raw = localStorage.getItem("cs2_life_sim_feedback");
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is FeedbackItem => typeof item === "object" && item !== null);
+  } catch {
+    return [];
+  }
+}
+
+export function AdminModal({ state, onUpdate, notify, onClose }: Props) {
+  const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>(() => readFeedbacks());
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const apply = (patch: Partial<PlayerState>, label: string) => {
+    onUpdate({ ...state, ...patch }, `[ADMIN] ${label}`);
+    notify(`Admin : ${label}`);
+  };
+
+  const addMoney = (amount: number) => {
+    apply(
+      { money: state.money + amount, totalEarned: state.totalEarned + amount },
+      `+${amount.toLocaleString("fr-FR")} $`
+    );
+  };
+
+  const setAllStats85 = () => {
+    apply(
+      {
+        stats: {
+          ...state.stats,
+          aim: 85,
+          sense: 85,
+          mental: 85,
+          clutch: 85,
+          energy: clamp(Math.max(state.stats.energy, 85), 0, 100),
+          health: clamp(Math.max(state.stats.health, 85), 0, 100),
+          form: 85,
+          rep: 85
+        }
+      },
+      "Toutes stats à 85"
+    );
+  };
+
+  const refreshFeedbacks = () => {
+    setFeedbacks(readFeedbacks());
+    notify("Feedbacks rechargés.");
+  };
+
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="card modal-box" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <h2>🛠️ Panel Admin</h2>
+          <button className="btn btn-sm" onClick={onClose}>✕</button>
+        </div>
+
+        <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
+          Actions rapides
+        </strong>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "10px 0 16px" }}>
+          <button className="btn btn-sm" onClick={() => addMoney(5000)}>+5 000 $</button>
+          <button className="btn btn-sm" onClick={() => addMoney(50000)}>+50 000 $</button>
+          <button className="btn btn-sm" onClick={() => apply({ elo: state.elo + 500 }, "+500 Elo")}>
+            +500 Elo
+          </button>
+          <button className="btn btn-sm btn-primary" onClick={() => apply({ elo: 3100 }, "Elo fixé à 3100 (FPL)")}>
+            Set 3100 Elo (FPL)
+          </button>
+          <button className="btn btn-sm" onClick={() => apply({ drinks: state.drinks + 10 }, "+10 Boissons")}>
+            +10 Boissons
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={() => apply({ stats: { ...state.stats, energy: 100 } }, "Énergie 100%")}
+          >
+            Énergie 100%
+          </button>
+          <button className="btn btn-sm" onClick={setAllStats85}>Tout stats à 85</button>
+          <button className="btn btn-sm" onClick={() => apply({ fans: state.fans + 25000 }, "+25k Fans")}>
+            +25k Fans
+          </button>
+          <button className="btn btn-sm" onClick={() => apply({ majorsWon: state.majorsWon + 1 }, "+1 Major")}>
+            +1 Major
+          </button>
+          <button className="btn btn-sm" onClick={() => apply({ mvps: state.mvps + 1 }, "+1 MVP")}>
+            +1 MVP
+          </button>
+          <button className="btn btn-sm" onClick={() => apply({ sTierWins: state.sTierWins + 1 }, "+1 S-Tier")}>
+            +1 S-Tier
+          </button>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
+            Feedbacks locaux ({feedbacks.length})
+          </strong>
+          <button className="btn btn-sm" onClick={refreshFeedbacks}>Actualiser</button>
+        </div>
+
+        {feedbacks.length === 0 ? (
+          <div className="muted" style={{ fontSize: 13 }}>Aucun feedback enregistré dans le navigateur.</div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 240, overflowY: "auto" }}>
+            {feedbacks.map((fb, idx) => {
+              const starCount = Math.max(0, Math.min(5, Math.round(Number(fb.stars) || 0)));
+              const dateLabel = fb.at ? new Date(fb.at).toLocaleString("fr-FR") : "Date inconnue";
+              return (
+                <div key={`${fb.at ?? idx}-${idx}`} className="row" style={{ alignItems: "flex-start" }}>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>
+                      {fb.name || "Anonyme"} <span className="muted">• {dateLabel}</span>
+                    </div>
+                    <div style={{ fontSize: 13, marginTop: 2 }}>{fb.msg || ""}</div>
+                  </div>
+                  <span className="tag" style={{ color: "#fde047", whiteSpace: "nowrap" }}>
+                    {"★".repeat(starCount)}{"☆".repeat(5 - starCount)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

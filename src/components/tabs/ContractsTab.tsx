@@ -1,0 +1,441 @@
+import { PRO_PLAYERS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
+import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
+import {
+  calcPlayerHype,
+  calcTeamChemistry,
+  clamp,
+  formatMoney,
+  formatStars,
+  getCareerRating,
+  getMarketValueByStars,
+  getPlayerStars,
+  rand
+} from "../../engine/utils";
+import type { Contract, PlayerState, RivalDM, TeamDef } from "../../types/game";
+import { TeamLogo } from "../TeamLogo";
+
+interface Props {
+  state: PlayerState;
+  onUpdate: (next: PlayerState, log?: string) => void;
+  notify: (msg: string) => void;
+}
+
+function getCoachEval(trust: number): { label: string; tagClass: string; barColor: string } {
+  if (trust >= 65) {
+    return { label: "🟢 Satisfait", tagClass: "tag-ok", barColor: "#22c55e" };
+  }
+  if (trust >= 38) {
+    return { label: "🟡 Sous pression", tagClass: "tag-gold", barColor: "#f59e0b" };
+  }
+  return { label: "🔴 Menacé de banc/kick", tagClass: "tag-ko", barColor: "#ef4444" };
+}
+
+function formatDuration(months: number): string {
+  const safe = Math.max(0, Math.round(months));
+  const y = Math.floor(safe / 12);
+  const m = safe % 12;
+  if (y > 0 && m > 0) return `${y} an${y > 1 ? "s" : ""} ${m} mois`;
+  if (y > 0) return `${y} an${y > 1 ? "s" : ""}`;
+  return `${m} mois`;
+}
+
+export function ContractsTab({ state, onUpdate, notify }: Props) {
+  const careerRating = getCareerRating(state);
+  const playerStars = Math.max(
+    getPlayerStars(careerRating, false),
+    getPlayerStars(state.elo, true)
+  );
+  const marketValue = getMarketValueByStars(playerStars);
+  const hype = calcPlayerHype(state);
+  const contract = state.contract;
+
+  const handleTeamBuilding = () => {
+    if (!contract) return;
+    if (state.ap < 1) {
+      notify("AP insuffisant (-1 AP requis) !");
+      return;
+    }
+    const updatedMates = contract.teammates.map((m) => ({
+      ...m,
+      affinity: clamp(m.affinity + rand(5, 9), 0, 100)
+    }));
+    const newChem = calcTeamChemistry(updatedMates);
+    onUpdate(
+      {
+        ...state,
+        ap: state.ap - 1,
+        tiltLevel: clamp(state.tiltLevel - 12, 0, 100),
+        stats: {
+          ...state.stats,
+          mental: clamp(state.stats.mental + 2, 0, 100)
+        },
+        contract: {
+          ...contract,
+          trust: clamp(contract.trust + 3, 0, 100),
+          teammates: updatedMates
+        }
+      },
+      `🤝 Team building avec ${contract.teamName} : Chimie ${newChem}%, Tilt -12, Confiance +3%.`
+    );
+    notify(`Team building réussi ! Chimie d'équipe : ${newChem}%`);
+  };
+
+  const handleTradeRequest = () => {
+    if (!contract) return;
+    if (contract.monthsPlayed < 12) {
+      notify("Transfert verrouillé pendant l'An 1 (12 mois minimum).");
+      return;
+    }
+    const leftTeam = contract.teamName;
+    onUpdate(
+      {
+        ...state,
+        contract: null,
+        stats: {
+          ...state.stats,
+          rep: clamp(state.stats.rep - 3, 0, 100)
+        }
+      },
+      `🔄 Demande de transfert acceptée : tu quittes ${leftTeam} pour l'Agence Libre (-3 Rep).`
+    );
+    notify(`Tu es désormais Agent Libre (-3 Rep).`);
+  };
+
+  const handleSign = (team: TeamDef) => {
+    const rules = TIER_CONTRACT_RULES[team.tier];
+    const [minSal, maxSal] = rules.salaryRange;
+    const starFactor = (playerStars - 1) / 4;
+    const baseSalary = Math.round(minSal + (maxSal - minSal) * starFactor * 0.75 + rand(0, Math.round((maxSal - minSal) * 0.25)));
+    const salary = Math.min(maxSal, Math.max(minSal, baseSalary));
+    const yearsTotal = rand(rules.minYears, rules.maxYears);
+    const isTop5 = team.rank <= 5;
+
+    const eraProsInTeam = PRO_PLAYERS.filter(
+      (p) => p.team === team.name && state.year >= p.eraStart && state.year <= p.eraEnd
+    );
+    const replacedTeamPro =
+      eraProsInTeam.find((p) => p.role === state.role) ??
+      eraProsInTeam.sort((a, b) => b.baseRating - a.baseRating)[0];
+
+    const fallbackRival = pickRivalPro(state.year);
+    const rival = replacedTeamPro ?? fallbackRival;
+    const rivalStars = getPlayerStars(rival.baseRating, false);
+    const isReplacing5Star = rivalStars >= 5;
+
+    const newContract: Contract = {
+      teamName: team.name,
+      tier: team.tier,
+      country: team.country,
+      salary,
+      yearsTotal,
+      monthsLeft: yearsTotal * 12,
+      monthsPlayed: 0,
+      matchesInTeam: 0,
+      trust: 68,
+      benched: false,
+      isTop5,
+      minRating: isTop5 ? 1.16 : rules.minRating,
+      minMatches: rules.minMatches,
+      minPrac: rules.minPrac,
+      minChemistry: isTop5 ? 70 : rules.minChemistry,
+      majorsAtSign: state.majorsWon,
+      replaced5Star: isReplacing5Star
+        ? {
+            name: rival.name,
+            stars: rivalStars,
+            majorsAtSign: state.majorsWon,
+            mvpsAtSign: state.mvps
+          }
+        : undefined,
+      teammates: generateTeammates(false)
+    };
+
+    const dmText = isReplacing5Star
+      ? `T'as vraiment cru pouvoir prendre ma place chez ${team.name} ? Les fans vont vite réclamer mon retour. On se revoit sur le serveur.`
+      : `Bien joué pour la signature chez ${team.name}... Profite bien tant que ça dure, je compte bien te fumer au prochain tournoi.`;
+
+    const newDM: RivalDM = {
+      id: `dm_${Date.now()}_${rand(100, 999)}`,
+      name: rival.name,
+      teamName: team.name,
+      stars: rivalStars,
+      text: dmText,
+      resolved: false
+    };
+
+    onUpdate(
+      {
+        ...state,
+        academy: null,
+        contract: newContract,
+        rivalDMs: [newDM, ...state.rivalDMs]
+      },
+      `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
+        isReplacing5Star ? ` — Tu remplaces la légende ${rival.name} (${formatStars(rivalStars)}) !` : ""
+      }`
+    );
+    notify(
+      isReplacing5Star
+        ? `Signé chez ${team.name} ! DM furieux de ${rival.name} (${formatStars(rivalStars)}) reçu.`
+        : `Signé chez ${team.name} ! DM de rivalité de ${rival.name} reçu.`
+    );
+  };
+
+  const chemistry = contract ? calcTeamChemistry(contract.teammates) : 0;
+  const evalInfo = contract ? getCoachEval(contract.trust) : null;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Valeur Marchande & Étoiles */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h2 style={{ marginBottom: 4 }}>Contrats &amp; Marché des Transferts</h2>
+            <div className="muted">
+              Rating carrière : <strong>{careerRating.toFixed(2)}</strong> • ELO : <strong>{state.elo}</strong> • Hype : <strong>{hype}%</strong>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <span className="tag tag-gold" style={{ fontSize: 13 }}>
+              {formatStars(playerStars)} ({playerStars}★)
+            </span>
+            <span className="tag tag-ok" style={{ fontSize: 13 }}>
+              Valeur : {formatMoney(marketValue)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Contrat Actuel */}
+      {contract ? (
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <TeamLogo teamName={contract.teamName} size={36} />
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <h3 style={{ margin: 0 }}>{contract.country} {contract.teamName}</h3>
+                  <span className="tag">Tier {contract.tier}</span>
+                  {contract.isTop5 && <span className="tag tag-gold">TOP 5 MONDIAL</span>}
+                  {contract.benched && <span className="tag tag-ko">BANC</span>}
+                </div>
+                <div className="muted">
+                  Salaire : <strong>{formatMoney(contract.salary)}/mois</strong> • Restant : <strong>{formatDuration(contract.monthsLeft)}</strong> ({contract.yearsTotal} an{contract.yearsTotal > 1 ? "s" : ""}) • Joué : <strong>{contract.monthsPlayed} mois</strong>
+                </div>
+              </div>
+            </div>
+            {evalInfo && (
+              <span className={`tag ${evalInfo.tagClass}`} style={{ fontSize: 12 }}>
+                Coach : {evalInfo.label}
+              </span>
+            )}
+          </div>
+
+          {/* Barre de confiance GM/Coach */}
+          {evalInfo && (
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
+                <span>Confiance GM / Coach</span>
+                <strong>{contract.trust}%</strong>
+              </div>
+              <div style={{ width: "100%", height: 10, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+                <div
+                  style={{
+                    width: `${clamp(contract.trust, 0, 100)}%`,
+                    height: "100%",
+                    background: evalInfo.barColor,
+                    transition: "width 0.25s ease"
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Objectifs de saison */}
+          <div className="schedule-box" style={{ marginBottom: 12 }}>
+            <strong style={{ display: "block", marginBottom: 8 }}>🎯 Objectifs de saison</strong>
+            <div className="grid-auto" style={{ gap: 8 }}>
+              <div className="muted">
+                {careerRating >= contract.minRating ? "✅" : "⬜"} Rating ≥ <strong>{contract.minRating.toFixed(2)}</strong>{" "}
+                <span className="tag">{careerRating.toFixed(2)}</span>
+              </div>
+              <div className="muted">
+                {contract.matchesInTeam >= contract.minMatches ? "✅" : "⬜"} Matchs ≥ <strong>{contract.minMatches}</strong>{" "}
+                <span className="tag">{contract.matchesInTeam}/{contract.minMatches}</span>
+              </div>
+              <div className="muted">
+                {state.pracLevel >= contract.minPrac ? "✅" : "⬜"} PRAC ≥ <strong>{contract.minPrac}</strong>{" "}
+                <span className="tag">{state.pracLevel}/{contract.minPrac}</span>
+              </div>
+              <div className="muted">
+                {chemistry >= contract.minChemistry ? "✅" : "⬜"} Chimie ≥ <strong>{contract.minChemistry}%</strong>{" "}
+                <span className="tag">{chemistry}%</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Box Top 5 Mondial */}
+          {contract.isTop5 && (() => {
+            const majorsInTeam = state.majorsWon - contract.majorsAtSign;
+            const okMajors = majorsInTeam >= 2;
+            const okRating = careerRating >= 1.16;
+            const okChem = chemistry >= 70;
+            return (
+              <div className="schedule-box" style={{ borderLeftColor: "var(--gold, #f59e0b)", marginBottom: 12 }}>
+                <strong style={{ display: "block", marginBottom: 6 }}>🏆 Objectif Top 5 Mondial</strong>
+                <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 13 }}>
+                  <span>{okMajors ? "✅" : "⬜"} <strong>2 Majors en 2 ans</strong> ({majorsInTeam}/2)</span>
+                  <span>{okRating ? "✅" : "⬜"} Rating ≥ <strong>1.16</strong> ({careerRating.toFixed(2)})</span>
+                  <span>{okChem ? "✅" : "⬜"} Chimie ≥ <strong>70%</strong> ({chemistry}%)</span>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Box Remplacement 5★ / Quête GOAT de la Team */}
+          {contract.replaced5Star && (() => {
+            const rep = contract.replaced5Star;
+            const majorsSince = state.majorsWon - rep.majorsAtSign;
+            const mvpsSince = state.mvps - rep.mvpsAtSign;
+            const y1Done = majorsSince >= 1 && mvpsSince >= 1;
+            const goatDone = majorsSince >= 2 && mvpsSince >= 3 && state.sTierWins >= 4;
+
+            return !y1Done ? (
+              <div className="schedule-box" style={{ borderLeftColor: "var(--red, #ef4444)", marginBottom: 12 }}>
+                <strong style={{ display: "block", marginBottom: 6 }}>
+                  🔥 An 1 obligatoire — Tu remplaces {rep.name} ({formatStars(rep.stars)})
+                </strong>
+                <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 13 }}>
+                  <span>{majorsSince >= 1 ? "✅" : "⬜"} <strong>1 Major</strong> ({majorsSince}/1)</span>
+                  <span>{mvpsSince >= 1 ? "✅" : "⬜"} <strong>1 MVP</strong> ({mvpsSince}/1)</span>
+                </div>
+              </div>
+            ) : (
+              <div className="schedule-box" style={{ borderLeftColor: "#a855f7", marginBottom: 12 }}>
+                <strong style={{ display: "block", marginBottom: 6 }}>
+                  👑 Quête « GOAT de la Team » {goatDone ? "— ACCOMPLIE !" : `(Successeur de ${rep.name})`}
+                </strong>
+                <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 13 }}>
+                  <span>{majorsSince >= 2 ? "✅" : "⬜"} <strong>2+ Majors</strong> ({majorsSince}/2)</span>
+                  <span>{mvpsSince >= 3 ? "✅" : "⬜"} <strong>3+ MVPs</strong> ({mvpsSince}/3)</span>
+                  <span>{state.sTierWins >= 4 ? "✅" : "⬜"} <strong>Intel Grand Slam (4 S-Tier)</strong> ({state.sTierWins}/4)</span>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Actions Contrat */}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              className="btn btn-primary btn-sm"
+              disabled={state.ap < 1}
+              onClick={handleTeamBuilding}
+            >
+              🤝 Team building (-1 AP)
+            </button>
+            <button
+              className="btn btn-danger btn-sm"
+              disabled={contract.monthsPlayed < 12}
+              onClick={handleTradeRequest}
+              title={contract.monthsPlayed < 12 ? "Verrouillé pendant l'An 1 (< 12 mois)" : "Demander un transfert (-3 Rep)"}
+            >
+              {contract.monthsPlayed < 12
+                ? `🔒 Transfert verrouillé (${contract.monthsPlayed}/12 mois)`
+                : "🔄 Demander un transfert (Trade)"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="card">
+          <div className="muted">
+            Tu es actuellement <strong>Agent Libre</strong>. Choisis une offre ci-dessous pour signer un contrat pro et lancer ta carrière en équipe !
+          </div>
+        </div>
+      )}
+
+      {/* Grille des Offres */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <h3 style={{ margin: 0 }}>Offres des Équipes ({TEAMS.length})</h3>
+          <span className="muted">Salaires réalistes par Tier</span>
+        </div>
+        <div className="grid-auto">
+          {TEAMS.map((team) => {
+            const rules = TIER_CONTRACT_RULES[team.tier];
+            const isCurrent = contract?.teamName === team.name;
+            const isTop5 = team.rank <= 5;
+            const reqElo = team.tier === 1 ? 2850 : team.tier === 2 ? 2250 : 1650;
+            const reqRating = team.tier === 1 ? 1.12 : team.tier === 2 ? 1.04 : 0;
+            const canSign = state.elo >= reqElo && careerRating >= reqRating;
+            return (
+              <div key={team.name} className="schedule-box" style={{ marginBottom: 0, opacity: isCurrent || canSign ? 1 : 0.72 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  <TeamLogo teamName={team.name} size={26} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <strong>{team.country} {team.name}</strong>
+                      <span className="tag">T{team.tier}</span>
+                      {isTop5 && <span className="tag tag-gold">#{team.rank}</span>}
+                    </div>
+                    <div className="muted" style={{ fontSize: 12 }}>
+                      {formatMoney(rules.salaryRange[0])} – {formatMoney(rules.salaryRange[1])}/mois • {rules.minYears}–{rules.maxYears} ans
+                    </div>
+                  </div>
+                </div>
+                <div className="muted" style={{ fontSize: 11, marginBottom: 8 }}>
+                  Objectif : Rating ≥ {isTop5 ? "1.16" : rules.minRating.toFixed(2)} • Chimie ≥ {isTop5 ? 70 : rules.minChemistry}%
+                  {!canSign && !isCurrent && <><br />Requis : {reqElo} Elo{reqRating > 0 ? ` & ${reqRating.toFixed(2)} R` : ""}</>}
+                </div>
+                <button
+                  className={`btn btn-sm ${isCurrent ? "" : canSign ? "btn-primary" : ""}`}
+                  disabled={isCurrent || !canSign}
+                  onClick={() => handleSign(team)}
+                >
+                  {isCurrent ? "✅ Équipe actuelle" : canSign ? "Signer" : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Aperçu DMs de Rivalité */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <h3 style={{ margin: 0 }}>🔥 DMs de Rivalité</h3>
+          <span className="tag">{state.rivalDMs.length}</span>
+        </div>
+        {state.rivalDMs.length === 0 ? (
+          <div className="muted">Aucun DM de rivalité pour le moment. Signe dans une équipe pour déclencher des réactions !</div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {state.rivalDMs.slice(0, 5).map((dm) => (
+              <div
+                key={dm.id}
+                className="schedule-box"
+                style={{
+                  marginBottom: 0,
+                  borderLeftColor: dm.resolved ? "var(--muted, #64748b)" : "var(--red, #ef4444)",
+                  opacity: dm.resolved ? 0.72 : 1
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                  <strong>
+                    {dm.name} <span className="muted">({dm.teamName})</span>
+                  </strong>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <span className="tag tag-gold">{formatStars(dm.stars)}</span>
+                    <span className={`tag ${dm.resolved ? "tag-ok" : "tag-ko"}`}>
+                      {dm.resolved ? "Traité" : "Nouveau"}
+                    </span>
+                  </div>
+                </div>
+                <div className="muted" style={{ marginTop: 4 }}>« {dm.text} »</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
