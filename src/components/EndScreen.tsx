@@ -221,7 +221,7 @@ export function EndScreen({ state, badge, summary, onReplay }: EndScreenProps) {
                     color: "var(--text)",
                     background: active ? "var(--surface-3)" : "var(--surface-2)",
                     borderColor: active ? rec.accent : "var(--border)",
-                    borderLeft: `3px solid ${rec.accent}`
+                    borderLeftColor: rec.accent
                   }}
                 >
                   <div

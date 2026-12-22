@@ -6,11 +6,11 @@ interface Props {
 }
 
 const RARITY_COLOR: Record<Rarity, string> = {
-  common: "#cbd5e1",
-  rare: "#93c5fd",
-  epic: "#c4b5fd",
-  legendary: "#fde047",
-  mythic: "#ff99ea"
+  common: "var(--rarity-common)",
+  rare: "var(--rarity-rare)",
+  epic: "var(--rarity-epic)",
+  legendary: "var(--rarity-legendary)",
+  mythic: "var(--rarity-mythic)"
 };
 
 export function DropsModal({ onClose }: Props) {

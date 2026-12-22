@@ -276,6 +276,8 @@ export function App() {
           t={t}
           slot={slot}
           slots={slots}
+          darkMode={darkMode}
+          onToggleTheme={() => setDarkMode((d) => !d)}
           onChangeLang={changeLang}
           onSelectSlot={(n) => { setActiveSlot(n); setSlot(n); }}
           onLoadSlot={handleLoadSlot}
