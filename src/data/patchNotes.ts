@@ -13,14 +13,14 @@ export interface PatchNoteEntry {
   items: PatchItem[];
 }
 
-export const APP_VERSION = "20.0.0";
+export const APP_VERSION = "0.0.1";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
-    version: "20.0.0",
+    version: "0.0.1",
     date: "2026-12-23",
-    tag: "REFONTE TS",
-    summary: "Migration complète vers Vite + React + TypeScript strict avec parité V19.2 et suite QA verte.",
+    tag: "PRE-ALPHA TS",
+    summary: "Base pre-alpha React + TypeScript strict (reprise complète de la version JS avec tests unitaires et QA).",
     items: [
       { type: "new", text: "Architecture modulaire React + TypeScript strict (zéro wrapper legacy _orig*)." },
       { type: "new", text: "Créateur complet : 10 spins famille, 5 spins traits indépendants, Prestige, rôle Coach (HoF), anniversaire complet et table % Drop." },

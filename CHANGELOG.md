@@ -3,8 +3,8 @@
 La convention de versionage est décrite dans [VERSIONING.md](./VERSIONING.md).
 La source unique de vérité utilisée par le jeu est [`src/data/patchNotes.ts`](./src/data/patchNotes.ts).
 
-## [20.0.0] — 2026-12-23 (`REFONTE TS`)
-Refonte complète vers **Vite + React + TypeScript strict** avec parité **V19.2**.
+## [0.0.1] — 2026-12-23 (`PRE-ALPHA TS`)
+Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versions JS archivées ci-dessous).
 - **NEW** : Architecture modulaire React + TypeScript strict (zéro wrapper legacy `_orig*`).
 - **NEW** : Créateur complet (10 spins famille, 5 spins traits indépendants, Prestige, rôle `Coach (HoF)`, anniversaire jour/mois/année, modale `% Drop`).
 - **NEW** : Match Room 5v5 (9 maps dont `Vertigo`, Veto Lobby King, Knife Round `!stay/!switch`, Serveur/IP, Timeout, mini-jeu timing, Interview).
