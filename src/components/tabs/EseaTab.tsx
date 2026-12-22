@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ESEA_OFFICIAL_RANKS, MAPS } from "../../data/gameData";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { MatchRecord, PlayerState } from "../../types/game";
@@ -94,13 +94,14 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
     state.academy?.name ||
     (state.customTeam.name ? state.customTeam.name : `${state.name} Stack`);
 
-  const [passPlan, setPassPlan] = useState<PassPlan>("none");
-  const [passMonthsLeft, setPassMonthsLeft] = useState<number>(0);
-  const [rankProgress, setRankProgress] = useState<number>(0);
-  const [seasonNumber, setSeasonNumber] = useState<number>(1);
-  const [standings, setStandings] = useState<StandingTeam[]>(() =>
-    buildInitialStandings(playerTeamName, state.originFlag)
-  );
+  const passPlan: PassPlan = state.eseaState?.passPlan ?? "none";
+  const passMonthsLeft = state.eseaState?.passMonthsLeft ?? 0;
+  const rankProgress = state.eseaState?.rankProgress ?? 0;
+  const seasonNumber = state.eseaState?.seasonNumber ?? 1;
+  const standings: StandingTeam[] =
+    state.eseaState?.standings && state.eseaState.standings.length > 0
+      ? state.eseaState.standings
+      : buildInitialStandings(playerTeamName, state.originFlag);
 
   const rankIdx = clamp(state.eseaRankIdx, 0, ESEA_OFFICIAL_RANKS.length - 1);
   const currentRank = ESEA_OFFICIAL_RANKS[rankIdx];
@@ -127,12 +128,18 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
       return;
     }
     const monthsAdded = offer.id === "season" ? 3 : 1;
-    setPassPlan(offer.id);
-    setPassMonthsLeft((prev) => (passPlan === offer.id ? prev + monthsAdded : monthsAdded));
+    const nextMonths = passPlan === offer.id ? passMonthsLeft + monthsAdded : monthsAdded;
     onUpdate(
       {
         ...state,
-        money: Math.round((state.money - offer.price) * 100) / 100
+        money: Math.round((state.money - offer.price) * 100) / 100,
+        eseaState: {
+          passPlan: offer.id,
+          passMonthsLeft: nextMonths,
+          rankProgress,
+          seasonNumber,
+          standings
+        }
       },
       `🎟️ Abonnement activé : ${offer.label} (-${formatMoney(offer.price)})`
     );
@@ -140,9 +147,22 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
   };
 
   const resetSeason = () => {
-    setSeasonNumber((n) => n + 1);
-    setStandings(buildInitialStandings(playerTeamName, state.originFlag));
-    notify(`Saison #${seasonNumber + 1} ESEA lancée !`);
+    const nextSeason = seasonNumber + 1;
+    const nextStandings = buildInitialStandings(playerTeamName, state.originFlag);
+    onUpdate(
+      {
+        ...state,
+        eseaState: {
+          passPlan,
+          passMonthsLeft,
+          rankProgress,
+          seasonNumber: nextSeason,
+          standings: nextStandings
+        }
+      },
+      `🔄 Nouvelle saison ESEA #${nextSeason} lancée`
+    );
+    notify(`Saison #${nextSeason} ESEA lancée !`);
   };
 
   const runLeagueMatch = (simulated: boolean) => {
@@ -210,8 +230,6 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
         }
       }
     }
-    setRankProgress(nextProgress);
-
     // Update all 8 teams for this round of the season
     const otherOpps = opponents.filter((t) => t.id !== chosenOpp.id);
     const shuffled = [...otherOpps].sort(() => Math.random() - 0.5);
@@ -226,35 +244,33 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
       pairResults.set(b.id, { w: aWins ? 0 : 1, l: aWins ? 1 : 0, rd: aWins ? -margin : margin });
     }
 
-    setStandings((prev) =>
-      prev.map((team) => {
-        if (team.isPlayer) {
-          return {
-            ...team,
-            name: playerTeamName,
-            wins: team.wins + (won ? 1 : 0),
-            losses: team.losses + (won ? 0 : 1),
-            rd: team.rd + roundDiff
-          };
-        }
-        if (team.id === chosenOpp.id) {
-          return {
-            ...team,
-            wins: team.wins + (won ? 0 : 1),
-            losses: team.losses + (won ? 1 : 0),
-            rd: team.rd - roundDiff
-          };
-        }
-        const sim = pairResults.get(team.id);
-        if (!sim) return team;
+    const nextStandings: StandingTeam[] = standings.map((team) => {
+      if (team.isPlayer) {
         return {
           ...team,
-          wins: team.wins + sim.w,
-          losses: team.losses + sim.l,
-          rd: team.rd + sim.rd
+          name: playerTeamName,
+          wins: team.wins + (won ? 1 : 0),
+          losses: team.losses + (won ? 0 : 1),
+          rd: team.rd + roundDiff
         };
-      })
-    );
+      }
+      if (team.id === chosenOpp.id) {
+        return {
+          ...team,
+          wins: team.wins + (won ? 0 : 1),
+          losses: team.losses + (won ? 1 : 0),
+          rd: team.rd - roundDiff
+        };
+      }
+      const sim = pairResults.get(team.id);
+      if (!sim) return team;
+      return {
+        ...team,
+        wins: team.wins + sim.w,
+        losses: team.losses + sim.l,
+        rd: team.rd + sim.rd
+      };
+    });
 
     const matchRecord: MatchRecord = {
       date: formatDate(state),
@@ -286,6 +302,13 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
         totalEarned: state.totalEarned + cashBonus,
         fans: state.fans + fansGain,
         recentMatches: [matchRecord, ...state.recentMatches].slice(0, 20),
+        eseaState: {
+          passPlan,
+          passMonthsLeft,
+          rankProgress: nextProgress,
+          seasonNumber,
+          standings: nextStandings
+        },
         stats: {
           ...state.stats,
           energy: clamp(state.stats.energy - (simulated ? 6 : 12)),

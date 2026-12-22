@@ -40,7 +40,7 @@ interface Props {
 
 export function CompsTab({ state, onUpdate, notify }: Props) {
   const [travel, setTravel] = useState<"eco" | "comfort">("eco");
-  const [activeCoachId, setActiveCoachId] = useState<string | null>(null);
+  const activeCoachId = state.activeCoachId ?? null;
 
   const activeCoach = COACHES.find((c) => c.id === activeCoachId) ?? null;
   const coachesUnlocked = state.elo >= COACH_MIN_ELO;
@@ -51,11 +51,11 @@ export function CompsTab({ state, onUpdate, notify }: Props) {
       return;
     }
     if (activeCoachId === coach.id) {
-      setActiveCoachId(null);
+      onUpdate({ ...state, activeCoachId: null }, `🧠 Coach licencié : ${coach.name}`);
       notify(`Coach licencié : ${coach.name}`);
       return;
     }
-    setActiveCoachId(coach.id);
+    onUpdate({ ...state, activeCoachId: coach.id }, `🧠 Coach recruté : ${coach.name} (+${coach.winBonus}% win)`);
     notify(`Coach recruté : ${coach.name} (+${coach.winBonus}% win)`);
   };
 

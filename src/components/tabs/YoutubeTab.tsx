@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { CS_SPONSORS, STREAMERS } from "../../data/gameData";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
@@ -101,7 +100,7 @@ function getStreamerChecklist(state: PlayerState, st: StreamerDef) {
 }
 
 export function YoutubeTab({ state, onUpdate, notify }: Props) {
-  const [doneCollabs, setDoneCollabs] = useState<string[]>([]);
+  const doneCollabs = state.doneCollabs ?? [];
 
   const monthlyTwitchRevenue = Math.round(state.twitchSubs * 2.5);
   const completedSponsorCount = CS_SPONSORS.filter((s) =>
@@ -213,13 +212,12 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
     const ytGain = Math.round(fansGain * 0.18);
     const twitchGain = Math.max(5, Math.round(fansGain * 0.008));
 
-    if (!alreadyDone) {
-      setDoneCollabs((prev) => [...prev, st.id]);
-    }
+    const nextDoneCollabs = alreadyDone ? doneCollabs : [...doneCollabs, st.id];
 
     onUpdate(
       {
         ...state,
+        doneCollabs: nextDoneCollabs,
         money: Math.round((state.money + cashGain) * 100) / 100,
         totalEarned: state.totalEarned + cashGain,
         fans: state.fans + fansGain,
