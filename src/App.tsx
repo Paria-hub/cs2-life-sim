@@ -56,7 +56,6 @@ export function App() {
   const [autoFocus, setAutoFocus] = useState<"balanced" | "aim" | "sense" | "stream" | "rest">("balanced");
   const isAdminUrl = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("admin") === "1";
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
-  const [hackusations, setHackusations] = useState(0);
   const [darkMode, setDarkMode] = useState(() => {
     try { return localStorage.getItem("cs2_life_sim_theme") !== "light"; } catch { return true; }
   });
@@ -255,7 +254,14 @@ export function App() {
       tiltLevel: Math.max(0, state.tiltLevel - 20),
       stats: { ...state.stats, form: clamp(state.stats.form + 2), mental: clamp(state.stats.mental + 1) },
       academy: state.academy ? { ...state.academy, monthsPlayed: state.academy.monthsPlayed + 1, monthsLeft: Math.max(0, state.academy.monthsLeft - 1) } : null,
-      contract: state.contract ? { ...state.contract, monthsPlayed: state.contract.monthsPlayed + 1, monthsLeft: Math.max(0, state.contract.monthsLeft - 1) } : null
+      contract: state.contract ? { ...state.contract, monthsPlayed: state.contract.monthsPlayed + 1, monthsLeft: Math.max(0, state.contract.monthsLeft - 1) } : null,
+      eseaState: state.eseaState
+        ? {
+            ...state.eseaState,
+            passMonthsLeft: Math.max(0, state.eseaState.passMonthsLeft - 1),
+            passPlan: Math.max(0, state.eseaState.passMonthsLeft - 1) === 0 ? "none" : state.eseaState.passPlan
+          }
+        : undefined
     };
     setCaffeine(0);
     if (newMonth === 0) setShowAwards(true);
@@ -518,8 +524,8 @@ export function App() {
             </div>
             {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8 }}>😤 TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
             <div className="row" style={{ marginBottom: 8 }}>
-              <span>🕵️ Hackusations : <strong>{hackusations}%</strong></span>
-              <button className="btn btn-sm" disabled={hackusations <= 0} onClick={() => { setHackusations((h) => Math.max(0, h - 18)); notify("📷 POV / Handcam postée (-18% hackusations) !"); playBeep(520, 0.06); }}>
+              <span>🕵️ Hackusations : <strong>{state.hackusations ?? 0}%</strong></span>
+              <button className="btn btn-sm" disabled={(state.hackusations ?? 0) <= 0} onClick={() => { commit({ ...state, hackusations: Math.max(0, (state.hackusations ?? 0) - 18) }, { text: "📷 POV / Handcam postée (-18% hackusations)", kind: "good" }); notify("📷 POV / Handcam postée (-18% hackusations) !"); playBeep(520, 0.06); }}>
                 📷 Poster POV / Handcam
               </button>
             </div>
