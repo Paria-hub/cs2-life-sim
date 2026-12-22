@@ -118,7 +118,7 @@ export function StartScreen({
       <div className="card start-wrap">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <button className="badge" onClick={onShowPatchNotes} style={{ cursor: "pointer" }}>
-            <span className="dot" /> CS2 LIFE SIM V20.0 • REACT + TYPESCRIPT
+            <span className="dot" /> CS2 LIFE SIM v0.0.1 • PRE-ALPHA TS
           </button>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <select className="select" value={lang} onChange={(e) => onChangeLang(e.target.value as LangCode)}>
