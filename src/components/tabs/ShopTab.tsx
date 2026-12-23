@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { INTERNET_TIERS, PC_SLOTS } from "../../data/extraData";
 import { clamp, formatMoney } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
@@ -21,9 +23,10 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
-export function ShopTab({ state, onUpdate, notify }: Props) {
+export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [resolution, setResolution] = useState<ResolutionMode>(() => loadResolution());
 
   const selectResolution = (next: ResolutionMode) => {
@@ -59,16 +62,16 @@ export function ShopTab({ state, onUpdate, notify }: Props) {
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <h2>Setup PC, Fibre &amp; Énergie</h2>
+        <h2>{tr(lang, "Setup PC, Fibre & Énergie")}</h2>
         <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
       </div>
 
       <div className="row" style={{ marginBottom: 12 }}>
-        <span>🥤 Boissons en stock : <strong>{state.drinks}</strong></span>
+        <span>🥤 {pickLang(lang, { fr: "Boissons en stock :", en: "Drinks in stock:", es: "Bebidas en stock:", pt: "Bebidas em stock:", ru: "Напитки в запасе:" })} <strong>{state.drinks}</strong></span>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <button className="btn btn-sm" disabled={state.drinks <= 0} onClick={drinkOne}>Boire (+20 ⚡)</button>
-          <button className="btn btn-sm" disabled={state.money < 4} onClick={() => buyDrink(1, 4)}>1 canette (4 $)</button>
-          <button className="btn btn-primary btn-sm" disabled={state.money < 20} onClick={() => buyDrink(6, 20)}>Pack 6 (20 $)</button>
+          <button className="btn btn-sm" disabled={state.drinks <= 0} onClick={drinkOne}>{pickLang(lang, { fr: "Boire", en: "Drink", es: "Beber", pt: "Beber", ru: "Выпить" })} (+20 ⚡)</button>
+          <button className="btn btn-sm" disabled={state.money < 4} onClick={() => buyDrink(1, 4)}>{pickLang(lang, { fr: "1 canette (4 $)", en: "1 can ($4)", es: "1 lata ($4)", pt: "1 lata ($4)", ru: "1 банка ($4)" })}</button>
+          <button className="btn btn-primary btn-sm" disabled={state.money < 20} onClick={() => buyDrink(6, 20)}>{pickLang(lang, { fr: "Pack 6 (20 $)", en: "6-Pack ($20)", es: "Pack 6 ($20)", pt: "Pack 6 ($20)", ru: "Набор 6 ($20)" })}</button>
         </div>
       </div>
 

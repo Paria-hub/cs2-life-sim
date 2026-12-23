@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { LangCode } from "../../i18n";
+import { tr } from "../../i18n/uiText";
 import { CASES, type CaseDef } from "../../data/extraData";
 import { formatMoney, rand } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
@@ -7,6 +9,7 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 type Rarity = "blue" | "purple" | "red" | "gold";
@@ -295,7 +298,7 @@ function rollFloat(min: number, max: number): number {
   return Math.round((min + Math.random() * (max - min)) * 100) / 100;
 }
 
-export function CasesTab({ state, onUpdate, notify }: Props) {
+export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mode, setMode] = useState<CaseMode>("official");
 
   const openCase = (c: RichCaseDef) => {
@@ -416,7 +419,7 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
-        <h2>Caisses &amp; Skins</h2>
+        <h2>{tr(lang, "Caisses & Skins")}</h2>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button className={`btn btn-sm ${mode === "official" ? "btn-primary" : ""}`} onClick={() => setMode("official")}>CS:GO / CS2</button>
           <button className={`btn btn-sm ${mode === "hellcase" ? "btn-primary" : ""}`} onClick={() => setMode("hellcase")}>Hellcase</button>
