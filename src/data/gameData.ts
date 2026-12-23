@@ -73,10 +73,10 @@ export const PRO_PLAYERS: ProPlayerDef[] = [
   // Pros actuels
   { id: "zywoo", name: "ZywOo", team: "Team Vitality", flag: "🇫🇷", role: "AWPer", baseRating: 1.32, eraStart: 2018, eraEnd: 2026 },
   { id: "donk", name: "donk", team: "Team Spirit", flag: "🇷🇺", role: "Entry", baseRating: 1.36, eraStart: 2023, eraEnd: 2026 },
-  { id: "m0nesy", name: "m0NESY", team: "G2 Esports", flag: "🇷🇺", role: "AWPer", baseRating: 1.29, eraStart: 2021, eraEnd: 2026 },
+  { id: "m0nesy", name: "m0NESY", team: "Falcons", flag: "🇷🇺", role: "AWPer", baseRating: 1.29, eraStart: 2021, eraEnd: 2026 },
   { id: "apex", name: "apEX", team: "Team Vitality", flag: "🇫🇷", role: "IGL", baseRating: 0.99, eraStart: 2013, eraEnd: 2026 },
   { id: "niko", name: "NiKo", team: "Falcons", flag: "🇧🇦", role: "Entry", baseRating: 1.21, eraStart: 2015, eraEnd: 2026 },
-  { id: "karrigan", name: "karrigan", team: "FaZe Clan", flag: "🇩🇰", role: "IGL", baseRating: 0.96, eraStart: 2013, eraEnd: 2026 },
+  { id: "karrigan", name: "karrigan", team: "Falcons", flag: "🇩🇰", role: "IGL", baseRating: 0.96, eraStart: 2013, eraEnd: 2026 },
   { id: "ropz", name: "ropz", team: "Team Vitality", flag: "🇪🇪", role: "Lurker", baseRating: 1.19, eraStart: 2017, eraEnd: 2026 },
   { id: "b1t", name: "b1t", team: "NAVI", flag: "🇺🇦", role: "Support", baseRating: 1.14, eraStart: 2020, eraEnd: 2026 },
   { id: "s1mple", name: "s1mple", team: "Free / Légende", flag: "🇺🇦", role: "AWPer", baseRating: 1.28, eraStart: 2015, eraEnd: 2026 },
