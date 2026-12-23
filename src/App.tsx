@@ -694,32 +694,75 @@ export function App() {
               </div>
             </div>
 
-            <div className="dash-kpi-strip" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: 8 }}>
-              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <TrophySprite kind="major" size={18} label="Majors gagnés" />
-                <div><span>Majors</span><strong>{state.majorsWon}</strong></div>
+            <div
+              className="dash-kpi-strip"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(112px, 1fr))",
+                gap: 8,
+                paddingTop: 12,
+                paddingBottom: 12
+              }}
+            >
+              {([
+                { kind: "major" as const, label: "Majors", value: String(state.majorsWon), title: "Majors gagnés" },
+                { kind: "lan" as const, label: "Grand Slam", value: String(state.sTierWins), title: "Tournois S-Tier gagnés" },
+                { kind: "mvp" as const, label: "MVPs", value: String(state.mvps), title: "Médailles MVP" },
+                { kind: "top20" as const, label: "Stickers", value: String(state.majorsWon), title: "Stickers Major" },
+                { kind: "award" as const, label: "Pick'Em", value: String((state.pickemMedals ?? []).length), title: "Pick'Em Coins" }
+              ]).map((kpi) => (
+                <div
+                  key={kpi.label}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "6px 8px",
+                    borderRadius: 8,
+                    background: "rgba(255,255,255,0.025)",
+                    border: "1px solid var(--border)"
+                  }}
+                >
+                  <TrophySprite kind={kpi.kind} size={18} label={kpi.title} />
+                  <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.15, minWidth: 0 }}>
+                    <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>
+                      {kpi.label}
+                    </span>
+                    <strong style={{ fontFamily: "var(--mono)", fontSize: 15, color: "var(--text)" }}>
+                      {kpi.value}
+                    </strong>
+                  </div>
+                </div>
+              ))}
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  padding: "6px 10px",
+                  borderRadius: 8,
+                  background: "rgba(255,255,255,0.025)",
+                  border: "1px solid var(--border)",
+                  lineHeight: 1.15
+                }}
+              >
+                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>LANs</span>
+                <strong style={{ fontFamily: "var(--mono)", fontSize: 15, color: "var(--text)" }}>{state.lansPlayed}</strong>
               </div>
-              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <TrophySprite kind="lan" size={18} label="Intel Grand Slam" />
-                <div><span>Grand Slam</span><strong>{state.sTierWins}/4</strong></div>
-              </div>
-              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <TrophySprite kind="mvp" size={18} label="Médailles MVP" />
-                <div><span>MVPs</span><strong>{state.mvps}</strong></div>
-              </div>
-              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <TrophySprite kind="top20" size={18} label="Stickers Major" />
-                <div><span>Stickers</span><strong>{state.majorsWon}</strong></div>
-              </div>
-              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <TrophySprite kind="award" size={18} label="Pick'Em Coins" />
-                <div><span>Pick&apos;Em</span><strong>{(state.pickemMedals ?? []).length}</strong></div>
-              </div>
-              <div className="dash-kpi-item">
-                <span>LANs</span><strong>{state.lansPlayed}</strong>
-              </div>
-              <div className="dash-kpi-item">
-                <span>Caféine</span><strong>{caffeine}/2</strong>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  padding: "6px 10px",
+                  borderRadius: 8,
+                  background: "rgba(255,255,255,0.025)",
+                  border: "1px solid var(--border)",
+                  lineHeight: 1.15
+                }}
+              >
+                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>Caféine</span>
+                <strong style={{ fontFamily: "var(--mono)", fontSize: 15, color: "var(--text)" }}>{caffeine}/2</strong>
               </div>
             </div>
 
