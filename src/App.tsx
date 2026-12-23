@@ -432,7 +432,7 @@ export function App() {
       {updateBannerNode}
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <TeamLogo teamName={state.contract?.teamName ?? state.academy?.parentTeam ?? state.name} size={30} />
+          <TeamLogo teamName={state.contract?.teamName ?? state.academy?.parentTeam ?? state.name} size={30} year={state.year} />
           <div>
             <strong>{state.originFlag} {state.name}</strong> <span className="tag">{state.role}</span>{" "}
             <span style={{ color: "var(--gold)", fontSize: 12 }}>{formatStars(myStars)}</span>

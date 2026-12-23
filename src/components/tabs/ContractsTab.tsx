@@ -271,7 +271,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <TeamLogo teamName={contract.teamName} size={36} />
+              <TeamLogo teamName={contract.teamName} size={36} year={state.year} />
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0 }}>{contract.country} {contract.teamName}</h3>
@@ -430,7 +430,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
             return (
               <div key={team.name} className="schedule-box" style={{ marginBottom: 0, opacity: isCurrent || canSign ? 1 : 0.72 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                  <TeamLogo teamName={team.name} size={26} />
+                  <TeamLogo teamName={team.name} size={26} year={state.year} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <strong>{team.country} {team.name}</strong>

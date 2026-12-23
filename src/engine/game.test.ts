@@ -21,6 +21,7 @@ import { computeBuchholzPairs, computeMajorInvites, getMajorFormatForYear, getPl
 import { calcAffinityGain, calcDuoSynergyBonus, canInteractWithPro, getMonthKey } from "./socialEngine";
 import { generateAmateurOpponent, getEseaPromotion, getNemesisRageBonus, syncBetrayedTeamsProgression } from "./betrayalEngine";
 import { FAMILY_ORIGINS, rollFamilyOrigin, rollStartingTrait, STARTING_TRAITS, type Rarity } from "../data/creatorData";
+import { resolveTeamLogoFile, TEAM_ERA_LOGOS } from "../data/teamEraLogoManifest";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -616,5 +617,22 @@ describe("Creator Secret Rarity & Unique Origins/Traits", () => {
     expect(new Set(STARTING_TRAITS.map((t) => t.id)).size).toBe(STARTING_TRAITS.length);
     expect(rollFamilyOrigin().name.length).toBeGreaterThan(0);
     expect(rollStartingTrait().name.length).toBeGreaterThan(0);
+  });
+});
+
+describe("Era-Adaptive 32x32 Pixel Team Logos", () => {
+  it("resolves different historical logo versions by year", () => {
+    expect(Object.keys(TEAM_ERA_LOGOS).length).toBeGreaterThanOrEqual(80);
+    const navi2018 = resolveTeamLogoFile("NAVI", 2018);
+    const navi2025 = resolveTeamLogoFile("NAVI", 2025);
+    expect(navi2018).not.toBeNull();
+    expect(navi2025).not.toBeNull();
+    expect(navi2018).not.toBe(navi2025);
+
+    const faze2017 = resolveTeamLogoFile("FaZe Clan", 2017);
+    const faze2025 = resolveTeamLogoFile("FaZe Clan", 2025);
+    expect(faze2017).not.toBe(faze2025);
+
+    expect(resolveTeamLogoFile("Titan", 2014)).toContain("titan");
   });
 });

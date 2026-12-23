@@ -1,36 +1,22 @@
 import { useState } from "react";
 import { TEAMS } from "../data/gameData";
+import { resolveTeamLogoFile } from "../data/teamEraLogoManifest";
 import { getTeamPalette } from "../data/teamHistory";
 import { getTeamPixelLogo } from "../data/teamPixelLogos";
-
-/**
- * Opt-in registry for crisp 32x32 / 48x48 pixel-art team logos placed in `public/teams/`.
- * Example: `"team-vitality": "team-vitality.png"`.
- * Unlisted or failed assets cleanly fall back to the built-in SVG emblem with zero 404 errors.
- */
-const TEAM_LOGO_FILES: Record<string, string> = {};
-
-function toTeamSlug(teamName: string): string {
-  return teamName
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 interface Props {
   teamName: string;
   size?: number;
+  year?: number;
 }
 
 /**
  * Crisp 16x16 Pixel Art Team Emblem rendered from pixel matrices (`teamPixelLogos.ts`)
  * and unified with `TEAM_JERSEY_PALETTE` (single source of truth with `<ProPortrait />`).
  */
-export function TeamLogo({ teamName, size = 22 }: Props) {
+export function TeamLogo({ teamName, size = 22, year }: Props) {
   const [imgFailed, setImgFailed] = useState(false);
-  const slug = toTeamSlug(teamName);
-  const file = TEAM_LOGO_FILES[slug];
+  const file = resolveTeamLogoFile(teamName, year);
 
   if (file && !imgFailed) {
     return (
