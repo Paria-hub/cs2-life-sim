@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
+import { getTeamRosterForYear } from "../../data/rostersByEra";
 import {
   clamp,
   formatMoney,
@@ -18,6 +19,7 @@ interface HltvTabProps {
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
   onOpenPickem: () => void;
+  onOpenAwards?: () => void;
 }
 
 interface SimulatedMatch {
@@ -92,7 +94,28 @@ function buildDetailedPlayer(p: ProPlayerDef): DetailedPlayer {
   };
 }
 
-function getTeamRoster(team: TeamDef): DetailedPlayer[] {
+function getTeamRoster(team: TeamDef, year: number): DetailedPlayer[] {
+  const eraRoster = getTeamRosterForYear(team.name, year);
+  if (eraRoster && eraRoster.length >= 5) {
+    return eraRoster.map((p, idx) => {
+      const rating = Number(p.rating.toFixed(2));
+      const stars = getPlayerStars(rating);
+      return {
+        id: `${team.short.toLowerCase()}-${year}-${idx}-${p.name.toLowerCase()}`,
+        name: p.name,
+        team: team.name,
+        flag: p.flag,
+        role: p.role,
+        rating,
+        adr: clamp(Math.round(rating * 66), 56, 96),
+        kast: Number(clamp(64 + (rating - 0.85) * 24, 61, 80).toFixed(1)),
+        kd: Number(Math.max(0.8, rating + (p.role === "AWPer" ? 0.08 : -0.02)).toFixed(2)),
+        stars,
+        marketValue: getMarketValueByStars(stars)
+      };
+    });
+  }
+
   const realPros = PRO_PLAYERS.filter((p) => p.team === team.name).map(buildDetailedPlayer);
   if (realPros.length >= 5) return realPros;
 
@@ -241,7 +264,7 @@ function getInitialMercato(year: number): MercatoEntry[] {
   ];
 }
 
-export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps) {
+export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }: HltvTabProps) {
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
   const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches());
@@ -365,8 +388,13 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <span className="pill">💰 {formatMoney(state.money)}</span>
           <button className="btn btn-primary" onClick={onOpenPickem}>
-            🏆 Pick&apos;Em Major {state.year}
+            Pick&apos;Em Major {state.year}
           </button>
+          {onOpenAwards && (
+            <button className="btn" onClick={onOpenAwards}>
+              Awards &amp; Top 20
+            </button>
+          )}
         </div>
       </div>
 
@@ -656,7 +684,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
 
             <h3 style={{ marginBottom: 8 }}>Roster actuel</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {getTeamRoster(selectedTeam).map((rp) => (
+              {getTeamRoster(selectedTeam, state.year).map((rp) => (
                 <button
                   key={rp.id}
                   type="button"
