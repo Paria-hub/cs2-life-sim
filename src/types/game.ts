@@ -159,6 +159,8 @@ export interface PlayerState {
   affinities?: Record<string, number>;
   hackusations?: number;
   awardsHistory?: Array<{ year: number; rank: number | null; awper: boolean; igl: boolean; rookie: boolean }>;
+  mapPool?: Record<string, number>;
+  pickemMedals?: Array<{ year: number; medal: string }>;
   eseaState?: {
     passPlan: "none" | "monthly" | "season";
     passMonthsLeft: number;
