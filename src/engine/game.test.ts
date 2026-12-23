@@ -9,7 +9,8 @@ import {
   getMarketValueByStars,
   getPlayerStars
 } from "./utils";
-import { loadFromSlot } from "./saveManager";
+import { loadFromSlot, saveToSlot } from "./saveManager";
+import { getEraSpotlight } from "../data/eraSpotlight";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
@@ -262,5 +263,38 @@ describe("Real HLTV Rosters by Era & Official Awards Categories", () => {
   it("switches HLTV backbone award from Anchor (<=2025) to Support (>=2026)", () => {
     expect(getHltvBackboneAwardTitle(2025)).toBe("Anchor of the Year");
     expect(getHltvBackboneAwardTitle(2026)).toBe("Support of the Year");
+  });
+});
+
+describe("Era Spotlight Top 3 & Atomic Save Backup", () => {
+  beforeEach(() => {
+    Object.defineProperty(globalThis, "localStorage", { value: makeMemoryStorage(), configurable: true });
+  });
+
+  it("returns distinct Top 3 HLTV legends for every era", () => {
+    expect(getEraSpotlight(2013).top3[0].name).toBe("GeT_RiGhT");
+    expect(getEraSpotlight(2016).top3[0].name).toBe("coldzera");
+    expect(getEraSpotlight(2018).top3[0].name).toBe("s1mple");
+    expect(getEraSpotlight(2020).top3[0].name).toBe("ZywOo");
+    expect(getEraSpotlight(2022).top3[0].name).toBe("s1mple");
+    expect(getEraSpotlight(2024).top3[0].name).toBe("donk");
+    expect(getEraSpotlight(2025).top3[0].name).toBe("ZywOo");
+  });
+
+  it("recovers automatically from atomic backup when primary save is corrupted", () => {
+    const career = createNewCareer({
+      name: "BackupTest",
+      originId: "FR",
+      role: "AWPer",
+      startYear: 2025,
+      birthYear: 2009,
+      difficulty: "normal"
+    });
+    saveToSlot(2, career);
+    // Corrupt primary save
+    localStorage.setItem("cs2_life_sim_slot_2", "{invalid-json!!!");
+    const recovered = loadFromSlot(2);
+    expect(recovered).not.toBeNull();
+    expect(recovered?.name).toBe("BackupTest");
   });
 });
