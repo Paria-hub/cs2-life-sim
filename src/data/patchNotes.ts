@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r6";
+export const PATCH_REVISION = "2026-12-23-r7";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -48,7 +48,8 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "fix", text: "Anti-exploit Créateur : Origine, Trait 1, Trait 2 et compteurs de rerolls persistés dans localStorage (rafraîchir la page F5 ne reroll plus gratuitement ; réinitialisé uniquement au lancement d'une nouvelle carrière)." },
       { type: "new", text: "Compteur temps réel de joueurs en ligne (ping_online_presence Supabase, heartbeat 30s, dédupliqué par appareil) + incrément automatique appareils uniques + bannière jaune permanente UPDATE v0.0.1 avec bouton Actualiser." },
       { type: "ui", text: "Interface HLTV/FACEIT sobre (Mode Nuit / Jour), barre Loyauté, KPI trophées Pixel Art, langue auto FR/EN/ES/PT/RU et disclaimer fan-game non officiel." },
-      { type: "ui", text: "Nouveau visuel d'arène d'accueil (hero-arena.jpg) : 6 silhouettes rétro-éclairées or derrière le trophée (5 joueurs avec casque + 1 coach en costume) et tribunes remplies de fans dans la même DA." }
+      { type: "ui", text: "Nouveau visuel d'arène d'accueil (hero-arena.jpg) : 6 silhouettes rétro-éclairées or derrière le trophée (5 joueurs avec casque + 1 coach en costume) et tribunes remplies de fans dans la même DA." },
+      { type: "ui", text: "Nouveau fond plein écran Arena Panorama (bg-arena.jpg) : prolonge les gradins, charpentes LED et faisceaux or sur toute la largeur sans gêner la lisibilité du créateur." }
     ]
   }
 ];
