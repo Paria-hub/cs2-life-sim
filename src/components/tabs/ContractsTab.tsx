@@ -1,4 +1,4 @@
-import { PRO_PLAYERS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
+import { MAPS, PRO_PLAYERS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
 import {
   calcPlayerHype,
@@ -393,6 +393,52 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
                   onClick={() => handleSign(team)}
                 >
                   {isCurrent ? "✅ Équipe actuelle" : canSign ? "Signer" : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Map Pool Personnel (9 maps) */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🗺️ Map Pool personnel (9 maps)</h3>
+            <div className="muted">Entraîne tes maps clés (-8 ⚡) pour monter leur maîtrise et impressionner les recruteurs</div>
+          </div>
+          <span className="tag">{MAPS.length} maps</span>
+        </div>
+        <div className="grid-3">
+          {MAPS.map((m) => {
+            const mastery = state.mapPool?.[m] ?? 42;
+            const barColor = mastery >= 75 ? "var(--green)" : mastery >= 55 ? "var(--accent)" : "var(--ct)";
+            return (
+              <div key={m} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: barColor }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong>{m}</strong>
+                  <span className={`tag ${mastery >= 75 ? "tag-ok" : ""}`}>{mastery}%</span>
+                </div>
+                <div className="stat-bar" style={{ margin: "6px 0 8px" }}>
+                  <div className="stat-fill" style={{ width: `${mastery}%`, background: barColor }} />
+                </div>
+                <button
+                  className="btn btn-sm"
+                  disabled={state.stats.energy < 8 || mastery >= 100}
+                  onClick={() => {
+                    const nextMastery = clamp(mastery + 8);
+                    onUpdate(
+                      {
+                        ...state,
+                        mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
+                        stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
+                      },
+                      `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%)`
+                    );
+                    notify(`Maîtrise ${m} : ${nextMastery}% (+1 Sense) !`);
+                  }}
+                >
+                  {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-8 ⚡)"}
                 </button>
               </div>
             );
