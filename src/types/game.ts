@@ -161,6 +161,9 @@ export interface PlayerState {
   activeCoachId?: string | null;
   doneCollabs?: string[];
   affinities?: Record<string, number>;
+  ownTeam?: OwnTeamState | null;
+  betrayedTeams?: BetrayedTeamEntry[];
+  loyaltyScore?: number;
   metPros?: Record<string, { metAt: string; source: "faceit" | "esea" | "prac" | "lan" | "tournoi"; lastActionMonthKey?: string }>;
   friendPool?: Array<{
     id: string;
@@ -297,6 +300,31 @@ export interface WorldRankingState {
   simulatedTrophies: SimulatedTrophy[];
   lastUpdatedMonth: number;
   lastUpdatedYear: number;
+}
+
+export type EseaTeamDiv = "Open" | "Intermediate" | "Main" | "Advanced" | "Premier";
+
+export interface OwnTeamState {
+  name: string;
+  tag: string;
+  /** 0 = Mix Amateur, 3 = T3, 2 = T2, 1 = T1 */
+  tier: 0 | 3 | 2 | 1;
+  members: Array<{ id: string; name: string; flag: string; role: RoleId; elo: number }>;
+  coach?: { name: string; bonus: number; salary: number };
+  org?: { name: string; treasury: number; revenueSplit: number; prestige: number };
+  localLanWins: number;
+  eseaDiv: EseaTeamDiv;
+  eseaWins: number;
+  createdAt: string;
+}
+
+export interface BetrayedTeamEntry {
+  name: string;
+  tag: string;
+  tier: 3 | 2 | 1;
+  rage: number;
+  betrayedAt: string;
+  members: string[];
 }
 
 export interface ProPlayerDef {
