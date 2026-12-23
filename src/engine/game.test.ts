@@ -18,6 +18,7 @@ import { applyMatchResultToWorld, applyMercatoTransfer, applyMonthlyWorldDecay, 
 import { BANNED_PROS, getActiveScandalsForMonth, getArchivedBansForYear, getProBanStatus } from "../data/bannedPros";
 import { getFullYearEvents, getUpcomingEvents } from "../data/eventCalendar";
 import { computeBuchholzPairs, computeMajorInvites, getMajorFormatForYear, getPlayerMajorEntryPool } from "./majorQualification";
+import { calcAffinityGain, calcDuoSynergyBonus, canInteractWithPro, getMonthKey } from "./socialEngine";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -516,5 +517,58 @@ describe("Valve / HLTV Major Qualification & VRS Seeding", () => {
     expect(pairs).toHaveLength(8);
     expect(pairs[0]?.[0].rank).toBe(1);
     expect(pairs[0]?.[1].rank).toBe(16);
+  });
+});
+
+describe("Anti-Spam Social Engine & Encounter-Gated Pros", () => {
+  it("blocks interactions with locked pros and enforces monthly cooldown", () => {
+    const career = createNewCareer({
+      name: "SocialTest",
+      originId: "FR",
+      role: "AWPer",
+      startYear: 2026,
+      birthYear: 2010,
+      difficulty: "normal"
+    });
+    expect(canInteractWithPro(career, "zywoo").reason).toBe("locked");
+
+    const unlocked = {
+      ...career,
+      metPros: { zywoo: { metAt: "1/01/2026", source: "tournoi" as const } }
+    };
+    expect(canInteractWithPro(unlocked, "zywoo").allowed).toBe(true);
+
+    const onCooldown = {
+      ...unlocked,
+      metPros: {
+        zywoo: {
+          metAt: "1/01/2026",
+          source: "tournoi" as const,
+          lastActionMonthKey: getMonthKey(2026, 0)
+        }
+      }
+    };
+    expect(canInteractWithPro(onCooldown, "zywoo").reason).toBe("cooldown");
+  });
+
+  it("applies diminishing returns on affinity and grants Duo synergy bonus at 70+", () => {
+    expect(calcAffinityGain(0)).toBe(10);
+    expect(calcAffinityGain(45)).toBe(6);
+    expect(calcAffinityGain(80)).toBe(3);
+
+    const base = createNewCareer({
+      name: "SynTest",
+      originId: "FR",
+      role: "Entry",
+      startYear: 2026,
+      birthYear: 2010,
+      difficulty: "normal"
+    });
+    expect(calcDuoSynergyBonus(base)).toBe(0);
+    const withFriend = {
+      ...base,
+      friendPool: [{ id: "f1", name: "Kairo", flag: "🇫🇷", role: "Support" as const, elo: 1200, source: "faceit" as const, affinity: 75, added: true }]
+    };
+    expect(calcDuoSynergyBonus(withFriend)).toBe(3);
   });
 });
