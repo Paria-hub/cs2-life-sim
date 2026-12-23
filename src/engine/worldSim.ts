@@ -12,7 +12,41 @@ const EVENT_WEIGHT_MULT: Record<MatchEventWeight, number> = {
   major: 2.0
 };
 
+/**
+ * Ensures HLTV 3-pillar breakdown exists on any WorldTeamState (backward compatible with old saves):
+ * Achievements (max 500) + Form (max 200) + Recent LANs (max 300) = 1000 pts max.
+ */
+export function ensureTeamPillars(st: WorldTeamState): { achievements: number; formPts: number; lanPts: number } {
+  if (
+    typeof st.achievements === "number" &&
+    typeof st.formPts === "number" &&
+    typeof st.lanPts === "number"
+  ) {
+    return {
+      achievements: clamp(st.achievements, 0, 500),
+      formPts: clamp(st.formPts, 0, 200),
+      lanPts: clamp(st.lanPts, 0, 300)
+    };
+  }
+  const base = clamp(st.points, 10, 1000);
+  const achievements = clamp(Math.round(base * 0.5), 4, 500);
+  const formPts = clamp(Math.round(base * 0.2), 2, 200);
+  const lanPts = clamp(base - achievements - formPts, 2, 300);
+  st.achievements = achievements;
+  st.formPts = formPts;
+  st.lanPts = lanPts;
+  return { achievements, formPts, lanPts };
+}
+
 function recalcRanks(teams: Record<string, WorldTeamState>, preservePrevRank = true): void {
+  for (const st of Object.values(teams)) {
+    const p = ensureTeamPillars(st);
+    st.achievements = clamp(Math.round(p.achievements), 0, 500);
+    st.formPts = clamp(Math.round(p.formPts), 0, 200);
+    st.lanPts = clamp(Math.round(p.lanPts), 0, 300);
+    st.points = clamp(st.achievements + st.formPts + st.lanPts, 10, 1000);
+  }
+
   const ordered = Object.entries(teams).sort(([, a], [, b]) => {
     if (b.points !== a.points) return b.points - a.points;
     return a.rank - b.rank;
@@ -58,8 +92,14 @@ export function initWorldState(year: number, month = 0): WorldRankingState {
 
   for (const tm of eraTeams) {
     const pts = clamp(tm.hltvPoints ?? 100, 10, 1000);
+    const ach = clamp(Math.round(pts * 0.5), 4, 500);
+    const frm = clamp(Math.round(pts * 0.2), 2, 200);
+    const lan = clamp(pts - ach - frm, 2, 300);
     teams[tm.name] = {
       points: pts,
+      achievements: ach,
+      formPts: frm,
+      lanPts: lan,
       prevRank: tm.rank,
       rank: tm.rank,
       form: [],
@@ -110,11 +150,32 @@ export function applyMatchResultToWorld(
   const expectedWin = 1 / (1 + Math.pow(10, (lState.points - wState.points) / 420));
   const upsetMultiplier = clamp(1.35 - expectedWin * 0.9, 0.45, 1.55);
 
-  const gain = Math.round(32 * weight * upsetMultiplier);
-  const loss = Math.round(22 * weight * upsetMultiplier);
+  const wP = ensureTeamPillars(wState);
+  const lP = ensureTeamPillars(lState);
 
-  wState.points = clamp(wState.points + gain, 10, 1200);
-  lState.points = clamp(lState.points - loss, 10, 1000);
+  // Authentic HLTV 3-pillar update:
+  // 1) Form (0–200): winner gains Form, loser drops Form (losses hurt Form, not past trophies!)
+  const formGain = Math.round(24 * weight * upsetMultiplier);
+  const formLoss = Math.round(20 * weight * upsetMultiplier);
+  wState.formPts = clamp(wP.formPts + formGain, 0, 200);
+  lState.formPts = clamp(lP.formPts - formLoss, 0, 200);
+
+  // 2) Recent LANs (0–300): only LAN / S-Tier / Major matches award LAN points
+  if (eventWeight !== "online") {
+    const lanGainW = Math.round(18 * weight * upsetMultiplier);
+    const lanGainL = Math.round(4 * weight); // LAN attendance still yields minor LAN credit
+    wState.lanPts = clamp(wP.lanPts + lanGainW, 0, 300);
+    lState.lanPts = clamp(lP.lanPts + lanGainL, 0, 300);
+  }
+
+  // 3) Achievements (0–500): winning S-Tier / Major / LAN adds trophy/placement points
+  const achGain =
+    eventWeight === "major" ? Math.round(48 * upsetMultiplier)
+    : eventWeight === "stier" ? Math.round(26 * upsetMultiplier)
+    : eventWeight === "lan" ? Math.round(12 * upsetMultiplier)
+    : 0;
+  wState.achievements = clamp(wP.achievements + achGain, 0, 500);
+  lState.achievements = wP ? lP.achievements : lP.achievements;
 
   wState.form = ["W" as const, ...wState.form].slice(0, 5);
   lState.form = ["L" as const, ...lState.form].slice(0, 5);
@@ -147,7 +208,10 @@ export function applyRosterDisbandPenalty(
   if (!target) return world;
 
   const factor = remainingCoreCount === 2 ? 0.65 : remainingCoreCount === 1 ? 0.4 : 0.25;
-  target.points = clamp(Math.round(target.points * factor), 10, 1000);
+  const p = ensureTeamPillars(target);
+  target.achievements = Math.round(p.achievements * factor);
+  target.formPts = Math.round(p.formPts * factor);
+  target.lanPts = Math.round(p.lanPts * factor);
   recalcRanks(teams, true);
 
   return { ...world, teams };
@@ -205,9 +269,12 @@ export function applyMonthlyWorldDecay(
   const displacedDelta: Record<string, string> = {};
   const prevNo1 = Object.entries(nextWorld.teams).find(([, s]) => s.rank === 1)?.[0];
 
-  // Subtle monthly exponential decay (preserves hierarchy while preventing stagnation)
+  // Authentic HLTV monthly temporal decay: Achievements age slower (x0.965), Recent LANs faster (x0.95), Form reverts gently
   for (const st of Object.values(nextWorld.teams)) {
-    st.points = clamp(Math.round(st.points * 0.985), 10, 1000);
+    const p = ensureTeamPillars(st);
+    st.achievements = Math.round(p.achievements * 0.97);
+    st.lanPts = Math.round(p.lanPts * 0.955);
+    st.formPts = Math.round(p.formPts * 0.975);
   }
   recalcRanks(nextWorld.teams, true);
 
