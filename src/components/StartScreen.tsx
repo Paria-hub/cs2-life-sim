@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { ORIGINS } from "../data/gameData";
-import { fetchGlobalStats, type GlobalStats } from "../engine/supabaseStats";
-import { getOrCreateDeviceId, isTelemetryEnabled } from "../engine/telemetry";
+import { fetchGlobalStats, pingOnlinePresence, type GlobalStats } from "../engine/supabaseStats";
+import { getOrCreateDeviceId, isTelemetryEnabled, shouldCountPlayerOnce } from "../engine/telemetry";
 import {
   CREATOR_ROLES, getPrestigePoints, hasHoFCompletion, rollFamilyOrigin,
   rollStartingTrait, spendPrestigePoints, type FamilyOriginDef, type Rarity, type TraitDef
 } from "../data/creatorData";
-import { formatMoney } from "../engine/utils";
+import { formatMoney, pingGlobalStatRpc } from "../engine/utils";
 import { isCoachRoleUnlocked } from "../engine/balanceEngine";
 import type { Translations } from "../i18n";
 import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/game";
@@ -131,9 +131,40 @@ export function StartScreen({
   const telemetryOn = isTelemetryEnabled();
 
   useEffect(() => {
-    getOrCreateDeviceId();
+    const deviceId = getOrCreateDeviceId();
     if (!telemetryOn) return;
-    void fetchGlobalStats().then((st) => { if (st) setGlobalStats(st); });
+    let alive = true;
+    const syncStats = async () => {
+      if (shouldCountPlayerOnce()) {
+        await pingGlobalStatRpc("increment_total_players");
+      }
+      const [st, onlineNow] = await Promise.all([
+        fetchGlobalStats(),
+        pingOnlinePresence(deviceId)
+      ]);
+      if (!alive) return;
+      if (st || onlineNow !== null) {
+        setGlobalStats({
+          totalPlayers: st?.totalPlayers ?? 0,
+          totalCareers: st?.totalCareers ?? 0,
+          onlineNow: onlineNow ?? undefined
+        });
+      }
+    };
+    void syncStats();
+    const id = window.setInterval(() => {
+      void Promise.all([fetchGlobalStats(), pingOnlinePresence(deviceId)]).then(([st, onlineNow]) => {
+        if (!alive) return;
+        if (st || onlineNow !== null) {
+          setGlobalStats({
+            totalPlayers: st?.totalPlayers ?? 0,
+            totalCareers: st?.totalCareers ?? 0,
+            onlineNow: onlineNow ?? undefined
+          });
+        }
+      });
+    }, 30_000);
+    return () => { alive = false; window.clearInterval(id); };
   }, [telemetryOn]);
 
   const handleRerollFamily = () => {
@@ -174,6 +205,14 @@ export function StartScreen({
           <span>{isFr ? "EN LIGNE" : "ONLINE"}</span>
           {globalStats && (
             <>
+              {typeof globalStats.onlineNow === "number" && (
+                <>
+                  <span className="aaa-sep">•</span>
+                  <span style={{ color: "var(--green)", fontWeight: 700 }}>
+                    {globalStats.onlineNow.toLocaleString("fr-FR")} {isFr ? "en ligne" : "online"}
+                  </span>
+                </>
+              )}
               <span className="aaa-sep">•</span>
               <span>{globalStats.totalPlayers.toLocaleString("fr-FR")} {isFr ? "appareils uniques" : "unique devices"}</span>
               <span className="aaa-sep">•</span>
