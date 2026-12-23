@@ -35,6 +35,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "Contrats : grille Map Pool personnel (9 maps) avec entraînement (-8 Énergie → +8% maîtrise)." },
       { type: "new", text: "HoF : tri dynamique (Legacy Score / Majors / Rating / Fans), bouton Partager, médailles Pick'Em et historique HLTV Awards persistés." },
       { type: "new", text: "ESEA : affichage du RWS et bouton Faceit Premium (8 $)." },
+      { type: "fix", text: "Isolation télémétrie (LOCAL DEV) : localhost et tests QA ne polluent plus les stats Supabase de production ; déduplication par deviceId unique (5 onglets = 1 joueur, 2 appareils sur le même Wi-Fi = 2 joueurs)." },
       { type: "new", text: "Bannière de mise à jour automatique en haut de l'écran (accueil & en jeu) avec bouton Voir Patch Notes et fermeture mémorisée par version." },
       { type: "ui", text: "Dashboard pleine largeur sans boîtes imbriquées : topbar bord à bord, sidebar intégrée et sections séparées par lignes fines comme l'écran d'accueil." },
       { type: "new", text: "Vrais trophées Pick'Em SVG par époque : trophées triangle/bouclier (2014–2018) et pièces rondes gravées (2019–2026) Bronze / Argent / Or / Diamant." },
