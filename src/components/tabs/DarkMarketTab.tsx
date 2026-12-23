@@ -31,13 +31,15 @@ export function DarkMarketTab({ state, onUpdate, notify }: Props) {
                 disabled={owned || state.money < item.price}
                 onClick={() => {
                   const nextSusp = clamp(state.suspicion + item.suspicion);
+                  const bannedNow = nextSusp >= 100;
                   onUpdate({
                     ...state,
                     money: Math.round((state.money - item.price) * 100) / 100,
                     bmOwned: [...state.bmOwned, item.id],
-                    suspicion: nextSusp
-                  }, `☠️ Achat clandestin : ${item.name} (suspicion ${nextSusp}%)`);
-                  notify(nextSusp >= 100 ? "🚨 Suspicion critique !" : `Suspicion : ${nextSusp}%`);
+                    suspicion: nextSusp,
+                    ended: bannedNow ? true : state.ended
+                  }, bannedNow ? `⛔ Ban AC immédiat (100% suspicion) après achat de ${item.name} !` : `☠️ Achat clandestin : ${item.name} (suspicion ${nextSusp}%)`);
+                  notify(bannedNow ? "🚨 Ban AC immédiat (100% suspicion) !" : `Suspicion : ${nextSusp}%`);
                 }}
               >
                 {owned ? "Possédé" : `Acheter (${formatMoney(item.price)})`}
@@ -46,7 +48,7 @@ export function DarkMarketTab({ state, onUpdate, notify }: Props) {
           );
         })}
       </div>
-      <button className="btn btn-sm" disabled={state.bmOwned.length === 0} onClick={() => onUpdate({ ...state, bmOwned: [], suspicion: Math.max(0, state.suspicion - 35) }, "🧹 Tout supprimé — retour legit.")}>
+      <button className="btn btn-sm" disabled={state.bmOwned.length === 0 || state.suspicion >= 100 || state.ended} onClick={() => onUpdate({ ...state, bmOwned: [], suspicion: Math.max(0, state.suspicion - 35) }, "🧹 Tout supprimé — retour legit.")}>
         Tout supprimer (revenir legit)
       </button>
     </div>

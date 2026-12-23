@@ -114,7 +114,7 @@ export function SeekTeamTab({ state, onUpdate, notify }: Props) {
           <span className="tag">{state.customTeam.members.length + 1}/5</span>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-          <input className="input" value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Nom équipe" />
+          <input className="input" maxLength={24} value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Nom équipe" />
           <input className="input" style={{ width: 90 }} value={tTag} onChange={(e) => setTTag(e.target.value)} maxLength={5} placeholder="TAG" />
           <button className="btn btn-primary btn-sm" onClick={saveTeam}>Enregistrer</button>
           <button className="btn btn-sm" onClick={autoFill}>Remplir auto (4 mates)</button>

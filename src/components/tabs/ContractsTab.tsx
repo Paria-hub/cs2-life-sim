@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
@@ -52,20 +51,21 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
   const marketValue = getMarketValueByStars(playerStars);
   const hype = calcPlayerHype(state);
   const contract = state.contract;
-  const [negBonus, setNegBonus] = useState<Record<string, number>>({});
-  const [negTried, setNegTried] = useState<Record<string, boolean>>({});
+  const persNeg = state.negotiationResults ?? {};
+  const negTried: Record<string, boolean> = Object.fromEntries(Object.keys(persNeg).map((k) => [k, true]));
+  const negBonus: Record<string, number> = Object.fromEntries(Object.entries(persNeg).map(([k, v]) => [k, v === "won" ? 1.15 : 1]));
 
   const handleNegotiate = (team: TeamDef) => {
-    if (negTried[team.name]) return;
-    setNegTried((prev) => ({ ...prev, [team.name]: true }));
+    if (persNeg[team.name]) return;
     const chance = clamp(Math.round(35 + hype * 0.4 + state.stats.rep * 0.25 + (careerRating - 1.0) * 35), 25, 85);
     const ok = Math.random() * 100 < chance;
+    const nextNeg: Record<string, "won" | "lost"> = { ...persNeg, [team.name]: ok ? "won" : "lost" };
     if (ok) {
-      setNegBonus((prev) => ({ ...prev, [team.name]: 1.15 }));
       notify(`💼 Négociation réussie avec ${team.name} ! (+15% salaire)`);
+      onUpdate({ ...state, negotiationResults: nextNeg });
     } else {
       notify(`❌ ${team.name} refuse d'augmenter l'offre (-2 Rép).`);
-      onUpdate({ ...state, stats: { ...state.stats, rep: clamp(state.stats.rep - 2) } });
+      onUpdate({ ...state, negotiationResults: nextNeg, stats: { ...state.stats, rep: clamp(state.stats.rep - 2) } });
     }
   };
 
@@ -206,9 +206,11 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
     const nextDisplacedPros: Record<string, string> = { ...(state.displacedPros ?? {}) };
     let nextWorld = ensureWorldState(state.worldState, state.year, state.month);
     if (replacedTeamPro && relocatedTo) {
-      nextDisplacedPros[replacedTeamPro.name] = relocatedTo;
       const swapped = applyMercatoTransfer(nextWorld, replacedTeamPro.name, team.name, relocatedTo);
       nextWorld = swapped.world;
+      if (swapped.swappedOut !== null) {
+        nextDisplacedPros[replacedTeamPro.name] = relocatedTo;
+      }
     }
 
     const isBetrayal = Boolean(state.ownTeam && state.ownTeam.name !== team.name);

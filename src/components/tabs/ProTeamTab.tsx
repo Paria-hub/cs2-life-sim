@@ -311,11 +311,16 @@ export function ProTeamTab({ state, onUpdate, notify }: Props) {
                 <button
                   className="btn btn-primary btn-sm"
                   style={{ marginTop: 8 }}
-                  disabled={!unlocked || !canAfford}
+                  disabled={!unlocked || !canAfford || state.ap <= 0 || state.proStaffMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
                   onClick={() => {
+                    const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+                    if (state.ap <= 0) { notify("Plus d'AP disponible (1 AP requis)."); return; }
+                    if (state.proStaffMonthKey === monthKey) { notify("Staff Pro déjà utilisé ce mois-ci (1×/mois)."); return; }
                     const fx = a.fx as Partial<{ aim: number; sense: number; mental: number; form: number; energy: number; health: number }>;
                     onUpdate({
                       ...state,
+                      ap: state.ap - 1,
+                      proStaffMonthKey: monthKey,
                       money: Math.round((state.money - a.price) * 100) / 100,
                       pracLevel: clamp(state.pracLevel + a.prac),
                       stats: {
@@ -327,11 +332,11 @@ export function ProTeamTab({ state, onUpdate, notify }: Props) {
                         energy: clamp(state.stats.energy + (fx.energy ?? 0)),
                         health: clamp(state.stats.health + (fx.health ?? 0))
                       }
-                    }, `🏥 Staff Pro : ${a.name} (-${formatMoney(a.price)})`);
+                    }, `🏥 Staff Pro : ${a.name} (-${formatMoney(a.price)}, -1 AP)`);
                     notify(`${a.name} effectué !`);
                   }}
                 >
-                  {unlocked ? `Utiliser (${formatMoney(a.price)})` : `🔒 Tier ${a.minTier}`}
+                  {!unlocked ? `🔒 Tier ${a.minTier}` : state.proStaffMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? "⏳ Utilisé ce mois" : `Utiliser (${formatMoney(a.price)})`}
                 </button>
               </div>
             );

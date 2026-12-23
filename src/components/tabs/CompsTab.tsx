@@ -30,11 +30,16 @@ export function CompsTab({ state, onUpdate, notify }: Props) {
       return;
     }
     if (activeCoachId === coach.id) {
-      onUpdate({ ...state, activeCoachId: null }, `🧠 Coach licencié : ${coach.name}`);
-      notify(`Coach licencié : ${coach.name}`);
+      onUpdate({ ...state, activeCoachId: null }, `🧠 Coach licencié : ${coach.name} (mois en cours déjà dû)`);
+      notify(`Coach licencié : ${coach.name} (salaire du mois en cours maintenu)`);
       return;
     }
-    onUpdate({ ...state, activeCoachId: coach.id }, `🧠 Coach recruté : ${coach.name} (+${coach.winBonus}% win)`);
+    if (state.money < coach.monthlyCost) {
+      notify(`Solde insuffisant pour embaucher ${coach.name} (${formatMoney(coach.monthlyCost)}/mois).`);
+      return;
+    }
+    const nextDue = Math.max(state.coachDueThisMonth ?? 0, coach.monthlyCost);
+    onUpdate({ ...state, activeCoachId: coach.id, coachDueThisMonth: nextDue }, `🧠 Coach recruté : ${coach.name} (+${coach.winBonus}% win • ${formatMoney(coach.monthlyCost)}/mois dû)`);
     notify(`Coach recruté : ${coach.name} (+${coach.winBonus}% win)`);
   };
 
