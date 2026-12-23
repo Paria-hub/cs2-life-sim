@@ -19,7 +19,8 @@ const RARITY_BORDER: Record<Rarity, string> = {
   rare: "var(--rarity-rare)",
   epic: "var(--rarity-epic)",
   legendary: "var(--rarity-legendary)",
-  mythic: "var(--rarity-mythic)"
+  mythic: "var(--rarity-mythic)",
+  secret: "var(--rarity-secret)"
 };
 
 interface Props {

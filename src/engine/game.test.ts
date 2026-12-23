@@ -20,6 +20,7 @@ import { getFullYearEvents, getUpcomingEvents } from "../data/eventCalendar";
 import { computeBuchholzPairs, computeMajorInvites, getMajorFormatForYear, getPlayerMajorEntryPool } from "./majorQualification";
 import { calcAffinityGain, calcDuoSynergyBonus, canInteractWithPro, getMonthKey } from "./socialEngine";
 import { generateAmateurOpponent, getEseaPromotion, getNemesisRageBonus, syncBetrayedTeamsProgression } from "./betrayalEngine";
+import { FAMILY_ORIGINS, rollFamilyOrigin, rollStartingTrait, STARTING_TRAITS, type Rarity } from "../data/creatorData";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -601,5 +602,19 @@ describe("Grassroots Own Team & Betrayal Nemesis AI", () => {
     expect(rage.formBonus).toBeGreaterThan(0);
     expect(rage.clutchBonus).toBeGreaterThan(0);
     expect(getNemesisRageBonus(base, "Team Vitality").isNemesis).toBe(false);
+  });
+});
+
+describe("Creator Secret Rarity & Unique Origins/Traits", () => {
+  it("covers all 6 rarities (common -> secret) with zero duplicate IDs", () => {
+    const rarities: Rarity[] = ["common", "rare", "epic", "legendary", "mythic", "secret"];
+    for (const r of rarities) {
+      expect(FAMILY_ORIGINS.some((f) => f.rarity === r), `Missing origin rarity ${r}`).toBe(true);
+      expect(STARTING_TRAITS.some((t) => t.rarity === r), `Missing trait rarity ${r}`).toBe(true);
+    }
+    expect(new Set(FAMILY_ORIGINS.map((f) => f.id)).size).toBe(FAMILY_ORIGINS.length);
+    expect(new Set(STARTING_TRAITS.map((t) => t.id)).size).toBe(STARTING_TRAITS.length);
+    expect(rollFamilyOrigin().name.length).toBeGreaterThan(0);
+    expect(rollStartingTrait().name.length).toBeGreaterThan(0);
   });
 });
