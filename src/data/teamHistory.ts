@@ -136,7 +136,9 @@ export const HISTORICAL_HLTV_AWARDS: Record<number, HistoricalHltvAwards> = {
 };
 
 export interface PlayerHistoryDef {
+  iconicTeam?: string;
   majors: Array<{ year: number; event: string; mvp?: boolean }>;
+  bigEvents?: Array<{ year: number; event: string; mvp?: boolean }>;
   top20Years: Array<{ year: number; rank: number }>;
   hltvAwards?: Array<{ year: number; label: string }>;
   retiredYear?: number;
@@ -145,9 +147,22 @@ export interface PlayerHistoryDef {
 
 const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
   ZywOo: {
+    iconicTeam: "Team Vitality",
     majors: [
       { year: 2023, event: "BLAST.tv Paris Major", mvp: true },
       { year: 2025, event: "Austin Major 2025", mvp: true }
+    ],
+    bigEvents: [
+      { year: 2019, event: "ECS Season 7", mvp: true },
+      { year: 2019, event: "EPICENTER 2019", mvp: true },
+      { year: 2020, event: "IEM Beijing EU", mvp: true },
+      { year: 2021, event: "IEM Winter 2021", mvp: true },
+      { year: 2022, event: "ESL Pro League S16", mvp: true },
+      { year: 2023, event: "IEM Rio 2023", mvp: true },
+      { year: 2023, event: "BLAST World Final 2023", mvp: true },
+      { year: 2024, event: "IEM Cologne 2024", mvp: true },
+      { year: 2025, event: "IEM Katowice 2025", mvp: true },
+      { year: 2025, event: "ESL Pro League S21", mvp: true }
     ],
     top20Years: [
       { year: 2019, rank: 1 }, { year: 2020, rank: 1 }, { year: 2021, rank: 2 },
@@ -160,7 +175,13 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     timeline: [{ years: "2018–2026", team: "Team Vitality" }]
   },
   donk: {
+    iconicTeam: "Team Spirit",
     majors: [{ year: 2024, event: "Perfect World Shanghai Major", mvp: true }],
+    bigEvents: [
+      { year: 2024, event: "IEM Katowice 2024", mvp: true },
+      { year: 2024, event: "BLAST Spring Final 2024", mvp: true },
+      { year: 2025, event: "BLAST Bounty 2025", mvp: true }
+    ],
     top20Years: [{ year: 2024, rank: 1 }, { year: 2025, rank: 2 }],
     hltvAwards: [
       { year: 2024, label: "Player of the Year (#1)" },
@@ -170,9 +191,18 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     timeline: [{ years: "2023–2026", team: "Team Spirit" }]
   },
   ropz: {
+    iconicTeam: "Team Vitality",
     majors: [
       { year: 2022, event: "PGL Antwerp Major" },
       { year: 2025, event: "Austin Major 2025" }
+    ],
+    bigEvents: [
+      { year: 2019, event: "ESL Pro League S10", mvp: true },
+      { year: 2022, event: "IEM Katowice 2022" },
+      { year: 2022, event: "IEM Cologne 2022" },
+      { year: 2023, event: "ESL Pro League S18", mvp: true },
+      { year: 2023, event: "IEM Sydney 2023", mvp: true },
+      { year: 2025, event: "IEM Katowice 2025" }
     ],
     top20Years: [
       { year: 2018, rank: 19 }, { year: 2019, rank: 10 }, { year: 2020, rank: 7 },
@@ -186,7 +216,13 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   mezii: {
+    iconicTeam: "Team Vitality",
     majors: [{ year: 2025, event: "Austin Major 2025" }],
+    bigEvents: [
+      { year: 2023, event: "BLAST World Final 2023" },
+      { year: 2024, event: "IEM Cologne 2024" },
+      { year: 2025, event: "IEM Katowice 2025" }
+    ],
     top20Years: [],
     hltvAwards: [{ year: 2025, label: "Anchor of the Year" }],
     timeline: [
@@ -195,7 +231,13 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   flameZ: {
+    iconicTeam: "Team Vitality",
     majors: [{ year: 2025, event: "Austin Major 2025" }],
+    bigEvents: [
+      { year: 2023, event: "BLAST World Final 2023" },
+      { year: 2024, event: "IEM Cologne 2024" },
+      { year: 2025, event: "IEM Katowice 2025" }
+    ],
     top20Years: [{ year: 2024, rank: 7 }],
     timeline: [
       { years: "2021–2023", team: "OG" },
@@ -203,13 +245,26 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   molodoy: {
+    iconicTeam: "FURIA",
     majors: [],
+    bigEvents: [],
     top20Years: [],
     hltvAwards: [{ year: 2025, label: "Rookie of the Year" }],
     timeline: [{ years: "2025–2026", team: "FURIA" }]
   },
   s1mple: {
+    iconicTeam: "NAVI",
     majors: [{ year: 2021, event: "PGL Stockholm Major", mvp: true }],
+    bigEvents: [
+      { year: 2016, event: "ESL One New York 2016", mvp: true },
+      { year: 2018, event: "ESL One Cologne 2018", mvp: true },
+      { year: 2018, event: "BLAST Copenhagen 2018", mvp: true },
+      { year: 2020, event: "IEM Katowice 2020", mvp: true },
+      { year: 2021, event: "IEM Cologne 2021", mvp: true },
+      { year: 2021, event: "ESL Pro League S14", mvp: true },
+      { year: 2021, event: "BLAST World Final 2021", mvp: true },
+      { year: 2022, event: "BLAST Spring Final 2022", mvp: true }
+    ],
     top20Years: [
       { year: 2016, rank: 4 }, { year: 2017, rank: 8 }, { year: 2018, rank: 1 },
       { year: 2019, rank: 2 }, { year: 2020, rank: 2 }, { year: 2021, rank: 1 }, { year: 2022, rank: 1 }, { year: 2023, rank: 7 }
@@ -221,21 +276,120 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   apEX: {
+    iconicTeam: "Team Vitality",
     majors: [
       { year: 2015, event: "DreamHack Cluj-Napoca" },
       { year: 2023, event: "BLAST.tv Paris Major" },
       { year: 2025, event: "Austin Major 2025" }
     ],
+    bigEvents: [
+      { year: 2015, event: "IEM Gamescom 2015" },
+      { year: 2017, event: "DreamHack Masters Malmö 2017" },
+      { year: 2022, event: "ESL Pro League S16" },
+      { year: 2024, event: "IEM Cologne 2024" },
+      { year: 2025, event: "IEM Katowice 2025" }
+    ],
     top20Years: [{ year: 2014, rank: 15 }, { year: 2015, rank: 18 }],
     hltvAwards: [{ year: 2025, label: "IGL of the Year" }],
     timeline: [
       { years: "2014–2015", team: "Titan" },
-      { years: "2015–2018", team: "EnVyUs / G2" },
+      { years: "2015–2018", team: "EnVyUs" },
       { years: "2018–2026", team: "Team Vitality" }
     ]
   },
+  karrigan: {
+    iconicTeam: "FaZe Clan",
+    majors: [{ year: 2022, event: "PGL Antwerp Major" }],
+    bigEvents: [
+      { year: 2017, event: "SL i-League S3" },
+      { year: 2017, event: "ESL One New York 2017" },
+      { year: 2018, event: "IEM Sydney 2018" },
+      { year: 2022, event: "IEM Katowice 2022" },
+      { year: 2022, event: "IEM Cologne 2022" },
+      { year: 2023, event: "IEM Sydney 2023" },
+      { year: 2024, event: "IEM Chengdu 2024" }
+    ],
+    top20Years: [],
+    timeline: [
+      { years: "2015–2016", team: "Astralis" },
+      { years: "2016–2018", team: "FaZe Clan" },
+      { years: "2019–2021", team: "MOUZ" },
+      { years: "2021–2026", team: "FaZe Clan" }
+    ]
+  },
+  b1t: {
+    iconicTeam: "NAVI",
+    majors: [
+      { year: 2021, event: "PGL Stockholm Major" },
+      { year: 2024, event: "PGL Copenhagen Major" }
+    ],
+    bigEvents: [
+      { year: 2021, event: "IEM Cologne 2021" },
+      { year: 2021, event: "ESL Pro League S14" },
+      { year: 2024, event: "EWC 2024", mvp: true },
+      { year: 2024, event: "ESL Pro League S20" }
+    ],
+    top20Years: [{ year: 2021, rank: 9 }, { year: 2022, rank: 16 }, { year: 2024, rank: 9 }],
+    timeline: [{ years: "2020–2026", team: "NAVI" }]
+  },
+  FalleN: {
+    iconicTeam: "SK Gaming",
+    majors: [
+      { year: 2016, event: "MLG Columbus 2016" },
+      { year: 2016, event: "ESL One Cologne 2016" }
+    ],
+    bigEvents: [
+      { year: 2016, event: "DreamHack Austin 2016", mvp: true },
+      { year: 2017, event: "IEM Sydney 2017", mvp: true },
+      { year: 2017, event: "ESL One Cologne 2017", mvp: true },
+      { year: 2017, event: "EPICENTER 2017" }
+    ],
+    top20Years: [{ year: 2016, rank: 2 }, { year: 2017, rank: 6 }],
+    timeline: [
+      { years: "2015–2016", team: "Luminosity" },
+      { years: "2016–2018", team: "SK Gaming" },
+      { years: "2018–2020", team: "MIBR" },
+      { years: "2021–2022", team: "Team Liquid" },
+      { years: "2023–2026", team: "FURIA" }
+    ]
+  },
+  Maka: {
+    iconicTeam: "3DMAX",
+    majors: [],
+    bigEvents: [{ year: 2024, event: "Skyesports Championship" }],
+    top20Years: [],
+    timeline: [{ years: "2019–2026", team: "3DMAX" }]
+  },
+  pashaBiceps: {
+    iconicTeam: "Virtus.pro",
+    majors: [{ year: 2014, event: "EMS One Katowice 2014", mvp: true }],
+    bigEvents: [
+      { year: 2013, event: "SLTV StarSeries VIII" },
+      { year: 2014, event: "Gfinity 3", mvp: true },
+      { year: 2015, event: "Copenhagen Games 2015" },
+      { year: 2015, event: "ESL ESEA Dubai 2015" },
+      { year: 2016, event: "ELEAGUE Season 1" },
+      { year: 2016, event: "DreamHack Bucharest 2016" },
+      { year: 2017, event: "DreamHack Masters Las Vegas 2017" }
+    ],
+    top20Years: [
+      { year: 2013, rank: 19 },
+      { year: 2014, rank: 3 },
+      { year: 2015, rank: 18 }
+    ],
+    retiredYear: 2019,
+    timeline: [{ years: "2014–2018", team: "Virtus.pro" }]
+  },
   kennyS: {
+    iconicTeam: "Titan",
     majors: [{ year: 2015, event: "DreamHack Cluj-Napoca", mvp: true }],
+    bigEvents: [
+      { year: 2014, event: "DreamHack Invitational II" },
+      { year: 2015, event: "IEM Gamescom 2015" },
+      { year: 2016, event: "Game Show GEC", mvp: true },
+      { year: 2017, event: "DreamHack Masters Malmö 2017", mvp: true },
+      { year: 2017, event: "ESL Pro League S5", mvp: true }
+    ],
     top20Years: [{ year: 2013, rank: 12 }, { year: 2014, rank: 6 }, { year: 2015, rank: 6 }, { year: 2016, rank: 13 }, { year: 2017, rank: 7 }],
     retiredYear: 2023,
     timeline: [
@@ -245,22 +399,80 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
       { years: "2017–2021", team: "G2 Esports" }
     ]
   },
+  shox: {
+    iconicTeam: "G2 Esports",
+    majors: [{ year: 2014, event: "DreamHack Winter 2014" }],
+    bigEvents: [
+      { year: 2013, event: "SLTV StarSeries VII", mvp: true },
+      { year: 2016, event: "ECS Season 1", mvp: true },
+      { year: 2017, event: "ESL Pro League S5" },
+      { year: 2017, event: "DreamHack Masters Malmö 2017" }
+    ],
+    top20Years: [{ year: 2013, rank: 3 }, { year: 2014, rank: 8 }, { year: 2015, rank: 13 }, { year: 2016, rank: 6 }],
+    retiredYear: 2023,
+    timeline: [
+      { years: "2013", team: "VeryGames" },
+      { years: "2014–2015", team: "LDLC" },
+      { years: "2015–2016", team: "Titan" },
+      { years: "2016–2019", team: "G2 Esports" },
+      { years: "2019–2021", team: "Team Vitality" }
+    ]
+  },
+  ScreaM: {
+    iconicTeam: "VeryGames",
+    majors: [],
+    bigEvents: [
+      { year: 2013, event: "EMS One Fall 2013" },
+      { year: 2016, event: "ECS Season 1" }
+    ],
+    top20Years: [{ year: 2013, rank: 7 }, { year: 2016, rank: 9 }],
+    retiredYear: 2020,
+    timeline: [
+      { years: "2013", team: "VeryGames" },
+      { years: "2014", team: "Titan" },
+      { years: "2016–2017", team: "G2 Esports" },
+      { years: "2017–2018", team: "EnVyUs" }
+    ]
+  },
   GeT_RiGhT: {
+    iconicTeam: "Ninjas in Pyjamas",
     majors: [{ year: 2014, event: "ESL One Cologne 2014" }],
+    bigEvents: [
+      { year: 2013, event: "ESWC 2013", mvp: true },
+      { year: 2013, event: "DreamHack Summer 2013", mvp: true },
+      { year: 2014, event: "DreamHack Summer 2014" },
+      { year: 2016, event: "DreamHack Masters Malmö 2016", mvp: true },
+      { year: 2016, event: "IEM Oakland 2016" }
+    ],
     top20Years: [{ year: 2013, rank: 1 }, { year: 2014, rank: 1 }, { year: 2015, rank: 11 }, { year: 2016, rank: 18 }],
     retiredYear: 2021,
     timeline: [{ years: "2012–2019", team: "Ninjas in Pyjamas" }]
   },
   f0rest: {
+    iconicTeam: "Ninjas in Pyjamas",
     majors: [{ year: 2014, event: "ESL One Cologne 2014" }],
+    bigEvents: [
+      { year: 2013, event: "DreamHack Summer 2013" },
+      { year: 2014, event: "DreamHack Summer 2014", mvp: true },
+      { year: 2016, event: "IEM Oakland 2016", mvp: true },
+      { year: 2017, event: "IEM Oakland 2017" }
+    ],
     top20Years: [{ year: 2013, rank: 2 }, { year: 2014, rank: 7 }, { year: 2015, rank: 16 }, { year: 2016, rank: 7 }],
     retiredYear: 2022,
     timeline: [{ years: "2012–2020", team: "Ninjas in Pyjamas" }]
   },
   olofmeister: {
+    iconicTeam: "FNATIC",
     majors: [
       { year: 2015, event: "ESL One Katowice 2015", mvp: true },
       { year: 2015, event: "ESL One Cologne 2015" }
+    ],
+    bigEvents: [
+      { year: 2015, event: "ESL ESEA Pro League S1", mvp: true },
+      { year: 2015, event: "ESL ESEA Pro League S2", mvp: true },
+      { year: 2016, event: "IEM Katowice 2016", mvp: true },
+      { year: 2017, event: "ESL One New York 2017" },
+      { year: 2018, event: "EPICENTER 2018" }
     ],
     top20Years: [{ year: 2014, rank: 12 }, { year: 2015, rank: 1 }, { year: 2016, rank: 8 }, { year: 2017, rank: 19 }],
     retiredYear: 2021,
@@ -270,11 +482,20 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   coldzera: {
+    iconicTeam: "SK Gaming",
     majors: [
       { year: 2016, event: "MLG Columbus 2016", mvp: true },
       { year: 2016, event: "ESL One Cologne 2016", mvp: true }
     ],
+    bigEvents: [
+      { year: 2016, event: "ESL Pro League S3" },
+      { year: 2017, event: "cs_summit 1", mvp: true },
+      { year: 2017, event: "IEM Sydney 2017" },
+      { year: 2017, event: "ECS Season 3", mvp: true },
+      { year: 2017, event: "EPICENTER 2017", mvp: true }
+    ],
     top20Years: [{ year: 2016, rank: 1 }, { year: 2017, rank: 1 }, { year: 2018, rank: 10 }],
+    retiredYear: 2024,
     timeline: [
       { years: "2015–2016", team: "Luminosity" },
       { years: "2016–2018", team: "SK Gaming" },
@@ -282,11 +503,20 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   device: {
+    iconicTeam: "Astralis",
     majors: [
       { year: 2017, event: "ELEAGUE Atlanta" },
       { year: 2018, event: "FACEIT London", mvp: true },
       { year: 2019, event: "IEM Katowice 2019" },
       { year: 2019, event: "StarLadder Berlin", mvp: true }
+    ],
+    bigEvents: [
+      { year: 2016, event: "ECS Season 2", mvp: true },
+      { year: 2017, event: "IEM Katowice 2017" },
+      { year: 2018, event: "ESL Pro League S8", mvp: true },
+      { year: 2018, event: "ECS Season 6", mvp: true },
+      { year: 2019, event: "ECS Season 8", mvp: true },
+      { year: 2020, event: "IEM Global Challenge 2020", mvp: true }
     ],
     top20Years: [{ year: 2014, rank: 20 }, { year: 2015, rank: 3 }, { year: 2016, rank: 3 }, { year: 2017, rank: 5 }, { year: 2018, rank: 2 }, { year: 2019, rank: 3 }, { year: 2020, rank: 3 }],
     timeline: [
@@ -296,7 +526,17 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   NiKo: {
+    iconicTeam: "Falcons",
     majors: [],
+    bigEvents: [
+      { year: 2017, event: "ESL One New York 2017", mvp: true },
+      { year: 2018, event: "ESL One Belo Horizonte", mvp: true },
+      { year: 2018, event: "EPICENTER 2018", mvp: true },
+      { year: 2019, event: "BLAST Miami 2019", mvp: true },
+      { year: 2023, event: "IEM Katowice 2023" },
+      { year: 2023, event: "IEM Cologne 2023", mvp: true },
+      { year: 2024, event: "IEM Dallas 2024" }
+    ],
     top20Years: [
       { year: 2016, rank: 11 }, { year: 2017, rank: 2 }, { year: 2018, rank: 3 },
       { year: 2019, rank: 11 }, { year: 2020, rank: 4 }, { year: 2021, rank: 3 }, { year: 2022, rank: 5 }, { year: 2023, rank: 2 }, { year: 2024, rank: 4 }
@@ -309,7 +549,15 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   m0NESY: {
+    iconicTeam: "G2 Esports",
     majors: [],
+    bigEvents: [
+      { year: 2022, event: "BLAST World Final 2022", mvp: true },
+      { year: 2023, event: "IEM Katowice 2023" },
+      { year: 2023, event: "IEM Cologne 2023" },
+      { year: 2024, event: "IEM Dallas 2024", mvp: true },
+      { year: 2024, event: "BLAST World Final 2024", mvp: true }
+    ],
     top20Years: [{ year: 2022, rank: 7 }, { year: 2023, rank: 4 }, { year: 2024, rank: 2 }],
     timeline: [
       { years: "2022–2025", team: "G2 Esports" },
@@ -320,23 +568,24 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
 
 /**
  * Era-bounded Career Snapshot: NEVER spoils trophies from future years!
- * In Alternate History mode (career started before 2026), players who stay strong
- * can earn extra simulated legacy progression and delay retirement.
+ * Even when a legend is retired in the current era, all trophies earned up to `currentYear` stay visible.
  */
 export function getPlayerSnapshotForYear(name: string, currentYear: number, altHistory: boolean) {
   const hist = PRO_HISTORY[name];
   if (!hist) {
     return {
-      majors: [],
+      majors: [] as Array<{ year: number; event: string; mvp?: boolean }>,
+      bigEvents: [] as Array<{ year: number; event: string; mvp?: boolean }>,
       mvps: 0,
-      top20: [],
+      top20: [] as Array<{ year: number; rank: number }>,
       hltvAwards: [] as Array<{ year: number; label: string }>,
       retired: false,
       timeline: [] as Array<{ years: string; team: string }>
     };
   }
   const majors = hist.majors.filter((m) => m.year <= currentYear);
-  const mvps = majors.filter((m) => m.mvp).length;
+  const bigEvents = (hist.bigEvents ?? []).filter((e) => e.year <= currentYear);
+  const mvps = majors.filter((m) => m.mvp).length + bigEvents.filter((e) => e.mvp).length;
   const top20 = hist.top20Years.filter((t) => t.year <= currentYear);
   const hltvAwards = (hist.hltvAwards ?? []).filter((a) => a.year <= currentYear);
   const effectiveRetireYear =
@@ -346,5 +595,51 @@ export function getPlayerSnapshotForYear(name: string, currentYear: number, altH
     const start = parseInt(seg.years.slice(0, 4), 10);
     return !Number.isFinite(start) || start <= currentYear;
   });
-  return { majors, mvps, top20, hltvAwards, retired, timeline };
+  return { majors, bigEvents, mvps, top20, hltvAwards, retired, timeline };
+}
+
+/**
+ * Single Source of Truth resolver for a player's era status, iconic/active org,
+ * official jersey flag, and era-bounded trophy snapshot.
+ * Prevents contradictions like "Légende (Retraité)" + "Actif".
+ */
+export function resolvePlayerEraState(
+  name: string,
+  fallbackTeam: string,
+  currentYear: number,
+  altHistory: boolean
+) {
+  const hist = PRO_HISTORY[name];
+  const snapshot = getPlayerSnapshotForYear(name, currentYear, altHistory);
+  const rawLower = fallbackTeam.toLowerCase();
+  const isGenericLegendLabel = rawLower.includes("retraité") || rawLower.includes("légende") || rawLower.includes("free");
+
+  // Pick the active timeline team for `currentYear` if available
+  let eraTeam: string | null = null;
+  if (hist) {
+    for (const seg of hist.timeline) {
+      const match = seg.years.match(/^(\d{4})(?:[–-](\d{4}))?/);
+      if (match) {
+        const start = parseInt(match[1]!, 10);
+        const end = match[2] ? parseInt(match[2], 10) : start;
+        if (currentYear >= start && currentYear <= end) {
+          eraTeam = seg.team;
+        }
+      }
+    }
+  }
+
+  const displayTeam = isGenericLegendLabel
+    ? (eraTeam ?? hist?.iconicTeam ?? fallbackTeam)
+    : fallbackTeam;
+
+  const hasOfficialJersey = getTeamPalette(displayTeam) !== null;
+  const retired = snapshot.retired || (isGenericLegendLabel && !eraTeam && hist?.retiredYear !== undefined && currentYear >= hist.retiredYear);
+
+  return {
+    displayTeam,
+    hasOfficialJersey,
+    retired,
+    snapshot
+  };
 }

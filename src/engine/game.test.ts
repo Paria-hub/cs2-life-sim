@@ -11,8 +11,9 @@ import {
 } from "./utils";
 import { loadFromSlot, saveToSlot } from "./saveManager";
 import { getEraSpotlight } from "../data/eraSpotlight";
-import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS } from "../data/teamHistory";
+import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
 import { getTeamPixelLogo } from "../data/teamPixelLogos";
+import { getTrophyMatrix, type TrophyKind } from "../components/TrophySprite";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -352,6 +353,40 @@ describe("Unified Team Pixel Palettes, Org History & Alt-History Snapshots", () 
       for (const row of sprite?.rows ?? []) {
         expect(row).toHaveLength(16);
       }
+    }
+  });
+
+  it("fixes pashaBiceps & all retired legends with iconic orgs, coherent status, and era-bounded trophy shelves", () => {
+    const pasha2026 = resolvePlayerEraState("pashaBiceps", "Légende (Retraité)", 2026, false);
+    expect(pasha2026.displayTeam).toBe("Virtus.pro");
+    expect(pasha2026.hasOfficialJersey).toBe(true);
+    expect(pasha2026.retired).toBe(true);
+    expect(pasha2026.snapshot.majors.some((m) => m.event.includes("Katowice 2014"))).toBe(true);
+    expect(pasha2026.snapshot.mvps).toBeGreaterThanOrEqual(1);
+    expect(pasha2026.snapshot.top20.length).toBeGreaterThanOrEqual(3);
+    expect(pasha2026.snapshot.bigEvents.length).toBeGreaterThanOrEqual(5);
+
+    const pasha2014 = resolvePlayerEraState("pashaBiceps", "Légende (Retraité)", 2014, true);
+    expect(pasha2014.retired).toBe(false);
+    expect(pasha2014.displayTeam).toBe("Virtus.pro");
+    expect(pasha2014.snapshot.bigEvents.some((e) => e.year > 2014)).toBe(false);
+
+    const legends = ["pashaBiceps", "kennyS", "shox", "ScreaM", "GeT_RiGhT", "f0rest", "olofmeister", "coldzera"];
+    for (const nm of legends) {
+      const st = resolvePlayerEraState(nm, "Légende (Retraité)", 2026, false);
+      expect(st.retired, `${nm} should be retired in 2026`).toBe(true);
+      expect(st.hasOfficialJersey, `${nm} should have official jersey`).toBe(true);
+      expect(
+        st.snapshot.majors.length + st.snapshot.bigEvents.length + st.snapshot.top20.length,
+        `${nm} should have trophies`
+      ).toBeGreaterThan(0);
+    }
+
+    const kinds: TrophyKind[] = ["major", "lan", "mvp", "top20", "award"];
+    for (const k of kinds) {
+      const mat = getTrophyMatrix(k);
+      expect(mat.rows).toHaveLength(16);
+      for (const row of mat.rows) expect(row).toHaveLength(16);
     }
   });
 });
