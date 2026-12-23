@@ -103,8 +103,8 @@ const ERA_SPOTLIGHTS: ReadonlyArray<{ maxYear: number; data: EraSpotlight }> = [
   {
     maxYear: 9999,
     data: {
-      key: "2025",
-      badge: "CS2 MODERN ERA",
+      key: "2025-2026",
+      badge: "SAISON 2026",
       subtitle: "VITALITY & SPIRIT",
       glowColor: "rgba(232, 154, 44, 0.32)",
       top3: [
