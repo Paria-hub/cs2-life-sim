@@ -101,12 +101,12 @@ export function App() {
           UPDATE v{APP_VERSION}
         </span>
         <span className="update-banner-msg">
-          Nouvelle mise à jour prête ({PATCH_REVISION}) — {PATCH_NOTES[0]?.summary ?? "Actualise pour appliquer."}
+          {isFr ? `Nouvelle mise à jour prête (${PATCH_REVISION}) — ${PATCH_NOTES[0]?.summary ?? "Actualise pour appliquer."}` : `New update ready (${PATCH_REVISION}) — Refresh to apply.`}
         </span>
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
         <button type="button" className="btn btn-primary btn-sm" style={{ background: "#facc15", color: "#0b1019", borderColor: "#facc15" }} onClick={applyUpdateRefresh}>
-          ↻ Actualiser
+          {isFr ? "↻ Actualiser" : "↻ Refresh"}
         </button>
         <button type="button" className="btn btn-sm" onClick={openPatchNotesFromBanner}>
           Patch Notes
@@ -645,7 +645,7 @@ export function App() {
           <div>
             <strong>{state.originFlag} {state.name}</strong> <span className="tag">{state.role}</span>{" "}
             <span style={{ color: "var(--gold)", fontSize: 12 }}>{formatStars(myStars)}</span>
-            <div className="muted" style={{ fontSize: 11.5 }}>{state.age} ans • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
+            <div className="muted" style={{ fontSize: 11.5 }}>{state.age} {isFr ? "ans" : "y/o"} • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
           </div>
         </div>
         <div className="topbar-actions">
@@ -952,7 +952,7 @@ export function App() {
                   <div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
                       <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>
-                        Loyauté {betrayals > 0 ? `(${betrayals} trahison${betrayals > 1 ? "s" : ""})` : ""}
+                        {isFr ? "Loyauté" : "Loyalty"} {betrayals > 0 ? `(${betrayals} ${isFr ? `trahison${betrayals > 1 ? "s" : ""}` : `betrayal${betrayals > 1 ? "s" : ""}`})` : ""}
                       </span>
                       <strong style={{ fontFamily: "var(--mono)" }}>{loyalty}</strong>
                     </div>
@@ -962,7 +962,7 @@ export function App() {
               })()}
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
-                  <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>Amis FACEIT/ESEA</span>
+                  <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{isFr ? "Amis FACEIT/ESEA" : "FACEIT/ESEA Friends"}</span>
                   <strong style={{ fontFamily: "var(--mono)" }}>{(state.friendPool ?? []).filter((f) => f.added).length}</strong>
                 </div>
                 <div className="stat-bar">
@@ -1044,7 +1044,7 @@ export function App() {
                   lineHeight: 1.15
                 }}
               >
-                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>Caféine</span>
+                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>{isFr ? "Caféine" : "Caffeine"}</span>
                 <strong style={{ fontFamily: "var(--mono)", fontSize: 15, color: "var(--text)" }}>{caffeine}/2</strong>
               </div>
             </div>
