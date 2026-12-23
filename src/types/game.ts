@@ -208,6 +208,8 @@ export interface PlayerState {
   }>;
   hackusations?: number;
   povMonthKey?: string;
+  accountUsername?: string;
+  mapStats?: Record<string, { wins: number; losses: number }>;
   socialFeed?: SocialPost[];
   socialRefreshMonthKey?: string;
   banType?: "VAC BAN" | "ESIC 322" | "ADMIN LAN BAN";

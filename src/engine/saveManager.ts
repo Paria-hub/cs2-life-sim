@@ -172,6 +172,8 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     friendPool: Array.isArray(raw.friendPool) ? (raw.friendPool as NonNullable<PlayerState["friendPool"]>).slice(0, 60) : undefined,
     hackusations: typeof raw.hackusations === "number" && Number.isFinite(raw.hackusations) ? safeNum(raw.hackusations, 0, 0, 100) : undefined,
     povMonthKey: typeof raw.povMonthKey === "string" ? raw.povMonthKey : undefined,
+    accountUsername: typeof raw.accountUsername === "string" ? raw.accountUsername.slice(0, 24) : undefined,
+    mapStats: (raw.mapStats && typeof raw.mapStats === "object" && !Array.isArray(raw.mapStats)) ? (raw.mapStats as Record<string, { wins: number; losses: number }>) : undefined,
     socialFeed: Array.isArray(raw.socialFeed) ? (raw.socialFeed as NonNullable<PlayerState["socialFeed"]>).slice(0, 60) : undefined,
     socialRefreshMonthKey: typeof raw.socialRefreshMonthKey === "string" ? raw.socialRefreshMonthKey : undefined,
     banType: raw.banType === "VAC BAN" || raw.banType === "ESIC 322" || raw.banType === "ADMIN LAN BAN" ? raw.banType : undefined,
