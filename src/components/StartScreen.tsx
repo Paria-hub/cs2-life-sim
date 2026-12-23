@@ -54,10 +54,10 @@ export function StartScreen({
   const [name, setName] = useState("Kovax");
   const [originId, setOriginId] = useState("FR");
   const [role, setRole] = useState<RoleId | "Coach">("AWPer");
-  const [startYear, setStartYear] = useState(2025);
+  const [startYear, setStartYear] = useState(2026);
   const [birthDay, setBirthDay] = useState(14);
   const [birthMonth, setBirthMonth] = useState(0);
-  const [birthYear, setBirthYear] = useState(2009);
+  const [birthYear, setBirthYear] = useState(2010);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
 
   const [familySpins, setFamilySpins] = useState(10);
@@ -287,6 +287,7 @@ export function StartScreen({
                 <option value={2021}>2021 — s1mple / NAVI</option>
                 <option value={2023}>2023 — Sortie CS2</option>
                 <option value={2025}>2025 — CS2 Moderne</option>
+                <option value={2026}>2026 — Saison 2026 (Actuelle)</option>
               </select>
             </div>
             <div className="aaa-field-group">

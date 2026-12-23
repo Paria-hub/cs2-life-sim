@@ -92,9 +92,53 @@ export function getEraHistoricalEvents(year: number): string[] {
   return events;
 }
 
+export interface HistoricalHltvAwards {
+  year: number;
+  teamOfTheYear: { name: string; country: string; note: string };
+  top3: Array<{ rank: 1 | 2 | 3; name: string; team: string; flag: string; rating: number }>;
+  panel: {
+    opener: { name: string; team: string; flag: string };
+    closer: { name: string; team: string; flag: string };
+    awper: { name: string; team: string; flag: string };
+    igl: { name: string; team: string; flag: string };
+    backbone: { name: string; team: string; flag: string };
+    rookie: { name: string; team: string; flag: string };
+    coach: { name: string; team: string; flag: string };
+  };
+}
+
+/**
+ * Canonical historical HLTV Awards winners (e.g. HLTV Awards 2025 held Jan 10, 2026 in Belgrade).
+ */
+export const HISTORICAL_HLTV_AWARDS: Record<number, HistoricalHltvAwards> = {
+  2025: {
+    year: 2025,
+    teamOfTheYear: {
+      name: "Team Vitality",
+      country: "🇫🇷",
+      note: "N°1 mondial HLTV Awards 2025 (Belgrade) devant Spirit & MOUZ"
+    },
+    top3: [
+      { rank: 1, name: "ZywOo", team: "Team Vitality", flag: "🇫🇷", rating: 1.34 },
+      { rank: 2, name: "donk", team: "Team Spirit", flag: "🇷🇺", rating: 1.35 },
+      { rank: 3, name: "ropz", team: "Team Vitality", flag: "🇪🇪", rating: 1.20 }
+    ],
+    panel: {
+      opener: { name: "donk", team: "Team Spirit", flag: "🇷🇺" },
+      closer: { name: "ropz", team: "Team Vitality", flag: "🇪🇪" },
+      awper: { name: "ZywOo", team: "Team Vitality", flag: "🇫🇷" },
+      igl: { name: "apEX", team: "Team Vitality", flag: "🇫🇷" },
+      backbone: { name: "mezii", team: "Team Vitality", flag: "🇬🇧" },
+      rookie: { name: "molodoy", team: "FURIA", flag: "🇰🇿" },
+      coach: { name: "XTQZZZ", team: "Team Vitality", flag: "🇫🇷" }
+    }
+  }
+};
+
 export interface PlayerHistoryDef {
   majors: Array<{ year: number; event: string; mvp?: boolean }>;
   top20Years: Array<{ year: number; rank: number }>;
+  hltvAwards?: Array<{ year: number; label: string }>;
   retiredYear?: number;
   timeline: Array<{ years: string; team: string }>;
 }
@@ -109,11 +153,20 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
       { year: 2019, rank: 1 }, { year: 2020, rank: 1 }, { year: 2021, rank: 2 },
       { year: 2022, rank: 2 }, { year: 2023, rank: 1 }, { year: 2024, rank: 3 }, { year: 2025, rank: 1 }
     ],
+    hltvAwards: [
+      { year: 2025, label: "Player of the Year (#1)" },
+      { year: 2025, label: "AWPer of the Year" }
+    ],
     timeline: [{ years: "2018–2026", team: "Team Vitality" }]
   },
   donk: {
     majors: [{ year: 2024, event: "Perfect World Shanghai Major", mvp: true }],
     top20Years: [{ year: 2024, rank: 1 }, { year: 2025, rank: 2 }],
+    hltvAwards: [
+      { year: 2024, label: "Player of the Year (#1)" },
+      { year: 2024, label: "Rookie of the Year" },
+      { year: 2025, label: "Opener of the Year" }
+    ],
     timeline: [{ years: "2023–2026", team: "Team Spirit" }]
   },
   ropz: {
@@ -125,11 +178,35 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
       { year: 2018, rank: 19 }, { year: 2019, rank: 10 }, { year: 2020, rank: 7 },
       { year: 2021, rank: 18 }, { year: 2022, rank: 8 }, { year: 2023, rank: 3 }, { year: 2025, rank: 3 }
     ],
+    hltvAwards: [{ year: 2025, label: "Closer of the Year" }],
     timeline: [
       { years: "2017–2021", team: "MOUZ" },
       { years: "2022–2024", team: "FaZe Clan" },
       { years: "2025–2026", team: "Team Vitality" }
     ]
+  },
+  mezii: {
+    majors: [{ year: 2025, event: "Austin Major 2025" }],
+    top20Years: [],
+    hltvAwards: [{ year: 2025, label: "Anchor of the Year" }],
+    timeline: [
+      { years: "2022–2023", team: "FNATIC" },
+      { years: "2023–2026", team: "Team Vitality" }
+    ]
+  },
+  flameZ: {
+    majors: [{ year: 2025, event: "Austin Major 2025" }],
+    top20Years: [{ year: 2024, rank: 7 }],
+    timeline: [
+      { years: "2021–2023", team: "OG" },
+      { years: "2023–2026", team: "Team Vitality" }
+    ]
+  },
+  molodoy: {
+    majors: [],
+    top20Years: [],
+    hltvAwards: [{ year: 2025, label: "Rookie of the Year" }],
+    timeline: [{ years: "2025–2026", team: "FURIA" }]
   },
   s1mple: {
     majors: [{ year: 2021, event: "PGL Stockholm Major", mvp: true }],
@@ -150,6 +227,7 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
       { year: 2025, event: "Austin Major 2025" }
     ],
     top20Years: [{ year: 2014, rank: 15 }, { year: 2015, rank: 18 }],
+    hltvAwards: [{ year: 2025, label: "IGL of the Year" }],
     timeline: [
       { years: "2014–2015", team: "Titan" },
       { years: "2015–2018", team: "EnVyUs / G2" },
@@ -233,13 +311,16 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
   m0NESY: {
     majors: [],
     top20Years: [{ year: 2022, rank: 7 }, { year: 2023, rank: 4 }, { year: 2024, rank: 2 }],
-    timeline: [{ years: "2022–2026", team: "G2 Esports" }]
+    timeline: [
+      { years: "2022–2025", team: "G2 Esports" },
+      { years: "2025–2026", team: "Falcons" }
+    ]
   }
 };
 
 /**
  * Era-bounded Career Snapshot: NEVER spoils trophies from future years!
- * In Alternate History mode (career started before 2025), players who stay strong
+ * In Alternate History mode (career started before 2026), players who stay strong
  * can earn extra simulated legacy progression and delay retirement.
  */
 export function getPlayerSnapshotForYear(name: string, currentYear: number, altHistory: boolean) {
@@ -249,6 +330,7 @@ export function getPlayerSnapshotForYear(name: string, currentYear: number, altH
       majors: [],
       mvps: 0,
       top20: [],
+      hltvAwards: [] as Array<{ year: number; label: string }>,
       retired: false,
       timeline: [] as Array<{ years: string; team: string }>
     };
@@ -256,6 +338,7 @@ export function getPlayerSnapshotForYear(name: string, currentYear: number, altH
   const majors = hist.majors.filter((m) => m.year <= currentYear);
   const mvps = majors.filter((m) => m.mvp).length;
   const top20 = hist.top20Years.filter((t) => t.year <= currentYear);
+  const hltvAwards = (hist.hltvAwards ?? []).filter((a) => a.year <= currentYear);
   const effectiveRetireYear =
     hist.retiredYear !== undefined && altHistory ? hist.retiredYear + 2 : hist.retiredYear;
   const retired = effectiveRetireYear !== undefined && currentYear >= effectiveRetireYear;
@@ -263,5 +346,5 @@ export function getPlayerSnapshotForYear(name: string, currentYear: number, altH
     const start = parseInt(seg.years.slice(0, 4), 10);
     return !Number.isFinite(start) || start <= currentYear;
   });
-  return { majors, mvps, top20, retired, timeline };
+  return { majors, mvps, top20, hltvAwards, retired, timeline };
 }

@@ -327,7 +327,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
   }, [onlyCurrentEra, state.year, state.displacedPros]);
 
   const defunctOrgs = useMemo(() => getDefunctOrgs(state.year), [state.year]);
-  const isAltHistory = (state.startYear ?? state.year) < 2025;
+  const isAltHistory = (state.startYear ?? state.year) < 2026;
 
   const eraTeams = useMemo(() => getEraTeams(state.year), [state.year]);
   const top4Teams = useMemo(() => eraTeams.slice(0, 4), [eraTeams]);
@@ -842,12 +842,22 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                       {snap.retired ? "Retraité" : "Actif"}
                     </span>
                   </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: snap.timeline.length > 0 ? 8 : 0 }}>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: snap.timeline.length > 0 || snap.hltvAwards.length > 0 ? 8 : 0 }}>
                     <span className="tag tag-gold">Majors : {snap.majors.length}</span>
                     <span className="tag">MVPs Major : {snap.mvps}</span>
                     <span className="tag">Top 20 HLTV : {snap.top20.length}×</span>
+                    {snap.hltvAwards.length > 0 && <span className="tag tag-ok">🏆 Awards : {snap.hltvAwards.length}</span>}
                     {isAltHistory && <span className="tag">Histoire alternative</span>}
                   </div>
+                  {snap.hltvAwards.length > 0 && (
+                    <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 6 }}>
+                      {snap.hltvAwards.map((aw) => (
+                        <span key={`${aw.year}-${aw.label}`} className="tag tag-gold" style={{ fontSize: 10.5 }}>
+                          🏆 {aw.year} {aw.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {snap.majors.length > 0 && (
                     <div className="muted" style={{ fontSize: 11.5, marginBottom: 6 }}>
                       {snap.majors.map((m) => `${m.year} ${m.event}${m.mvp ? " (MVP)" : ""}`).join(" • ")}

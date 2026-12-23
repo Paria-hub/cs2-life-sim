@@ -11,7 +11,9 @@ import {
 } from "./utils";
 import { loadFromSlot, saveToSlot } from "./saveManager";
 import { getEraSpotlight } from "../data/eraSpotlight";
-import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette } from "../data/teamHistory";
+import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS } from "../data/teamHistory";
+import { getTeamPixelLogo } from "../data/teamPixelLogos";
+import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
@@ -323,5 +325,33 @@ describe("Unified Team Pixel Palettes, Org History & Alt-History Snapshots", () 
     expect(zywoo2025.majors).toHaveLength(2);
     expect(getPlayerSnapshotForYear("kennyS", 2024, false).retired).toBe(true);
     expect(getPlayerSnapshotForYear("kennyS", 2024, true).retired).toBe(false);
+  });
+
+  it("ships canonical HLTV Awards 2025 winners and prevents 2025 award spoilers in 2023", () => {
+    const a2025 = HISTORICAL_HLTV_AWARDS[2025];
+    expect(a2025).toBeDefined();
+    expect(a2025?.teamOfTheYear.name).toBe("Team Vitality");
+    expect(a2025?.panel.opener.name).toBe("donk");
+    expect(a2025?.panel.closer.name).toBe("ropz");
+    expect(a2025?.panel.awper.name).toBe("ZywOo");
+    expect(a2025?.panel.igl.name).toBe("apEX");
+    expect(a2025?.panel.backbone.name).toBe("mezii");
+    expect(a2025?.panel.rookie.name).toBe("molodoy");
+    expect(a2025?.panel.coach.name).toBe("XTQZZZ");
+
+    expect(getPlayerSnapshotForYear("apEX", 2023, true).hltvAwards).toHaveLength(0);
+    expect(getPlayerSnapshotForYear("apEX", 2026, false).hltvAwards.some((a) => a.label === "IGL of the Year")).toBe(true);
+  });
+
+  it("provides valid 16x16 pixel art logo matrices for all 32 modern teams and 7 historical orgs", () => {
+    const allNames = [...TEAMS.map((t) => t.name), ...HISTORICAL_ORGS.map((o) => o.name)];
+    for (const nm of allNames) {
+      const sprite = getTeamPixelLogo(nm);
+      expect(sprite, `Missing pixel logo for ${nm}`).not.toBeNull();
+      expect(sprite?.rows).toHaveLength(16);
+      for (const row of sprite?.rows ?? []) {
+        expect(row).toHaveLength(16);
+      }
+    }
   });
 });
