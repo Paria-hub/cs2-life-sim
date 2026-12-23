@@ -28,11 +28,18 @@ export function StructureTab({ state, onUpdate, notify }: Props) {
   const proposals = state.coachProposals ?? [];
   const pendingProposals = proposals.filter((p) => p.status === "pending");
 
+  const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  const proposalsRefreshedThisMonth = state.coachProposalMonthKey === currentMonthKey;
+
   const handleRefreshProposals = () => {
+    if (proposalsRefreshedThisMonth) {
+      notify("Propositions déjà envoyées par le coach ce mois-ci (1×/mois).");
+      return;
+    }
     const fresh = generateCoachProposals(state);
     const nonPending = proposals.filter((p) => p.status !== "pending").slice(0, 6);
     onUpdate(
-      { ...state, coachProposals: [...fresh, ...nonPending] },
+      { ...state, coachProposals: [...fresh, ...nonPending], coachProposalMonthKey: currentMonthKey },
       `🧠 ${coachName} t'a envoyé ${fresh.length} proposition(s) de tournoi.`
     );
     notify(`${fresh.length} nouvelle(s) proposition(s) du coach !`);

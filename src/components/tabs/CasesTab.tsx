@@ -180,9 +180,9 @@ const OFFICIAL_CASES: RichCaseDef[] = [
     blueValue: [9, 38],
     drops: {
       blue: ["MP7 | Skulls", "AUG | Wings", "SG 553 | Ultraviolet"],
-      purple: ["Glock-18 | Dragon Tattoo", "M4A1-S | Dark Water", "AK-47 | Case Hardened"],
-      red: ["AWP | Lightning Strike", "AWP | Asiimov"],
-      gold: ["★ Karambit | Case Hardened", "★ M9 Bayonet | Fade", "★ Butterfly | Emerald"]
+      purple: ["Glock-18 | Dragon Tattoo", "M4A1-S | Dark Water", "USP-S | Dark Water"],
+      red: ["AWP | Lightning Strike", "AK-47 | Case Hardened"],
+      gold: ["★ Karambit | Case Hardened", "★ M9 Bayonet | Fade", "★ Bayonet | Fade"]
     }
   }
 ];
@@ -226,6 +226,7 @@ interface SouvenirPackageDef {
   id: string;
   name: string;
   price: number;
+  minYear: number;
   desc: string;
 }
 
@@ -233,22 +234,23 @@ interface SouvenirDrop {
   name: string;
   rarity: Rarity;
   chance: number;
+  minYear: number;
   value: [number, number];
 }
 
 const SOUVENIR_PACKAGES: SouvenirPackageDef[] = [
-  { id: "souv_cobble", name: "Cobblestone Souvenir Package", price: 14, desc: "Contient Dragon Lore (0.05%)" },
-  { id: "souv_mirage", name: "Mirage Souvenir Package", price: 8, desc: "Contient Desert Hydra & Panthera Onca" },
-  { id: "souv_dust2", name: "Dust II Souvenir Package", price: 10, desc: "Contient Gold Arabesque & Control Panel" }
+  { id: "souv_cobble", name: "Cobblestone Souvenir Package", price: 14, minYear: 2014, desc: "Contient Dragon Lore (0.05%)" },
+  { id: "souv_mirage", name: "Mirage Souvenir Package", price: 8, minYear: 2021, desc: "Contient Desert Hydra & Panthera Onca" },
+  { id: "souv_dust2", name: "Dust II Souvenir Package", price: 10, minYear: 2021, desc: "Contient Gold Arabesque & Control Panel" }
 ];
 
 const SOUVENIR_DROPS: SouvenirDrop[] = [
-  { name: "AWP | Dragon Lore (Souvenir)", rarity: "gold", chance: 0.05, value: [8500, 14500] },
-  { name: "AK-47 | Gold Arabesque (Souvenir)", rarity: "gold", chance: 0.2, value: [1800, 4200] },
-  { name: "AWP | Desert Hydra (Souvenir)", rarity: "red", chance: 0.65, value: [950, 2400] },
-  { name: "AK-47 | Panthera Onca (Souvenir)", rarity: "red", chance: 1.6, value: [220, 650] },
-  { name: "M4A1-S | Control Panel (Souvenir)", rarity: "purple", chance: 9.5, value: [18, 65] },
-  { name: "P250 | Sand Dune (Souvenir)", rarity: "blue", chance: 88, value: [0.05, 0.45] }
+  { name: "AWP | Dragon Lore (Souvenir)", rarity: "gold", chance: 0.05, minYear: 2014, value: [8500, 14500] },
+  { name: "AK-47 | Gold Arabesque (Souvenir)", rarity: "gold", chance: 0.2, minYear: 2021, value: [1800, 4200] },
+  { name: "AWP | Desert Hydra (Souvenir)", rarity: "red", chance: 0.65, minYear: 2021, value: [950, 2400] },
+  { name: "AK-47 | Panthera Onca (Souvenir)", rarity: "red", chance: 1.6, minYear: 2020, value: [220, 650] },
+  { name: "M4A1-S | Control Panel (Souvenir)", rarity: "purple", chance: 9.5, minYear: 2018, value: [18, 65] },
+  { name: "P250 | Sand Dune (Souvenir)", rarity: "blue", chance: 88, minYear: 2013, value: [0.05, 0.45] }
 ];
 
 const TRADE_UP_ORDER: Array<Exclude<Rarity, "gold">> = ["blue", "purple", "red"];
@@ -258,11 +260,35 @@ const NEXT_RARITY: Record<Exclude<Rarity, "gold">, Rarity> = {
   red: "gold"
 };
 
-const TRADE_UP_POOL: Record<Rarity, { names: string[]; value: [number, number] }> = {
-  blue: { names: ["Skin Mil-Spec"], value: [0.2, 1.5] },
-  purple: { names: ["AK-47 | Slate", "M4A4 | Spider Lily", "USP-S | Cortex", "AWP | Atheris"], value: [6, 24] },
-  red: { names: ["AK-47 | Inheritance", "AWP | Printstream", "M4A1-S | Vaporwave", "Desert Eagle | Code Red"], value: [38, 165] },
-  gold: { names: ["★ Karambit | Doppler", "★ Butterfly Knife | Fade", "★ Sport Gloves | Vice", "★ M9 Bayonet | Lore"], value: [290, 1400] }
+const TRADE_UP_POOL: Record<Rarity, { items: Array<{ name: string; minYear: number }>; value: [number, number] }> = {
+  blue: { items: [{ name: "Skin Mil-Spec", minYear: 2013 }], value: [0.2, 1.5] },
+  purple: {
+    items: [
+      { name: "AK-47 | Redline", minYear: 2014 },
+      { name: "Glock-18 | Dragon Tattoo", minYear: 2013 },
+      { name: "AK-47 | Slate", minYear: 2021 },
+      { name: "AWP | Atheris", minYear: 2019 }
+    ],
+    value: [6, 24]
+  },
+  red: {
+    items: [
+      { name: "AK-47 | Fire Serpent", minYear: 2013 },
+      { name: "AWP | Asiimov", minYear: 2014 },
+      { name: "Desert Eagle | Code Red", minYear: 2018 },
+      { name: "AK-47 | Inheritance", minYear: 2024 }
+    ],
+    value: [38, 165]
+  },
+  gold: {
+    items: [
+      { name: "★ Karambit | Fade", minYear: 2013 },
+      { name: "★ M9 Bayonet | Crimson Web", minYear: 2013 },
+      { name: "★ Karambit | Doppler", minYear: 2015 },
+      { name: "★ Butterfly Knife | Fade", minYear: 2014 }
+    ],
+    value: [290, 1400]
+  }
 };
 
 function rollFloat(min: number, max: number): number {
@@ -306,10 +332,12 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
 
   const openSouvenir = (pkg: SouvenirPackageDef) => {
     if (state.money < pkg.price) { notify("Solde insuffisant !"); return; }
-    const roll = Math.random() * 100;
+    const eraDrops = SOUVENIR_DROPS.filter((d) => state.year >= d.minYear);
+    const totalWeight = eraDrops.reduce((acc, d) => acc + d.chance, 0);
+    const roll = Math.random() * totalWeight;
     let acc = 0;
-    let picked = SOUVENIR_DROPS[SOUVENIR_DROPS.length - 1]!;
-    for (const drop of SOUVENIR_DROPS) {
+    let picked = eraDrops[eraDrops.length - 1] ?? SOUVENIR_DROPS[SOUVENIR_DROPS.length - 1]!;
+    for (const drop of eraDrops) {
       acc += drop.chance;
       if (roll < acc) {
         picked = drop;
@@ -333,7 +361,7 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
 
   const getTradeUpCandidate = (): Exclude<Rarity, "gold"> | null => {
     for (const r of TRADE_UP_ORDER) {
-      if (state.skins.filter((s) => s.rarity === r).length >= 5) return r;
+      if (state.skins.filter((s) => s.rarity === r).length >= 10) return r;
     }
     return null;
   };
@@ -342,21 +370,23 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
 
   const doTradeUp = () => {
     if (!tradeUpRarity) {
-      notify("Il faut 5 skins de la même rareté (blue, purple ou red) !");
+      notify("Il faut 10 skins de la même rareté (blue, purple ou red) !");
       return;
     }
-    const consumedIds = new Set(
-      state.skins
-        .filter((s) => s.rarity === tradeUpRarity)
-        .sort((a, b) => a.value - b.value)
-        .slice(0, 5)
-        .map((s) => s.id)
-    );
+    const consumedSkins = state.skins
+      .filter((s) => s.rarity === tradeUpRarity)
+      .sort((a, b) => a.value - b.value)
+      .slice(0, 10);
+    const consumedIds = new Set(consumedSkins.map((s) => s.id));
+    const inputTotal = consumedSkins.reduce((acc, s) => acc + s.value, 0);
     const upgradedRarity = NEXT_RARITY[tradeUpRarity];
     const pool = TRADE_UP_POOL[upgradedRarity];
-    const name = pool.names[rand(0, pool.names.length - 1)] ?? "Trade-Up Skin";
+    const eraItems = pool.items.filter((it) => state.year >= it.minYear);
+    const chosenList = eraItems.length > 0 ? eraItems : pool.items.filter((it) => it.minYear === 2013);
+    const name = chosenList[rand(0, chosenList.length - 1)]?.name ?? "Trade-Up Skin";
     const rolled = rollFloat(pool.value[0], pool.value[1]);
-    const value = Math.round(rolled * 100) / 100;
+    // Anti-exploit EV cap: output value cannot exceed 90% of input sum (true CS house edge)
+    const value = Math.round(Math.min(rolled, Math.max(pool.value[0], inputTotal * 0.9)) * 100) / 100;
     const item = {
       id: `sk_${Date.now()}_${rand(1, 999)}`,
       name,
@@ -366,7 +396,7 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
     onUpdate({
       ...state,
       skins: [item, ...state.skins.filter((s) => !consumedIds.has(s.id))]
-    }, `🔁 Trade-Up (5 ${tradeUpRarity} → ${upgradedRarity}) : ${item.name} (${formatMoney(item.value)})`);
+    }, `🔁 Trade-Up (10 ${tradeUpRarity} → ${upgradedRarity}) : ${item.name} (${formatMoney(item.value)})`);
     notify(`Trade-Up réussi : ${item.name} (${upgradedRarity.toUpperCase()}) !`);
   };
 
@@ -397,7 +427,9 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
       {mode === "souvenir" ? (
         <div style={{ marginBottom: 14 }}>
           <div className="grid-auto" style={{ marginBottom: 10 }}>
-            {SOUVENIR_PACKAGES.map((pkg) => (
+            {SOUVENIR_PACKAGES.filter((pkg) => state.year >= pkg.minYear).length === 0 ? (
+              <div className="muted">Aucun Souvenir Package disponible en {state.year} (disponibles dès 2014).</div>
+            ) : SOUVENIR_PACKAGES.filter((pkg) => state.year >= pkg.minYear).map((pkg) => (
               <div key={pkg.id} className="schedule-box">
                 <strong>{pkg.name}</strong>
                 <div className="muted">{pkg.desc}</div>
@@ -435,8 +467,8 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
         <strong>Inventaire ({state.skins.length} skins • {formatMoney(totalInv)})</strong>
         <button className="btn btn-sm" disabled={!tradeUpRarity} onClick={doTradeUp}>
           {tradeUpRarity
-            ? `🔁 Trade-Up (5 ${tradeUpRarity} → ${NEXT_RARITY[tradeUpRarity]})`
-            : "🔁 Trade-Up (5 skins → rareté +1)"}
+            ? `🔁 Trade-Up (10 ${tradeUpRarity} → ${NEXT_RARITY[tradeUpRarity]})`
+            : "🔁 Trade-Up (10 skins → rareté +1)"}
         </button>
       </div>
       <div className="grid-auto" style={{ marginTop: 8 }}>

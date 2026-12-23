@@ -38,7 +38,7 @@ import {
 } from "./engine/balanceEngine";
 import { rollPostMatchEncounter } from "./engine/socialEngine";
 import { EndScreen } from "./components/EndScreen";
-import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
+import { NARRATIVE_EVENTS, pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
 import { ShopTab } from "./components/tabs/ShopTab";
 const CasesTab = lazy(() => import("./components/tabs/CasesTab").then((m) => ({ default: m.CasesTab })));
 import { ProTeamTab } from "./components/tabs/ProTeamTab";
@@ -91,17 +91,12 @@ export function App() {
       className="update-banner"
       role="status"
       aria-live="polite"
-      style={{
-        background: "linear-gradient(90deg, rgba(250, 204, 21, 0.22), rgba(234, 179, 8, 0.14))",
-        borderBottom: "2px solid #facc15",
-        color: "#fef08a"
-      }}
     >
       <div className="update-banner-text">
         <span className="tag tag-gold" style={{ background: "#facc15", color: "#0b1019", fontWeight: 900 }}>
           UPDATE v{APP_VERSION}
         </span>
-        <span style={{ color: "#fef9c3", fontWeight: 600 }}>
+        <span className="update-banner-msg">
           Nouvelle mise à jour prête ({PATCH_REVISION}) — {PATCH_NOTES[0]?.summary ?? "Actualise pour appliquer."}
         </span>
       </div>
@@ -193,6 +188,13 @@ export function App() {
   }, [authSession]);
 
   useEffect(() => {
+    if (!showPatchNotes) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setShowPatchNotes(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showPatchNotes]);
+
+  useEffect(() => {
     if (!toast) return;
     const id = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(id);
@@ -201,12 +203,52 @@ export function App() {
   const notify = (msg: string) => setToast(msg);
 
   const commit = (next: PlayerState, log?: { text: string; kind: PlayerState["logs"][number]["kind"] }) => {
+    const cappedNext: PlayerState = {
+      ...next,
+      stats: clampStatsToAgeCaps(next.stats, next.age)
+    };
     const updated: PlayerState = log
-      ? { ...next, logs: [{ date: `${next.day}/${String(next.month + 1).padStart(2, "0")}/${next.year}`, ...log }, ...next.logs].slice(0, 60) }
-      : next;
+      ? { ...cappedNext, logs: [{ date: `${cappedNext.day}/${String(cappedNext.month + 1).padStart(2, "0")}/${cappedNext.year}`, ...log }, ...cappedNext.logs].slice(0, 60) }
+      : cappedNext;
     saveToSlot(slot, updated);
     setState(updated);
     setSlots(listSaveSlots());
+  };
+
+  const handleRetireCareer = (customReason?: string) => {
+    if (!state || state.ended) {
+      notify("Cette carrière est déjà terminée.");
+      return;
+    }
+    const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
+    const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
+    const prestigeAwarded = Math.max(10, Math.round(legacy / 50));
+    try {
+      const raw = localStorage.getItem("cs2_life_sim_hof");
+      const list = raw ? (JSON.parse(raw) as unknown[]) : [];
+      list.unshift({
+        id: `hof_${Date.now()}`,
+        name: state.name,
+        legacy_score: legacy,
+        legacyScore: legacy,
+        majors: state.majorsWon,
+        mvps: state.mvps,
+        rating,
+        elo: state.elo,
+        fans: state.fans,
+        totalEarned: state.totalEarned,
+        year: state.year,
+        prestigeAwarded,
+        suspicion: state.suspicion,
+        banned: state.suspicion >= 90,
+        retiredAt: new Date().toLocaleDateString("fr-FR")
+      });
+      localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 50)));
+      const prevPrestige = Number(localStorage.getItem("cs2_life_sim_prestige_pts") ?? "0");
+      localStorage.setItem("cs2_life_sim_prestige_pts", String((Number.isFinite(prevPrestige) ? prevPrestige : 0) + prestigeAwarded));
+    } catch { /* ignore */ }
+    commit({ ...state, ended: true, pendingEventId: undefined }, { text: `🏁 Retraite définitive (+${prestigeAwarded} Prestige).`, kind: "major" });
+    setEndInfo({ badge: "FIN DE CARRIÈRE", summary: customReason ?? `Retraite volontaire à ${state.age} ans après ${state.matchesPlayed} matchs.` });
   };
 
   const changeLang = (code: LangCode) => {
@@ -234,6 +276,12 @@ export function App() {
     setSlot(n);
     setState(loaded);
     setTab("play");
+    if (loaded.pendingEventId) {
+      const pending = NARRATIVE_EVENTS.find((ev) => ev.id === loaded.pendingEventId) ?? null;
+      setActiveEvent(pending);
+    } else {
+      setActiveEvent(null);
+    }
     notify(`Slot ${n}/4 chargé (${loaded.name})`);
   };
 
@@ -260,18 +308,26 @@ export function App() {
     if (kind === "year" && state.skipAp.year <= 0) { notify("AP skip +1 An épuisé (1/1 max)"); return; }
     const months = kind === "year" ? 12 : 6;
     const nextMonthIdx = (state.month + months) % 12;
-    const nextYear = state.year + Math.floor((state.month + months) / 12);
-    const nextAge = state.age + Math.floor((state.month + months) / 12);
+    const yearsPassed = Math.floor((state.month + months) / 12);
+    const nextYear = state.year + yearsPassed;
+    const nextAge = state.age + yearsPassed;
     const nextElo = Math.max(state.elo - 100, state.elo + rand(-45, 55));
+    let nextStats = clampStatsToAgeCaps(state.stats, nextAge);
+    for (let y = 1; y <= yearsPassed; y++) {
+      nextStats = applyYearlyAgeDecline(nextStats, state.age + y).stats;
+    }
+    const skipWorld = applyMonthlyWorldDecay(ensureWorldState(state.worldState, state.year, state.month), nextYear, nextMonthIdx);
     commit({
       ...state,
       month: nextMonthIdx,
       year: nextYear,
       age: nextAge,
       elo: nextElo,
+      stats: nextStats,
+      worldState: skipWorld.world,
       ap: state.apMax,
       workedToday: 0,
-      dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1 },
+      dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1, demos: 1 },
       weeklySportLeft: 3,
       skipAp: {
         ...state.skipAp,
@@ -279,13 +335,17 @@ export function App() {
         year: kind === "year" ? 0 : state.skipAp.year
       },
       twitchSubs: Math.max(0, Math.floor(state.twitchSubs * 0.88))
-    }, { text: `⏭ Skip ${months} mois (revenus passifs/Twitch gelés, protection Elo active : ${nextElo} Elo)`, kind: "major" });
+    }, { text: `⏭ Skip ${months} mois (revenus passifs/Twitch gelés, déclin d'âge appliqué, protection Elo active : ${nextElo} Elo)`, kind: "major" });
     notify(`⏭ ${months} mois simulés (revenus passifs gelés).`);
   };
 
   const doDaily = (kind: "dm" | "kovaak" | "demos" | "nap" | "rest" | "stream") => {
     if (!state || state.ap <= 0) return;
-    if (kind !== "nap" && kind !== "rest" && state.dailyQ[kind === "demos" ? "dm" : kind] <= 0 && kind !== "demos") {
+    if (kind === "demos" && (state.dailyQ.demos ?? 1) <= 0) {
+      notify("Quota Démos & Map Pool (1×/j) atteint !");
+      return;
+    }
+    if (kind !== "nap" && kind !== "rest" && kind !== "demos" && state.dailyQ[kind] <= 0) {
       notify("Quota journalier atteint !");
       return;
     }
@@ -318,7 +378,8 @@ export function App() {
         dm: kind === "dm" ? state.dailyQ.dm - 1 : state.dailyQ.dm,
         kovaak: kind === "kovaak" ? state.dailyQ.kovaak - 1 : state.dailyQ.kovaak,
         stream: kind === "stream" ? state.dailyQ.stream - 1 : state.dailyQ.stream,
-        nap: kind === "nap" ? state.dailyQ.nap - 1 : state.dailyQ.nap
+        nap: kind === "nap" ? state.dailyQ.nap - 1 : state.dailyQ.nap,
+        demos: kind === "demos" ? Math.max(0, (state.dailyQ.demos ?? 1) - 1) : (state.dailyQ.demos ?? 1)
       },
       weeklySportLeft: kind === "rest" ? state.weeklySportLeft - 1 : state.weeklySportLeft,
       fans: kind === "stream" ? state.fans + rand(120, 260) : state.fans,
@@ -371,11 +432,13 @@ export function App() {
     const proPay = state.contract ? (state.contract.benched ? Math.round(state.contract.salary * 0.45) : state.contract.salary) : 0;
     const richPay = state.traits?.some((tr) => tr.id === "rich_family") ? 300 : 0;
     const activeCoach = getActiveCoachDef(state.activeCoachId);
-    const coachCost = activeCoach ? activeCoach.monthlyCost : 0;
+    const coachCost = Math.max(activeCoach ? activeCoach.monthlyCost : 0, state.coachDueThisMonth ?? 0);
     const livingCost = getMonthlyLivingCost(state.origin, proPay);
     const totalPay = twitchPay + acPay + proPay + richPay - coachCost - livingCost;
+    const rawEndMoney = Math.round((state.money + totalPay) * 100) / 100;
+    const cantPayCoach = rawEndMoney < 0 && state.activeCoachId;
     const nextLedger = coachCost > 0
-      ? [{ id: `coach-${newYear}-${newMonth}`, date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, label: `Salaire ${activeCoach!.name}`, amount: -coachCost, kind: "salary" as const }, ...(state.orgLedger ?? [])].slice(0, 30)
+      ? [{ id: `coach-${newYear}-${newMonth}`, date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, label: `Salaire ${activeCoach?.name ?? "Coach"}`, amount: -coachCost, kind: "salary" as const }, ...(state.orgLedger ?? [])].slice(0, 30)
       : state.orgLedger;
     const nextCooldowns: Record<string, number> = {};
     Object.entries(state.academyCooldowns).forEach(([k, v]) => {
@@ -420,14 +483,16 @@ export function App() {
       ap: Math.max(3, state.apMax - (nextInjury > 0 ? 1 : 0)),
       injuryMonthsLeft: nextInjury,
       workedToday: 0,
-      dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1 },
+      dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1, demos: 1 },
       weeklySportLeft: 3,
       scrimMainDoneMonth: false,
       academyCooldowns: nextCooldowns,
       worldState: nextWorld,
       displacedPros: nextDisplacedPros,
       orgLedger: nextLedger,
-      money: Math.max(0, Math.round((state.money + totalPay) * 100) / 100),
+      activeCoachId: cantPayCoach ? null : state.activeCoachId,
+      coachDueThisMonth: 0,
+      money: Math.max(0, rawEndMoney),
       totalEarned: Math.round((state.totalEarned + Math.max(0, totalPay)) * 100) / 100,
       pracLevel: state.academy ? clamp(state.pracLevel + 6) : state.pracLevel,
       tiltLevel: Math.max(0, state.tiltLevel - 20),
@@ -468,12 +533,28 @@ export function App() {
       historicalLogs.length > 0 || worldLogs.length > 0 || scandalLogs.length > 0
         ? { ...next, logs: [...scandalLogs, ...worldLogs, ...historicalLogs, ...next.logs].slice(0, 60) }
         : next;
+    let nextPendingEventId = nextWithHistory.pendingEventId;
     if (nextWithHistory.suspicion >= 100) {
       setEndInfo({ badge: "Banni AC (100% Suspicion)", summary: "L'anti-cheat a détecté tes équipements suspects. Fin de carrière définitive." });
+      nextPendingEventId = undefined;
     } else if (!activeEvent && Math.random() < 0.45) {
-      setActiveEvent(pickRandomEvent(nextWithHistory));
+      const picked = pickRandomEvent(nextWithHistory);
+      nextPendingEventId = picked.id;
+      setActiveEvent(picked);
     }
-    commit(nextWithHistory, { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" });
+    const coachLog: PlayerState["logs"][number] | null = cantPayCoach
+      ? { date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: "⚠️ Solde insuffisant : ton coach a été licencié faute de paiement.", kind: "bad" }
+      : null;
+    if (coachLog) worldLogs.unshift(coachLog);
+    commit(
+      {
+        ...nextWithHistory,
+        ended: nextWithHistory.suspicion >= 100 ? true : nextWithHistory.ended,
+        pendingEventId: nextPendingEventId,
+        logs: coachLog ? [coachLog, ...nextWithHistory.logs].slice(0, 60) : nextWithHistory.logs
+      },
+      { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" }
+    );
     notify(`📅 ${t.months[newMonth]} ${newYear} ! (+${totalPay} $)`);
   };
 
@@ -577,16 +658,8 @@ export function App() {
             <button className="btn btn-sm" onClick={() => setShowFeedback(true)} title="Feedback" aria-label="Feedback">💬</button>
             {canOpenAdmin && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Panel" aria-label="Admin Panel">🛠️</button>}
             <button className="btn btn-sm" onClick={() => {
-              if (window.confirm("Prendre ta retraite et terminer cette carrière ?")) {
-                try {
-                  const raw = localStorage.getItem("cs2_life_sim_hof");
-                  const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-                  const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
-                  const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
-                  list.unshift({ name: state.name, legacyScore: legacy, majors: state.majorsWon, rating, fans: state.fans, year: state.year, banned: false });
-                  localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 50)));
-                } catch { /* ignore */ }
-                setEndInfo({ badge: "FIN DE CARRIÈRE", summary: `Retraite volontaire à ${state.age} ans après ${state.matchesPlayed} matchs.` });
+              if (window.confirm("Prendre ta retraite et terminer cette carrière définitivement ?")) {
+                handleRetireCareer();
               }
             }} title="Retraite" aria-label="Retraite">🏁</button>
             <button className="btn btn-sm" onClick={() => setState(null)} title="Menu principal" aria-label="Menu principal">↺</button>
@@ -1006,7 +1079,7 @@ export function App() {
       {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "dark" && <DarkMarketTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)} notify={notify} />}
-      {tab === "hof" && <HofTab state={state} />}
+      {tab === "hof" && <HofTab state={state} onRetire={() => handleRetireCareer()} />}
         </main>
       </div>
 
@@ -1039,11 +1112,13 @@ export function App() {
           onChoice={(fx: EventChoiceFx, label: string) => {
             setActiveEvent(null);
             if (fx.ban) {
+              commit({ ...state, ended: true, pendingEventId: undefined }, { text: "⛔ Banni définitivement ESIC (322).", kind: "bad" });
               setEndInfo({ badge: "Banni ESIC (322)", summary: "L'enquête matchfixing met fin à ta carrière définitivement." });
               return;
             }
             commit({
               ...state,
+              pendingEventId: undefined,
               elo: Math.max(500, Math.min(4100, state.elo + (fx.elo ?? 0))),
               money: Math.max(0, Math.round((state.money + (fx.money ?? 0)) * 100) / 100),
               totalEarned: (fx.money ?? 0) > 0 ? state.totalEarned + (fx.money ?? 0) : state.totalEarned,

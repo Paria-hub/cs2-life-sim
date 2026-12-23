@@ -6,7 +6,7 @@
 -- 1. Table profiles liée à auth.users (RBAC strict : is_admin = false par défaut)
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  username text UNIQUE NOT NULL,
+  username text UNIQUE NOT NULL CHECK (char_length(username) BETWEEN 2 AND 24 AND username ~ '^[a-zA-Z0-9_-]+$'),
   is_admin boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -68,11 +68,12 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 4. Sécurisation decrement_total_careers (jamais négatif)
+-- 4. Sécurisation decrement_total_careers (jamais négatif + search_path verrouillé)
 CREATE OR REPLACE FUNCTION public.decrement_total_careers()
 RETURNS void
 LANGUAGE sql
 SECURITY DEFINER
+SET search_path = public
 AS $$
   UPDATE public.game_stats
   SET total_careers = GREATEST(0, total_careers - 1)

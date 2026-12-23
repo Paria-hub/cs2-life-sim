@@ -601,11 +601,23 @@ body::before {
   gap: 12px;
   flex-wrap: wrap;
   padding: 8px 24px;
-  border-bottom: 1px solid rgba(232, 154, 44, 0.35);
-  background: var(--accent-soft);
-  color: var(--text);
+  border-bottom: 2px solid #facc15;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.22), rgba(234, 179, 8, 0.14));
+  color: #fef08a;
   font-size: 12.2px;
   font-weight: 500;
+}
+:root[data-theme="light"] .update-banner {
+  background: linear-gradient(90deg, #fef9c3, #fef08a);
+  border-bottom-color: #ca8a04;
+  color: #422006;
+}
+.update-banner-msg {
+  color: #fef9c3;
+  font-weight: 600;
+}
+:root[data-theme="light"] .update-banner-msg {
+  color: #422006;
 }
 .update-banner-text {
   display: flex;
@@ -1017,6 +1029,11 @@ body::before {
   width: 100%;
   justify-content: center;
   padding: 8px 10px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .dash-columns {
   display: grid;

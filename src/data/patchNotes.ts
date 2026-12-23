@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r13";
+export const PATCH_REVISION = "2026-12-23-r14";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -53,7 +53,9 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "ui", text: "Titres des 8 ères harmonisés façon documentaire HLTV (2013 L'Aube de CS:GO → 2015 Âge d'Or → 2017 Duel des Titans → 2019 Dynastie → 2021 Règne de s1mple → 2023 Naissance CS2 → 2025 Back-to-Back → 2027 Nouvelle Ère)." },
       { type: "new", text: "Métiers adaptés à l'âge (< 18 ans : jobs mineur, Académie conseillée sur l'accueil ; ≥ 18 ans : choix Part-Time / Full-Time 35h avec alerte fatigue & charges mensuelles). Travail alimentaire désactivé dès la signature en Tier 3+." },
       { type: "balance", text: "Mode Difficile verrouillé (Bientôt disponible — prochaine MAJ) + bonus d'apprentissage jeune Aim (14–17 ans)." },
-      { type: "ui", text: "Fonds d'écran dynamiques par catégorie (Contextual Backdrops) : Carrière (Pro Setup), Compétition (Esports Arena), Scène (Wireframe tactique CS2) et Média & Matos (Hall of Champions), rendus à pleine netteté (opacity 1 + scrim radial calibré comme l'écran d'accueil), crossfade GPU doux, léger zoom Ken Burns, glassmorphism sidebar, prefers-reduced-motion et cache-buster." }
+      { type: "ui", text: "Fonds d'écran dynamiques par catégorie (Contextual Backdrops) : Carrière (Pro Setup), Compétition (Esports Arena), Scène (Wireframe tactique CS2) et Média & Matos (Hall of Champions), rendus à pleine netteté (opacity 1 + scrim radial calibré comme l'écran d'accueil), crossfade GPU doux, léger zoom Ken Burns, glassmorphism sidebar, prefers-reduced-motion et cache-buster." },
+      { type: "fix", text: "Correctifs QA Red-Team (P0/P1/P2) : retraite atomique unique (anti-duplication HoF/Prestige), validation/clamping strict des sauvegardes localStorage (NaN/Infinity/mois négatif/stats/tableaux), plafonds d'âge appliqués globalement (y compris Skip +1 An et Staff Pro limité 1×/mois + 1 AP), coach facturé même en cas de licenciement en cours de mois, quota mensuel propositions Coach, pendingEventId persisté (anti-skip F5), Caisses/Souvenir/Trade-Up filtrés par ère (Trade-Up passé à 10 skins avec EV plafonnée), Marché Noir ban immédiat à 100%, négociation salariale persistée, cohérence displacedPros, quota Démos 1×/j, maxLength inputs et Escape sur Patch Notes." },
+      { type: "ui", text: "Correctifs UI live 1280×720 : retour à la ligne propre sur les boutons de jobs Part-Time (plus de chevauchement), contraste Light Mode corrigé sur la bannière jaune UPDATE v0.0.1, et contraste Dark Mode renforcé sur HLTV EVENTS." }
     ]
   }
 ];
