@@ -136,11 +136,11 @@ export const ACADEMY_TOURNAMENTS: AcademyTournamentDef[] = [
 ];
 
 export const CS_SPONSORS: SponsorDef[] = [
-  { id: "skinsmonkey", name: "SkinsMonkey", minRep: 8, minFans: 300, cash: 45, fansGain: 350, desc: "Code promo trade de skins." },
-  { id: "csfloat", name: "CSFloat", minRep: 12, minFans: 600, cash: 65, fansGain: 500, desc: "Lien affiliation marketplace." },
-  { id: "hellcase", name: "Hellcase", minRep: 16, minFans: 1000, cash: 95, fansGain: 800, desc: "Partenariat ouverture caisses." },
-  { id: "tradeit", name: "Tradeit.gg", minRep: 20, minFans: 1500, cash: 120, fansGain: 1000, desc: "Intégration rapide démo." },
-  { id: "small_yt", name: "Petit YouTuber CS", minRep: 24, minFans: 2200, cash: 160, fansGain: 1800, desc: "Collab défi 1v1." }
+  { id: "skinsmonkey", name: "SkinsMonkey", minRep: 14, minFans: 1500, cash: 60, fansGain: 250, desc: "Code promo trade de skins." },
+  { id: "csfloat", name: "CSFloat", minRep: 20, minFans: 3500, cash: 95, fansGain: 450, desc: "Lien affiliation marketplace." },
+  { id: "hellcase", name: "Hellcase", minRep: 26, minFans: 7500, cash: 140, fansGain: 750, desc: "Partenariat ouverture caisses." },
+  { id: "tradeit", name: "Tradeit.gg", minRep: 34, minFans: 15000, cash: 210, fansGain: 1200, desc: "Intégration rapide démo." },
+  { id: "small_yt", name: "Petit YouTuber CS", minRep: 42, minFans: 28000, cash: 320, fansGain: 2200, desc: "Collab défi 1v1." }
 ];
 
 export const STREAMERS: StreamerDef[] = [
