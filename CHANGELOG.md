@@ -22,7 +22,8 @@ Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versio
 - **NEW** : **Histoire des organisations & Musée des Équipes Disparues** dans `HLTV` (`VeryGames → Titan → G2`, `LDLC → EnVyUs`, `Luminosity → SK Gaming → MIBR`, `HellRaisers`) + événements historiques automatiques au changement d'année.
 - **NEW** : **Vitrine `Trophies & Medals` Pixel Art 16×16** (`TrophySprite.tsx` : Major, Big Event LAN, MVP, Top 20, Panel Award) couvrant **100 % des `PRO_PLAYERS`** (`pashaBiceps`, `shox`, `ScreaM`, `karrigan`, `FalleN`, `b1t`, `Maka`, etc.), filtrée dynamiquement selon l'ère jouée (`year <= state.year`).
 - **BALANCE** : **YouTube / Twitch anti-spam (`YoutubeTab.tsx`, `gameData.ts`)** : quotas mensuels (`2 vidéos` & `2 lives/mois`), gains de fans/subs réalistes et seuils des **5 sponsors CS** relevés (`1 500 → 28 000 fans`, `14 → 42 Rép`).
-- **UI** : **Passage 100 % Pixel Art** : `hero-arena.jpg` (`256×144` Nearest-Neighbor), `icon.svg` (`16×16`), `PickemCoin.tsx` (`16×16`), règle CSS globale `image-rendering: pixelated`.
+- **FIX** : **Filtrage strict des équipes par ère (`activeFrom/activeTo`)** : `VeryGames`, `Titan`, `LDLC`, `EnVyUs`, `Luminosity`, `SK Gaming`, `HellRaisers`, `iBUYPOWER`, `Dignitas`, `Epsilon`, `Flipsid3`, `North`, `Gambit` intégrées au Top 32 historique ; zéro `Vitality / Spirit / Falcons / Astralis` en `2013` (matchs simulés inclus).
+- **FIX** : Restauration du `hero-arena.jpg` haute résolution net sur l'écran d'accueil.
 - **NEW** : **107 logos Pixel Art `32×32` par ère (`public/teams/` + `src/data/teamEraLogoManifest.ts`)** : 87 organisations avec changement automatique selon l'année (`NAVI`, `Vitality`, `FaZe`, `MOUZ`, `Spirit`, `NiP`, `Titan`, `VeryGames`, `SK Gaming`…).
 - **UI** : **Lingot d'or 3D diagonal `16×16`** pour le **Grand Slam** (`TrophySprite.tsx`).
 - **NEW** : **Rareté `SECRET`, 8 origines & 11 traits (`src/data/creatorData.ts`)** + taux normalisés dans `DropsModal`.

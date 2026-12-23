@@ -222,6 +222,10 @@ export interface TeamDef {
   elo: number;
   hltvPoints?: number;
   rank: number;
+  /** First active year in CS:GO/CS2 (used to filter impossible future teams from old eras) */
+  activeFrom?: number;
+  /** Last active year in CS:GO/CS2 (used to remove disbanded orgs from modern eras) */
+  activeTo?: number;
   logo: { bg: string; fg: string; txt: string; shape: "hex" | "diamond" | "circle" | "slash" | "shield" };
 }
 

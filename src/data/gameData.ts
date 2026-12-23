@@ -35,38 +35,74 @@ export const PART_TIME_JOBS = [
 ] as const;
 
 export const TEAMS: TeamDef[] = [
-  { name: "Team Spirit", short: "TS", tier: 1, country: "🇷🇺", elo: 3600, rank: 1, logo: { bg: "#0f172a", fg: "#22d3ee", txt: "TS", shape: "diamond" } },
-  { name: "Team Vitality", short: "VIT", tier: 1, country: "🇫🇷", elo: 3580, rank: 2, logo: { bg: "#1a1808", fg: "#facc15", txt: "V", shape: "hex" } },
-  { name: "G2 Esports", short: "G2", tier: 1, country: "🇪🇺", elo: 3480, rank: 3, logo: { bg: "#141416", fg: "#ef4444", txt: "G2", shape: "shield" } },
-  { name: "NAVI", short: "NAVI", tier: 1, country: "🇺🇦", elo: 3440, rank: 4, logo: { bg: "#111111", fg: "#facc15", txt: "NA", shape: "slash" } },
-  { name: "FaZe Clan", short: "FAZE", tier: 1, country: "🇪🇺", elo: 3410, rank: 5, logo: { bg: "#171717", fg: "#ef4444", txt: "FZ", shape: "slash" } },
-  { name: "MOUZ", short: "MOUZ", tier: 1, country: "🇪🇺", elo: 3360, rank: 6, logo: { bg: "#1c0d10", fg: "#e11d48", txt: "MZ", shape: "circle" } },
-  { name: "Falcons", short: "FLC", tier: 1, country: "🇪🇺", elo: 3320, rank: 7, logo: { bg: "#06201a", fg: "#10b981", txt: "FL", shape: "hex" } },
-  { name: "Astralis", short: "AST", tier: 1, country: "🇩🇰", elo: 3250, rank: 8, logo: { bg: "#1f090d", fg: "#ef4444", txt: "★", shape: "shield" } },
-  { name: "Team Liquid", short: "TL", tier: 1, country: "🇺🇸", elo: 3200, rank: 9, logo: { bg: "#0b192c", fg: "#60a5fa", txt: "TL", shape: "shield" } },
-  { name: "FURIA", short: "FUR", tier: 2, country: "🇧🇷", elo: 2950, rank: 10, logo: { bg: "#0a0a0a", fg: "#f8fafc", txt: "FU", shape: "diamond" } },
-  { name: "3DMAX", short: "3DM", tier: 2, country: "🇫🇷", elo: 2920, rank: 11, logo: { bg: "#1c0b0b", fg: "#dc2626", txt: "3D", shape: "hex" } },
-  { name: "Virtus.pro", short: "VP", tier: 2, country: "🇷🇺", elo: 2880, rank: 12, logo: { bg: "#1f1207", fg: "#f97316", txt: "VP", shape: "shield" } },
-  { name: "Eternal Fire", short: "EF", tier: 2, country: "🇹🇷", elo: 2840, rank: 13, logo: { bg: "#210e06", fg: "#fb923c", txt: "EF", shape: "diamond" } },
-  { name: "HEROIC", short: "HER", tier: 2, country: "🇳🇴", elo: 2790, rank: 14, logo: { bg: "#1b0d0d", fg: "#f43f5e", txt: "HR", shape: "shield" } },
-  { name: "GamerLegion", short: "GL", tier: 2, country: "🇪🇺", elo: 2720, rank: 15, logo: { bg: "#091b24", fg: "#2dd4bf", txt: "GL", shape: "hex" } },
-  { name: "MongolZ", short: "MGL", tier: 1, country: "🇲🇳", elo: 3180, rank: 16, logo: { bg: "#1e1608", fg: "#eab308", txt: "MG", shape: "shield" } },
-  { name: "Complexity", short: "COL", tier: 2, country: "🇺🇸", elo: 2700, rank: 17, logo: { bg: "#0b1429", fg: "#3b82f6", txt: "CL", shape: "circle" } },
-  { name: "BIG", short: "BIG", tier: 2, country: "🇩🇪", elo: 2680, rank: 18, logo: { bg: "#111827", fg: "#f8fafc", txt: "BG", shape: "hex" } },
-  { name: "paiN Gaming", short: "PAIN", tier: 2, country: "🇧🇷", elo: 2660, rank: 19, logo: { bg: "#1f0808", fg: "#f87171", txt: "PN", shape: "slash" } },
-  { name: "MIBR", short: "MIBR", tier: 2, country: "🇧🇷", elo: 2640, rank: 20, logo: { bg: "#0d1f14", fg: "#facc15", txt: "MB", shape: "diamond" } },
-  { name: "SAW", short: "SAW", tier: 2, country: "🇵🇹", elo: 2620, rank: 21, logo: { bg: "#0d1a21", fg: "#94a3b8", txt: "SW", shape: "slash" } },
-  { name: "FlyQuest", short: "FQ", tier: 2, country: "🇦🇺", elo: 2600, rank: 22, logo: { bg: "#081f17", fg: "#4ade80", txt: "FQ", shape: "circle" } },
-  { name: "Karmine Corp Acad.", short: "KCA", tier: 3, country: "🇫🇷", elo: 2350, rank: 23, logo: { bg: "#0a1426", fg: "#38bdf8", txt: "KC", shape: "shield" } },
-  { name: "Ninjas in Pyjamas", short: "NIP", tier: 2, country: "🇸🇪", elo: 2580, rank: 24, logo: { bg: "#181d08", fg: "#a3e635", txt: "NP", shape: "circle" } },
-  { name: "ENCE", short: "ENCE", tier: 2, country: "🇫🇮", elo: 2550, rank: 25, logo: { bg: "#191208", fg: "#fb923c", txt: "EN", shape: "diamond" } },
-  { name: "Imperial", short: "IMP", tier: 2, country: "🇧🇷", elo: 2520, rank: 26, logo: { bg: "#0a1f16", fg: "#22c55e", txt: "IM", shape: "hex" } },
-  { name: "Hexagone Esport", short: "HEX", tier: 3, country: "🇫🇷", elo: 2250, rank: 27, logo: { bg: "#0b1526", fg: "#60a5fa", txt: "HX", shape: "hex" } },
-  { name: "Nordic Pulse", short: "NP", tier: 3, country: "🇸🇪", elo: 2320, rank: 28, logo: { bg: "#091829", fg: "#06b6d4", txt: "ND", shape: "slash" } },
-  { name: "Warsaw Five", short: "W5", tier: 3, country: "🇵🇱", elo: 2290, rank: 29, logo: { bg: "#210912", fg: "#fb7185", txt: "W5", shape: "diamond" } },
-  { name: "Baguette Force", short: "BAG", tier: 3, country: "🇫🇷", elo: 2150, rank: 30, logo: { bg: "#1c130a", fg: "#f59e0b", txt: "BF", shape: "circle" } },
-  { name: "FNATIC", short: "FNC", tier: 2, country: "🇬🇧", elo: 2540, rank: 31, logo: { bg: "#1a1005", fg: "#f97316", txt: "FN", shape: "slash" } },
-  { name: "Cloud9", short: "C9", tier: 2, country: "🇺🇸", elo: 2500, rank: 32, logo: { bg: "#071a26", fg: "#38bdf8", txt: "C9", shape: "circle" } }
+  { name: "Team Spirit", short: "TS", tier: 1, country: "🇷🇺", elo: 3600, rank: 1, activeFrom: 2016, logo: { bg: "#0f172a", fg: "#22d3ee", txt: "TS", shape: "diamond" } },
+  { name: "Team Vitality", short: "VIT", tier: 1, country: "🇫🇷", elo: 3580, rank: 2, activeFrom: 2018, logo: { bg: "#1a1808", fg: "#facc15", txt: "V", shape: "hex" } },
+  { name: "G2 Esports", short: "G2", tier: 1, country: "🇪🇺", elo: 3480, rank: 3, activeFrom: 2015, logo: { bg: "#141416", fg: "#ef4444", txt: "G2", shape: "shield" } },
+  { name: "NAVI", short: "NAVI", tier: 1, country: "🇺🇦", elo: 3440, rank: 4, activeFrom: 2012, logo: { bg: "#111111", fg: "#facc15", txt: "NA", shape: "slash" } },
+  { name: "FaZe Clan", short: "FAZE", tier: 1, country: "🇪🇺", elo: 3410, rank: 5, activeFrom: 2016, logo: { bg: "#171717", fg: "#ef4444", txt: "FZ", shape: "slash" } },
+  { name: "MOUZ", short: "MOUZ", tier: 1, country: "🇪🇺", elo: 3360, rank: 6, activeFrom: 2012, logo: { bg: "#1c0d10", fg: "#e11d48", txt: "MZ", shape: "circle" } },
+  { name: "Falcons", short: "FLC", tier: 1, country: "🇪🇺", elo: 3320, rank: 7, activeFrom: 2022, logo: { bg: "#06201a", fg: "#10b981", txt: "FL", shape: "hex" } },
+  { name: "Astralis", short: "AST", tier: 1, country: "🇩🇰", elo: 3250, rank: 8, activeFrom: 2016, logo: { bg: "#1f090d", fg: "#ef4444", txt: "★", shape: "shield" } },
+  { name: "Team Liquid", short: "TL", tier: 1, country: "🇺🇸", elo: 3200, rank: 9, activeFrom: 2015, logo: { bg: "#0b192c", fg: "#60a5fa", txt: "TL", shape: "shield" } },
+  { name: "FURIA", short: "FUR", tier: 2, country: "🇧🇷", elo: 2950, rank: 10, activeFrom: 2018, logo: { bg: "#0a0a0a", fg: "#f8fafc", txt: "FU", shape: "diamond" } },
+  { name: "3DMAX", short: "3DM", tier: 2, country: "🇫🇷", elo: 2920, rank: 11, activeFrom: 2012, logo: { bg: "#1c0b0b", fg: "#dc2626", txt: "3D", shape: "hex" } },
+  { name: "Virtus.pro", short: "VP", tier: 2, country: "🇷🇺", elo: 2880, rank: 12, activeFrom: 2012, logo: { bg: "#1f1207", fg: "#f97316", txt: "VP", shape: "shield" } },
+  { name: "Eternal Fire", short: "EF", tier: 2, country: "🇹🇷", elo: 2840, rank: 13, activeFrom: 2021, logo: { bg: "#210e06", fg: "#fb923c", txt: "EF", shape: "diamond" } },
+  { name: "HEROIC", short: "HER", tier: 2, country: "🇳🇴", elo: 2790, rank: 14, activeFrom: 2016, logo: { bg: "#1b0d0d", fg: "#f43f5e", txt: "HR", shape: "shield" } },
+  { name: "GamerLegion", short: "GL", tier: 2, country: "🇪🇺", elo: 2720, rank: 15, activeFrom: 2019, logo: { bg: "#091b24", fg: "#2dd4bf", txt: "GL", shape: "hex" } },
+  { name: "MongolZ", short: "MGL", tier: 1, country: "🇲🇳", elo: 3180, rank: 16, activeFrom: 2015, logo: { bg: "#1e1608", fg: "#eab308", txt: "MG", shape: "shield" } },
+  { name: "Complexity", short: "COL", tier: 2, country: "🇺🇸", elo: 2700, rank: 17, activeFrom: 2012, logo: { bg: "#0b1429", fg: "#3b82f6", txt: "CL", shape: "circle" } },
+  { name: "BIG", short: "BIG", tier: 2, country: "🇩🇪", elo: 2680, rank: 18, activeFrom: 2017, logo: { bg: "#111827", fg: "#f8fafc", txt: "BG", shape: "hex" } },
+  { name: "paiN Gaming", short: "PAIN", tier: 2, country: "🇧🇷", elo: 2660, rank: 19, activeFrom: 2018, logo: { bg: "#1f0808", fg: "#f87171", txt: "PN", shape: "slash" } },
+  { name: "MIBR", short: "MIBR", tier: 2, country: "🇧🇷", elo: 2640, rank: 20, activeFrom: 2018, logo: { bg: "#0d1f14", fg: "#facc15", txt: "MB", shape: "diamond" } },
+  { name: "SAW", short: "SAW", tier: 2, country: "🇵🇹", elo: 2620, rank: 21, activeFrom: 2020, logo: { bg: "#0d1a21", fg: "#94a3b8", txt: "SW", shape: "slash" } },
+  { name: "FlyQuest", short: "FQ", tier: 2, country: "🇦🇺", elo: 2600, rank: 22, activeFrom: 2023, logo: { bg: "#081f17", fg: "#4ade80", txt: "FQ", shape: "circle" } },
+  { name: "Karmine Corp Acad.", short: "KCA", tier: 3, country: "🇫🇷", elo: 2350, rank: 23, activeFrom: 2021, logo: { bg: "#0a1426", fg: "#38bdf8", txt: "KC", shape: "shield" } },
+  { name: "Ninjas in Pyjamas", short: "NIP", tier: 2, country: "🇸🇪", elo: 2580, rank: 24, activeFrom: 2012, logo: { bg: "#181d08", fg: "#a3e635", txt: "NP", shape: "circle" } },
+  { name: "ENCE", short: "ENCE", tier: 2, country: "🇫🇮", elo: 2550, rank: 25, activeFrom: 2013, logo: { bg: "#191208", fg: "#fb923c", txt: "EN", shape: "diamond" } },
+  { name: "Imperial", short: "IMP", tier: 2, country: "🇧🇷", elo: 2520, rank: 26, activeFrom: 2018, logo: { bg: "#0a1f16", fg: "#22c55e", txt: "IM", shape: "hex" } },
+  { name: "Hexagone Esport", short: "HEX", tier: 3, country: "🇫🇷", elo: 2250, rank: 27, activeFrom: 2012, logo: { bg: "#0b1526", fg: "#60a5fa", txt: "HX", shape: "hex" } },
+  { name: "Nordic Pulse", short: "NP", tier: 3, country: "🇸🇪", elo: 2320, rank: 28, activeFrom: 2012, logo: { bg: "#091829", fg: "#06b6d4", txt: "ND", shape: "slash" } },
+  { name: "Warsaw Five", short: "W5", tier: 3, country: "🇵🇱", elo: 2290, rank: 29, activeFrom: 2012, logo: { bg: "#210912", fg: "#fb7185", txt: "W5", shape: "diamond" } },
+  { name: "Baguette Force", short: "BAG", tier: 3, country: "🇫🇷", elo: 2150, rank: 30, activeFrom: 2012, logo: { bg: "#1c130a", fg: "#f59e0b", txt: "BF", shape: "circle" } },
+  { name: "FNATIC", short: "FNC", tier: 2, country: "🇬🇧", elo: 2540, rank: 31, activeFrom: 2012, logo: { bg: "#1a1005", fg: "#f97316", txt: "FN", shape: "slash" } },
+  { name: "Cloud9", short: "C9", tier: 2, country: "🇺🇸", elo: 2500, rank: 32, activeFrom: 2014, logo: { bg: "#071a26", fg: "#38bdf8", txt: "C9", shape: "circle" } }
+];
+
+/**
+ * Historical CS:GO organizations swapped into the Top 32 automatically when playing old eras (2012–2021).
+ */
+export const ERA_HISTORICAL_TEAMS: TeamDef[] = [
+  { name: "VeryGames", short: "VG", tier: 1, country: "🇫🇷", elo: 3350, rank: 1, activeFrom: 2012, activeTo: 2014, logo: { bg: "#1a0a0e", fg: "#f43f5e", txt: "VG", shape: "shield" } },
+  { name: "Titan", short: "TTN", tier: 1, country: "🇫🇷", elo: 3280, rank: 1, activeFrom: 2013, activeTo: 2016, logo: { bg: "#071728", fg: "#38bdf8", txt: "TT", shape: "shield" } },
+  { name: "LDLC", short: "LDLC", tier: 1, country: "🇫🇷", elo: 3260, rank: 1, activeFrom: 2012, activeTo: 2015, logo: { bg: "#091829", fg: "#38bdf8", txt: "LD", shape: "shield" } },
+  { name: "EnVyUs", short: "nV", tier: 1, country: "🇫🇷", elo: 3320, rank: 1, activeFrom: 2015, activeTo: 2018, logo: { bg: "#081226", fg: "#60a5fa", txt: "nV", shape: "shield" } },
+  { name: "Luminosity", short: "LG", tier: 1, country: "🇧🇷", elo: 3300, rank: 1, activeFrom: 2015, activeTo: 2016, logo: { bg: "#081a24", fg: "#22d3ee", txt: "LG", shape: "diamond" } },
+  { name: "SK Gaming", short: "SK", tier: 1, country: "🇧🇷", elo: 3420, rank: 1, activeFrom: 2012, activeTo: 2018, logo: { bg: "#0a1728", fg: "#60a5fa", txt: "SK", shape: "shield" } },
+  { name: "HellRaisers", short: "HR", tier: 2, country: "🇪🇺", elo: 2820, rank: 1, activeFrom: 2014, activeTo: 2019, logo: { bg: "#1d0909", fg: "#ef4444", txt: "HR", shape: "shield" } },
+  { name: "iBUYPOWER", short: "iBP", tier: 2, country: "🇺🇸", elo: 2890, rank: 1, activeFrom: 2012, activeTo: 2015, logo: { bg: "#1b0b0b", fg: "#ef4444", txt: "iB", shape: "shield" } },
+  { name: "Dignitas", short: "DIG", tier: 2, country: "🇩🇰", elo: 2840, rank: 1, activeFrom: 2012, activeTo: 2016, logo: { bg: "#1a1406", fg: "#facc15", txt: "DG", shape: "shield" } },
+  { name: "Epsilon Esports", short: "EPS", tier: 2, country: "🇫🇷", elo: 2740, rank: 1, activeFrom: 2012, activeTo: 2017, logo: { bg: "#091a26", fg: "#38bdf8", txt: "EP", shape: "shield" } },
+  { name: "Flipsid3 Tactics", short: "F3", tier: 2, country: "🇺🇦", elo: 2680, rank: 1, activeFrom: 2014, activeTo: 2019, logo: { bg: "#0a1b10", fg: "#22c55e", txt: "F3", shape: "diamond" } },
+  { name: "North", short: "NTH", tier: 2, country: "🇩🇰", elo: 2860, rank: 1, activeFrom: 2017, activeTo: 2021, logo: { bg: "#0b1726", fg: "#38bdf8", txt: "NO", shape: "shield" } },
+  { name: "Gambit", short: "GMB", tier: 1, country: "🇷🇺", elo: 3340, rank: 1, activeFrom: 2016, activeTo: 2022, logo: { bg: "#1b0a0c", fg: "#ef4444", txt: "GM", shape: "diamond" } },
+  { name: "Copenhagen Wolves", short: "CW", tier: 2, country: "🇩🇰", elo: 2780, rank: 1, activeFrom: 2012, activeTo: 2016, logo: { bg: "#0d1624", fg: "#cbd5e1", txt: "CW", shape: "shield" } },
+  { name: "Astana Dragons", short: "AD", tier: 2, country: "🇰🇿", elo: 2790, rank: 1, activeFrom: 2013, activeTo: 2014, logo: { bg: "#1a1106", fg: "#f59e0b", txt: "AD", shape: "shield" } },
+  { name: "Clan-Mystik", short: "CM", tier: 2, country: "🇫🇷", elo: 2720, rank: 1, activeFrom: 2012, activeTo: 2014, logo: { bg: "#0b1926", fg: "#60a5fa", txt: "CM", shape: "shield" } },
+  { name: "ALTERNATE", short: "ATN", tier: 2, country: "🇩🇪", elo: 2660, rank: 1, activeFrom: 2012, activeTo: 2020, logo: { bg: "#0b1526", fg: "#38bdf8", txt: "AT", shape: "shield" } },
+  { name: "ESC Gaming", short: "ESC", tier: 2, country: "🇵🇱", elo: 2650, rank: 1, activeFrom: 2012, activeTo: 2014, logo: { bg: "#141418", fg: "#f8fafc", txt: "ES", shape: "shield" } },
+  { name: "LGB eSports", short: "LGB", tier: 2, country: "🇸🇪", elo: 2700, rank: 1, activeFrom: 2013, activeTo: 2015, logo: { bg: "#1b0b0d", fg: "#ef4444", txt: "LG", shape: "shield" } },
+  { name: "Reason Gaming", short: "RSN", tier: 3, country: "🇩🇰", elo: 2560, rank: 1, activeFrom: 2013, activeTo: 2015, logo: { bg: "#17111a", fg: "#f43f5e", txt: "RS", shape: "shield" } },
+  { name: "Vox Eminor", short: "VOX", tier: 3, country: "🇦🇺", elo: 2540, rank: 1, activeFrom: 2013, activeTo: 2015, logo: { bg: "#0d1a14", fg: "#22c55e", txt: "VX", shape: "shield" } },
+  { name: "Curse", short: "CRS", tier: 3, country: "🇺🇸", elo: 2520, rank: 1, activeFrom: 2012, activeTo: 2015, logo: { bg: "#1a120a", fg: "#f97316", txt: "CR", shape: "shield" } },
+  { name: "myXMG", short: "XMG", tier: 3, country: "🇩🇰", elo: 2500, rank: 1, activeFrom: 2013, activeTo: 2014, logo: { bg: "#10161e", fg: "#38bdf8", txt: "XM", shape: "shield" } },
+  { name: "n!faculty", short: "nF", tier: 3, country: "🇩🇪", elo: 2490, rank: 1, activeFrom: 2012, activeTo: 2014, logo: { bg: "#16161c", fg: "#cbd5e1", txt: "nF", shape: "shield" } },
+  { name: "Planetkey Dynamics", short: "PKD", tier: 3, country: "🇩🇪", elo: 2480, rank: 1, activeFrom: 2013, activeTo: 2015, logo: { bg: "#0b1a24", fg: "#22d3ee", txt: "PK", shape: "shield" } },
+  { name: "PENTA Sports", short: "PNT", tier: 2, country: "🇩🇪", elo: 2630, rank: 1, activeFrom: 2013, activeTo: 2018, logo: { bg: "#141418", fg: "#f97316", txt: "PN", shape: "shield" } },
+  { name: "London Conspiracy", short: "LC", tier: 3, country: "🇳🇴", elo: 2470, rank: 1, activeFrom: 2013, activeTo: 2015, logo: { bg: "#101420", fg: "#60a5fa", txt: "LC", shape: "shield" } },
+  { name: "Team Kinguin", short: "KNG", tier: 2, country: "🇪🇺", elo: 2690, rank: 1, activeFrom: 2015, activeTo: 2018, logo: { bg: "#1c1308", fg: "#f59e0b", txt: "KG", shape: "shield" } },
+  { name: "Renegades", short: "RNG", tier: 2, country: "🇦🇺", elo: 2670, rank: 1, activeFrom: 2016, activeTo: 2021, logo: { bg: "#1a0a0c", fg: "#ef4444", txt: "RN", shape: "shield" } },
+  { name: "TyLoo", short: "TYL", tier: 2, country: "🇨🇳", elo: 2640, rank: 1, activeFrom: 2015, activeTo: 2026, logo: { bg: "#1f0909", fg: "#ef4444", txt: "TY", shape: "shield" } }
 ];
 
 export const PRO_PLAYERS: ProPlayerDef[] = [
@@ -172,25 +208,25 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
   {
     maxYear: 2014,
     order: [
-      "Ninjas in Pyjamas", "FNATIC", "Virtus.pro", "NAVI", "Cloud9", "Team Liquid",
-      "Astralis", "G2 Esports", "MOUZ", "MIBR", "BIG", "Complexity",
-      "3DMAX", "Team Vitality", "FaZe Clan"
+      "Ninjas in Pyjamas", "VeryGames", "Titan", "FNATIC", "Virtus.pro", "LDLC",
+      "NAVI", "iBUYPOWER", "Dignitas", "Epsilon Esports", "Cloud9", "MOUZ",
+      "Complexity", "HellRaisers", "3DMAX"
     ]
   },
   {
     maxYear: 2016,
     order: [
-      "FNATIC", "Virtus.pro", "NAVI", "Astralis", "Ninjas in Pyjamas", "Team Liquid",
-      "G2 Esports", "Cloud9", "MIBR", "FaZe Clan", "MOUZ", "Complexity",
-      "Team Vitality", "BIG", "HEROIC"
+      "FNATIC", "EnVyUs", "Luminosity", "SK Gaming", "NAVI", "Virtus.pro",
+      "Astralis", "Ninjas in Pyjamas", "Team Liquid", "G2 Esports", "Cloud9",
+      "FaZe Clan", "MOUZ", "Gambit", "Titan"
     ]
   },
   {
     maxYear: 2018,
     order: [
-      "Astralis", "FaZe Clan", "NAVI", "Team Liquid", "MIBR", "Cloud9",
-      "MOUZ", "FNATIC", "G2 Esports", "Ninjas in Pyjamas", "BIG", "Virtus.pro",
-      "Complexity", "ENCE", "Team Vitality"
+      "Astralis", "FaZe Clan", "NAVI", "Team Liquid", "SK Gaming", "MIBR",
+      "Cloud9", "MOUZ", "FNATIC", "G2 Esports", "Ninjas in Pyjamas", "BIG",
+      "North", "HellRaisers", "Complexity"
     ]
   },
   {
@@ -242,12 +278,27 @@ export function getEraTeams(year: number): TeamDef[] {
   const prioIndex = new Map<string, number>();
   era.order.forEach((name, idx) => prioIndex.set(name, idx));
 
-  const sorted = [...TEAMS].sort((a, b) => {
-    const ia = prioIndex.get(a.name) ?? 999;
-    const ib = prioIndex.get(b.name) ?? 999;
-    if (ia !== ib) return ia - ib;
-    return b.elo - a.elo;
+  // Strict era lifecycle filter: exclude teams not founded yet or already disbanded
+  const allCandidates = [...ERA_HISTORICAL_TEAMS, ...TEAMS].filter((t) => {
+    const from = t.activeFrom ?? 2012;
+    const to = t.activeTo ?? 9999;
+    return year >= from && year <= to;
   });
+
+  // Dedupe by name keeping priority list entries
+  const byName = new Map<string, TeamDef>();
+  for (const t of allCandidates) {
+    if (!byName.has(t.name)) byName.set(t.name, t);
+  }
+
+  const sorted = Array.from(byName.values())
+    .sort((a, b) => {
+      const ia = prioIndex.get(a.name) ?? 999;
+      const ib = prioIndex.get(b.name) ?? 999;
+      if (ia !== ib) return ia - ib;
+      return b.elo - a.elo;
+    })
+    .slice(0, 32);
 
   return sorted.map((team, idx) => {
     const rank = idx + 1;
