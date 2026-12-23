@@ -6,6 +6,14 @@ export default defineConfig({
   base: "/cs2-life-sim/",
   build: {
     outDir: "dist",
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "rosters-data": ["./src/data/rostersByEra.ts", "./src/data/rostersByEraExtra.ts"],
+          "team-history": ["./src/data/teamHistory.ts", "./src/data/teamPixelLogos.ts"]
+        }
+      }
+    }
   }
 });

@@ -12,7 +12,7 @@ import { StartScreen } from "./components/StartScreen";
 import { MatchRoom } from "./components/MatchRoom";
 import { FaceitTab } from "./components/tabs/FaceitTab";
 import { RelationsTab } from "./components/tabs/RelationsTab";
-import { CompsTab } from "./components/tabs/CompsTab";
+const CompsTab = lazy(() => import("./components/tabs/CompsTab").then((m) => ({ default: m.CompsTab })));
 const AcademyTab = lazy(() => import("./components/tabs/AcademyTab").then((m) => ({ default: m.AcademyTab })));
 const ContractsTab = lazy(() => import("./components/tabs/ContractsTab").then((m) => ({ default: m.ContractsTab })));
 const EseaTab = lazy(() => import("./components/tabs/EseaTab").then((m) => ({ default: m.EseaTab })));
@@ -33,7 +33,7 @@ import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./d
 import { ShopTab } from "./components/tabs/ShopTab";
 const CasesTab = lazy(() => import("./components/tabs/CasesTab").then((m) => ({ default: m.CasesTab })));
 import { ProTeamTab } from "./components/tabs/ProTeamTab";
-import { StructureTab } from "./components/tabs/StructureTab";
+const StructureTab = lazy(() => import("./components/tabs/StructureTab").then((m) => ({ default: m.StructureTab })));
 import { getActiveCoachDef } from "./data/tournamentsData";
 import { DarkMarketTab } from "./components/tabs/DarkMarketTab";
 import { SeekTeamTab } from "./components/tabs/SeekTeamTab";
@@ -840,13 +840,13 @@ export function App() {
       )}
 
       {tab === "cases" && <CasesTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "comps" && <CompsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "structure" && <StructureTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
       </Suspense>
 
-      {tab === "comps" && <CompsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "relations" && <RelationsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
       {tab === "seek" && <SeekTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
-      {tab === "structure" && <StructureTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
       {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "dark" && <DarkMarketTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)} notify={notify} />}
       {tab === "hof" && <HofTab state={state} />}
