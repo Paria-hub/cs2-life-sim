@@ -29,7 +29,7 @@ import { AwardsModal } from "./components/modals/AwardsModal";
 import { EventModal } from "./components/modals/EventModal";
 import { PickemModal } from "./components/modals/PickemModal";
 import { FeedbackModal } from "./components/modals/FeedbackModal";
-import { APP_VERSION, PATCH_NOTES, PATCH_REVISION } from "./data/patchNotes";
+import { APP_VERSION, getPatchItemText, getPatchSummary, PATCH_NOTES, PATCH_REVISION } from "./data/patchNotes";
 import { getEraHistoricalEvents } from "./data/teamHistory";
 import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
 import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
@@ -102,12 +102,18 @@ export function App() {
           UPDATE v{APP_VERSION}
         </span>
         <span className="update-banner-msg">
-          {isFr ? `Nouvelle mise à jour prête (${PATCH_REVISION}) — ${PATCH_NOTES[0]?.summary ?? "Actualise pour appliquer."}` : `New update ready (${PATCH_REVISION}) — Refresh to apply.`}
+          {pickLang(lang, {
+            fr: `Nouvelle mise à jour prête (${PATCH_REVISION}) — Actualise pour appliquer.`,
+            en: `New update ready (${PATCH_REVISION}) — Refresh to apply.`,
+            es: `Nueva actualización lista (${PATCH_REVISION}) — Actualiza para aplicar.`,
+            pt: `Nova atualização pronta (${PATCH_REVISION}) — Atualiza para aplicar.`,
+            ru: `Доступно обновление (${PATCH_REVISION}) — Обнови страницу.`
+          })}
         </span>
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
         <button type="button" className="btn btn-primary btn-sm" style={{ background: "#facc15", color: "#0b1019", borderColor: "#facc15" }} onClick={applyUpdateRefresh}>
-          {isFr ? "↻ Actualiser" : "↻ Refresh"}
+          {pickLang(lang, { fr: "↻ Actualiser", en: "↻ Refresh", es: "↻ Actualizar", pt: "↻ Atualizar", ru: "↻ Обновить" })}
         </button>
         <button type="button" className="btn btn-sm" onClick={openPatchNotesFromBanner}>
           Patch Notes
@@ -135,14 +141,14 @@ export function App() {
                 <strong style={{ fontFamily: "var(--mono)", color: idx === 0 ? "var(--accent)" : "var(--text)" }}>V{entry.version}</strong>
                 <span className={`tag ${idx === 0 ? "tag-gold" : ""}`}>{entry.tag} • {entry.date}</span>
               </div>
-              <div className="muted" style={{ marginBottom: 8 }}>{lang === "fr" ? entry.summary : (entry.summaryEn ?? entry.summary)}</div>
+              <div className="muted" style={{ marginBottom: 8 }}>{getPatchSummary(entry, lang)}</div>
               <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 6, fontSize: 12.2 }}>
                 {[...entry.items].reverse().map((it, i) => (
                   <li key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
                     <span className={`tag ${it.type === "new" ? "tag-ok" : it.type === "fix" ? "tag-ko" : it.type === "ui" ? "tag-gold" : ""}`} style={{ fontSize: 9.5, flexShrink: 0 }}>
                       {it.type.toUpperCase()}
                     </span>
-                    <span>{lang === "fr" ? it.text : (it.en ?? tr(lang, it.text))}</span>
+                    <span>{getPatchItemText(it, lang)}</span>
                   </li>
                 ))}
               </ul>
@@ -597,6 +603,7 @@ export function App() {
         />
         {showAuth && (
           <AuthModal
+            lang={lang}
             session={authSession}
             profile={authProfile}
             onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
@@ -823,7 +830,7 @@ export function App() {
               <div className="dash-label">
                 <span>{t.home.morning}</span>
                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                  <span className="muted" style={{ fontSize: 10.5 }}>{t.home.expenses} : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/{isFr ? "mois" : "mo"}</span>
+                  <span className="muted" style={{ fontSize: 10.5 }}>{t.home.expenses} : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес" })}</span>
                   <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? t.home.done : t.home.required}</span>
                 </div>
               </div>
@@ -833,27 +840,38 @@ export function App() {
               </div>
               {state.contract ? (
                 <div className="tag tag-ok" style={{ display: "inline-block", padding: "6px 10px" }}>
-                  {isFr ? `✅ Contrat T${state.contract.tier} actif (${state.contract.teamName}) — focus 100% esport` : `✅ Active T${state.contract.tier} Contract (${state.contract.teamName}) — 100% esports focus`}
+                  ✅ {pickLang(lang, {
+                    fr: `Contrat T${state.contract.tier} actif (${state.contract.teamName}) — focus 100% esport`,
+                    en: `Active T${state.contract.tier} Contract (${state.contract.teamName}) — 100% esports focus`,
+                    es: `Contrato T${state.contract.tier} activo (${state.contract.teamName}) — foco 100% esports`,
+                    pt: `Contrato T${state.contract.tier} ativo (${state.contract.teamName}) — foco 100% esports`,
+                    ru: `Контракт T${state.contract.tier} активен (${state.contract.teamName}) — 100% фокус на CS2`
+                  })}
                 </div>
               ) : (
                 <>
                   {state.age >= 18 ? (
                     <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
                       <button type="button" className={`btn btn-sm ${workMode === "part" ? "btn-primary" : ""}`} onClick={() => setWorkMode("part")}>
-                        {isFr ? "Part-Time (éco ⚡)" : "Part-Time (save ⚡)"}
+                        {pickLang(lang, { fr: "Part-Time (éco ⚡)", en: "Part-Time (save ⚡)", es: "Part-Time (ahorra ⚡)", pt: "Part-Time (poupa ⚡)", ru: "Part-Time (эконом ⚡)" })}
                       </button>
                       <button type="button" className={`btn btn-sm ${workMode === "full" ? "btn-primary" : ""}`} onClick={() => setWorkMode("full")}>
                         Full-Time 35h (+$ / -⚡)
                       </button>
                       {workMode === "full" && state.stats.energy < 45 && (
-                        <span className="tag tag-ko" style={{ fontSize: 10 }}>{isFr ? "⚠️ Forte fatigue" : "⚠️ High fatigue"}</span>
+                        <span className="tag tag-ko" style={{ fontSize: 10 }}>⚠️ {pickLang(lang, { fr: "Forte fatigue", en: "High fatigue", es: "Alta fatiga", pt: "Fadiga alta", ru: "Сильная усталость" })}</span>
                       )}
                     </div>
                   ) : (
                     <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>
-                      {isFr ? `🎓 Mineur (${state.age} ans) : petits boulots adaptés • Passe par une ` : `🎓 Minor (${state.age} ${t.home.yearsOld}): minor jobs only • Join an `}
-                      <strong>{t.tabs.academy}</strong>
-                      {isFr ? " pour percer plus vite !" : " to break through faster!"}
+                      🎓 {pickLang(lang, {
+                        fr: `Mineur (${state.age} ans) : petits boulots adaptés • Passe par une `,
+                        en: `Minor (${state.age} y/o): minor jobs only • Join an `,
+                        es: `Menor (${state.age} años): empleos menores • Únete a una `,
+                        pt: `Menor (${state.age} anos): empregos menores • Junta-te a uma `,
+                        ru: `Юниор (${state.age} лет): подработки • Вступи в `
+                      })}
+                      <strong>{t.tabs.academy}</strong>!
                     </div>
                   )}
                   <div className="fm-action-grid">
@@ -891,14 +909,14 @@ export function App() {
               <div className="dash-label"><span>{t.home.quickActions}</span></div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                 <select className="select" style={{ padding: "6px 10px", fontSize: 12, flex: 1 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)} aria-label="Focus skip">
-                  <option value="balanced">{isFr ? "Focus : Équilibré" : "Focus: Balanced"}</option>
-                  <option value="aim">{isFr ? "Focus : Aim / DM" : "Focus: Aim / DM"}</option>
-                  <option value="sense">{isFr ? "Focus : Démos & Maps" : "Focus: Demos & Maps"}</option>
-                  <option value="stream">{isFr ? "Focus : Stream & Rep" : "Focus: Stream & Rep"}</option>
-                  <option value="rest">{isFr ? "Focus : Récup & Mental" : "Focus: Recovery & Mental"}</option>
+                  <option value="balanced">{pickLang(lang, { fr: "Focus : Équilibré", en: "Focus: Balanced", es: "Enfoque: Equilibrado", pt: "Foco: Equilibrado", ru: "Фокус: Баланс" })}</option>
+                  <option value="aim">{pickLang(lang, { fr: "Focus : Aim / DM", en: "Focus: Aim / DM", es: "Enfoque: Aim / DM", pt: "Foco: Aim / DM", ru: "Фокус: Aim / DM" })}</option>
+                  <option value="sense">{pickLang(lang, { fr: "Focus : Démos & Maps", en: "Focus: Demos & Maps", es: "Enfoque: Demos y Mapas", pt: "Foco: Demos e Mapas", ru: "Фокус: Демо и Карты" })}</option>
+                  <option value="stream">{pickLang(lang, { fr: "Focus : Stream & Rep", en: "Focus: Stream & Rep", es: "Enfoque: Stream y Rep", pt: "Foco: Stream e Rep", ru: "Фокус: Стрим и Реп" })}</option>
+                  <option value="rest">{pickLang(lang, { fr: "Focus : Récup & Mental", en: "Focus: Recovery & Mental", es: "Enfoque: Descanso y Mental", pt: "Foco: Recuperação e Mental", ru: "Фокус: Отдых и Ментал" })}</option>
                 </select>
                 <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>Skip ({state.skipAp.month}/1)</button>
-                <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>{isFr ? "+1 An" : "+1 Year"} ({state.skipAp.year}/1)</button>
+                <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>{pickLang(lang, { fr: "+1 An", en: "+1 Year", es: "+1 Año", pt: "+1 Ano", ru: "+1 Год" })} ({state.skipAp.year}/1)</button>
                 <button
                   className="btn btn-sm"
                   disabled={state.drinks <= 0 || caffeine >= 2}
@@ -1222,6 +1240,7 @@ export function App() {
       )}
       {activeEvent && (
         <EventModal
+          lang={lang}
           event={activeEvent}
           onChoice={(fx: EventChoiceFx, label: string) => {
             setActiveEvent(null);
@@ -1268,6 +1287,7 @@ export function App() {
       )}
       {showAuth && (
         <AuthModal
+          lang={lang}
           session={authSession}
           profile={authProfile}
           onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
@@ -1286,6 +1306,7 @@ export function App() {
       )}
       {showFeedback && (
         <FeedbackModal
+          lang={lang}
           defaultName={state.name}
           onClose={() => setShowFeedback(false)}
           onSent={() => notify("Merci pour ton feedback !")}

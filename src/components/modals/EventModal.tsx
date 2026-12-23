@@ -1,8 +1,11 @@
 import type { EventChoice, EventChoiceFx, NarrativeEventDef } from "../../data/eventsData";
+import { pickLang } from "../../i18n/uiText";
+import type { LangCode } from "../../types/game";
 
 interface EventModalProps {
   event: NarrativeEventDef;
   onChoice: (fx: EventChoiceFx, label: string) => void;
+  lang?: LangCode;
 }
 
 const CATEGORY_COLOR: Record<string, string> = {
@@ -27,7 +30,7 @@ function resolveChoice(choice: EventChoice): { fx: EventChoiceFx; label: string 
   return { fx: outcome.fx, label: outcome.text };
 }
 
-export function EventModal({ event, onChoice }: EventModalProps) {
+export function EventModal({ event, onChoice, lang = "fr" }: EventModalProps) {
   const accentColor = CATEGORY_COLOR[event.category] ?? "var(--accent)";
   const isDanger = event.category === "SCANDALE";
 
@@ -64,7 +67,7 @@ export function EventModal({ event, onChoice }: EventModalProps) {
             {event.category}
           </span>
           {event.requiresContract && (
-            <span className="tag" style={{ fontSize: 10 }}>CONTRAT ACTIF</span>
+            <span className="tag" style={{ fontSize: 10 }}>{pickLang(lang, { fr: "CONTRAT ACTIF", en: "ACTIVE CONTRACT", es: "CONTRATO ACTIVO", pt: "CONTRATO ATIVO", ru: "АКТИВНЫЙ КОНТРАКТ" })}</span>
           )}
         </div>
 
@@ -139,7 +142,7 @@ export function EventModal({ event, onChoice }: EventModalProps) {
                       whiteSpace: "nowrap"
                     }}
                   >
-                    RISQUE BAN
+                    {pickLang(lang, { fr: "RISQUE BAN", en: "BAN RISK", es: "RIESGO BAN", pt: "RISCO BAN", ru: "РИСК БАНА" })}
                   </span>
                 ) : choice.check ? (
                   <span
@@ -154,7 +157,7 @@ export function EventModal({ event, onChoice }: EventModalProps) {
                   </span>
                 ) : (
                   <span className="tag" style={{ fontSize: 10, whiteSpace: "nowrap" }}>
-                    SÛR
+                    {pickLang(lang, { fr: "SÛR", en: "SAFE", es: "SEGURO", pt: "SEGURO", ru: "БЕЗОПАСНО" })}
                   </span>
                 )}
               </button>
