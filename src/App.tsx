@@ -358,7 +358,7 @@ export function App() {
           <div>
             <strong>{state.originFlag} {state.name}</strong> <span className="tag">{state.role}</span>{" "}
             <span style={{ color: "var(--gold)", fontSize: 12 }}>{formatStars(myStars)}</span>
-            <div className="muted">{state.age} ans • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
+            <div className="muted" style={{ fontSize: 11.5 }}>{state.age} ans • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
           </div>
         </div>
         <div className="topbar-actions">
@@ -372,15 +372,13 @@ export function App() {
           >
             {state.ap > 0 ? `${t.spendApFirst} (${state.ap})` : state.workedToday < 1 ? t.workFirst : t.nextMonth}
           </button>
-          <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>Skip ({state.skipAp.month}/1)</button>
-          <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
           <div className="topbar-utils">
             <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)} aria-label="Langue">
-              <option value="fr">🇫🇷 FR</option>
-              <option value="en">🇬🇧 EN</option>
-              <option value="es">🇪🇸 ES</option>
-              <option value="pt">🇧🇷 PT</option>
-              <option value="ru">🇷🇺 RU</option>
+              <option value="fr">FR</option>
+              <option value="en">EN</option>
+              <option value="es">ES</option>
+              <option value="pt">PT</option>
+              <option value="ru">RU</option>
             </select>
             <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour" aria-label="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
             <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son" aria-label="Son">{soundOn ? "🔊" : "🔇"}</button>
@@ -403,33 +401,6 @@ export function App() {
           </div>
         </div>
       </header>
-
-      <div className="row" style={{ marginBottom: 10, padding: "7px 12px" }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <span className="muted">Focus skip :</span>
-          <select className="select" style={{ padding: "4px 8px", fontSize: 12 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)}>
-            <option value="balanced">Équilibré</option>
-            <option value="aim">Full Aim / DM</option>
-            <option value="sense">Démos &amp; Map Pool</option>
-            <option value="stream">Stream &amp; Rep</option>
-            <option value="rest">Récup &amp; Mental</option>
-          </select>
-          <span className="tag tag-gold">Caféine : {caffeine}/2</span>
-          <span className="tag">Grand Slam : {state.sTierWins}/4</span>
-          <span className="tag">Stickers : {state.majorsWon}</span>
-        </div>
-        <button
-          className="btn btn-sm"
-          disabled={state.drinks <= 0 || caffeine >= 2}
-          onClick={() => {
-            setCaffeine((c) => c + 1);
-            commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: "Canette bue (+20 Énergie)", kind: "good" });
-            playBeep(660, 0.05);
-          }}
-        >
-          Canette +20 Énergie ({state.drinks})
-        </button>
-      </div>
 
       <div className="fm-workspace">
         <aside className="fm-sidebar" role="tablist" aria-label="Navigation principale">
@@ -501,14 +472,14 @@ export function App() {
 
             <div className={`schedule-box ${state.workedToday < 1 ? "priority" : ""}`}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)" }}>01. Matinée — Repos &amp; Travail</span>
+                <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)" }}>01. Matinée — Repos &amp; Travail</span>
                 <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? "Validé" : "Requis"}</span>
               </div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+              <div className="fm-action-grid" style={{ marginBottom: 6 }}>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>Sieste ({state.dailyQ.nap}/1 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>Sport ({state.weeklySportLeft}/3 sem)</button>
               </div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <div className="fm-action-grid">
                 {PART_TIME_JOBS.map((j) => (
                   <button key={j.id} className="btn btn-sm" disabled={state.elo < j.minElo || (state.ap <= 0 && state.workedToday >= 1)} onClick={() => doJob(j.id)}>
                     {j.title} (+{j.pay} $)
@@ -518,19 +489,45 @@ export function App() {
             </div>
 
             <div className="schedule-box pm">
-              <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)", marginBottom: 8 }}>02. Après-midi — Entraînement</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)", marginBottom: 8 }}>02. Après-midi — Entraînement</div>
+              <div className="fm-action-grid">
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 j)</button>
-                <button className="btn btn-sm" disabled={state.ap <= 0} onClick={() => doDaily("demos")}>Démos &amp; Map Pool</button>
+                <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0} onClick={() => doDaily("demos")}>Démos &amp; Map Pool</button>
               </div>
             </div>
 
             <div className="schedule-box ev">
-              <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)", marginBottom: 8 }}>03. Soirée — Compétition &amp; Stream</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)", marginBottom: 8 }}>03. Soirée — Compétition &amp; Stream</div>
+              <div className="fm-action-grid">
                 <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>Lancer Match FACEIT (-1 AP)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 j)</button>
+              </div>
+            </div>
+
+            <div className="schedule-box" style={{ marginBottom: 0 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--muted)", marginBottom: 8 }}>Actions rapides &amp; Skip</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <select className="select" style={{ padding: "5px 8px", fontSize: 12, flex: 1 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)} aria-label="Focus skip">
+                  <option value="balanced">Focus : Équilibré</option>
+                  <option value="aim">Focus : Aim / DM</option>
+                  <option value="sense">Focus : Démos &amp; Maps</option>
+                  <option value="stream">Focus : Stream &amp; Rep</option>
+                  <option value="rest">Focus : Récup &amp; Mental</option>
+                </select>
+                <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>Skip ({state.skipAp.month}/1)</button>
+                <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
+                <button
+                  className="btn btn-sm"
+                  disabled={state.drinks <= 0 || caffeine >= 2}
+                  onClick={() => {
+                    setCaffeine((c) => c + 1);
+                    commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: "Canette bue (+20 Énergie)", kind: "good" });
+                    playBeep(660, 0.05);
+                  }}
+                >
+                  Canette +20 ({state.drinks})
+                </button>
               </div>
             </div>
           </div>
@@ -563,6 +560,11 @@ export function App() {
                   </div>
                 );
               })}
+            </div>
+            <div className="grid-3" style={{ marginBottom: 10 }}>
+              <div className="row" style={{ padding: "6px 9px" }}><span className="muted" style={{ fontSize: 11 }}>Caféine</span><strong style={{ fontFamily: "var(--mono)" }}>{caffeine}/2</strong></div>
+              <div className="row" style={{ padding: "6px 9px" }}><span className="muted" style={{ fontSize: 11 }}>Grand Slam</span><strong style={{ fontFamily: "var(--mono)" }}>{state.sTierWins}/4</strong></div>
+              <div className="row" style={{ padding: "6px 9px" }}><span className="muted" style={{ fontSize: 11 }}>Stickers</span><strong style={{ fontFamily: "var(--mono)" }}>{state.majorsWon}</strong></div>
             </div>
             {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
             <div className="row" style={{ marginBottom: 10 }}>
