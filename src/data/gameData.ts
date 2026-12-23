@@ -230,57 +230,104 @@ export const SUPABASE_CONFIG = {
 } as const;
 
 /**
- * Era-accurate HLTV Top 32 team ordering & tiering (2013 -> 2025+).
+ * Official year-by-year December HLTV Top 32 team ordering & tiering (2013 -> 2027+).
  * HLTV convention: Top 1-15 = Tier 1 (S-Tier / Big Events), Top 16-26 = Tier 2 (Challengers / A-B Tier),
  * Top 27-32 = Tier 3 (Regional / Open Qualifiers).
  */
 const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[] }> = [
   {
+    maxYear: 2013,
+    order: [
+      "Ninjas in Pyjamas", "VeryGames", "FNATIC", "Virtus.pro", "Titan", "NAVI",
+      "LDLC", "iBUYPOWER", "Complexity", "Dignitas", "HellRaisers", "MOUZ", "3DMAX"
+    ]
+  },
+  {
     maxYear: 2014,
     order: [
-      "Ninjas in Pyjamas", "VeryGames", "Titan", "FNATIC", "Virtus.pro", "LDLC",
-      "NAVI", "iBUYPOWER", "Dignitas", "Epsilon Esports", "Cloud9", "MOUZ",
-      "Complexity", "HellRaisers", "3DMAX"
+      "FNATIC", "LDLC", "Virtus.pro", "NAVI", "Ninjas in Pyjamas", "Dignitas",
+      "Titan", "iBUYPOWER", "HellRaisers", "Cloud9", "Epsilon Esports", "MOUZ",
+      "Complexity", "3DMAX"
+    ]
+  },
+  {
+    maxYear: 2015,
+    order: [
+      "FNATIC", "EnVyUs", "NAVI", "Virtus.pro", "Ninjas in Pyjamas", "Luminosity",
+      "G2 Esports", "Team Liquid", "Cloud9", "Titan", "MOUZ", "Dignitas",
+      "HellRaisers", "Complexity", "MongolZ"
     ]
   },
   {
     maxYear: 2016,
     order: [
-      "FNATIC", "EnVyUs", "Luminosity", "SK Gaming", "NAVI", "Virtus.pro",
-      "Astralis", "Ninjas in Pyjamas", "Team Liquid", "G2 Esports", "Cloud9",
-      "FaZe Clan", "MOUZ", "Gambit", "Titan"
+      "Astralis", "SK Gaming", "Ninjas in Pyjamas", "Virtus.pro", "Dignitas",
+      "FaZe Clan", "NAVI", "Cloud9", "G2 Esports", "EnVyUs", "Team Liquid",
+      "FNATIC", "Gambit", "MOUZ", "North", "HEROIC", "HellRaisers", "Complexity"
+    ]
+  },
+  {
+    maxYear: 2017,
+    order: [
+      "SK Gaming", "FaZe Clan", "Astralis", "Ninjas in Pyjamas", "FNATIC",
+      "G2 Esports", "Cloud9", "North", "Virtus.pro", "NAVI", "Team Liquid",
+      "MOUZ", "Gambit", "EnVyUs", "HEROIC", "BIG", "HellRaisers", "Complexity"
     ]
   },
   {
     maxYear: 2018,
     order: [
-      "Astralis", "FaZe Clan", "NAVI", "Team Liquid", "SK Gaming", "MIBR",
-      "Cloud9", "MOUZ", "FNATIC", "G2 Esports", "Ninjas in Pyjamas", "BIG",
-      "North", "HellRaisers", "Complexity"
+      "Astralis", "NAVI", "Team Liquid", "FaZe Clan", "MOUZ", "MIBR",
+      "FNATIC", "Ninjas in Pyjamas", "NRG / EG", "BIG", "Cloud9", "North",
+      "G2 Esports", "HellRaisers", "Team Vitality", "ENCE", "FURIA", "Complexity", "HEROIC"
+    ]
+  },
+  {
+    maxYear: 2019,
+    order: [
+      "Astralis", "MOUZ", "Team Liquid", "FNATIC", "Evil Geniuses", "Team Vitality",
+      "NAVI", "G2 Esports", "100 Thieves", "FaZe Clan", "ENCE", "Ninjas in Pyjamas",
+      "FURIA", "MIBR", "HEROIC", "BIG", "Complexity", "Virtus.pro"
     ]
   },
   {
     maxYear: 2020,
     order: [
-      "Astralis", "Team Liquid", "Team Vitality", "NAVI", "G2 Esports", "FaZe Clan",
-      "MOUZ", "ENCE", "FURIA", "BIG", "HEROIC", "FNATIC",
-      "Virtus.pro", "Complexity", "Ninjas in Pyjamas"
+      "Astralis", "Team Vitality", "NAVI", "BIG", "HEROIC", "Team Liquid",
+      "FURIA", "Virtus.pro", "G2 Esports", "OG", "Complexity", "MOUZ",
+      "FNATIC", "FaZe Clan", "Ninjas in Pyjamas", "Gambit", "Team Spirit", "ENCE"
+    ]
+  },
+  {
+    maxYear: 2021,
+    order: [
+      "NAVI", "Team Vitality", "Gambit", "G2 Esports", "HEROIC", "Virtus.pro",
+      "Ninjas in Pyjamas", "FaZe Clan", "Astralis", "Team Liquid", "ENCE",
+      "FNATIC", "FURIA", "BIG", "MOUZ", "OG", "Team Spirit", "Complexity"
     ]
   },
   {
     maxYear: 2022,
     order: [
-      "NAVI", "FaZe Clan", "G2 Esports", "Team Vitality", "HEROIC", "Cloud9",
-      "Virtus.pro", "FURIA", "Astralis", "Team Liquid", "ENCE", "MOUZ",
-      "Ninjas in Pyjamas", "BIG", "Complexity"
+      "HEROIC", "FaZe Clan", "NAVI", "Team Vitality", "Outsiders", "G2 Esports",
+      "Team Liquid", "FURIA", "MOUZ", "Team Spirit", "FNATIC", "OG",
+      "Cloud9", "Astralis", "Ninjas in Pyjamas", "ENCE", "BIG", "Complexity", "paiN Gaming"
+    ]
+  },
+  {
+    maxYear: 2023,
+    order: [
+      "Team Vitality", "FaZe Clan", "MOUZ", "NAVI", "G2 Esports", "Virtus.pro",
+      "Complexity", "ENCE", "Monte", "Cloud9", "Astralis", "Team Spirit",
+      "HEROIC", "FURIA", "Eternal Fire", "Falcons", "Team Liquid", "BIG", "MIBR"
     ]
   },
   {
     maxYear: 2024,
     order: [
-      "Team Vitality", "Team Spirit", "FaZe Clan", "MOUZ", "G2 Esports", "NAVI",
-      "Virtus.pro", "Eternal Fire", "HEROIC", "Falcons", "Astralis", "FURIA",
-      "MongolZ", "Team Liquid", "Complexity"
+      "Team Spirit", "G2 Esports", "NAVI", "Team Vitality", "FaZe Clan", "MOUZ",
+      "MongolZ", "Eternal Fire", "HEROIC", "Team Liquid", "FURIA", "Astralis",
+      "Virtus.pro", "MIBR", "3DMAX", "paiN Gaming", "Complexity", "Falcons", "BIG"
     ]
   },
   {
@@ -288,7 +335,7 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
     order: [
       "Team Spirit", "Team Vitality", "FURIA", "Falcons", "MOUZ", "MongolZ",
       "NAVI", "FaZe Clan", "G2 Esports", "Eternal Fire", "Astralis", "Team Liquid",
-      "3DMAX", "Virtus.pro", "HEROIC"
+      "3DMAX", "Virtus.pro", "HEROIC", "paiN Gaming", "MIBR", "GamerLegion", "FlyQuest"
     ]
   },
   {
@@ -296,7 +343,7 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
     order: [
       "Team Vitality", "Team Spirit", "FURIA", "Falcons", "MOUZ", "MongolZ",
       "NAVI", "FaZe Clan", "G2 Esports", "Eternal Fire", "Astralis", "Team Liquid",
-      "3DMAX", "Virtus.pro", "HEROIC"
+      "3DMAX", "Virtus.pro", "HEROIC", "paiN Gaming", "MIBR", "GamerLegion", "FlyQuest"
     ]
   }
 ];

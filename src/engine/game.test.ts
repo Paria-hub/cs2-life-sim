@@ -907,7 +907,7 @@ describe("QA Red-Team Regression Guards", () => {
 
   it("updates StartScreen Hero Spotlight dynamically via Butterfly Effect even when player is amateur", () => {
     const emptySpot = resolveHeroSpotlight(2027, null);
-    expect(emptySpot.subtitle).toBe("FALCONS, FURIA & VITALITY");
+    expect(emptySpot.subtitle).toBe("VITALITY, SPIRIT & FURIA");
     expect(emptySpot.isLive).toBeFalsy();
 
     const amateur = createNewCareer({ name: "MyStar", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
@@ -1068,5 +1068,21 @@ describe("QA Red-Team Regression Guards", () => {
     // Core 3/5 disband penalty scales all 3 pillars down
     const disbanded = applyRosterDisbandPenalty(w, "Team Spirit", 2);
     expect(disbanded.teams["Team Spirit"]!.points).toBeLessThan(spiritBefore.points);
+  });
+
+  it("QA Gate: every single year 2013..2027 has unique 32-team December HLTV ranking with zero anachronisms", () => {
+    for (let y = 2013; y <= 2027; y++) {
+      const list = getEraTeams(y);
+      expect(list.length, `Expected 32 teams in ${y}`).toBe(32);
+      expect(new Set(list.map((t) => t.name)).size, `Duplicate team in ${y}`).toBe(32);
+      expect(list[0]?.hltvPoints).toBe(1000);
+      if (y < 2018) expect(list.some((t) => t.name === "Team Vitality")).toBe(false);
+      if (y < 2022) expect(list.some((t) => t.name === "Falcons")).toBe(false);
+    }
+    expect(getEraTeams(2016)[0]?.name).toBe("Astralis");
+    expect(getEraTeams(2017)[0]?.name).toBe("SK Gaming");
+    expect(getEraTeams(2022)[0]?.name).toBe("HEROIC");
+    expect(getEraTeams(2023)[0]?.name).toBe("Team Vitality");
+    expect(getEraTeams(2024)[0]?.name).toBe("Team Spirit");
   });
 });
