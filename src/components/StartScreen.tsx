@@ -383,14 +383,14 @@ export function StartScreen({
                 value={startYear}
                 onChange={(e) => setStartYear(Number(e.target.value))}
               >
-                <option value={2013}>2013 — Début CS:GO</option>
-                <option value={2015}>2015 — Fnatic / EnVyUs</option>
-                <option value={2017}>2017 — SK / FaZe</option>
-                <option value={2019}>2019 — Astralis / Liquid</option>
-                <option value={2021}>2021 — s1mple / NAVI</option>
-                <option value={2023}>2023 — Sortie CS2</option>
-                <option value={2025}>2025 — Vitality Era (Austin &amp; Budapest)</option>
-                <option value={2027}>2027 — Saison 2027+ (En cours)</option>
+                <option value={2013}>2013 — L&apos;Aube de CS:GO (NiP / VeryGames)</option>
+                <option value={2015}>2015 — Âge d&apos;Or (Fnatic / EnVyUs)</option>
+                <option value={2017}>2017 — Duel des Titans (SK / FaZe)</option>
+                <option value={2019}>2019 — Dynastie (Astralis / Liquid)</option>
+                <option value={2021}>2021 — Règne de s1mple (NAVI / Gambit)</option>
+                <option value={2023}>2023 — Naissance CS2 (Vitality / FaZe)</option>
+                <option value={2025}>2025 — Back-to-Back (Vitality / Spirit)</option>
+                <option value={2027}>2027 — Nouvelle Ère (Saison en cours)</option>
               </select>
             </div>
             <div className="aaa-field-group">
