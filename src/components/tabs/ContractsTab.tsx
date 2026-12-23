@@ -1,4 +1,4 @@
-import { MAPS, PRO_PLAYERS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
+import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
 import {
   calcPlayerHype,
@@ -356,12 +356,12 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
 
       {/* Grille des Offres */}
       <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>Offres des Équipes ({TEAMS.length})</h3>
-          <span className="muted">Salaires réalistes par Tier</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
+          <h3 style={{ margin: 0 }}>Offres des Équipes ({state.year})</h3>
+          <span className="muted">15 T1 • 11 T2 • 6 T3 — Salaires réalistes par Tier</span>
         </div>
         <div className="grid-auto">
-          {TEAMS.map((team) => {
+          {getEraTeams(state.year).map((team) => {
             const rules = TIER_CONTRACT_RULES[team.tier];
             const isCurrent = contract?.teamName === team.name;
             const isTop5 = team.rank <= 5;

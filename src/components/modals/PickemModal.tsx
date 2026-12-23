@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { TEAMS } from "../../data/gameData";
+import { getEraTeams } from "../../data/gameData";
 import { TeamLogo } from "../TeamLogo";
 import { clamp } from "../../engine/utils";
 import type { TeamDef } from "../../types/game";
@@ -73,10 +73,7 @@ function simulateSwiss(teams: TeamDef[]): Omit<SimResult, "hits" | "medal"> {
 }
 
 export function PickemModal({ year, onClose, onResult }: Props) {
-  const pool = useMemo(
-    () => [...TEAMS].sort((a, b) => b.elo - a.elo).slice(0, 16),
-    []
-  );
+  const pool = useMemo(() => getEraTeams(year).slice(0, 16), [year]);
 
   const [picks, setPicks] = useState<Record<BucketId, string[]>>({
     "3-0": [],
