@@ -10,6 +10,8 @@ import {
   getPlayerStars
 } from "./utils";
 import { loadFromSlot, saveToSlot } from "./saveManager";
+import { canUseCheatToggle, computeCheatRoundImpact, getCheatContextMultiplier, getHackusationStage } from "./integrityEngine";
+import { appendSocialPosts, getEraGoatCandidates, MAX_SOCIAL_POSTS } from "./socialFeedEngine";
 import { getEraSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
 import { getTeamPixelLogo } from "../data/teamPixelLogos";
@@ -857,5 +859,41 @@ describe("QA Red-Team Regression Guards", () => {
     expect(clamped.clutch).toBeLessThanOrEqual(caps36.clutch);
     expect(clamped.form).toBeLessThanOrEqual(caps36.form);
     expect(clamped.energy).toBeLessThanOrEqual(caps36.energy);
+  });
+
+  it("gates Cheat Toggle strictly to bmOwned gear, scales LAN risk > Online, and maps hackusation stages", () => {
+    const clean = createNewCareer({ name: "Legit", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    expect(canUseCheatToggle(clean)).toBe(false);
+    expect(canUseCheatToggle({ ...clean, bmOwned: ["aim_cfg"] })).toBe(true);
+    expect(getCheatContextMultiplier("lan")).toBeGreaterThan(getCheatContextMultiplier("esea"));
+    expect(getCheatContextMultiplier("esea")).toBeGreaterThan(getCheatContextMultiplier("online"));
+
+    const banRes = computeCheatRoundImpact(2, "lan", 96, 80, () => 0.99);
+    expect(banRes.instantBan).toBe(true);
+    expect(banRes.banType).toBe("ADMIN LAN BAN");
+    expect(getHackusationStage(0).id).toBe("clean");
+    expect(getHackusationStage(45).id).toBe("clips");
+    expect(getHackusationStage(70).id).toBe("investigation");
+    expect(getHackusationStage(90).id).toBe("final_warning");
+    expect(getHackusationStage(100).id).toBe("banned");
+  });
+
+  it("prevents future GOAT spoilers on X / Pulse and enforces ring buffer <= 60 posts", () => {
+    expect(getEraGoatCandidates(2014)).not.toContain("donk");
+    expect(getEraGoatCandidates(2014)).not.toContain("ZywOo");
+    expect(getEraGoatCandidates(2027)).toContain("ZywOo");
+    const flood = Array.from({ length: 120 }, (_, i) => ({
+      id: `p_${i}`,
+      author: "A",
+      handle: "@a",
+      role: "fan" as const,
+      verified: false,
+      category: "results" as const,
+      date: "1/01/2027",
+      text: `msg ${i}`,
+      likes: i,
+      retweets: 0
+    }));
+    expect(appendSocialPosts([], flood).length).toBeLessThanOrEqual(MAX_SOCIAL_POSTS);
   });
 });
