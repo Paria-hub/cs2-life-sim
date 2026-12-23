@@ -759,4 +759,17 @@ describe("QA Red-Team Regression Guards", () => {
     expect(Number.isFinite(ev)).toBe(true);
     expect(ev).toBeLessThan(price);
   });
+
+  it("never leaks future 2026 orgs (Falcons/Vitality/Spirit/FURIA) into 2015 era player states or world rosters", () => {
+    const forbidden = ["Falcons", "Team Vitality", "Team Spirit", "FURIA"];
+    const w2015 = initWorldState(2015, 0);
+    for (const org of forbidden) {
+      expect(w2015.teams[org]).toBeUndefined();
+      expect(w2015.rosters[org]).toBeUndefined();
+    }
+    expect(resolvePlayerEraState("NiKo", "Falcons", 2015, true).displayTeam).toBe("MOUZ");
+    expect(resolvePlayerEraState("apEX", "Team Vitality", 2015, true).displayTeam).not.toBe("Team Vitality");
+    expect(resolvePlayerEraState("karrigan", "Falcons", 2015, true).displayTeam).toBe("Astralis");
+    expect(isTelemetryEnabled()).toBe(false);
+  });
 });

@@ -2,12 +2,16 @@ const DEVICE_ID_KEY = "cs2_life_sim_device_id";
 const PLAYER_COUNTED_KEY = "cs2_life_sim_player_counted_v1";
 
 /**
- * Returns true in real browser sessions (both local and production),
- * false only in headless Node/Vitest unit tests so unit tests never hit the network.
+ * Returns true ONLY in real production human browser sessions.
+ * Blocks unit tests, Vite DEV server, localhost/127.0.0.1, and automated bots/QA (webdriver).
  */
 export function isTelemetryEnabled(): boolean {
   if (typeof window === "undefined") return false;
   if (import.meta.env?.MODE === "test") return false;
+  if (import.meta.env?.DEV) return false;
+  const host = window.location?.hostname ?? "";
+  if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host.endsWith(".local")) return false;
+  if (typeof navigator !== "undefined" && navigator.webdriver === true) return false;
   return true;
 }
 
