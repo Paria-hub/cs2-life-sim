@@ -24,6 +24,7 @@
   --rarity-epic: #c4b5fd;
   --rarity-legendary: #fde047;
   --rarity-mythic: #ff77e9;
+  --rarity-secret: #22d3ee;
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 12px;
@@ -57,6 +58,7 @@
   --rarity-epic: #6d28d9;
   --rarity-legendary: #a16207;
   --rarity-mythic: #be185d;
+  --rarity-secret: #0e7490;
   --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
 }
 

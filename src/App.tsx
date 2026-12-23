@@ -7,6 +7,7 @@ import { isSoundEnabled, playBeep, toggleSound } from "./engine/sound";
 import { clamp, formatMoney, formatStars, getFaceitLvl, getPlayerStars, rand } from "./engine/utils";
 import { getInitialLang, getTranslations, persistLang } from "./i18n";
 import { TeamLogo } from "./components/TeamLogo";
+import { TrophySprite } from "./components/TrophySprite";
 import { StartScreen } from "./components/StartScreen";
 import { MatchRoom } from "./components/MatchRoom";
 import { FaceitTab } from "./components/tabs/FaceitTab";
@@ -633,7 +634,7 @@ export function App() {
               <strong>Attributs &amp; Journal</strong>
               <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>{state.matchesPlayed} matchs</span>
             </div>
-            <div className="grid-2" style={{ gap: "14px 22px", marginBottom: 6 }}>
+            <div className="grid-2" style={{ gap: "14px 22px", marginBottom: 10 }}>
               {([
                 ["aim", "Aim / Précision"],
                 ["sense", "Game Sense"],
@@ -659,13 +660,82 @@ export function App() {
                   </div>
                 );
               })}
+              {/* Loyauté / Trahison bar */}
+              {(() => {
+                const loyalty = state.loyaltyScore ?? 100;
+                const betrayals = state.betrayedTeams?.length ?? 0;
+                const barColor = loyalty >= 70 ? "var(--green)" : loyalty >= 40 ? "var(--accent)" : "var(--red)";
+                return (
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+                      <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>
+                        Loyauté {betrayals > 0 ? `(${betrayals} trahison${betrayals > 1 ? "s" : ""})` : ""}
+                      </span>
+                      <strong style={{ fontFamily: "var(--mono)" }}>{loyalty}</strong>
+                    </div>
+                    <div className="stat-bar"><div className="stat-fill" style={{ width: `${loyalty}%`, background: barColor }} /></div>
+                  </div>
+                );
+              })()}
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+                  <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>Amis FACEIT/ESEA</span>
+                  <strong style={{ fontFamily: "var(--mono)" }}>{(state.friendPool ?? []).filter((f) => f.added).length}</strong>
+                </div>
+                <div className="stat-bar">
+                  <div
+                    className="stat-fill"
+                    style={{
+                      width: `${Math.min(100, ((state.friendPool ?? []).filter((f) => f.added).length) * 12)}%`,
+                      background: "var(--ct)"
+                    }}
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="dash-kpi-strip">
-              <div className="dash-kpi-item"><span>Caféine</span><strong>{caffeine}/2</strong></div>
-              <div className="dash-kpi-item"><span>Grand Slam</span><strong>{state.sTierWins}/4</strong></div>
-              <div className="dash-kpi-item"><span>Stickers</span><strong>{state.majorsWon}</strong></div>
+            <div className="dash-kpi-strip" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: 8 }}>
+              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <TrophySprite kind="major" size={18} label="Majors gagnés" />
+                <div><span>Majors</span><strong>{state.majorsWon}</strong></div>
+              </div>
+              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <TrophySprite kind="lan" size={18} label="Intel Grand Slam" />
+                <div><span>Grand Slam</span><strong>{state.sTierWins}/4</strong></div>
+              </div>
+              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <TrophySprite kind="mvp" size={18} label="Médailles MVP" />
+                <div><span>MVPs</span><strong>{state.mvps}</strong></div>
+              </div>
+              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <TrophySprite kind="top20" size={18} label="Stickers Major" />
+                <div><span>Stickers</span><strong>{state.majorsWon}</strong></div>
+              </div>
+              <div className="dash-kpi-item" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <TrophySprite kind="award" size={18} label="Pick'Em Coins" />
+                <div><span>Pick&apos;Em</span><strong>{(state.pickemMedals ?? []).length}</strong></div>
+              </div>
+              <div className="dash-kpi-item">
+                <span>LANs</span><strong>{state.lansPlayed}</strong>
+              </div>
+              <div className="dash-kpi-item">
+                <span>Caféine</span><strong>{caffeine}/2</strong>
+              </div>
             </div>
+
+            {(state.majorsWon > 0 || state.mvps > 0 || state.sTierWins > 0) && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 5, alignItems: "center", marginBottom: 10 }}>
+                {Array.from({ length: Math.min(state.majorsWon, 8) }).map((_, i) => (
+                  <TrophySprite key={`p-maj-${i}`} kind="major" size={20} label={`Major #${i + 1}`} />
+                ))}
+                {Array.from({ length: Math.min(state.sTierWins, 8) }).map((_, i) => (
+                  <TrophySprite key={`p-lan-${i}`} kind="lan" size={18} label={`S-Tier LAN #${i + 1}`} />
+                ))}
+                {Array.from({ length: Math.min(state.mvps, 10) }).map((_, i) => (
+                  <TrophySprite key={`p-mvp-${i}`} kind="mvp" size={18} label={`MVP #${i + 1}`} />
+                ))}
+              </div>
+            )}
 
             {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 10 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--border)", marginBottom: 10 }}>
