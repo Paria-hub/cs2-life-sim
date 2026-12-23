@@ -116,6 +116,43 @@ export function App() {
     </div>
   ) : null;
 
+  const patchNotesModalNode = showPatchNotes ? (
+    <div className="modal-bg" onClick={() => setShowPatchNotes(false)} role="dialog" aria-modal="true" aria-label={`Patch Notes V${APP_VERSION}`}>
+      <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+          <div>
+            <h2 style={{ margin: 0 }}>📝 Patch Notes — V{APP_VERSION}</h2>
+            <div className="muted" style={{ fontSize: 11.5, fontFamily: "var(--mono)" }}>
+              Dernière révision : {PATCH_REVISION} • Nouveautés en haut
+            </div>
+          </div>
+          <button className="btn btn-sm" onClick={() => setShowPatchNotes(false)}>✕</button>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {PATCH_NOTES.map((entry, idx) => (
+            <div key={entry.version} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: idx === 0 ? "var(--accent)" : "var(--border-strong)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                <strong style={{ fontFamily: "var(--mono)", color: idx === 0 ? "var(--accent)" : "var(--text)" }}>V{entry.version}</strong>
+                <span className={`tag ${idx === 0 ? "tag-gold" : ""}`}>{entry.tag} • {entry.date}</span>
+              </div>
+              <div className="muted" style={{ marginBottom: 8 }}>{entry.summary}</div>
+              <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 6, fontSize: 12.2 }}>
+                {[...entry.items].reverse().map((it, i) => (
+                  <li key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+                    <span className={`tag ${it.type === "new" ? "tag-ok" : it.type === "fix" ? "tag-ko" : it.type === "ui" ? "tag-gold" : ""}`} style={{ fontSize: 9.5, flexShrink: 0 }}>
+                      {it.type.toUpperCase()}
+                    </span>
+                    <span>{it.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   // Active Match Room & Modals
   const [matchOpen, setMatchOpen] = useState(false);
   const [showPickem, setShowPickem] = useState(false);
@@ -463,37 +500,7 @@ export function App() {
             onClose={() => setShowAuth(false)}
           />
         )}
-        {showPatchNotes && (
-          <div className="modal-bg" onClick={() => setShowPatchNotes(false)}>
-            <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <h2>📝 Patch Notes — V{APP_VERSION}</h2>
-                <button className="btn btn-sm" onClick={() => setShowPatchNotes(false)}>✕</button>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {PATCH_NOTES.map((entry, idx) => (
-                  <div key={entry.version} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: idx === 0 ? "var(--accent)" : "var(--border-strong)" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                      <strong style={{ fontFamily: "var(--mono)", color: idx === 0 ? "var(--accent)" : "var(--text)" }}>V{entry.version}</strong>
-                      <span className={`tag ${idx === 0 ? "tag-gold" : ""}`}>{entry.tag} • {entry.date}</span>
-                    </div>
-                    <div className="muted" style={{ marginBottom: 6 }}>{entry.summary}</div>
-                    <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 4, fontSize: 12.2 }}>
-                      {entry.items.map((it, i) => (
-                        <li key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
-                          <span className={`tag ${it.type === "new" ? "tag-ok" : it.type === "fix" ? "tag-ko" : "tag-gold"}`} style={{ fontSize: 9.5, flexShrink: 0 }}>
-                            {it.type.toUpperCase()}
-                          </span>
-                          <span>{it.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        {patchNotesModalNode}
       </>
     );
   }
@@ -558,6 +565,7 @@ export function App() {
             <button className={`btn btn-sm ${authProfile?.isAdmin ? "btn-primary" : ""}`} onClick={() => setShowAuth(true)} title="Compte" aria-label="Compte">
               {authProfile?.isAdmin ? "🛡️" : "👤"}
             </button>
+            <button className="btn btn-sm" onClick={() => setShowPatchNotes(true)} title="Patch Notes" aria-label="Patch Notes">📝</button>
             <button className="btn btn-sm" onClick={() => setShowFeedback(true)} title="Feedback" aria-label="Feedback">💬</button>
             {canOpenAdmin && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Panel" aria-label="Admin Panel">🛠️</button>}
             <button className="btn btn-sm" onClick={() => {
@@ -1046,6 +1054,7 @@ export function App() {
           onSent={() => notify("Merci pour ton feedback !")}
         />
       )}
+      {patchNotesModalNode}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
