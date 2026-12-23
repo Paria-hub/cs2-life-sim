@@ -19,7 +19,7 @@ const EseaTab = lazy(() => import("./components/tabs/EseaTab").then((m) => ({ de
 const HltvTab = lazy(() => import("./components/tabs/HltvTab").then((m) => ({ default: m.HltvTab })));
 const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) => ({ default: m.YoutubeTab })));
 const SocialFeedTab = lazy(() => import("./components/tabs/SocialFeedTab").then((m) => ({ default: m.SocialFeedTab })));
-import { getHackusationStage, getPovCleanupDelta } from "./engine/integrityEngine";
+import { getHackusationStage, getPovCleanupDelta, recordBannedCareerInShame } from "./engine/integrityEngine";
 import { appendSocialPosts, generateSocialPulse } from "./engine/socialFeedEngine";
 import { AdminModal } from "./components/modals/AdminModal";
 import { AuthModal } from "./components/modals/AuthModal";
@@ -290,9 +290,13 @@ export function App() {
 
   const handleDeleteSlot = (n: number) => {
     if (!window.confirm(`Supprimer le Slot ${n} ?`)) return;
+    const existing = loadFromSlot(n);
+    if (existing && (existing.banType || (existing.ended && existing.suspicion >= 100))) {
+      recordBannedCareerInShame(existing, existing.banType ?? "VAC BAN");
+    }
     const rpcPromise = deleteSlot(n);
     setSlots(listSaveSlots());
-    notify(`Slot ${n} supprimé (compteur carrières mis à jour).`);
+    notify(existing?.banType ? `Slot ${n} supprimé (ban conservé dans le Mur de la Honte).` : `Slot ${n} supprimé (compteur carrières mis à jour).`);
     void rpcPromise.then(() => {
       setStatsRefreshKey((k) => k + 1);
     });
@@ -538,6 +542,7 @@ export function App() {
         : next;
     let nextPendingEventId = nextWithHistory.pendingEventId;
     if (nextWithHistory.suspicion >= 100) {
+      recordBannedCareerInShame(nextWithHistory, "VAC BAN");
       setEndInfo({ badge: "Banni AC (100% Suspicion)", summary: "L'anti-cheat a détecté tes équipements suspects. Fin de carrière définitive." });
       nextPendingEventId = undefined;
     } else if (!activeEvent && Math.random() < 0.45) {
@@ -732,17 +737,16 @@ export function App() {
                 }}
                 onBanned={(banType, summary) => {
                   setMatchOpen(false);
-                  commit(
-                    {
-                      ...state,
-                      ended: true,
-                      banType,
-                      suspicion: 100,
-                      hackusations: 100,
-                      pendingEventId: undefined
-                    },
-                    { text: `⛔ ${banType} : ${summary}`, kind: "bad" }
-                  );
+                  const bannedState = {
+                    ...state,
+                    ended: true,
+                    banType,
+                    suspicion: 100,
+                    hackusations: 100,
+                    pendingEventId: undefined
+                  };
+                  recordBannedCareerInShame(bannedState, banType);
+                  commit(bannedState, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
                 onComplete={({ record, eloDelta, won, rating, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, interviewFx }) => {
@@ -1158,7 +1162,9 @@ export function App() {
           state={state}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)}
           onBanned={(banType, summary) => {
-            commit({ ...state, ended: true, banType, suspicion: 100, pendingEventId: undefined }, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
+            const bannedState = { ...state, ended: true, banType, suspicion: 100, pendingEventId: undefined };
+            recordBannedCareerInShame(bannedState, banType);
+            commit(bannedState, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
             setEndInfo({ badge: `Banni (${banType})`, summary });
           }}
           notify={notify}
@@ -1197,7 +1203,9 @@ export function App() {
           onChoice={(fx: EventChoiceFx, label: string) => {
             setActiveEvent(null);
             if (fx.ban) {
-              commit({ ...state, ended: true, banType: "ESIC 322", pendingEventId: undefined }, { text: "⛔ Banni définitivement ESIC (322).", kind: "bad" });
+              const bannedState = { ...state, ended: true, banType: "ESIC 322" as const, suspicion: 100, pendingEventId: undefined };
+              recordBannedCareerInShame(bannedState, "ESIC 322");
+              commit(bannedState, { text: "⛔ Banni définitivement ESIC (322).", kind: "bad" });
               setEndInfo({ badge: "Banni ESIC (322)", summary: "L'enquête matchfixing met fin à ta carrière définitivement." });
               return;
             }

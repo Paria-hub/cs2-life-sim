@@ -10,7 +10,7 @@ import {
   getPlayerStars
 } from "./utils";
 import { loadFromSlot, saveToSlot } from "./saveManager";
-import { canUseCheatToggle, computeCheatRoundImpact, getCheatContextMultiplier, getHackusationStage } from "./integrityEngine";
+import { canUseCheatToggle, computeCheatRoundImpact, getCheatContextMultiplier, getHackusationStage, recordBannedCareerInShame } from "./integrityEngine";
 import { appendSocialPosts, getEraGoatCandidates, MAX_SOCIAL_POSTS } from "./socialFeedEngine";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
@@ -930,5 +930,22 @@ describe("QA Red-Team Regression Guards", () => {
     const cloneUser = { ...amateur, name: "donk" };
     const cloneSpot = resolveHeroSpotlight(2027, cloneUser);
     expect(cloneSpot.top3.some((p) => p.name === "donk (Vous)")).toBe(true);
+  });
+
+  it("keeps permanently banned careers in the Wall of Shame even after slot deletion (deduplicated)", () => {
+    localStorage.removeItem("cs2_life_sim_hof");
+    const banned = createNewCareer({ name: "CheaterQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    banned.ended = true;
+    banned.banType = "VAC BAN";
+    banned.suspicion = 100;
+    recordBannedCareerInShame(banned, "VAC BAN");
+    recordBannedCareerInShame(banned, "VAC BAN"); // duplicate call ignored
+    saveToSlot(3, banned);
+    localStorage.removeItem("cs2_life_sim_slot_3");
+
+    const hof = JSON.parse(localStorage.getItem("cs2_life_sim_hof") ?? "[]") as Array<{ name: string; banned: boolean; banType: string }>;
+    const matches = hof.filter((r) => r.name === "CheaterQA" && r.banned);
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.banType).toBe("VAC BAN");
   });
 });
