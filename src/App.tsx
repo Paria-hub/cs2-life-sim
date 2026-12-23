@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ESEA_OFFICIAL_RANKS, PART_TIME_JOBS } from "./data/gameData";
 import type { FamilyOriginDef, TraitDef } from "./data/creatorData";
 import { createNewCareer } from "./engine/gameLogic";
@@ -9,14 +9,14 @@ import { getInitialLang, getTranslations, persistLang } from "./i18n";
 import { TeamLogo } from "./components/TeamLogo";
 import { StartScreen } from "./components/StartScreen";
 import { MatchRoom } from "./components/MatchRoom";
-import { AcademyTab } from "./components/tabs/AcademyTab";
-import { ContractsTab } from "./components/tabs/ContractsTab";
 import { FaceitTab } from "./components/tabs/FaceitTab";
 import { RelationsTab } from "./components/tabs/RelationsTab";
 import { CompsTab } from "./components/tabs/CompsTab";
-import { EseaTab } from "./components/tabs/EseaTab";
-import { HltvTab } from "./components/tabs/HltvTab";
-import { YoutubeTab } from "./components/tabs/YoutubeTab";
+const AcademyTab = lazy(() => import("./components/tabs/AcademyTab").then((m) => ({ default: m.AcademyTab })));
+const ContractsTab = lazy(() => import("./components/tabs/ContractsTab").then((m) => ({ default: m.ContractsTab })));
+const EseaTab = lazy(() => import("./components/tabs/EseaTab").then((m) => ({ default: m.EseaTab })));
+const HltvTab = lazy(() => import("./components/tabs/HltvTab").then((m) => ({ default: m.HltvTab })));
+const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) => ({ default: m.YoutubeTab })));
 import { AdminModal } from "./components/modals/AdminModal";
 import { AwardsModal } from "./components/modals/AwardsModal";
 import { EventModal } from "./components/modals/EventModal";
@@ -26,7 +26,7 @@ import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
 import { EndScreen } from "./components/EndScreen";
 import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
 import { ShopTab } from "./components/tabs/ShopTab";
-import { CasesTab } from "./components/tabs/CasesTab";
+const CasesTab = lazy(() => import("./components/tabs/CasesTab").then((m) => ({ default: m.CasesTab })));
 import { ProTeamTab } from "./components/tabs/ProTeamTab";
 import { DarkMarketTab } from "./components/tabs/DarkMarketTab";
 import { SeekTeamTab } from "./components/tabs/SeekTeamTab";
@@ -551,6 +551,7 @@ export function App() {
         />
       )}
 
+      <Suspense fallback={<div className="card muted">Chargement du module...</div>}>
       {tab === "esea" && <EseaTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
 
       {tab === "academy" && <AcademyTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
@@ -574,12 +575,14 @@ export function App() {
         />
       )}
 
+      {tab === "cases" && <CasesTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      </Suspense>
+
       {tab === "comps" && <CompsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "relations" && <RelationsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
       {tab === "seek" && <SeekTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
-      {tab === "cases" && <CasesTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "dark" && <DarkMarketTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)} notify={notify} />}
       {tab === "hof" && <HofTab state={state} />}
 
