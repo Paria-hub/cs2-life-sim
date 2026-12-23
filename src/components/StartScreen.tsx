@@ -180,10 +180,14 @@ export function StartScreen({
                       style={{ animationDelay: `${idx * 65}ms` }}
                       title={`${p.name} • ${p.team} • ${p.role} • ${p.rating.toFixed(2)} R`}
                     >
-                      <span className="hero-podium-rank">#{p.rank}</span>
-                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isFirst ? 50 : 40} />
-                      <strong className="hero-podium-name">{p.flag} {p.name}</strong>
-                      <span className="hero-podium-meta">{p.rating.toFixed(2)} R</span>
+                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isFirst ? 34 : 28} />
+                      <div style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.15 }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <span className="hero-podium-rank">#{p.rank}</span>
+                          <strong className="hero-podium-name">{p.name}</strong>
+                        </span>
+                        <span className="hero-podium-meta">{p.flag} {p.rating.toFixed(2)} R</span>
+                      </div>
                     </div>
                   );
                 })}
