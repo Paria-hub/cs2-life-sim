@@ -101,6 +101,20 @@ const ERA_SPOTLIGHTS: ReadonlyArray<{ maxYear: number; data: EraSpotlight }> = [
     }
   },
   {
+    maxYear: 2026,
+    data: {
+      key: "2025",
+      badge: "BACK-TO-BACK 2025",
+      subtitle: "VITALITY & SPIRIT",
+      glowColor: "rgba(250, 204, 21, 0.30)",
+      top3: [
+        { rank: 1, name: "ZywOo", team: "Team Vitality", flag: "🇫🇷", rating: 1.34, role: "AWPer" },
+        { rank: 2, name: "donk", team: "Team Spirit", flag: "🇷🇺", rating: 1.35, role: "Entry" },
+        { rank: 3, name: "ropz", team: "Team Vitality", flag: "🇪🇪", rating: 1.20, role: "Lurker" }
+      ]
+    }
+  },
+  {
     maxYear: 9999,
     data: {
       key: "2027+",
