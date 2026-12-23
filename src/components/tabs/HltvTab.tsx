@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { pickLang } from "../../i18n/uiText";
 import { getEraTeams, MAPS, PRO_PLAYERS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, getTeamTrophiesForYear, resolvePlayerEraState } from "../../data/teamHistory";
@@ -565,10 +566,10 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span className="badge"><span className="dot" />HLTV.ORG</span>
-            <span className="tag">Saison {state.year}</span>
+            <span className="tag">{pickLang(lang, { fr: "Saison", en: "Season", es: "Temporada", pt: "Temporada", ru: "Сезон" })} {state.year}</span>
           </div>
-          <h2 style={{ marginTop: 6 }}>{isFr ? "Classement Mondial, Pros & Paris" : "World Ranking, Pros & Betting"}</h2>
-          <div className="muted">Cliquez sur une équipe ou un joueur pour ouvrir la fiche détaillée.</div>
+          <h2 style={{ marginTop: 6 }}>{pickLang(lang, { fr: "Classement Mondial, Pros & Paris", en: "World Ranking, Pros & Betting", es: "Ranking Mundial, Pros y Apuestas", pt: "Ranking Mundial, Pros e Apostas", ru: "Мировой рейтинг, Про и Ставки" })}</h2>
+          <div className="muted">{pickLang(lang, { fr: "Cliquez sur une équipe ou un joueur pour ouvrir la fiche détaillée.", en: "Click any team or player to open their detailed profile.", es: "Haz clic en un equipo o jugador para abrir su ficha.", pt: "Clica numa equipa ou jogador para abrir a ficha.", ru: "Нажми на команду или игрока, чтобы открыть профиль." })}</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <span className="pill">💰 {formatMoney(state.money)}</span>
@@ -588,15 +589,15 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: 12, color: "var(--accent)", textTransform: "uppercase" }}>📅 S-Tier {state.year}</strong>
-            <span className="tag">Févr. IEM Katowice</span>
-            <span className="tag tag-gold">Mai Major Printemps</span>
-            <span className="tag">Août IEM Cologne</span>
-            <span className="tag tag-gold">Nov. Major Hiver</span>
+            <span className="tag">{pickLang(lang, { fr: "Févr. IEM Katowice", en: "Feb. IEM Katowice", es: "Feb. IEM Katowice", pt: "Fev. IEM Katowice", ru: "Фев. IEM Katowice" })}</span>
+            <span className="tag tag-gold">{pickLang(lang, { fr: "Mai Major Printemps", en: "May Spring Major", es: "Mayo Major Primavera", pt: "Maio Major Primavera", ru: "Май Весенний Мейджор" })}</span>
+            <span className="tag">{pickLang(lang, { fr: "Août IEM Cologne", en: "Aug. IEM Cologne", es: "Ago. IEM Cologne", pt: "Ago. IEM Cologne", ru: "Авг. IEM Cologne" })}</span>
+            <span className="tag tag-gold">{pickLang(lang, { fr: "Nov. Major Hiver", en: "Nov. Winter Major", es: "Nov. Major Invierno", pt: "Nov. Major Inverno", ru: "Ноя. Зимний Мейджор" })}</span>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: 11.5, color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Pick&apos;Em Coins</strong>
             {(state.pickemMedals ?? []).length === 0 ? (
-              <span className="muted" style={{ fontSize: 12 }}>Aucune médaille</span>
+              <span className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Aucune médaille", en: "No medals", es: "Sin medallas", pt: "Sem medalhas", ru: "Нет медалей" })}</span>
             ) : (
               (state.pickemMedals ?? []).map((pm) => (
                 <span key={pm.year} style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Major ${pm.year} — ${pm.medal}`}>
@@ -614,7 +615,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         {/* Left: Top 20 World Ranking */}
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <h3>Top 32 Mondial ({state.year})</h3>
+            <h3>{pickLang(lang, { fr: "Top 32 Mondial", en: "Global Top 32", es: "Top 32 Mundial", pt: "Top 32 Mundial", ru: "Мировой Топ-32" })} ({state.year})</h3>
             <span className="tag">T1: #1–15 • T2: #16–26 • T3: #27–32</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 540, overflowY: "auto", paddingRight: 2 }}>
