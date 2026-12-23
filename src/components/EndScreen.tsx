@@ -100,7 +100,27 @@ export function EndScreen({ state, badge, summary, onReplay }: EndScreenProps) {
 
   return (
     <div className="app-shell">
-      <div className="card start-wrap" style={{ borderTop: "3px solid var(--gold)" }}>
+      <div className="card start-wrap" style={{ borderTop: `3px solid ${isRetired ? "var(--gold)" : "var(--red)"}` }}>
+        {!isRetired && (
+          <div
+            className="schedule-box"
+            style={{
+              marginBottom: 14,
+              borderLeftColor: "var(--red)",
+              background: "rgba(239, 68, 68, 0.1)",
+              borderColor: "rgba(239, 68, 68, 0.4)"
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 4 }}>
+              <strong style={{ color: "var(--red)", fontSize: 15 }}>⛔ FIN DE PARTIE — {state.banType ?? badge.toUpperCase()}</strong>
+              <span className="tag tag-ko">SANCTION DÉFINITIVE</span>
+            </div>
+            <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>
+              Ton compte et ta carrière sont définitivement bannis et inscrits au <strong>Wall of Shame</strong> (Hall of Fame).
+              Reconversion <strong>Coach HoF</strong> verrouillée • Trophées suspects marqués <em>vacated</em> • Suspicion : <strong>{state.suspicion}%</strong> • Hackusations : <strong>{state.hackusations ?? 0}%</strong>.
+            </div>
+          </div>
+        )}
         <div
           style={{
             display: "flex",
