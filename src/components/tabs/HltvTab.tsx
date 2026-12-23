@@ -269,7 +269,20 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
         }
         return entry;
       });
-      const fresh = generateMercatoEntry(state.year, prev.length + 1);
+      const targetSelf = Math.random() < 0.22;
+      const eraTeams = getEraTeams(state.year);
+      const destTeam = eraTeams[rand(0, Math.min(14, eraTeams.length - 1))]!;
+      const fresh: MercatoEntry = targetSelf
+        ? {
+            id: `tr-self-${Date.now()}`,
+            player: state.name,
+            from: state.contract?.teamName ?? state.academy?.name ?? "Free Agent",
+            to: destTeam.name,
+            tag: "RUMEUR",
+            confidence: rand(42, 84),
+            note: `Selon des insiders HLTV, ${destTeam.name} suivrait ton profil (${state.elo} Elo) pour la prochaine fenêtre.`
+          }
+        : generateMercatoEntry(state.year, prev.length + 1);
       return [fresh, ...updated].slice(0, 8);
     });
     notify(`Mercato ${state.year} mis à jour (nouvelles rumeurs / officialisations).`);
@@ -543,6 +556,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
                   <div key={tr.id} className="schedule-box" style={{ marginBottom: 0 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <strong style={{ fontSize: 13 }}>
+                        {tr.player === state.name && <span className="tag tag-gold" style={{ marginRight: 6, fontSize: 9.5 }}>TOI</span>}
                         {tr.player} : {tr.from} → {tr.to}
                       </strong>
                       <span className={`tag ${tagClass}`}>{tr.tag}</span>
