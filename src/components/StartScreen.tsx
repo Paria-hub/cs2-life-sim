@@ -428,6 +428,20 @@ export function StartScreen({
         </section>
       </main>
 
+      <footer
+        style={{
+          textAlign: "center",
+          fontSize: 11,
+          color: "var(--muted)",
+          padding: "10px 16px 14px",
+          opacity: 0.78
+        }}
+      >
+        {isFr
+          ? "Projet fan-game non officiel — non affilié à Valve, HLTV, FACEIT, ESEA ni aux équipes citées."
+          : "Unofficial fan game — not affiliated with Valve, HLTV, FACEIT, ESEA, or any teams featured."}
+      </footer>
+
       {showDrops && <DropsModal onClose={() => setShowDrops(false)} />}
     </div>
   );
