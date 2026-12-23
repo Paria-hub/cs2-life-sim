@@ -56,6 +56,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "fix", text: "Correction des équipes anachroniques dans HLTV & Mercato (ex. en 2015 : NiKo → MOUZ, apEX → Titan/EnVyUs, karrigan → Astralis, zéro Falcons / Vitality / Spirit / FURIA)." },
       { type: "fix", text: "Assainissement télémétrie : blocage strict des stats sur dev / localhost / bots QA (webdriver), décrément idempotent à la suppression de carrière (countedInGlobalStats) et script supabase/reset_stats.sql." },
       { type: "new", text: "Comptes joueurs (Supabase Auth : inscription, connexion, déconnexion) & Admin Panel sécurisé par RBAC (is_admin côté serveur RLS + RPC admin_reset_stats, ?admin=1 désactivé en production)." },
+      { type: "fix", text: "Confidentialité Compte : affichage du pseudo du joueur (jamais l'email brut) dans la modale Compte et fallback sur user_metadata.username." },
       { type: "balance", text: "YouTube / Twitch anti-spam : quota mensuel strict (2 vidéos & 2 lives/mois), gains de fans/abonnés rééquilibrés et seuils des 5 sponsors CS relevés (1 500 → 28 000 fans, 14 → 42 Rép)." },
       { type: "fix", text: "Filtrage strict des équipes par ère (activeFrom/activeTo) : ajout de VeryGames, Titan, LDLC, EnVyUs, Luminosity, SK Gaming, HellRaisers, iBUYPOWER, Dignitas, Epsilon, Flipsid3, North & Gambit ; zéro Team Vitality/Spirit/Falcons/Astralis en 2013 (y compris dans les Matchs Pro Simulés)." },
       { type: "fix", text: "Restauration du key art d'arène d'origine net (hero-arena.jpg haute résolution)." },
