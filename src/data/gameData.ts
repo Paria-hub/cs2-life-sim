@@ -284,11 +284,19 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
     ]
   },
   {
+    maxYear: 2025,
+    order: [
+      "Team Spirit", "Team Vitality", "FURIA", "Falcons", "MOUZ", "MongolZ",
+      "NAVI", "FaZe Clan", "G2 Esports", "Eternal Fire", "Astralis", "Team Liquid",
+      "3DMAX", "Virtus.pro", "HEROIC"
+    ]
+  },
+  {
     maxYear: 9999,
     order: [
-      "Team Spirit", "Team Vitality", "G2 Esports", "NAVI", "FaZe Clan", "MOUZ",
-      "Falcons", "MongolZ", "Astralis", "Team Liquid", "FURIA", "Eternal Fire",
-      "Virtus.pro", "3DMAX", "HEROIC"
+      "Team Vitality", "Team Spirit", "FURIA", "Falcons", "MOUZ", "MongolZ",
+      "NAVI", "FaZe Clan", "G2 Esports", "Eternal Fire", "Astralis", "Team Liquid",
+      "3DMAX", "Virtus.pro", "HEROIC"
     ]
   }
 ];
