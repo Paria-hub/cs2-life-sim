@@ -18,6 +18,9 @@ const ContractsTab = lazy(() => import("./components/tabs/ContractsTab").then((m
 const EseaTab = lazy(() => import("./components/tabs/EseaTab").then((m) => ({ default: m.EseaTab })));
 const HltvTab = lazy(() => import("./components/tabs/HltvTab").then((m) => ({ default: m.HltvTab })));
 const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) => ({ default: m.YoutubeTab })));
+const SocialFeedTab = lazy(() => import("./components/tabs/SocialFeedTab").then((m) => ({ default: m.SocialFeedTab })));
+import { getHackusationStage, getPovCleanupDelta } from "./engine/integrityEngine";
+import { appendSocialPosts, generateSocialPulse } from "./engine/socialFeedEngine";
 import { AdminModal } from "./components/modals/AdminModal";
 import { AuthModal } from "./components/modals/AuthModal";
 import { fetchMyProfile, getStoredSession, type AuthSession, type UserProfile } from "./engine/auth";
@@ -546,10 +549,13 @@ export function App() {
       ? { date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: "⚠️ Solde insuffisant : ton coach a été licencié faute de paiement.", kind: "bad" }
       : null;
     if (coachLog) worldLogs.unshift(coachLog);
+    const nextSocial = appendSocialPosts(nextWithHistory.socialFeed, generateSocialPulse(nextWithHistory, `${newYear}-${newMonth + 1}`));
     commit(
       {
         ...nextWithHistory,
+        socialFeed: nextSocial,
         ended: nextWithHistory.suspicion >= 100 ? true : nextWithHistory.ended,
+        banType: nextWithHistory.suspicion >= 100 ? "VAC BAN" : nextWithHistory.banType,
         pendingEventId: nextPendingEventId,
         logs: coachLog ? [coachLog, ...nextWithHistory.logs].slice(0, 60) : nextWithHistory.logs
       },
@@ -614,7 +620,7 @@ export function App() {
     { id: "career", label: lang === "fr" ? "CARRIÈRE" : "CAREER", ids: ["play", "relations"] },
     { id: "compete", label: lang === "fr" ? "COMPÉTITION" : "COMPETE", ids: ["faceit", "esea", "comps", "academy"] },
     { id: "scene", label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "structure", "seek"] },
-    { id: "media", label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "shop", "cases", "dark", "hof"] }
+    { id: "media", label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "social", "shop", "cases", "dark", "hof"] }
   ];
   const activeGroup = SIDEBAR_GROUPS.find((g) => g.ids.includes(tab))?.id ?? "career";
 
@@ -710,12 +716,30 @@ export function App() {
             {matchOpen && (
               <MatchRoom
                 state={state}
+                context={state.contract ? "esea" : "online"}
                 onCancel={() => setMatchOpen(false)}
-                onComplete={({ record, eloDelta, won, rating, interviewFx }) => {
+                onBanned={(banType, summary) => {
+                  setMatchOpen(false);
+                  commit(
+                    {
+                      ...state,
+                      ended: true,
+                      banType,
+                      suspicion: 100,
+                      hackusations: 100,
+                      pendingEventId: undefined
+                    },
+                    { text: `⛔ ${banType} : ${summary}`, kind: "bad" }
+                  );
+                  setEndInfo({ badge: `Banni (${banType})`, summary });
+                }}
+                onComplete={({ record, eloDelta, won, rating, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, interviewFx }) => {
                   const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
                   const enc = rollPostMatchEncounter({ ...state, elo: nextElo }, "faceit");
+                  const nextSusp = clamp(state.suspicion + cheatSuspicionDelta, 0, 100);
+                  const nextHack = clamp((state.hackusations ?? 0) + cheatHackDelta + (rating >= 1.65 && cheatHackDelta === 0 ? 4 : 0), 0, 100);
                   const nextMetPros = enc.unlockedPro
                     ? {
                         ...(state.metPros ?? {}),
@@ -737,6 +761,8 @@ export function App() {
                     ...state,
                     ap: Math.max(0, state.ap - 1),
                     elo: nextElo,
+                    suspicion: nextSusp,
+                    hackusations: nextHack,
                     matchesPlayed: state.matchesPlayed + 1,
                     wins: state.wins + (won ? 1 : 0),
                     ratingSum: state.ratingSum + rating,
@@ -750,7 +776,7 @@ export function App() {
                     stats: {
                       ...state.stats,
                       energy: clamp(state.stats.energy - 16),
-                      mental: clamp(state.stats.mental + (won ? 2 : -6) + (interviewFx.mental ?? 0)),
+                      mental: clamp(state.stats.mental + (won ? 2 : -6) + (interviewFx.mental ?? 0) + cheatMentalDelta),
                       rep: clamp(state.stats.rep + (interviewFx.rep ?? 0)),
                       form: clamp(state.stats.form + (interviewFx.form ?? 0))
                     },
@@ -1023,11 +1049,40 @@ export function App() {
               );
             })()}
             {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 10 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--border)", marginBottom: 10 }}>
-              <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>Hackusations : <strong style={{ fontFamily: "var(--mono)", color: "var(--text)" }}>{state.hackusations ?? 0}%</strong></span>
-              <button className="btn btn-sm" disabled={(state.hackusations ?? 0) <= 0} onClick={() => { commit({ ...state, hackusations: Math.max(0, (state.hackusations ?? 0) - 18) }, { text: "POV / Handcam postée (-18% hackusations)", kind: "good" }); notify("POV / Handcam postée (-18% hackusations)"); playBeep(520, 0.06); }}>
-                Poster POV / Handcam
-              </button>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--border)", marginBottom: 10, flexWrap: "wrap" }}>
+              {(() => {
+                const hackStage = getHackusationStage(state.hackusations ?? 0);
+                const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+                const povUsed = state.povMonthKey === monthKey;
+                const drop = getPovCleanupDelta(state);
+                return (
+                  <>
+                    <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
+                      Hackusations : <strong style={{ fontFamily: "var(--mono)", color: hackStage.color }}>{state.hackusations ?? 0}%</strong>{" "}
+                      <span className="tag" style={{ fontSize: 9.5, borderColor: hackStage.color, color: hackStage.color }}>{hackStage.label}</span>
+                    </span>
+                    <button
+                      className="btn btn-sm"
+                      disabled={(state.hackusations ?? 0) <= 0 || povUsed || state.ap <= 0}
+                      onClick={() => {
+                        commit(
+                          {
+                            ...state,
+                            ap: state.ap - 1,
+                            povMonthKey: monthKey,
+                            hackusations: Math.max(0, (state.hackusations ?? 0) - drop)
+                          },
+                          { text: `POV / Handcam postée (-${drop}% hackusations, -1 AP)`, kind: "good" }
+                        );
+                        notify(`POV / Handcam postée (-${drop}% hackusations)`);
+                        playBeep(520, 0.06);
+                      }}
+                    >
+                      {povUsed ? "✓ POV postée (ce mois)" : "Poster POV / Handcam (-1 AP)"}
+                    </button>
+                  </>
+                );
+              })()}
             </div>
             <div className="log-list">
               {state.logs.map((l, i) => <div key={i} className={`log-item ${l.kind}`}><span style={{ color: "var(--muted)", fontFamily: "var(--mono)", fontSize: 11, flexShrink: 0 }}>{l.date}</span><span>{l.text}</span></div>)}
@@ -1065,6 +1120,14 @@ export function App() {
         <YoutubeTab
           state={state}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)}
+          notify={notify}
+        />
+      )}
+
+      {tab === "social" && (
+        <SocialFeedTab
+          state={state}
+          onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "normal" } : undefined)}
           notify={notify}
         />
       )}
@@ -1112,7 +1175,7 @@ export function App() {
           onChoice={(fx: EventChoiceFx, label: string) => {
             setActiveEvent(null);
             if (fx.ban) {
-              commit({ ...state, ended: true, pendingEventId: undefined }, { text: "⛔ Banni définitivement ESIC (322).", kind: "bad" });
+              commit({ ...state, ended: true, banType: "ESIC 322", pendingEventId: undefined }, { text: "⛔ Banni définitivement ESIC (322).", kind: "bad" });
               setEndInfo({ badge: "Banni ESIC (322)", summary: "L'enquête matchfixing met fin à ta carrière définitivement." });
               return;
             }

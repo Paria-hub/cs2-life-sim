@@ -1,0 +1,195 @@
+import { useState } from "react";
+import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates } from "../../engine/socialFeedEngine";
+import { clamp } from "../../engine/utils";
+import type { PlayerState, SocialPost } from "../../types/game";
+
+interface Props {
+  state: PlayerState;
+  onUpdate: (next: PlayerState, log?: string) => void;
+  notify: (msg: string) => void;
+}
+
+const ROLE_META: Record<SocialPost["role"], { label: string; color: string }> = {
+  insider: { label: "INSIDER", color: "#f59e0b" },
+  journalist: { label: "PRESSE", color: "#38bdf8" },
+  analyst: { label: "ANALYSTE", color: "#a78bfa" },
+  fan: { label: "FAN CLUB", color: "#34d399" },
+  hater: { label: "DRAMA", color: "#f87171" },
+  org: { label: "OFFICIEL", color: "#facc15" }
+};
+
+type FilterId = "all" | SocialPost["category"];
+
+export function SocialFeedTab({ state, onUpdate, notify }: Props) {
+  const [filter, setFilter] = useState<FilterId>("all");
+  const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  const posts = state.socialFeed && state.socialFeed.length > 0 ? state.socialFeed : generateSocialPulse(state, monthKey);
+  const goats = getEraGoatCandidates(state.year);
+
+  const visible = filter === "all" ? posts : posts.filter((p) => p.category === filter);
+  const alreadyRefreshed = state.socialRefreshMonthKey === monthKey;
+
+  const refreshFeed = () => {
+    if (alreadyRefreshed) {
+      notify("Feed déjà actualisé ce mois-ci — reviens le mois prochain.");
+      return;
+    }
+    const fresh = generateSocialPulse(state, `${monthKey}-${state.matchesPlayed}`);
+    const merged = appendSocialPosts(posts, fresh);
+    onUpdate({ ...state, socialFeed: merged, socialRefreshMonthKey: monthKey });
+    notify(`𝕏 ${fresh.length} nouveau(x) post(s) sur X / Pulse.`);
+  };
+
+  const toggleLike = (id: string) => {
+    const next = posts.map((p) =>
+      p.id === id
+        ? { ...p, liked: !p.liked, likes: p.liked ? Math.max(0, p.likes - 1) : p.likes + 1 }
+        : p
+    );
+    onUpdate({ ...state, socialFeed: next });
+  };
+
+  const votePoll = (id: string, idx: number) => {
+    const target = posts.find((p) => p.id === id);
+    if (!target?.poll || target.poll.votedIdx !== undefined) return;
+    const next = posts.map((p) => {
+      if (p.id !== id || !p.poll) return p;
+      const votes = [...p.poll.votes];
+      votes[idx] = (votes[idx] ?? 0) + 1;
+      return { ...p, poll: { ...p.poll, votes, votedIdx: idx } };
+    });
+    onUpdate({ ...state, socialFeed: next });
+    notify("Vote enregistré !");
+  };
+
+  const replyPost = (id: string, tone: "humble" | "pro" | "trash") => {
+    const target = posts.find((p) => p.id === id);
+    if (!target || target.replied) return;
+    const next = posts.map((p) => (p.id === id ? { ...p, replied: tone } : p));
+    const repDelta = tone === "humble" ? 2 : tone === "pro" ? 3 : 5;
+    const mentalDelta = tone === "trash" ? -2 : 1;
+    const fanDelta = tone === "trash" ? 180 : 90;
+    onUpdate(
+      {
+        ...state,
+        socialFeed: next,
+        fans: state.fans + fanDelta,
+        stats: {
+          ...state.stats,
+          rep: clamp(state.stats.rep + repDelta),
+          mental: clamp(state.stats.mental + mentalDelta)
+        }
+      },
+      `𝕏 Réponse (${tone}) à ${target.handle} (+${fanDelta} fans, +${repDelta} Rép)`
+    );
+    notify(`Réponse postée (+${fanDelta} fans) !`);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+          <div>
+            <h2 style={{ margin: 0 }}>𝕏 Pulse Esport — {state.year}</h2>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Débats GOAT de l'ère : <strong>{goats.slice(0, 3).join(" • ")}</strong> • Rumeurs mercato, HLTV Awards &amp; drama
+            </div>
+          </div>
+          <button className="btn btn-primary btn-sm" disabled={alreadyRefreshed} onClick={refreshFeed}>
+            {alreadyRefreshed ? "✓ Actualisé ce mois" : "↻ Actualiser le feed"}
+          </button>
+        </div>
+
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {(
+            [
+              ["all", "Pour toi"],
+              ["mercato", "Mercato"],
+              ["drama", "Drama"],
+              ["goat", "GOAT"],
+              ["results", "Résultats"]
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`btn btn-sm ${filter === id ? "btn-primary" : ""}`}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {visible.length === 0 ? (
+          <div className="card muted">Aucun post dans cette catégorie pour le moment.</div>
+        ) : (
+          visible.map((p) => {
+            const meta = ROLE_META[p.role];
+            const totalVotes = p.poll ? p.poll.votes.reduce((a, b) => a + b, 0) : 0;
+            return (
+              <div key={p.id} className="card" style={{ padding: "12px 14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <strong style={{ color: "var(--text)" }}>{p.author}</strong>
+                    {p.verified && <span style={{ color: "#38bdf8", fontSize: 12 }} title="Compte vérifié">✔</span>}
+                    <span className="muted" style={{ fontSize: 11.5 }}>{p.handle}</span>
+                    <span className="tag" style={{ fontSize: 9.5, borderColor: meta.color, color: meta.color }}>{meta.label}</span>
+                  </div>
+                  <span className="muted" style={{ fontSize: 11, fontFamily: "var(--mono)" }}>{p.date}</span>
+                </div>
+
+                <div style={{ fontSize: 13.5, lineHeight: 1.45, marginBottom: 8 }}>{p.text}</div>
+
+                {p.poll && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
+                    {p.poll.options.map((opt, idx) => {
+                      const votes = p.poll!.votes[idx] ?? 0;
+                      const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+                      const voted = p.poll!.votedIdx !== undefined;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          className={`btn btn-sm ${p.poll!.votedIdx === idx ? "btn-primary" : ""}`}
+                          disabled={voted}
+                          onClick={() => votePoll(p.id, idx)}
+                          style={{ justifyContent: "space-between" }}
+                        >
+                          <span>{opt}</span>
+                          {voted && <span style={{ fontFamily: "var(--mono)" }}>{pct}%</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <button type="button" className={`btn btn-sm ${p.liked ? "btn-primary" : ""}`} onClick={() => toggleLike(p.id)}>
+                      {p.liked ? "♥" : "♡"} {p.likes}
+                    </button>
+                    <span className="muted" style={{ fontSize: 11.5, fontFamily: "var(--mono)" }}>↻ {p.retweets}</span>
+                  </div>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                    {p.replied ? (
+                      <span className="tag tag-ok">Répondu ({p.replied})</span>
+                    ) : (
+                      <>
+                        <button type="button" className="btn btn-sm" onClick={() => replyPost(p.id, "humble")}>Humble</button>
+                        <button type="button" className="btn btn-sm" onClick={() => replyPost(p.id, "pro")}>Pro</button>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => replyPost(p.id, "trash")}>Trash-talk</button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

@@ -3,8 +3,24 @@ export type Difficulty = "normal" | "hard";
 export type RoleId = "AWPer" | "Entry" | "IGL" | "Lurker" | "Support";
 export type TabId =
   | "play" | "faceit" | "esea" | "comps" | "academy" | "contracts"
-  | "seek" | "proteam" | "structure" | "hltv" | "youtube" | "relations"
+  | "seek" | "proteam" | "structure" | "hltv" | "youtube" | "social" | "relations"
   | "shop" | "cases" | "dark" | "hof";
+
+export interface SocialPost {
+  id: string;
+  author: string;
+  handle: string;
+  role: "insider" | "journalist" | "analyst" | "fan" | "hater" | "org";
+  verified: boolean;
+  category: "mercato" | "drama" | "goat" | "results";
+  date: string;
+  text: string;
+  likes: number;
+  retweets: number;
+  liked?: boolean;
+  replied?: "humble" | "pro" | "trash";
+  poll?: { options: string[]; votes: number[]; votedIdx?: number };
+}
 
 export interface Stats {
   aim: number;
@@ -191,6 +207,10 @@ export interface PlayerState {
     added: boolean;
   }>;
   hackusations?: number;
+  povMonthKey?: string;
+  socialFeed?: SocialPost[];
+  socialRefreshMonthKey?: string;
+  banType?: "VAC BAN" | "ESIC 322" | "ADMIN LAN BAN";
   awardsHistory?: Array<{ year: number; rank: number | null; awper: boolean; igl: boolean; rookie: boolean }>;
   mapPool?: Record<string, number>;
   pickemMedals?: Array<{ year: number; medal: string }>;

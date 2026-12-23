@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MAPS, MAP_SIDE_BIAS } from "../data/gameData";
+import { canUseCheatToggle, computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
 import { calcOfficialFaceitElo, clamp, rand } from "../engine/utils";
 import type { MatchRecord, PlayerState } from "../types/game";
 
@@ -15,12 +16,17 @@ interface LobbyPlayer {
 
 interface Props {
   state: PlayerState;
+  context?: CheatMatchContext;
   onCancel: () => void;
+  onBanned?: (banType: BanReasonType, summary: string) => void;
   onComplete: (result: {
     record: MatchRecord;
     eloDelta: number;
     won: boolean;
     rating: number;
+    cheatSuspicionDelta?: number;
+    cheatHackDelta?: number;
+    cheatMentalDelta?: number;
     interviewFx: { mental?: number; rep?: number; form?: number };
   }) => void;
 }
@@ -33,8 +39,13 @@ const SERVERS = [
 
 const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
 
-export function MatchRoom({ state, onCancel, onComplete }: Props) {
+export function MatchRoom({ state, context = "online", onCancel, onBanned, onComplete }: Props) {
   const [phase, setPhase] = useState<"veto" | "knife" | "play" | "interview">("veto");
+  const hasCheatGear = canUseCheatToggle(state);
+  const [cheatActive, setCheatActive] = useState(false);
+  const [accumSusp, setAccumSusp] = useState(0);
+  const [accumHack, setAccumHack] = useState(0);
+  const [accumMental, setAccumMental] = useState(0);
   const [remainingMaps, setRemainingMaps] = useState<string[]>([...MAPS]);
   const [pickedMap, setPickedMap] = useState<string>("Mirage");
   const [side, setSide] = useState<"CT" | "T">("CT");
@@ -167,23 +178,40 @@ export function MatchRoom({ state, onCancel, onComplete }: Props) {
   };
 
   const playRound = (bonus: number, label: string) => {
+    const cheatRes = cheatActive
+      ? computeCheatRoundImpact(state.bmOwned.length, context, state.suspicion + accumSusp, (state.hackusations ?? 0) + accumHack)
+      : null;
+    if (cheatRes?.instantBan && cheatRes.banType) {
+      submittedRef.current = true;
+      const msg = cheatRes.banType === "ADMIN LAN BAN"
+        ? `Contrôle admin LAN en plein match sur ${pickedMap} — matériel suspect détecté. Disqualification & ban définitif.`
+        : `Déconnexion serveur anti-cheat en plein match sur ${pickedMap} — comportement illégal détecté.`;
+      if (onBanned) onBanned(cheatRes.banType, msg);
+      return;
+    }
+    if (cheatRes) {
+      setAccumSusp((v) => v + cheatRes.suspicionDelta);
+      setAccumHack((v) => v + cheatRes.hackusationDelta);
+      setAccumMental((v) => v + cheatRes.mentalDelta);
+    }
     const bias = MAP_SIDE_BIAS[pickedMap];
     const sideBonus = bias === side ? 4 : bias === "Balanced" ? 0 : -2;
     const timeoutBonus = timeoutRounds > 0 ? 6 : 0;
+    const cheatBonus = cheatRes?.winBoost ?? 0;
     const pct = clamp(
       Math.round(
         50 + (state.stats.aim + state.stats.sense - 90) * 0.35 +
         (state.stats.form - 50) * 0.2 + (state.stats.health < 50 ? -8 : 0) -
-        state.tiltLevel * 0.2 + sideBonus + timeoutBonus + bonus
+        state.tiltLevel * 0.2 + sideBonus + timeoutBonus + cheatBonus + bonus
       ),
-      15, 92
+      15, 95
     );
     if (timeoutRounds > 0) setTimeoutRounds((r) => Math.max(0, r - 1));
     const wonR = Math.random() * 100 < pct;
     const gain = rand(2, 4);
     const nUs = wonR ? us + gain : us + Math.max(0, gain - 2);
     const nThem = wonR ? them + Math.max(0, gain - 2) : them + gain;
-    setLog((prev) => [`${wonR ? "✅" : "❌"} ${label}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${pct}%) → ${nUs}-${nThem}`, ...prev].slice(0, 6));
+    setLog((prev) => [`${wonR ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${pct}%) → ${nUs}-${nThem}`, ...prev].slice(0, 6));
     if (nUs >= 13 && nUs > nThem) { finishMatch(13, Math.min(11, nThem)); return; }
     if (nThem >= 13 && nThem > nUs) { finishMatch(Math.min(11, nUs), 13); return; }
     if (nUs >= 12 && nThem >= 12) { finishMatch(wonR ? 16 : 14, wonR ? 14 : 16); return; }
@@ -213,6 +241,9 @@ export function MatchRoom({ state, onCancel, onComplete }: Props) {
       won,
       eloDelta: delta,
       rating,
+      cheatSuspicionDelta: accumSusp,
+      cheatHackDelta: accumHack,
+      cheatMentalDelta: accumMental,
       interviewFx: fx,
       record: {
         date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
@@ -251,6 +282,31 @@ export function MatchRoom({ state, onCancel, onComplete }: Props) {
       {ipToast && (
         <div className="tag tag-ok" style={{ marginBottom: 8, display: "inline-block" }}>
           {ipToast}
+        </div>
+      )}
+
+      {hasCheatGear && phase !== "interview" && (
+        <div
+          className="row"
+          style={{
+            marginBottom: 8,
+            borderColor: cheatActive ? "var(--red)" : "rgba(239, 68, 68, 0.35)",
+            background: cheatActive ? "rgba(239, 68, 68, 0.14)" : undefined
+          }}
+        >
+          <span style={{ fontSize: 12 }}>
+            <strong>⚙️ Équipement Marché Noir ({state.bmOwned.length})</strong>
+            <span className="muted" style={{ marginLeft: 6 }}>
+              {them - us >= 3 ? "Tu es mené — toggle tentant mais risque de ban élevé !" : `Risque ${context === "lan" ? "LAN 2.2×" : context === "esea" ? "ESEA 1.35×" : "Online 1.0×"}`}
+            </span>
+          </span>
+          <button
+            type="button"
+            className={`btn btn-sm ${cheatActive ? "btn-danger" : ""}`}
+            onClick={() => setCheatActive((v) => !v)}
+          >
+            {cheatActive ? "🔴 Désactiver Toggle" : "⚠️ Activer Toggle"}
+          </button>
         </div>
       )}
 
