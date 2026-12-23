@@ -86,7 +86,9 @@ function cloneRosters(
  * AND exact real rosters for `year` (e.g. real 2026 lineups on new 2026 career).
  */
 export function initWorldState(year: number, month = 0): WorldRankingState {
-  const eraTeams = getEraTeams(year);
+  // Starting a season in Jan 2027+ inherits the December 2026 HLTV ranking baseline, then evolves via matches
+  const seedYear = year >= 2027 && month === 0 ? 2026 : year;
+  const eraTeams = getEraTeams(seedYear);
   const teams: Record<string, WorldTeamState> = {};
   const rosters: WorldRankingState["rosters"] = {};
 
