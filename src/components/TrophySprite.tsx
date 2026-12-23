@@ -1,4 +1,4 @@
-export type TrophyKind = "major" | "lan" | "mvp" | "top20" | "award";
+export type TrophyKind = "major" | "lan" | "mvp" | "top20" | "award" | "slam";
 
 interface TrophySpriteProps {
   kind: TrophyKind;
@@ -89,6 +89,25 @@ const MATRICES: Record<TrophyKind, readonly string[]> = {
     "................",
     "................"
   ],
+  // ESL / Intel Grand Slam — iconic solid gold bullion bar (lingot d'or)
+  slam: [
+    "................",
+    "................",
+    "................",
+    "................",
+    ".....########...",
+    "....#WWWWWWWW#..",
+    "...#GWWWWWWWWG#.",
+    "..#GGGGGGGGGGG#.",
+    ".#GGGGGGDDDDGG#.",
+    ".#GGGGGGGGGGGG#.",
+    ".#DDDDDDDDDDDD#.",
+    ".##############.",
+    "................",
+    "................",
+    "................",
+    "................"
+  ],
   // HLTV Panel Award (vertical obelisk crystal trophy)
   award: [
     "................",
@@ -111,7 +130,7 @@ const MATRICES: Record<TrophyKind, readonly string[]> = {
 };
 
 function getPalette(kind: TrophyKind, tier: "gold" | "silver" | "bronze"): Record<string, string> {
-  if (kind === "major") {
+  if (kind === "major" || kind === "slam") {
     return { "#": "#92400e", G: "#f59e0b", W: "#fef08a", D: "#78350f", R: "#dc2626" };
   }
   if (kind === "mvp") {
