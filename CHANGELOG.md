@@ -15,7 +15,7 @@ Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versio
 - **NEW** : **Classement HLTV dynamique par ère (`2013 → 2025+`)** : `15` T1 (`#1–15`), `11` T2 (`#16–26`), `6` T3 (`#27–32`) synchronisés dans `HLTV`, `Contrats` et `Pick'Em`.
 - **NEW** : **Mercato & Transferts IA dynamiques** par ère : `RUMEUR` (`%` fiabilité évolutif), `OFFICIEL`, `TRIAL`, `BENCH`, buyouts estimés et bouton `Actualiser Mercato`.
 - **NEW** : `Seek Team` marketplace (12 free agents, filtres rôle, `Compat %`), `Map Pool` personnel (9 maps), tri & partage `HoF`, `RWS` & `Faceit Premium (8 $)` dans `ESEA`, calendrier S-Tier & médailles Pick'Em dans `HLTV`.
-- **FIX** : **Isolation télémétrie (`LOCAL DEV`)** : `localhost` / tests QA n'envoient plus aucun RPC à Supabase prod ; déduplication par `deviceId` unique (`5` onglets même PC = `1` joueur en ligne, `2` appareils même Wi-Fi = `2` joueurs).
+- **FIX** : **Stats Supabase en direct partout** (accueil & création/suppression de carrière) avec déduplication par `deviceId` unique (`5` onglets même PC = `1` joueur, `2` appareils même Wi-Fi = `2` joueurs) ; tests Vitest isolés du réseau.
 - **NEW** : **Bannière de mise à jour automatique** en haut de l'écran (accueil & en jeu), mémorisée par `APP_VERSION` (`localStorage`), avec accès direct aux Patch Notes.
 - **UI** : **Dashboard pleine largeur ultra-clean** aligné sur l'écran d'accueil (topbar et sidebar bord à bord, sections séparées par lignes fines, zéro boîte imbriquée).
 - **NEW** : **Trophées Pick'Em SVG (`PickemCoin`)** fidèles à Valve : triangle/bouclier (`2014–2018`) et pièce ronde gravée (`2019–2026`) `Bronze / Argent / Or / Diamant`.
