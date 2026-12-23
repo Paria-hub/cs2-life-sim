@@ -120,11 +120,17 @@ export function HofTab({ state, onRetire }: Props) {
 
   useEffect(() => {
     let active = true;
-    fetch(`${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,legacy_score,majors,rating,fans&order=legacy_score.desc&limit=100`, {
-      headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}` }
-    })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: HofRow[]) => { if (active) { setGlobalRows(rows); setLoading(false); } })
+    const headers = { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}` };
+    const fetchWithFallback = async () => {
+      let r = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,account_username,legacy_score,majors,rating,fans&order=legacy_score.desc&limit=100`, { headers });
+      if (!r.ok) {
+        // Fallback if account_username column has not been migrated on live Supabase yet
+        r = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,legacy_score,majors,rating,fans&order=legacy_score.desc&limit=100`, { headers });
+      }
+      return r.ok ? (r.json() as Promise<HofRow[]>) : [];
+    };
+    fetchWithFallback()
+      .then((rows) => { if (active) { setGlobalRows(rows); setLoading(false); } })
       .catch(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
