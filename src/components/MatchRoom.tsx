@@ -3,7 +3,7 @@ import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type 
 import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
 import { canUseCheatToggle, computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
 import { calcOfficialFaceitElo, clamp, rand } from "../engine/utils";
-import type { MatchRecord, PlayerState } from "../types/game";
+import type { LangCode, MatchRecord, PlayerState } from "../types/game";
 
 interface LobbyPlayer {
   name: string;
@@ -17,6 +17,7 @@ interface LobbyPlayer {
 
 interface Props {
   state: PlayerState;
+  lang?: LangCode;
   context?: CheatMatchContext;
   onCancel: () => void;
   onCheatTick?: (suspDelta: number, hackDelta: number, mentalDelta: number) => void;
@@ -43,7 +44,8 @@ const SERVERS = [
 
 const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
 
-export function MatchRoom({ state, context = "online", onCancel, onCheatTick, onBanned, onComplete }: Props) {
+export function MatchRoom({ state, lang = "fr", context = "online", onCancel, onCheatTick, onBanned, onComplete }: Props) {
+  const isFr = lang === "fr";
   const [phase, setPhase] = useState<"veto" | "knife" | "play" | "interview">("veto");
   const hasCheatGear = canUseCheatToggle(state);
   const [cheatActive, setCheatActive] = useState(false);
@@ -332,13 +334,13 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
             <button
               className="btn btn-sm"
               disabled={cheatActive || accumSusp > 0}
-              title={cheatActive || accumSusp > 0 ? "Désactivé après activation du Toggle" : "Simuler la fin du match"}
+              title={cheatActive || accumSusp > 0 ? (isFr ? "Désactivé après activation du Toggle" : "Disabled after Toggle activation") : (isFr ? "Simuler la fin du match" : "Simulate to end")}
               onClick={quickSim}
             >
-              ⚡ Simuler la fin
+              {isFr ? "⚡ Simuler la fin" : "⚡ Sim to End"}
             </button>
           )}
-          {phase !== "interview" && <button className="btn btn-danger btn-sm" onClick={onCancel}>Quitter</button>}
+          {phase !== "interview" && <button className="btn btn-danger btn-sm" onClick={onCancel}>{isFr ? "Quitter" : "Leave"}</button>}
         </div>
       </div>
 
@@ -380,7 +382,7 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
 
       {phase === "veto" && (
         <div>
-          <div className="muted" style={{ marginBottom: 6 }}><strong>Veto Lobby King</strong> — clique sur une map à bannir :</div>
+          <div className="muted" style={{ marginBottom: 6 }}><strong>Veto Lobby King</strong> — {isFr ? "clique sur une map à bannir :" : "click a map to ban:"}</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {remainingMaps.map((m) => (
               <button key={m} className="btn btn-danger btn-sm" onClick={() => banMap(m)}>BAN {m}</button>
@@ -392,7 +394,7 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
       {phase === "knife" && (
         <div>
           <div className="muted" style={{ marginBottom: 6 }}>
-            🔪 <strong>Knife Round gagné sur {pickedMap}</strong> (tendance officielle : <strong>{MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}</strong>) — choisis ton side :
+            🔪 <strong>{isFr ? `Knife Round gagné sur ${pickedMap}` : `Knife Round won on ${pickedMap}`}</strong> ({isFr ? "tendance officielle" : "official bias"} : <strong>{MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}</strong>) — {isFr ? "choisis ton side :" : "pick your side:"}
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn btn-primary btn-sm" onClick={() => { setSide("CT"); setPhase("play"); }}>🛡️ CT (!stay)</button>
@@ -408,7 +410,7 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
                 <strong style={{ color: "var(--gold)" }}>🎭 {activeScenario.title}</strong>
                 <span className="tag tag-gold" style={{ fontSize: 9.5 }}>
-                  {activeScenario.scope === "map" ? `MAP • ${activeScenario.map}` : `RÔLE • ${activeScenario.role}`}
+                  {activeScenario.scope === "map" ? `MAP • ${activeScenario.map}` : `${isFr ? "RÔLE" : "ROLE"} • ${activeScenario.role}`}
                 </span>
               </div>
               <div style={{ fontSize: 12.5, marginBottom: 8 }}>{activeScenario.prompt}</div>
@@ -426,17 +428,17 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
               </div>
             </div>
           )}
-          <div className="muted" style={{ marginBottom: 6 }}>🎯 Mini-jeu de timing (zone dorée : <strong>{zoneWidth}%</strong> {state.tiltLevel > 0 ? `• rétrécie par Tilt ${state.tiltLevel}%` : ""})</div>
+          <div className="muted" style={{ marginBottom: 6 }}>🎯 {isFr ? "Mini-jeu de timing (zone dorée :" : "Timing minigame (gold zone:"} <strong>{zoneWidth}%</strong>{state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""})</div>
           <div style={{ position: "relative", height: 22, background: "#0b0e14", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
             <div style={{ position: "absolute", left: `${zoneLeft}%`, width: `${zoneWidth}%`, top: 0, bottom: 0, background: "rgba(250,204,21,0.45)", borderLeft: "2px solid var(--gold)", borderRight: "2px solid var(--gold)" }} />
             <div style={{ position: "absolute", left: `${cursor}%`, top: 0, bottom: 0, width: 4, background: "#fff", boxShadow: "0 0 8px #fff" }} />
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
-            <button className="btn btn-primary btn-sm" onClick={shootTiming}>🎯 TIRER !</button>
-            <button className="btn btn-sm" onClick={() => playRound(6, "Clutch sécurisé")}>Jouer safe</button>
-            <button className="btn btn-sm" onClick={() => playRound(10, "Entry agressif")}>Push agressif</button>
+            <button className="btn btn-primary btn-sm" onClick={shootTiming}>{isFr ? "🎯 TIRER !" : "🎯 SHOOT!"}</button>
+            <button className="btn btn-sm" onClick={() => playRound(6, isFr ? "Clutch sécurisé" : "Safe clutch")}>{isFr ? "Jouer safe" : "Play Safe"}</button>
+            <button className="btn btn-sm" onClick={() => playRound(10, isFr ? "Entry agressif" : "Aggressive entry")}>{isFr ? "Push agressif" : "Aggressive Push"}</button>
             <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
-              {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout actif (${timeoutRounds})` : "⏸ Timeout utilisé") : "⏸ Timeout"}
+              {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : (isFr ? "⏸ Timeout utilisé" : "⏸ Timeout used")) : "⏸ Timeout"}
             </button>
           </div>
           <div className="log-list" style={{ maxHeight: 100 }}>
@@ -448,7 +450,7 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
       {phase === "interview" && (
         <div>
           <strong style={{ color: us > them ? "var(--green)" : "var(--red)" }}>
-            {us > them ? "🏆 VICTOIRE" : "💔 DÉFAITE"} {us} – {them} sur {pickedMap}
+            {us > them ? (isFr ? "🏆 VICTOIRE" : "🏆 VICTORY") : (isFr ? "💔 DÉFAITE" : "💔 DEFEAT")} {us} – {them} ({pickedMap})
           </strong>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, margin: "8px 0" }}>
             {finalScoreboard.map((p) => (
@@ -458,10 +460,10 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
               </div>
             ))}
           </div>
-          <div className="muted" style={{ marginBottom: 6 }}>Interview d'après-match :</div>
+          <div className="muted" style={{ marginBottom: 6 }}>{isFr ? "Interview d'après-match :" : "Post-match interview:"}</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button className="btn btn-sm" onClick={() => completeWithInterview("humble")}>Humble (+Mental, +Rep)</button>
-            <button className="btn btn-primary btn-sm" onClick={() => completeWithInterview("confident")}>Confiant (+Rep, +Forme)</button>
+            <button className="btn btn-sm" onClick={() => completeWithInterview("humble")}>{isFr ? "Humble (+Mental, +Rep)" : "Humble (+Mental, +Rep)"}</button>
+            <button className="btn btn-primary btn-sm" onClick={() => completeWithInterview("confident")}>{isFr ? "Confiant (+Rep, +Forme)" : "Confident (+Rep, +Form)"}</button>
             <button className="btn btn-danger btn-sm" onClick={() => completeWithInterview("trash")}>Trash talk (+12 Rep, -Mental)</button>
           </div>
         </div>

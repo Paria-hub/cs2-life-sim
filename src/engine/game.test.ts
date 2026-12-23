@@ -1009,5 +1009,9 @@ describe("QA Red-Team Regression Guards", () => {
 
     const sc = pickMatchScenario("AWPer", "Cache", () => 0.1);
     expect(sc.map).toBe("Cache");
+
+    const enFiber = getCareerObjectives(minor, "en").find((o) => o.id === "fiber")!;
+    expect(enFiber.label).toBe("Fiber Internet");
+    expect(enFiber.description.toLowerCase()).toContain("parents");
   });
 });

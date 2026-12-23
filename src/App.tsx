@@ -55,6 +55,7 @@ import type { Difficulty, LangCode, PlayerState, RoleId, TabId } from "./types/g
 export function App() {
   const [lang, setLang] = useState<LangCode>(() => getInitialLang());
   const t = getTranslations(lang);
+  const isFr = lang === "fr";
 
   const [slot, setSlot] = useState<number>(() => getActiveSlot());
   const [slots, setSlots] = useState(() => listSaveSlots());
@@ -717,7 +718,7 @@ export function App() {
         <div className="dash-columns">
           <div className="dash-panel">
             <div className="dash-panel-head">
-              <strong>Planning quotidien</strong>
+              <strong>{isFr ? "Planning quotidien" : "Daily Schedule"}</strong>
               <span style={{ fontFamily: "var(--mono)", fontSize: 12 }}>
                 {state.ap}/{state.apMax} AP
                 <span className="ap-dots">{Array.from({ length: state.apMax }).map((_, i) => <span key={i} className={`ap-dot ${i < state.ap ? "on" : ""}`} />)}</span>
@@ -727,6 +728,7 @@ export function App() {
             {matchOpen && (
               <MatchRoom
                 state={state}
+                lang={lang}
                 context={state.contract ? "esea" : "online"}
                 onCancel={() => setMatchOpen(false)}
                 onCheatTick={(suspDelta, hackDelta, mentalDelta) => {
@@ -817,44 +819,46 @@ export function App() {
 
             <div className={`dash-section ${state.workedToday < 1 ? "priority" : ""}`}>
               <div className="dash-label">
-                <span>01. Matinée — Repos &amp; Travail</span>
+                <span>{isFr ? "01. Matinée — Repos & Travail" : "01. Morning — Rest & Work"}</span>
                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                  <span className="muted" style={{ fontSize: 10.5 }}>Charges : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/mois</span>
-                  <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? "Validé" : "Requis"}</span>
+                  <span className="muted" style={{ fontSize: 10.5 }}>{isFr ? "Charges" : "Expenses"} : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/{isFr ? "mois" : "mo"}</span>
+                  <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? (isFr ? "Validé" : "Done") : (isFr ? "Requis" : "Required")}</span>
                 </div>
               </div>
               <div className="fm-action-grid" style={{ marginBottom: 8 }}>
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>Sieste ({state.dailyQ.nap}/1 j)</button>
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>Sport ({state.weeklySportLeft}/3 sem)</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>{isFr ? "Sieste" : "Nap"} ({state.dailyQ.nap}/1 {isFr ? "j" : "d"})</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>{isFr ? "Sport" : "Workout"} ({state.weeklySportLeft}/3 {isFr ? "sem" : "wk"})</button>
               </div>
               {state.contract ? (
                 <div className="tag tag-ok" style={{ display: "inline-block", padding: "6px 10px" }}>
-                  ✅ Contrat T{state.contract.tier} actif ({state.contract.teamName}) — focus 100% esport
+                  {isFr ? `✅ Contrat T${state.contract.tier} actif (${state.contract.teamName}) — focus 100% esport` : `✅ Active T${state.contract.tier} Contract (${state.contract.teamName}) — 100% esports focus`}
                 </div>
               ) : (
                 <>
                   {state.age >= 18 ? (
                     <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
                       <button type="button" className={`btn btn-sm ${workMode === "part" ? "btn-primary" : ""}`} onClick={() => setWorkMode("part")}>
-                        Part-Time (éco ⚡)
+                        {isFr ? "Part-Time (éco ⚡)" : "Part-Time (save ⚡)"}
                       </button>
                       <button type="button" className={`btn btn-sm ${workMode === "full" ? "btn-primary" : ""}`} onClick={() => setWorkMode("full")}>
                         Full-Time 35h (+$ / -⚡)
                       </button>
                       {workMode === "full" && state.stats.energy < 45 && (
-                        <span className="tag tag-ko" style={{ fontSize: 10 }}>⚠️ Forte fatigue</span>
+                        <span className="tag tag-ko" style={{ fontSize: 10 }}>{isFr ? "⚠️ Forte fatigue" : "⚠️ High fatigue"}</span>
                       )}
                     </div>
                   ) : (
                     <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>
-                      🎓 Mineur ({state.age} ans) : petits boulots adaptés • Passe par une <strong>Académie</strong> pour percer plus vite !
+                      {isFr ? `🎓 Mineur (${state.age} ans) : petits boulots adaptés • Passe par une ` : `🎓 Minor (${state.age} y/o): minor jobs only • Join an `}
+                      <strong>{isFr ? "Académie" : "Academy"}</strong>
+                      {isFr ? " pour percer plus vite !" : " to break through faster!"}
                     </div>
                   )}
                   <div className="fm-action-grid">
                     {getAvailableJobs(state.age, workMode).map((j) => {
                       const locked = state.elo < j.minElo || (j.minSense ? state.stats.sense < j.minSense : false) || (state.ap <= 0 && state.workedToday >= 1);
                       return (
-                        <button key={j.id} className="btn btn-sm" disabled={locked} onClick={() => doJob(j.id)} title={`-${j.energyCost} Énergie`}>
+                        <button key={j.id} className="btn btn-sm" disabled={locked} onClick={() => doJob(j.id)} title={`-${j.energyCost} ${isFr ? "Énergie" : "Energy"}`}>
                           {j.title} (+{j.pay} $ • -{j.energyCost}⚡)
                         </button>
                       );
@@ -865,44 +869,44 @@ export function App() {
             </div>
 
             <div className="dash-section">
-              <div className="dash-label"><span>02. Après-midi — Entraînement</span></div>
+              <div className="dash-label"><span>{isFr ? "02. Après-midi — Entraînement" : "02. Afternoon — Training"}</span></div>
               <div className="fm-action-grid">
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 j)</button>
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 j)</button>
-                <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0} onClick={() => doDaily("demos")}>Démos &amp; Map Pool</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 {isFr ? "j" : "d"})</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 {isFr ? "j" : "d"})</button>
+                <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0} onClick={() => doDaily("demos")}>{isFr ? "Démos & Map Pool" : "Demos & Map Pool"}</button>
               </div>
             </div>
 
             <div className="dash-section">
-              <div className="dash-label"><span>03. Soirée — Compétition &amp; Stream</span></div>
+              <div className="dash-label"><span>{isFr ? "03. Soirée — Compétition & Stream" : "03. Evening — Compete & Stream"}</span></div>
               <div className="fm-action-grid">
-                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>Lancer Match FACEIT (-1 AP)</button>
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 j)</button>
+                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>{isFr ? "Lancer Match FACEIT (-1 AP)" : "Start FACEIT Match (-1 AP)"}</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 {isFr ? "j" : "d"})</button>
               </div>
             </div>
 
             <div className="dash-section">
-              <div className="dash-label"><span>Actions rapides &amp; Skip</span></div>
+              <div className="dash-label"><span>{isFr ? "Actions rapides & Skip" : "Quick Actions & Skip"}</span></div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                 <select className="select" style={{ padding: "6px 10px", fontSize: 12, flex: 1 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)} aria-label="Focus skip">
-                  <option value="balanced">Focus : Équilibré</option>
-                  <option value="aim">Focus : Aim / DM</option>
-                  <option value="sense">Focus : Démos &amp; Maps</option>
-                  <option value="stream">Focus : Stream &amp; Rep</option>
-                  <option value="rest">Focus : Récup &amp; Mental</option>
+                  <option value="balanced">{isFr ? "Focus : Équilibré" : "Focus: Balanced"}</option>
+                  <option value="aim">{isFr ? "Focus : Aim / DM" : "Focus: Aim / DM"}</option>
+                  <option value="sense">{isFr ? "Focus : Démos & Maps" : "Focus: Demos & Maps"}</option>
+                  <option value="stream">{isFr ? "Focus : Stream & Rep" : "Focus: Stream & Rep"}</option>
+                  <option value="rest">{isFr ? "Focus : Récup & Mental" : "Focus: Recovery & Mental"}</option>
                 </select>
                 <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>Skip ({state.skipAp.month}/1)</button>
-                <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
+                <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>{isFr ? "+1 An" : "+1 Year"} ({state.skipAp.year}/1)</button>
                 <button
                   className="btn btn-sm"
                   disabled={state.drinks <= 0 || caffeine >= 2}
                   onClick={() => {
                     setCaffeine((c) => c + 1);
-                    commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: "Canette bue (+20 Énergie)", kind: "good" });
+                    commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: isFr ? "Canette bue (+20 Énergie)" : "Energy drink (+20 Energy)", kind: "good" });
                     playBeep(660, 0.05);
                   }}
                 >
-                  Canette +20 ({state.drinks})
+                  {isFr ? "Canette" : "Energy"} +20 ({state.drinks})
                 </button>
               </div>
             </div>
@@ -910,19 +914,19 @@ export function App() {
 
           <div className="dash-panel">
             <div className="dash-panel-head">
-              <strong>Attributs &amp; Journal</strong>
-              <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>{state.matchesPlayed} matchs</span>
+              <strong>{isFr ? "Attributs & Journal" : "Attributes & Log"}</strong>
+              <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>{state.matchesPlayed} {isFr ? "matchs" : "matches"}</span>
             </div>
             <div className="grid-2" style={{ gap: "14px 22px", marginBottom: 10 }}>
               {([
-                ["aim", "Aim / Précision"],
+                ["aim", isFr ? "Aim / Précision" : "Aim / Accuracy"],
                 ["sense", "Game Sense"],
                 ["mental", "Mental"],
                 ["clutch", "Clutch"],
-                ["energy", "Énergie"],
-                ["health", "Santé"],
-                ["form", "Forme"],
-                ["rep", "Réputation"]
+                ["energy", isFr ? "Énergie" : "Energy"],
+                ["health", isFr ? "Santé" : "Health"],
+                ["form", isFr ? "Forme" : "Form"],
+                ["rep", isFr ? "Réputation" : "Reputation"]
               ] as Array<[keyof PlayerState["stats"], string]>).map(([k, label]) => {
                 const v = state.stats[k];
                 const barColor =
@@ -1106,7 +1110,7 @@ export function App() {
                         playBeep(520, 0.06);
                       }}
                     >
-                      {povUsed ? "✓ POV postée (ce mois)" : "Poster POV / Handcam (-1 AP)"}
+                      {povUsed ? (isFr ? "✓ POV postée (ce mois)" : "✓ POV posted (this month)") : (isFr ? "Poster POV / Handcam (-1 AP)" : "Post POV / Handcam (-1 AP)")}
                     </button>
                   </>
                 );
@@ -1137,6 +1141,7 @@ export function App() {
       {tab === "hltv" && (
         <HltvTab
           state={state}
+          lang={lang}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)}
           notify={notify}
           onOpenPickem={() => setShowPickem(true)}
@@ -1182,7 +1187,7 @@ export function App() {
           notify={notify}
         />
       )}
-      {tab === "hof" && <HofTab state={state} onRetire={() => handleRetireCareer()} />}
+      {tab === "hof" && <HofTab state={state} lang={lang} onRetire={() => handleRetireCareer()} />}
         </main>
       </div>
 
