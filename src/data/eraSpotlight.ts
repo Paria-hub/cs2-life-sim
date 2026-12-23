@@ -122,12 +122,12 @@ const ERA_SPOTLIGHTS: ReadonlyArray<{ maxYear: number; data: EraSpotlight }> = [
     data: {
       key: "2027+",
       badge: "SAISON 2027+",
-      subtitle: "FALCONS, FURIA & VITALITY",
+      subtitle: "VITALITY, SPIRIT & FURIA",
       glowColor: "rgba(232, 154, 44, 0.32)",
       top3: [
         { rank: 1, name: "ZywOo", team: "Team Vitality", flag: "🇫🇷", rating: 1.34, role: "AWPer" },
-        { rank: 2, name: "m0NESY", team: "Falcons", flag: "🇷🇺", rating: 1.30, role: "AWPer" },
-        { rank: 3, name: "donk", team: "Team Spirit", flag: "🇷🇺", rating: 1.35, role: "Entry" }
+        { rank: 2, name: "donk", team: "Team Spirit", flag: "🇷🇺", rating: 1.35, role: "Entry" },
+        { rank: 3, name: "m0NESY", team: "Falcons", flag: "🇷🇺", rating: 1.30, role: "AWPer" }
       ]
     }
   }

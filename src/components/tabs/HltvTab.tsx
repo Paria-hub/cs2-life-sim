@@ -436,9 +436,24 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     [state.worldState, state.year, state.month]
   );
 
+  const [rankingYear, setRankingYear] = useState<number>(state.year);
+  useEffect(() => { setRankingYear(state.year); }, [state.year]);
+
   const eraTeams = useMemo(
     () => getSortedWorldTeams(liveWorld, state.year),
     [liveWorld, state.year]
+  );
+  const displayedRankingTeams = useMemo(
+    () =>
+      rankingYear === state.year
+        ? eraTeams
+        : getEraTeams(rankingYear).map((t) => ({
+            ...t,
+            rankDelta: 0,
+            form: [] as Array<"W" | "L">,
+            streak: 0
+          })),
+    [rankingYear, state.year, eraTeams]
   );
   const fixtures = useMemo(
     () => generateFixtures(eraTeams, state.year, fixtureSeq),
@@ -612,14 +627,31 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
 
       {/* Main 2-column grid */}
       <div className="grid-2" style={{ alignItems: "start" }}>
-        {/* Left: Top 20 World Ranking */}
+        {/* Left: Top 32 World Ranking (live or historical December archive) */}
         <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <h3>{pickLang(lang, { fr: "Top 32 Mondial", en: "Global Top 32", es: "Top 32 Mundial", pt: "Top 32 Mundial", ru: "Мировой Топ-32" })} ({state.year})</h3>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <h3 style={{ margin: 0 }}>{pickLang(lang, { fr: "Top 32 Mondial", en: "Global Top 32", es: "Top 32 Mundial", pt: "Top 32 Mundial", ru: "Мировой Топ-32" })}</h3>
+              <select
+                className="select"
+                style={{ padding: "3px 8px", fontSize: 11.5 }}
+                value={rankingYear}
+                onChange={(e) => setRankingYear(Number(e.target.value))}
+                aria-label="Archive Year"
+              >
+                {Array.from({ length: Math.max(1, state.year - 2013 + 1) }, (_, idx) => state.year - idx).map((y) => (
+                  <option key={y} value={y}>
+                    {y === state.year
+                      ? `${y} (${pickLang(lang, { fr: "Live", en: "Live", es: "En vivo", pt: "Ao vivo", ru: "Текущий" })})`
+                      : `${y} (${pickLang(lang, { fr: "Déc. HLTV", en: "Dec. HLTV", es: "Dic. HLTV", pt: "Dez. HLTV", ru: "Дек. HLTV" })})`}
+                  </option>
+                ))}
+              </select>
+            </div>
             <span className="tag">T1: #1–15 • T2: #16–26 • T3: #27–32</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 540, overflowY: "auto", paddingRight: 2 }}>
-            {eraTeams.map((team) => {
+            {displayedRankingTeams.map((team) => {
               const displayRank = team.rank;
               const tierClass = team.tier === 1 ? "tag-gold" : team.tier === 2 ? "tag-ok" : "";
               return (
@@ -648,7 +680,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     >
                       #{displayRank}
                     </span>
-                    <TeamLogo teamName={team.name} size={24} year={state.year} />
+                    <TeamLogo teamName={team.name} size={24} year={rankingYear} />
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 13 }}>
                         {team.country} {team.name}{" "}
