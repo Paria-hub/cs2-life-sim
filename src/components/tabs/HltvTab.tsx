@@ -4,6 +4,7 @@ import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, resolvePlayerEraState } from "../../data/teamHistory";
 import { getArchivedBansForYear, getBanTypeLabel, getProBanStatus } from "../../data/bannedPros";
 import { getFullYearEvents, getUpcomingEvents, ORGANIZER_BADGE } from "../../data/eventCalendar";
+import { computeMajorInvites, getPlayerMajorEntryPool } from "../../engine/majorQualification";
 import { applyMatchResultToWorld, ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
 import { TrophySprite } from "../TrophySprite";
 import {
@@ -357,6 +358,14 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
     [liveWorld, state.year]
   );
   const top4Teams = useMemo(() => eraTeams.slice(0, 4), [eraTeams]);
+  const majorInvites = useMemo(
+    () => computeMajorInvites(liveWorld, state.year),
+    [liveWorld, state.year]
+  );
+  const playerMajorEntry = useMemo(
+    () => getPlayerMajorEntryPool(state.contract?.teamName, majorInvites),
+    [state.contract?.teamName, majorInvites]
+  );
 
   const handleSimulateMatch = () => {
     const nextMatch = createSimulatedMatch(matches.length);
@@ -787,6 +796,69 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                 </div>
               </div>
             </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Qualification Major (VRS / RMR / Classic GSL) */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🌍 Qualification Major {state.year} — {majorInvites.format.label}</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Seeding calculé en direct depuis les points HLTV / VRS • Roster Lock 3/5 •{" "}
+              EU: <strong>{majorInvites.regionalCounts.EU}</strong> •{" "}
+              Americas: <strong>{majorInvites.regionalCounts.Americas}</strong> •{" "}
+              APAC: <strong>{majorInvites.regionalCounts.APAC}</strong>
+            </div>
+          </div>
+          {state.contract && (
+            <span className={`tag ${playerMajorEntry.qualified ? "tag-gold" : ""}`}>
+              TOI : {playerMajorEntry.poolLabel}
+            </span>
+          )}
+        </div>
+        <div className="grid-auto" style={{ alignItems: "start" }}>
+          {majorInvites.pools.map((pool) => (
+            <div key={pool.id} className="schedule-box" style={{ marginBottom: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <strong style={{ fontSize: 12.5 }}>{pool.label}</strong>
+                <span className="tag">{pool.teams.length} éq.</span>
+              </div>
+              <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>{pool.note}</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                {pool.teams.map((tm) => {
+                  const isMine = state.contract?.teamName === tm.name;
+                  return (
+                    <div
+                      key={tm.name}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 6,
+                        padding: "3px 6px",
+                        borderRadius: 5,
+                        background: isMine ? "var(--accent-soft)" : "rgba(255,255,255,0.02)",
+                        border: isMine ? "1px solid var(--gold)" : "1px solid transparent",
+                        fontSize: 11.5
+                      }}
+                    >
+                      <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                        <span className="muted" style={{ fontFamily: "var(--mono)", width: 22 }}>#{tm.rank}</span>
+                        <TeamLogo teamName={tm.name} size={14} />
+                        <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {tm.name}
+                        </strong>
+                      </span>
+                      <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 10.5, flexShrink: 0 }}>
+                        {tm.hltvPoints} pts
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           ))}
         </div>
       </div>
