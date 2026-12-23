@@ -11,6 +11,7 @@ import {
 import type { PlayerState, ProPlayerDef, TeamDef } from "../../types/game";
 import { ProPortrait } from "../ProPortrait";
 import { TeamLogo } from "../TeamLogo";
+import { PickemCoin } from "../PickemCoin";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -366,13 +367,16 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
             <span className="tag">Août IEM Cologne</span>
             <span className="tag tag-gold">Nov. Major Hiver</span>
           </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-            <strong style={{ fontSize: 12, color: "var(--gold)", textTransform: "uppercase" }}>🏅 Pick&apos;Em</strong>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <strong style={{ fontSize: 11.5, color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Pick&apos;Em Coins</strong>
             {(state.pickemMedals ?? []).length === 0 ? (
               <span className="muted" style={{ fontSize: 12 }}>Aucune médaille</span>
             ) : (
               (state.pickemMedals ?? []).map((pm) => (
-                <span key={pm.year} className="tag tag-gold">{pm.year} : {pm.medal}</span>
+                <span key={pm.year} style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Major ${pm.year} — ${pm.medal}`}>
+                  <PickemCoin year={pm.year} medal={pm.medal} size={28} />
+                  <span className="tag tag-gold" style={{ fontSize: 10 }}>{pm.year}</span>
+                </span>
               ))
             )}
           </div>

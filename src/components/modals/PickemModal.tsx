@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getEraTeams } from "../../data/gameData";
 import { TeamLogo } from "../TeamLogo";
+import { PickemCoin } from "../PickemCoin";
 import { clamp } from "../../engine/utils";
 import type { TeamDef } from "../../types/game";
 
@@ -319,11 +320,12 @@ export function PickemModal({ year, onClose, onResult }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
           {sim ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <PickemCoin year={year} medal={sim.medal} size={38} />
               <span className={`tag ${sim.hits >= 5 ? "tag-ok" : "tag-ko"}`} style={{ fontSize: 12 }}>
                 {sim.hits}/10 — {sim.hits >= 5 ? "Stage validé (5+)" : "Stage échoué (< 5)"}
               </span>
               <span className="tag tag-gold" style={{ fontSize: 12 }}>
-                Coin actuel : {sim.medal}
+                Coin : {sim.medal}
               </span>
               <span className="muted" style={{ fontSize: 11.5 }}>
                 3:0 réel : {sim.threeZero.join(", ") || "—"} • 0:3 réel : {sim.zeroThree.join(", ") || "—"}
