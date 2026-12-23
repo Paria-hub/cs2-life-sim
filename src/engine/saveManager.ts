@@ -18,8 +18,18 @@ export function setActiveSlot(slot: number): void {
 
 export function saveToSlot(slot: number, state: PlayerState): void {
   try {
+    const key = `${SLOT_PREFIX}${slot}`;
+    const prev = localStorage.getItem(key);
+    if (prev) {
+      // Atomic backup copy before overwriting primary save
+      localStorage.setItem(`${key}_backup`, prev);
+    }
     const payload: PlayerState = { ...state, _savedAt: Date.now() };
-    localStorage.setItem(`${SLOT_PREFIX}${slot}`, JSON.stringify(payload));
+    const serialized = JSON.stringify(payload);
+    localStorage.setItem(key, serialized);
+    if (!prev) {
+      localStorage.setItem(`${key}_backup`, serialized);
+    }
     setActiveSlot(slot);
   } catch { /* ignore quota */ }
 }
@@ -94,14 +104,22 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
 }
 
 export function loadFromSlot(slot: number): PlayerState | null {
-  try {
-    const raw = localStorage.getItem(`${SLOT_PREFIX}${slot}`) ?? (slot === 1 ? localStorage.getItem(LEGACY_SAVE_KEY) : null);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return normalizeLegacySave(parsed);
-  } catch {
-    return null;
+  const key = `${SLOT_PREFIX}${slot}`;
+  const candidates = [
+    localStorage.getItem(key),
+    localStorage.getItem(`${key}_backup`),
+    slot === 1 ? localStorage.getItem(LEGACY_SAVE_KEY) : null
+  ];
+  for (const raw of candidates) {
+    if (!raw) continue;
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      return normalizeLegacySave(parsed);
+    } catch {
+      // Corrupted primary save -> automatically fall back to backup copy
+    }
   }
+  return null;
 }
 
 export function listSaveSlots(): Array<SaveSlotSummary | null> {
@@ -131,6 +149,7 @@ export function deleteSlot(slot: number): void {
   const key = `${SLOT_PREFIX}${slot}`;
   const existed = !!localStorage.getItem(key);
   localStorage.removeItem(key);
+  localStorage.removeItem(`${key}_backup`);
   if (slot === 1) localStorage.removeItem(LEGACY_SAVE_KEY);
   if (existed) void pingGlobalStatRpc("decrement_total_careers");
 }

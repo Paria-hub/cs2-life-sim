@@ -10,6 +10,8 @@ import { formatMoney } from "../engine/utils";
 import type { Translations } from "../i18n";
 import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/game";
 import { DropsModal } from "./modals/DropsModal";
+import { ProPortrait } from "./ProPortrait";
+import { getEraSpotlight } from "../data/eraSpotlight";
 import { APP_VERSION } from "../data/patchNotes";
 
 const RARITY_BORDER: Record<Rarity, string> = {
@@ -106,6 +108,9 @@ export function StartScreen({
   };
 
   const activeRole = CREATOR_ROLES.find((r) => r.id === role) ?? CREATOR_ROLES[0]!;
+  const spotlight = getEraSpotlight(startYear);
+  const podiumOrder = [spotlight.top3[1], spotlight.top3[0], spotlight.top3[2]];
+  const usedSlotsCount = slots.filter(Boolean).length;
 
   return (
     <div className="aaa-start-shell">
@@ -146,21 +151,72 @@ export function StartScreen({
 
       {/* Split-screen body */}
       <main className="aaa-start-grid">
-        {/* LEFT: Hero branding + 4 save slots */}
+        {/* LEFT: Dynamic Trophy Hero + Top 3 Era Spotlight + 4 Save Slots */}
         <section className="aaa-hero-col">
-          <div className="aaa-brand-lockup">
-            <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" style={{ flexShrink: 0 }}>
-              <path d="M8 18 L24 30 L32 22 L40 30 L56 18 L48 44 L32 56 L16 44 Z" fill="var(--accent)" />
-              <polygon points="32,8 37,16 32,20 27,16" fill="var(--gold)" />
-              <path d="M20 34 L32 45 L44 34 L41 43 L32 51 L23 43 Z" fill="var(--bg)" opacity="0.88" />
-            </svg>
-            <div>
-              <h1 className="aaa-hero-title">CS2 LIFE SIM</h1>
-              <div className="aaa-hero-sub">ROAD TO TIER 1 &nbsp;•&nbsp; v{APP_VERSION}</div>
+          <div
+            className="hero-spotlight-card"
+            style={{ ["--era-glow" as string]: spotlight.glowColor }}
+          >
+            <div className="hero-spotlight-top">
+              <span className="hero-era-badge">{spotlight.badge} • {startYear}</span>
+              <span className="hero-era-sub">{spotlight.subtitle}</span>
+            </div>
+
+            <h1 className="hero-spotlight-title">
+              CS2 <span>LIFE SIM</span>
+            </h1>
+
+            {/* Lit Trophy + Dynamic Era Top 3 Crossfade Podium */}
+            <div key={spotlight.key} className="hero-stage-crossfade">
+              <div className="hero-trophy-wrap" aria-hidden="true">
+                <svg width="76" height="72" viewBox="0 0 80 76" className="hero-trophy-svg">
+                  <defs>
+                    <linearGradient id="ht-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#fde68a" />
+                      <stop offset="50%" stopColor="#e89a2c" />
+                      <stop offset="100%" stopColor="#92400e" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M22 10 H58 V28 C58 41 49 48 40 48 C31 48 22 41 22 28 Z" fill="url(#ht-gold)" />
+                  <path d="M22 16 H11 C11 29 16 35 24 35" fill="none" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M58 16 H69 C69 29 64 35 56 35" fill="none" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" />
+                  <rect x="36" y="48" width="8" height="10" fill="#b45309" />
+                  <rect x="26" y="58" width="28" height="6" rx="2" fill="url(#ht-gold)" />
+                  <rect x="21" y="64" width="38" height="5" rx="2" fill="#1e2431" stroke="#e89a2c" strokeWidth="1" />
+                  <polygon points="40,18 45,28 40,34 35,28" fill="#12161f" opacity="0.55" />
+                </svg>
+              </div>
+
+              <div className="hero-podium-row">
+                {podiumOrder.map((p, idx) => {
+                  const isFirst = p.rank === 1;
+                  return (
+                    <div
+                      key={p.name}
+                      className={`hero-podium-card ${isFirst ? "rank-1" : ""}`}
+                      style={{ animationDelay: `${idx * 65}ms` }}
+                      title={`${p.name} • ${p.team} • ${p.role} • ${p.rating.toFixed(2)} R`}
+                    >
+                      <span className="hero-podium-rank">#{p.rank}</span>
+                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isFirst ? 50 : 40} />
+                      <strong className="hero-podium-name">{p.flag} {p.name}</strong>
+                      <span className="hero-podium-meta">{p.rating.toFixed(2)} R</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="hero-spotlight-foot">
+              <span>ROAD TO TIER 1 / v{APP_VERSION}</span>
+              <span>HLTV TOP 3 • {spotlight.key}</span>
             </div>
           </div>
 
-          <div className="aaa-divider" />
+          <div className="hero-saves-head">
+            <strong>{isFr ? "Mes carrières" : "My careers"}</strong>
+            <span>{usedSlotsCount} / 4</span>
+          </div>
 
           <div className="aaa-slots-list">
             {slots.map((s, idx) => {
@@ -366,7 +422,7 @@ export function StartScreen({
             className="aaa-cta-btn"
             onClick={() => onStart({ name, originId, role, startYear, birthYear, birthDay, birthMonth, difficulty, family, traits })}
           >
-            {isFr ? "LANCER LA CARRIÈRE" : "START CAREER"}
+            {isFr ? "LANCER LA CARRIÈRE →" : "START CAREER →"}
           </button>
         </section>
       </main>
