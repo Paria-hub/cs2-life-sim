@@ -465,11 +465,11 @@ export function App() {
         <main className="fm-main">
 
       {tab === "play" && (
-        <div className="grid-2">
-          <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+        <div className="dash-columns">
+          <div className="dash-panel">
+            <div className="dash-panel-head">
               <strong>Planning quotidien</strong>
-              <span style={{ fontFamily: "var(--mono)", fontSize: 12.5 }}>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 12 }}>
                 {state.ap}/{state.apMax} AP
                 <span className="ap-dots">{Array.from({ length: state.apMax }).map((_, i) => <span key={i} className={`ap-dot ${i < state.ap ? "on" : ""}`} />)}</span>
               </span>
@@ -510,12 +510,12 @@ export function App() {
               />
             )}
 
-            <div className={`schedule-box ${state.workedToday < 1 ? "priority" : ""}`}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)" }}>01. Matinée — Repos &amp; Travail</span>
+            <div className={`dash-section ${state.workedToday < 1 ? "priority" : ""}`}>
+              <div className="dash-label">
+                <span>01. Matinée — Repos &amp; Travail</span>
                 <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? "Validé" : "Requis"}</span>
               </div>
-              <div className="fm-action-grid" style={{ marginBottom: 6 }}>
+              <div className="fm-action-grid" style={{ marginBottom: 8 }}>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>Sieste ({state.dailyQ.nap}/1 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>Sport ({state.weeklySportLeft}/3 sem)</button>
               </div>
@@ -528,8 +528,8 @@ export function App() {
               </div>
             </div>
 
-            <div className="schedule-box pm">
-              <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)", marginBottom: 8 }}>02. Après-midi — Entraînement</div>
+            <div className="dash-section">
+              <div className="dash-label"><span>02. Après-midi — Entraînement</span></div>
               <div className="fm-action-grid">
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 j)</button>
@@ -537,18 +537,18 @@ export function App() {
               </div>
             </div>
 
-            <div className="schedule-box ev">
-              <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)", marginBottom: 8 }}>03. Soirée — Compétition &amp; Stream</div>
+            <div className="dash-section">
+              <div className="dash-label"><span>03. Soirée — Compétition &amp; Stream</span></div>
               <div className="fm-action-grid">
                 <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>Lancer Match FACEIT (-1 AP)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 j)</button>
               </div>
             </div>
 
-            <div className="schedule-box" style={{ marginBottom: 0 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--muted)", marginBottom: 8 }}>Actions rapides &amp; Skip</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                <select className="select" style={{ padding: "5px 8px", fontSize: 12, flex: 1 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)} aria-label="Focus skip">
+            <div className="dash-section">
+              <div className="dash-label"><span>Actions rapides &amp; Skip</span></div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <select className="select" style={{ padding: "6px 10px", fontSize: 12, flex: 1 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)} aria-label="Focus skip">
                   <option value="balanced">Focus : Équilibré</option>
                   <option value="aim">Focus : Aim / DM</option>
                   <option value="sense">Focus : Démos &amp; Maps</option>
@@ -572,9 +572,12 @@ export function App() {
             </div>
           </div>
 
-          <div className="card">
-            <strong style={{ display: "block", marginBottom: 10 }}>Attributs &amp; Journal</strong>
-            <div className="grid-2" style={{ marginBottom: 12 }}>
+          <div className="dash-panel">
+            <div className="dash-panel-head">
+              <strong>Attributs &amp; Journal</strong>
+              <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>{state.matchesPlayed} matchs</span>
+            </div>
+            <div className="grid-2" style={{ gap: "14px 22px", marginBottom: 6 }}>
               {([
                 ["aim", "Aim / Précision"],
                 ["sense", "Game Sense"],
@@ -593,7 +596,7 @@ export function App() {
                 return (
                   <div key={k}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
-                      <span style={{ color: "var(--text-secondary)", fontWeight: 600 }}>{label}</span>
+                      <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{label}</span>
                       <strong style={{ fontFamily: "var(--mono)" }}>{v}</strong>
                     </div>
                     <div className="stat-bar"><div className="stat-fill" style={{ width: `${v}%`, background: barColor }} /></div>
@@ -601,14 +604,16 @@ export function App() {
                 );
               })}
             </div>
-            <div className="grid-3" style={{ marginBottom: 10 }}>
-              <div className="row" style={{ padding: "6px 9px" }}><span className="muted" style={{ fontSize: 11 }}>Caféine</span><strong style={{ fontFamily: "var(--mono)" }}>{caffeine}/2</strong></div>
-              <div className="row" style={{ padding: "6px 9px" }}><span className="muted" style={{ fontSize: 11 }}>Grand Slam</span><strong style={{ fontFamily: "var(--mono)" }}>{state.sTierWins}/4</strong></div>
-              <div className="row" style={{ padding: "6px 9px" }}><span className="muted" style={{ fontSize: 11 }}>Stickers</span><strong style={{ fontFamily: "var(--mono)" }}>{state.majorsWon}</strong></div>
+
+            <div className="dash-kpi-strip">
+              <div className="dash-kpi-item"><span>Caféine</span><strong>{caffeine}/2</strong></div>
+              <div className="dash-kpi-item"><span>Grand Slam</span><strong>{state.sTierWins}/4</strong></div>
+              <div className="dash-kpi-item"><span>Stickers</span><strong>{state.majorsWon}</strong></div>
             </div>
-            {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
-            <div className="row" style={{ marginBottom: 10 }}>
-              <span>Hackusations : <strong style={{ fontFamily: "var(--mono)" }}>{state.hackusations ?? 0}%</strong></span>
+
+            {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 10 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--border)", marginBottom: 10 }}>
+              <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>Hackusations : <strong style={{ fontFamily: "var(--mono)", color: "var(--text)" }}>{state.hackusations ?? 0}%</strong></span>
               <button className="btn btn-sm" disabled={(state.hackusations ?? 0) <= 0} onClick={() => { commit({ ...state, hackusations: Math.max(0, (state.hackusations ?? 0) - 18) }, { text: "POV / Handcam postée (-18% hackusations)", kind: "good" }); notify("POV / Handcam postée (-18% hackusations)"); playBeep(520, 0.06); }}>
                 Poster POV / Handcam
               </button>
