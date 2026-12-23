@@ -706,7 +706,7 @@ export function App() {
             >
               {([
                 { kind: "major" as const, label: "Majors", value: String(state.majorsWon), title: "Majors gagnés" },
-                { kind: "lan" as const, label: "Grand Slam", value: String(state.sTierWins), title: "Tournois S-Tier gagnés" },
+                { kind: "slam" as const, label: "Grand Slam", value: String(state.sTierWins), title: "Lingots Grand Slam (S-Tier)" },
                 { kind: "mvp" as const, label: "MVPs", value: String(state.mvps), title: "Médailles MVP" },
                 { kind: "top20" as const, label: "Stickers", value: String(state.majorsWon), title: "Stickers Major" },
                 { kind: "award" as const, label: "Pick'Em", value: String((state.pickemMedals ?? []).length), title: "Pick'Em Coins" }
