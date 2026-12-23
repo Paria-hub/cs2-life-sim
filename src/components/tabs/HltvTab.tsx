@@ -512,7 +512,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                     >
                       #{displayRank}
                     </span>
-                    <TeamLogo teamName={team.name} size={24} />
+                    <TeamLogo teamName={team.name} size={24} year={state.year} />
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 13 }}>
                         {team.country} {team.name}{" "}
@@ -640,7 +640,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                 return (
                   <div key={team.name} className="row">
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <TeamLogo teamName={team.name} size={24} />
+                      <TeamLogo teamName={team.name} size={24} year={state.year} />
                       <div>
                         <div style={{ fontWeight: 800, fontSize: 13 }}>
                           #{team.rank} {team.country} {team.name}
@@ -785,7 +785,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                   <span className="tag">{p.role}</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3 }}>
-                  <TeamLogo teamName={p.team} size={16} />
+                  <TeamLogo teamName={p.team} size={16} year={state.year} />
                   <span className="muted" style={{ fontSize: 12 }}>{p.team}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6, fontSize: 12 }}>
@@ -846,7 +846,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                     >
                       <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
                         <span className="muted" style={{ fontFamily: "var(--mono)", width: 22 }}>#{tm.rank}</span>
-                        <TeamLogo teamName={tm.name} size={14} />
+                        <TeamLogo teamName={tm.name} size={14} year={state.year} />
                         <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {tm.name}
                         </strong>
@@ -893,7 +893,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                       </span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 2, fontSize: 11.5 }}>
-                      <TeamLogo teamName={bp.team} size={14} />
+                      <TeamLogo teamName={bp.team} size={14} year={bp.banYear} />
                       <span className="muted">{bp.team} • {bp.banMonth + 1}/{bp.banYear} • {bp.duration}</span>
                     </div>
                     <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>{bp.summary}</div>
@@ -918,7 +918,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
           <div className="grid-auto">
             {defunctOrgs.map((org) => (
               <div key={org.name} className="schedule-box" style={{ marginBottom: 0, display: "flex", gap: 10, alignItems: "flex-start" }}>
-                <TeamLogo teamName={org.name} size={34} />
+                <TeamLogo teamName={org.name} size={34} year={org.activeTo} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     <strong>{org.country} {org.name}</strong>
@@ -1007,7 +1007,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
           <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <TeamLogo teamName={selectedTeam.name} size={52} />
+                <TeamLogo teamName={selectedTeam.name} size={52} year={state.year} />
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <span className="tag tag-gold">#{selectedTeam.rank} HLTV</span>
@@ -1110,7 +1110,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                     {player.flag} {player.name}
                   </h2>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                    <TeamLogo teamName={eraState.displayTeam} size={18} />
+                    <TeamLogo teamName={eraState.displayTeam} size={18} year={state.year} />
                     <span className="muted">{eraState.displayTeam}</span>
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
