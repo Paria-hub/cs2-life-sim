@@ -17,6 +17,7 @@ import { getTrophyMatrix, type TrophyKind } from "../components/TrophySprite";
 import { applyMatchResultToWorld, applyMercatoTransfer, applyMonthlyWorldDecay, applyRosterDisbandPenalty, initWorldState } from "./worldSim";
 import { BANNED_PROS, getActiveScandalsForMonth, getArchivedBansForYear, getProBanStatus } from "../data/bannedPros";
 import { getFullYearEvents, getUpcomingEvents } from "../data/eventCalendar";
+import { computeBuchholzPairs, computeMajorInvites, getMajorFormatForYear, getPlayerMajorEntryPool } from "./majorQualification";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -487,5 +488,33 @@ describe("HLTV Era-Adaptive Event Calendar", () => {
     expect(getFullYearEvents(2014).some((e) => e.name.includes("DreamHack Winter"))).toBe(true);
     expect(getFullYearEvents(2016).some((e) => e.name.includes("MLG Columbus"))).toBe(true);
     expect(getFullYearEvents(2026).some((e) => e.name.includes("IEM Kraków"))).toBe(true);
+  });
+});
+
+describe("Valve / HLTV Major Qualification & VRS Seeding", () => {
+  it("switches Major format accurately across Classic 16, RMR 24, and VRS 32 eras", () => {
+    expect(getMajorFormatForYear(2014).totalTeams).toBe(16);
+    expect(getMajorFormatForYear(2021).totalTeams).toBe(24);
+    expect(getMajorFormatForYear(2026).totalTeams).toBe(32);
+  });
+
+  it("allocates 8/8/16 unique VRS teams in 2026 and computes Buchholz Round 1 pairing", () => {
+    const world = initWorldState(2026, 0);
+    const invites = computeMajorInvites(world, 2026);
+    expect(invites.pools).toHaveLength(3);
+    expect(invites.pools[0]?.teams).toHaveLength(8);
+    expect(invites.pools[1]?.teams).toHaveLength(8);
+    expect(invites.pools[2]?.teams).toHaveLength(16);
+
+    const allNames = invites.pools.flatMap((p) => p.teams.map((t) => t.name));
+    expect(new Set(allNames).size).toBe(32);
+
+    const no1 = invites.pools[0]!.teams[0]!.name;
+    expect(getPlayerMajorEntryPool(no1, invites).poolLabel).toContain("Stage 3");
+
+    const pairs = computeBuchholzPairs(Array.from({ length: 16 }, (_, i) => ({ rank: i + 1 })));
+    expect(pairs).toHaveLength(8);
+    expect(pairs[0]?.[0].rank).toBe(1);
+    expect(pairs[0]?.[1].rank).toBe(16);
   });
 });
