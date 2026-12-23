@@ -16,7 +16,7 @@ export interface Translations {
 const DICT: Record<LangCode, Translations> = {
   fr: {
     startBtn: "Lancer la carrière",
-    subtitle: "Architecture React + TypeScript V20.0 — 0 wrapper legacy, 100 % typé, sauvegardes V19 compatibles.",
+    subtitle: "Architecture React + TypeScript v0.0.1 — 0 wrapper legacy, 100 % typé, sauvegardes V19 compatibles.",
     nextMonth: "⏭ Mois suivant (6 AP)",
     spendApFirst: "Dépense tes AP restants",
     workFirst: "🌅 Fais 1 travail le matin",
@@ -30,7 +30,7 @@ const DICT: Record<LangCode, Translations> = {
   },
   en: {
     startBtn: "Start Career",
-    subtitle: "React + TypeScript V20.0 architecture — zero legacy wrappers, fully typed, V19 saves compatible.",
+    subtitle: "React + TypeScript v0.0.1 architecture — zero legacy wrappers, fully typed, V19 saves compatible.",
     nextMonth: "⏭ Next Month (6 AP)",
     spendApFirst: "Spend remaining AP",
     workFirst: "🌅 Do 1 morning job",
@@ -44,7 +44,7 @@ const DICT: Record<LangCode, Translations> = {
   },
   es: {
     startBtn: "Iniciar carrera",
-    subtitle: "Arquitectura React + TypeScript V20.0 — compatible con partidas V19.",
+    subtitle: "Arquitectura React + TypeScript v0.0.1 — compatible con partidas V19.",
     nextMonth: "⏭ Mes siguiente (6 AP)",
     spendApFirst: "Gasta tus AP restantes",
     workFirst: "🌅 Haz 1 trabajo matinal",
@@ -58,7 +58,7 @@ const DICT: Record<LangCode, Translations> = {
   },
   pt: {
     startBtn: "Iniciar carreira",
-    subtitle: "Arquitetura React + TypeScript V20.0 — compatível com saves V19.",
+    subtitle: "Arquitetura React + TypeScript v0.0.1 — compatível com saves V19.",
     nextMonth: "⏭ Próximo mês (6 AP)",
     spendApFirst: "Gaste seus AP restantes",
     workFirst: "🌅 Faça 1 trabalho matinal",
@@ -72,7 +72,7 @@ const DICT: Record<LangCode, Translations> = {
   },
   ru: {
     startBtn: "Начать карьеру",
-    subtitle: "Архитектура React + TypeScript V20.0 — совместимость с сохранениями V19.",
+    subtitle: "Архитектура React + TypeScript v0.0.1 — совместимость с сохранениями V19.",
     nextMonth: "⏭ След. месяц (6 AP)",
     spendApFirst: "Потрать оставшиеся AP",
     workFirst: "🌅 Сделай 1 работу утром",
