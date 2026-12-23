@@ -460,3 +460,129 @@ body::before {
     scroll-behavior: auto !important;
   }
 }
+
+/* CS2 Major Swiss Pick'Em UI */
+.swiss-layout {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .swiss-layout { grid-template-columns: 1fr; }
+}
+.swiss-pool {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+.swiss-pool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.swiss-team-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 9.5px;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.12s ease, opacity 0.12s ease;
+}
+.swiss-team-tile:hover:not(.used) { border-color: var(--accent); color: var(--text); }
+.swiss-team-tile.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.swiss-team-tile.used { opacity: 0.28; cursor: default; }
+
+.swiss-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(112px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.swiss-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.swiss-col-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 6px;
+}
+.swiss-col-title {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+.swiss-match-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  padding: 2px 6px;
+}
+.swiss-match-row small { opacity: 0.7; font-size: 8.5px; }
+
+.swiss-bucket {
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.swiss-bucket.win {
+  background: rgba(34, 197, 94, 0.11);
+  border-color: rgba(34, 197, 94, 0.45);
+}
+.swiss-bucket.loss {
+  background: rgba(239, 68, 68, 0.11);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+.swiss-bucket-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  margin-bottom: 6px;
+  letter-spacing: 0.03em;
+}
+.swiss-bucket.win .swiss-bucket-head strong { color: var(--green); }
+.swiss-bucket.loss .swiss-bucket-head strong { color: var(--red); }
+.swiss-bucket-head span { font-size: 9px; color: var(--text-secondary); }
+.swiss-slot-grid {
+  display: grid;
+  gap: 6px;
+  justify-content: center;
+}
+.swiss-slot {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.swiss-slot.filled { border-style: solid; border-color: var(--text-secondary); }
+.swiss-slot.hit { border-color: var(--green); box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35); }
+.swiss-slot.miss { border-color: var(--red); box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35); }
