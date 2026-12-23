@@ -12,6 +12,10 @@ import {
 import { loadFromSlot, saveToSlot } from "./saveManager";
 import { canUseCheatToggle, computeCheatRoundImpact, getCheatContextMultiplier, getHackusationStage, recordBannedCareerInShame } from "./integrityEngine";
 import { appendSocialPosts, getEraGoatCandidates, MAX_SOCIAL_POSTS } from "./socialFeedEngine";
+import { isProNicknameTaken } from "./nicknameGuard";
+import { getActiveMapPoolForDate, getMatchRulesForDate } from "../data/mapPoolsByEra";
+import { getCareerObjectives } from "../data/objectivesData";
+import { MAP_SCENARIOS, pickMatchScenario, ROLE_SCENARIOS } from "../data/roleScenarios";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
 import { getTeamPixelLogo } from "../data/teamPixelLogos";
@@ -947,5 +951,58 @@ describe("QA Red-Team Regression Guards", () => {
     const matches = hof.filter((r) => r.name === "CheaterQA" && r.banned);
     expect(matches).toHaveLength(1);
     expect(matches[0]?.banType).toBe("VAC BAN");
+  });
+
+  it("blocks pro player nicknames across all eras and leetspeak variants", () => {
+    expect(isProNicknameTaken("ZywOo")).toBe(true);
+    expect(isProNicknameTaken("Zyw0o")).toBe(true);
+    expect(isProNicknameTaken("z y w o o")).toBe(true);
+    expect(isProNicknameTaken("S1MPL3")).toBe(true);
+    expect(isProNicknameTaken("donk")).toBe(true);
+    expect(isProNicknameTaken("KQLY")).toBe(true);
+    expect(isProNicknameTaken("f0rsaken")).toBe(true);
+    expect(isProNicknameTaken("Kovax")).toBe(false);
+    const created = createNewCareer({ name: "Zyw0o", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    expect(created.name).toBe("Rookie");
+  });
+
+  it("enforces verified Active Duty map pools by date (incl. mid-2026 Cache return) & MR15/MR12 rules", () => {
+    const p2014 = getActiveMapPoolForDate(2014, 7);
+    expect(p2014).toContain("Cache");
+    expect(p2014).toContain("Cobblestone");
+    expect(p2014).not.toContain("Ancient");
+    expect(p2014).not.toContain("Anubis");
+
+    const pEarly2025 = getActiveMapPoolForDate(2025, 2);
+    expect(pEarly2025).toContain("Train");
+    expect(pEarly2025).not.toContain("Vertigo");
+
+    const pMid2026 = getActiveMapPoolForDate(2026, 7);
+    expect(pMid2026).toContain("Cache");
+    expect(pMid2026).not.toContain("Overpass");
+    expect(pMid2026).not.toContain("Train");
+    expect(pMid2026).not.toContain("Vertigo");
+
+    expect(getMatchRulesForDate(2018, 5).format).toBe("MR15");
+    expect(getMatchRulesForDate(2023, 7).format).toBe("MR15");
+    expect(getMatchRulesForDate(2023, 8).format).toBe("MR12");
+    expect(getMatchRulesForDate(2026, 7).heBreaksSmoke).toBe(true);
+  });
+
+  it("provides narrative age-dynamic Fibre Optique objective & 48+ unique Role x Map scenarios", () => {
+    const minor = createNewCareer({ name: "KidQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2011, difficulty: "normal" });
+    const adult = createNewCareer({ name: "AdultQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2005, difficulty: "normal" });
+    const minorFiber = getCareerObjectives(minor).find((o) => o.id === "fiber")!;
+    const adultFiber = getCareerObjectives(adult).find((o) => o.id === "fiber")!;
+    expect(minorFiber.description.toLowerCase()).toContain("parents");
+    expect(adultFiber.description.toLowerCase()).toContain("logement");
+
+    expect(ROLE_SCENARIOS.length).toBe(15);
+    expect(MAP_SCENARIOS.length).toBe(33);
+    const allIds = [...ROLE_SCENARIOS, ...MAP_SCENARIOS].map((s) => s.id);
+    expect(new Set(allIds).size).toBe(48);
+
+    const sc = pickMatchScenario("AWPer", "Cache", () => 0.1);
+    expect(sc.map).toBe("Cache");
   });
 });

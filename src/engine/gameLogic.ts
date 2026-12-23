@@ -3,6 +3,7 @@ import { CREATOR_ROLES, type FamilyOriginDef, type TraitDef } from "../data/crea
 import type { Difficulty, PlayerState, RoleId, Teammate } from "../types/game";
 import { clamp, getFaceitLvl, pingGlobalStatRpc, rand } from "./utils";
 import { isTelemetryEnabled } from "./telemetry";
+import { isProNicknameTaken } from "./nicknameGuard";
 import { initWorldState } from "./worldSim";
 
 export function generateTeammates(isAcademy: boolean): Teammate[] {
@@ -29,9 +30,12 @@ export function createNewCareer(opts: {
   birthDay?: number;
   birthMonth?: number;
   difficulty: Difficulty;
+  accountUsername?: string;
   family?: FamilyOriginDef;
   traits?: TraitDef[];
 }): PlayerState {
+  const cleanedName = opts.name.trim().slice(0, 24) || "Kovax";
+  const safeName = isProNicknameTaken(cleanedName) ? "Rookie" : cleanedName;
   const origin = ORIGINS.find((o) => o.id === opts.originId) ?? ORIGINS[0]!;
   const roleDef = CREATOR_ROLES.find((r) => r.id === opts.role) ?? CREATOR_ROLES[0]!;
   const age = Math.max(14, Math.min(30, opts.startYear - opts.birthYear));
@@ -65,7 +69,8 @@ export function createNewCareer(opts: {
   const isCoach = opts.role === "Coach";
   return {
     version: "20.0",
-    name: opts.name.trim() || "Kovax",
+    name: safeName,
+    accountUsername: opts.accountUsername,
     origin: origin.id,
     originFlag: origin.flag,
     role: normalizedRole,
