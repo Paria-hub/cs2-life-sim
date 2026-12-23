@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r22";
+export const PATCH_REVISION = "2026-12-23-r23";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -64,7 +64,8 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "Pack Master Spec (v0.0.1 r19) : Objectifs de carrière narratifs avec barres de progression, récompenses et Fibre Optique dynamique (mineur : convaincre ses parents / déménager vs majeur : installation autonome), Archétype de carrière HoF, blocage strict des pseudos de joueurs pro toutes ères & leetspeak (StartScreen + createNewCareer), double identité Pseudo • @Compte sur les 3 onglets HoF (permanent même après suppression de slot), Map Pool Active Duty officiel par date 2013–2027+ (dont le retour de Cache mi-2026 remplaçant Overpass) + règles MR15 (CS:GO) / MR12 (CS2 sept. 2023+), 48 scénarios interactifs Rôle × Map (dont Cache & Cobblestone) en plein match et suivi mapStats." },
       { type: "fix", text: "Correctifs QA Red-Team r20 (R19-01 à R19-07) : application complète de mentalDelta/repDelta/fanDelta/hackDelta des scénarios tactiques (avec lock anti double-clic scenarioResolvedRef), account_username inclus dans la requête Top 100 Supabase (avec fallback), translittération des homoglyphes cyrilliques/symboles + contrôle saveManager sur nicknameGuard, quickSim aligné sur MR15 (16 rounds) / MR12 (13 rounds), et rétention HoF harmonisée à 100 entrées pour préserver tous les bans permanents." },
       { type: "fix", text: "Traduction anglaise complète (?lang=en / EN) sur le tableau de bord Accueil (Planning quotidien, Matinée/Après-midi/Soirée, Attributs, POV/Handcam), MatchRoom (Veto, Knife, Timing, Interview), HLTV (titres & paris), Objectifs de carrière (dont Fiber Internet mineur/majeur) et Hall of Fame." },
-      { type: "fix", text: "Priorité stricte du paramètre URL ?lang=en/fr/es/pt/ru sur localStorage dans getInitialLang() + traduction des derniers libellés Accueil (y/o, Loyalty, FACEIT/ESEA Friends, Caffeine, bannière UPDATE) et HLTV." }
+      { type: "fix", text: "Priorité stricte du paramètre URL ?lang=en/fr/es/pt/ru sur localStorage dans getInitialLang() + traduction des derniers libellés Accueil (y/o, Loyalty, FACEIT/ESEA Friends, Caffeine, bannière UPDATE) et HLTV." },
+      { type: "fix", text: "Localisation intégrale 5 langues (FR / EN / ES / PT / RU) : dictionnaire uiText.ts, StartScreen, EndScreen, Objectifs de carrière, Tableau de bord, et les 16 onglets du jeu (FACEIT, ESEA, Tournois, Académies, Contrats, Mon Équipe, Structure, Seek Team, YouTube, X Pulse, Shop, Caisses, Marché Noir, Relations, HLTV, Hall of Fame) + QA Gate Vitest i18n." }
     ]
   }
 ];

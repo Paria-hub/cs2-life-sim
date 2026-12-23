@@ -15,6 +15,8 @@ import { appendSocialPosts, getEraGoatCandidates, MAX_SOCIAL_POSTS } from "./soc
 import { isProNicknameTaken } from "./nicknameGuard";
 import { getActiveMapPoolForDate, getMatchRulesForDate } from "../data/mapPoolsByEra";
 import { getCareerObjectives } from "../data/objectivesData";
+import { getTranslations } from "../i18n";
+import { SUPPORTED_LANGS, UI_PHRASES } from "../i18n/uiText";
 import { MAP_SCENARIOS, pickMatchScenario, ROLE_SCENARIOS } from "../data/roleScenarios";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
@@ -1013,5 +1015,28 @@ describe("QA Red-Team Regression Guards", () => {
     const enFiber = getCareerObjectives(minor, "en").find((o) => o.id === "fiber")!;
     expect(enFiber.label).toBe("Fiber Internet");
     expect(enFiber.description.toLowerCase()).toContain("parents");
+  });
+
+  it("QA Gate i18n: 100% non-empty translations across all 5 languages (FR/EN/ES/PT/RU)", () => {
+    const minor = createNewCareer({ name: "I18nQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2011, difficulty: "normal" });
+    for (const lang of SUPPORTED_LANGS) {
+      const trDict = getTranslations(lang);
+      expect(trDict.home.dailySchedule.length, `Empty dailySchedule for ${lang}`).toBeGreaterThan(2);
+      expect(trDict.groups.career.length, `Empty group career for ${lang}`).toBeGreaterThan(2);
+      expect(trDict.months.length, `Expected 12 months for ${lang}`).toBe(12);
+
+      const objs = getCareerObjectives(minor, lang);
+      expect(objs.length).toBeGreaterThanOrEqual(6);
+      for (const o of objs) {
+        expect(o.label.trim().length, `Empty objective label ${o.id} for ${lang}`).toBeGreaterThan(2);
+        expect(o.description.trim().length, `Empty objective desc ${o.id} for ${lang}`).toBeGreaterThan(5);
+      }
+    }
+    for (const [frKey, pack] of Object.entries(UI_PHRASES)) {
+      for (const lang of SUPPORTED_LANGS) {
+        const val = lang === "fr" ? frKey : pack[lang];
+        expect(val.trim().length, `Empty UI_PHRASES[${frKey}][${lang}]`).toBeGreaterThan(0);
+      }
+    }
   });
 });

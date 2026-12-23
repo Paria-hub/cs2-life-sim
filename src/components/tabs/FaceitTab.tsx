@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { clamp, getFaceitLvl } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
 
@@ -6,6 +8,7 @@ interface Props {
   state: PlayerState;
   onStartMatch: () => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 type QueueMode = "solo" | "duo" | "trio" | "stack5";
@@ -109,7 +112,7 @@ function getCurrentLadderStep(elo: number): string {
   return "Pugs Faceit";
 }
 
-export function FaceitTab({ state, onStartMatch, notify }: Props) {
+export function FaceitTab({ state, onStartMatch, notify, lang = "fr" }: Props) {
   const [queueMode, setQueueMode] = useState<QueueMode>("solo");
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
 
@@ -192,9 +195,9 @@ export function FaceitTab({ state, onStartMatch, notify }: Props) {
           }}
         >
           <div>
-            <h2>FACEIT — Matchmaking CS2</h2>
+            <h2>{tr(lang, "FACEIT — Matchmaking CS2")}</h2>
             <div className="muted" style={{ marginTop: 2 }}>
-              Pugs Faceit → FPL-C → FPL • Rang actuel : <strong>{currentLadder}</strong>
+              Pugs Faceit → FPL-C → FPL • {pickLang(lang, { fr: "Rang actuel :", en: "Current rank:", es: "Rango actual:", pt: "Rank atual:", ru: "Текущий ранг:" })} <strong>{currentLadder}</strong>
             </div>
           </div>
 

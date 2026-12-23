@@ -16,6 +16,7 @@ import { resolveHeroSpotlight } from "../data/eraSpotlight";
 import { isProNicknameTaken } from "../engine/nicknameGuard";
 import { loadFromSlot } from "../engine/saveManager";
 import { APP_VERSION } from "../data/patchNotes";
+import { pickLang } from "../i18n/uiText";
 
 const RARITY_BORDER: Record<Rarity, string> = {
   common: "var(--rarity-common)",
@@ -207,21 +208,21 @@ export function StartScreen({
       <header className="aaa-start-topbar">
         <div className="aaa-status-line">
           <span className="aaa-live-dot" />
-          <span>{isFr ? "EN LIGNE" : "ONLINE"}</span>
+          <span>{pickLang(lang, { fr: "EN LIGNE", en: "ONLINE", es: "EN LÍNEA", pt: "ONLINE", ru: "ОНЛАЙН" })}</span>
           {globalStats && (
             <>
               {typeof globalStats.onlineNow === "number" && (
                 <>
                   <span className="aaa-sep">•</span>
                   <span style={{ color: "var(--green)", fontWeight: 700 }}>
-                    {globalStats.onlineNow.toLocaleString("fr-FR")} {isFr ? "en ligne" : "online"}
+                    {globalStats.onlineNow.toLocaleString("fr-FR")} {pickLang(lang, { fr: "en ligne", en: "online", es: "en línea", pt: "online", ru: "в сети" })}
                   </span>
                 </>
               )}
               <span className="aaa-sep">•</span>
-              <span>{globalStats.totalPlayers.toLocaleString("fr-FR")} {isFr ? "appareils uniques" : "unique devices"}</span>
+              <span>{globalStats.totalPlayers.toLocaleString("fr-FR")} {pickLang(lang, { fr: "appareils uniques", en: "unique devices", es: "dispositivos", pt: "dispositivos", ru: "игроков" })}</span>
               <span className="aaa-sep">•</span>
-              <span>{globalStats.totalCareers.toLocaleString("fr-FR")} {isFr ? "carrières" : "careers"}</span>
+              <span>{globalStats.totalCareers.toLocaleString("fr-FR")} {pickLang(lang, { fr: "carrières", en: "careers", es: "carreras", pt: "carreiras", ru: "карьер" })}</span>
             </>
           )}
         </div>
@@ -232,7 +233,7 @@ export function StartScreen({
               className={`btn btn-sm ${isAdmin ? "btn-primary" : ""}`}
               onClick={onOpenAuth}
             >
-              {isAdmin ? "🛡️ " : "👤 "}{authLabel || (isFr ? "Compte" : "Account")}
+              {isAdmin ? "🛡️ " : "👤 "}{authLabel || pickLang(lang, { fr: "Compte", en: "Account", es: "Cuenta", pt: "Conta", ru: "Аккаунт" })}
             </button>
           )}
           <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => onChangeLang(e.target.value as LangCode)} aria-label="Langue">
@@ -250,7 +251,7 @@ export function StartScreen({
           >
             {theme === "dark" ? "☀️" : "🌙"}
           </button>
-          <button className="btn btn-sm" onClick={() => setShowDrops(true)}>{isFr ? "Probabilités" : "Drop rates"}</button>
+          <button className="btn btn-sm" onClick={() => setShowDrops(true)}>{pickLang(lang, { fr: "Probabilités", en: "Drop rates", es: "Probabilidades", pt: "Probabilidades", ru: "Шансы" })}</button>
           <button className="btn btn-sm" onClick={onShowPatchNotes}>{t.patchNotes}</button>
         </div>
       </header>
@@ -313,7 +314,7 @@ export function StartScreen({
           </div>
 
           <div className="hero-saves-head">
-            <strong>{isFr ? "Mes carrières" : "My careers"}</strong>
+            <strong>{pickLang(lang, { fr: "Mes carrières", en: "My careers", es: "Mis carreras", pt: "Minhas carreiras", ru: "Мои карьеры" })}</strong>
             <span>{usedSlotsCount} / 4</span>
           </div>
 
@@ -337,27 +338,27 @@ export function StartScreen({
                         </span>
                       </>
                     ) : (
-                      <span className="aaa-slot-empty">{isFr ? "Emplacement vide" : "Empty Slot"}</span>
+                      <span className="aaa-slot-empty">{pickLang(lang, { fr: "Emplacement vide", en: "Empty Slot", es: "Ranura vacía", pt: "Slot vazio", ru: "Пустой слот" })}</span>
                     )}
                   </div>
                   <div style={{ display: "flex", gap: 6, alignItems: "center" }} onClick={(e) => e.stopPropagation()}>
                     {s ? (
                       <>
                         <button type="button" className="btn btn-sm" onClick={() => onLoadSlot(n)}>
-                          {isFr ? "CHARGER" : "LOAD"}
+                          {pickLang(lang, { fr: "CHARGER", en: "LOAD", es: "CARGAR", pt: "CARREGAR", ru: "ЗАГРУЗИТЬ" })}
                         </button>
                         <button
                           type="button"
                           className="btn btn-danger btn-sm"
                           style={{ padding: "4px 8px" }}
                           onClick={() => onDeleteSlot(n)}
-                          aria-label={isFr ? "Supprimer" : "Delete"}
+                          aria-label={pickLang(lang, { fr: "Supprimer", en: "Delete", es: "Eliminar", pt: "Apagar", ru: "Удалить" })}
                         >
                           ×
                         </button>
                       </>
                     ) : (
-                      <span className="aaa-slot-pick">{isSelected ? (isFr ? "ACTIF" : "ACTIVE") : (isFr ? "CHOISIR" : "SELECT")}</span>
+                      <span className="aaa-slot-pick">{isSelected ? pickLang(lang, { fr: "ACTIF", en: "ACTIVE", es: "ACTIVO", pt: "ATIVO", ru: "АКТИВЕН" }) : pickLang(lang, { fr: "CHOISIR", en: "SELECT", es: "ELEGIR", pt: "ESCOLHER", ru: "ВЫБРАТЬ" })}</span>
                     )}
                   </div>
                 </div>
@@ -369,11 +370,11 @@ export function StartScreen({
         {/* RIGHT: Borderless underline Career Creator */}
         <section className="aaa-creator-col">
           <div className="aaa-eyebrow">
-            <span className="dot" /> {isFr ? "NOUVELLE CARRIÈRE" : "NEW CAREER"} &nbsp;•&nbsp; SLOT 0{slot}
+            <span className="dot" /> {pickLang(lang, { fr: "NOUVELLE CARRIÈRE", en: "NEW CAREER", es: "NUEVA CARRERA", pt: "NOVA CARREIRA", ru: "НОВАЯ КАРЬЕРА" })} &nbsp;•&nbsp; SLOT 0{slot}
           </div>
 
           <div className="aaa-field-group">
-            <label className="aaa-field-label" htmlFor="cs2-nickname">{isFr ? "PSEUDO" : "NICKNAME"}</label>
+            <label className="aaa-field-label" htmlFor="cs2-nickname">{pickLang(lang, { fr: "PSEUDO", en: "NICKNAME", es: "APODO", pt: "APELIDO", ru: "НИКНЕЙМ" })}</label>
             <input
               id="cs2-nickname"
               className="aaa-underline-input"
@@ -393,7 +394,7 @@ export function StartScreen({
 
           <div className="aaa-two-fields">
             <div className="aaa-field-group">
-              <label className="aaa-field-label" htmlFor="cs2-era">{isFr ? "ÈRE DE DÉPART" : "ERA"}</label>
+              <label className="aaa-field-label" htmlFor="cs2-era">{pickLang(lang, { fr: "ÈRE DE DÉPART", en: "STARTING ERA", es: "ERA INICIAL", pt: "ERA INICIAL", ru: "ЭРА СТАРТА" })}</label>
               <select
                 id="cs2-era"
                 className="aaa-underline-select"
@@ -411,24 +412,30 @@ export function StartScreen({
               </select>
             </div>
             <div className="aaa-field-group">
-              <label className="aaa-field-label" htmlFor="cs2-diff">{isFr ? "DIFFICULTÉ" : "DIFFICULTY"}</label>
+              <label className="aaa-field-label" htmlFor="cs2-diff">{pickLang(lang, { fr: "DIFFICULTÉ", en: "DIFFICULTY", es: "DIFICULTAD", pt: "DIFICULDADE", ru: "СЛОЖНОСТЬ" })}</label>
               <select
                 id="cs2-diff"
                 className="aaa-underline-select"
                 value="normal"
                 onChange={() => setDifficulty("normal")}
               >
-                <option value="normal">{isFr ? "Normal" : "Normal"}</option>
-                <option value="hard" disabled>{isFr ? "🔒 Difficile (Bientôt disponible)" : "🔒 Hard (Coming soon)"}</option>
+                <option value="normal">{pickLang(lang, { fr: "Normal", en: "Normal", es: "Normal", pt: "Normal", ru: "Обычная" })}</option>
+                <option value="hard" disabled>{pickLang(lang, { fr: "🔒 Difficile (Bientôt)", en: "🔒 Hard (Soon)", es: "🔒 Difícil (Pronto)", pt: "🔒 Difícil (Em breve)", ru: "🔒 Сложная (Скоро)" })}</option>
               </select>
               <div className="muted" style={{ fontSize: 10.5, marginTop: 4 }}>
-                {isFr ? "Le mode Difficile arrivera dans une future mise à jour." : "Hard mode will arrive in a future update."}
+                {pickLang(lang, {
+                  fr: "Le mode Difficile arrivera dans une future mise à jour.",
+                  en: "Hard mode will arrive in a future update.",
+                  es: "El modo Difícil llegará en una futura actualización.",
+                  pt: "O modo Difícil chegará numa futura atualização.",
+                  ru: "Сложный режим появится в будущем обновлении."
+                })}
               </div>
             </div>
           </div>
 
           <div className="aaa-field-group">
-            <span className="aaa-field-label">{isFr ? "DATE D'ANNIVERSAIRE" : "BIRTHDAY"}</span>
+            <span className="aaa-field-label">{pickLang(lang, { fr: "DATE D'ANNIVERSAIRE", en: "BIRTHDAY", es: "CUMPLEAÑOS", pt: "ANIVERSÁRIO", ru: "ДАТА РОЖДЕНИЯ" })}</span>
             <div style={{ display: "flex", gap: 10 }}>
               <input className="aaa-underline-input" style={{ width: 64 }} type="number" min={1} max={30} value={birthDay} onChange={(e) => setBirthDay(Number(e.target.value))} aria-label="Jour" />
               <select className="aaa-underline-select" style={{ flex: 1 }} value={birthMonth} onChange={(e) => setBirthMonth(Number(e.target.value))} aria-label="Mois">
@@ -510,7 +517,7 @@ export function StartScreen({
 
           <div className="aaa-field-group">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span className="aaa-field-label">{isFr ? "ORIGINE & TRAITS" : "ORIGIN & TRAITS"}</span>
+              <span className="aaa-field-label">{pickLang(lang, { fr: "ORIGINE & TRAITS", en: "ORIGIN & TRAITS", es: "ORIGEN Y RASGOS", pt: "ORIGEM E TRAÇOS", ru: "ПРОИСХОЖДЕНИЕ И ЧЕРТЫ" })}</span>
               <button
                 type="button"
                 className="aaa-inline-link"
@@ -523,7 +530,7 @@ export function StartScreen({
             <div className="reroll-list">
               <div className="reroll-row">
                 <div className="reroll-info">
-                  <span className="reroll-kind">{isFr ? "ORIGINE" : "ORIGIN"}</span>
+                  <span className="reroll-kind">{pickLang(lang, { fr: "ORIGINE", en: "ORIGIN", es: "ORIGEN", pt: "ORIGEM", ru: "СЕМЬЯ" })}</span>
                   <span className="reroll-name">
                     <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[family.rarity], display: "inline-block" }} />
                     <strong>{family.name}</strong>
@@ -536,7 +543,7 @@ export function StartScreen({
                   disabled={familySpins <= 0}
                   onClick={handleRerollFamily}
                 >
-                  ↺ {isFr ? "Relancer" : "Reroll"} ({familySpins})
+                  ↺ {pickLang(lang, { fr: "Relancer", en: "Reroll", es: "Relanzar", pt: "Rerolar", ru: "Реролл" })} ({familySpins})
                 </button>
               </div>
               {([0, 1] as const).map((idx) => {
@@ -558,7 +565,7 @@ export function StartScreen({
                       disabled={traitSpins <= 0}
                       onClick={() => handleRerollSingleTrait(idx)}
                     >
-                      ↺ {isFr ? "Relancer" : "Reroll"} ({traitSpins})
+                      ↺ {pickLang(lang, { fr: "Relancer", en: "Reroll", es: "Relanzar", pt: "Rerolar", ru: "Реролл" })} ({traitSpins})
                     </button>
                   </div>
                 );
@@ -577,7 +584,7 @@ export function StartScreen({
               onStart({ name, originId, role, startYear, birthYear, birthDay, birthMonth, difficulty, family, traits });
             }}
           >
-            {isFr ? "LANCER LA CARRIÈRE →" : "START CAREER →"}
+            {pickLang(lang, { fr: "LANCER LA CARRIÈRE →", en: "START CAREER →", es: "INICIAR CARRERA →", pt: "INICIAR CARREIRA →", ru: "НАЧАТЬ КАРЬЕРУ →" })}
           </button>
         </section>
       </main>
@@ -591,9 +598,13 @@ export function StartScreen({
           opacity: 0.78
         }}
       >
-        {isFr
-          ? "Projet fan-game non officiel — non affilié à Valve, HLTV, FACEIT, ESEA ni aux équipes citées."
-          : "Unofficial fan game — not affiliated with Valve, HLTV, FACEIT, ESEA, or any teams featured."}
+        {pickLang(lang, {
+          fr: "Projet fan-game non officiel — non affilié à Valve, HLTV, FACEIT, ESEA ni aux équipes citées.",
+          en: "Unofficial fan game — not affiliated with Valve, HLTV, FACEIT, ESEA, or any teams featured.",
+          es: "Juego fan no oficial — sin afiliación con Valve, HLTV, FACEIT, ESEA ni equipos.",
+          pt: "Jogo fan não oficial — sem afiliação com Valve, HLTV, FACEIT, ESEA ou equipas.",
+          ru: "Неофициальная фан-игра — не связана с Valve, HLTV, FACEIT, ESEA или командами."
+        })}
       </footer>
 
       {showDrops && <DropsModal onClose={() => setShowDrops(false)} />}

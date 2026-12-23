@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { PRO_STAFF_ACTIONS } from "../../data/extraData";
 import { generateAmateurOpponent, getEseaPromotion } from "../../engine/betrayalEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
@@ -8,9 +10,10 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
-export function ProTeamTab({ state, onUpdate, notify }: Props) {
+export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [teamName, setTeamName] = useState("Quartier Five");
   const [teamTag, setTeamTag] = useState("Q5");
 
@@ -190,19 +193,25 @@ export function ProTeamTab({ state, onUpdate, notify }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <div>
-            <h2 style={{ margin: 0 }}>🚀 Mon Équipe — Road to Tier 1</h2>
+            <h2 style={{ margin: 0 }}>{tr(lang, "🚀 Mon Équipe — Road to Tier 1")}</h2>
             <div className="muted" style={{ fontSize: 12 }}>
-              Crée ta stack avec tes amis FACEIT/ESEA, gagne des LANs locales (amateurs uniquement), recrute un coach, fonde ta structure et monte ESEA → T3 → T2 → T1.
+              {pickLang(lang, {
+                fr: "Crée ta stack avec tes amis FACEIT/ESEA, gagne des LANs locales (amateurs uniquement), recrute un coach, fonde ta structure et monte ESEA → T3 → T2 → T1.",
+                en: "Build your stack with FACEIT/ESEA friends, win local LANs (amateurs only), hire a coach, found your org, and climb ESEA → T3 → T2 → T1.",
+                es: "Crea tu stack con amigos de FACEIT/ESEA, gana LANs locales, ficha a un coach, funda tu club y sube ESEA → T3 → T2 → T1.",
+                pt: "Cria a tua stack com amigos FACEIT/ESEA, vence LANs locais, contrata um coach, funda a tua org e sobe ESEA → T3 → T2 → T1.",
+                ru: "Собери стак с друзьями FACEIT/ESEA, выигрывай локальные LAN, найми тренера, создай организацию и поднимись ESEA → T3 → T2 → T1."
+              })}
             </div>
           </div>
-          <span className={`tag ${loyalty >= 70 ? "tag-ok" : "tag-ko"}`}>Loyauté : {loyalty}/100</span>
+          <span className={`tag ${loyalty >= 70 ? "tag-ok" : "tag-ko"}`}>{pickLang(lang, { fr: "Loyauté :", en: "Loyalty:", es: "Lealtad:", pt: "Lealdade:", ru: "Лояльность:" })} {loyalty}/100</span>
         </div>
 
         {!ownTeam ? (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <input className="input" style={{ maxWidth: 220 }} value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Nom de l'équipe" />
+            <input className="input" style={{ maxWidth: 220 }} value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder={pickLang(lang, { fr: "Nom de l'équipe", en: "Team name", es: "Nombre del equipo", pt: "Nome da equipa", ru: "Название команды" })} />
             <input className="input" style={{ maxWidth: 80 }} value={teamTag} onChange={(e) => setTeamTag(e.target.value.toUpperCase())} placeholder="TAG" maxLength={4} />
-            <button className="btn btn-primary" onClick={handleCreateOwnTeam}>Créer mon équipe</button>
+            <button className="btn btn-primary" onClick={handleCreateOwnTeam}>{pickLang(lang, { fr: "Créer mon équipe", en: "Create my team", es: "Crear mi equipo", pt: "Criar minha equipa", ru: "Создать команду" })}</button>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -297,8 +306,8 @@ export function ProTeamTab({ state, onUpdate, notify }: Props) {
       {/* Pro Staff */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <h2>Team Pro — Coachs, Kiné &amp; Staff</h2>
-          <span className={`tag ${curTier <= 3 ? "tag-ok" : "tag-ko"}`}>{curTier <= 3 ? `Tier ${curTier} débloqué` : "🔒 Contrat requis"}</span>
+          <h2>{tr(lang, "Team Pro — Coachs, Kiné & Staff")}</h2>
+          <span className={`tag ${curTier <= 3 ? "tag-ok" : "tag-ko"}`}>{curTier <= 3 ? `Tier ${curTier}` : pickLang(lang, { fr: "🔒 Contrat requis", en: "🔒 Contract required", es: "🔒 Contrato requerido", pt: "🔒 Contrato obrigatório", ru: "🔒 Нужен контракт" })}</span>
         </div>
         <div className="grid-auto">
           {PRO_STAFF_ACTIONS.map((a) => {
