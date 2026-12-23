@@ -422,9 +422,16 @@ export function App() {
         </button>
       </div>
 
-      <nav className="tabs">
+      <nav className="tabs" role="tablist" aria-label="Navigation principale">
         {(Object.keys(t.tabs) as TabId[]).map((id) => (
-          <button key={id} className={`tab-btn ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`tab-btn ${tab === id ? "active" : ""}`}
+            onClick={() => setTab(id)}
+          >
             {t.tabs[id]}
           </button>
         ))}
