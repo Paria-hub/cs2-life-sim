@@ -13,6 +13,7 @@ import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/gam
 import { DropsModal } from "./modals/DropsModal";
 import { ProPortrait } from "./ProPortrait";
 import { resolveHeroSpotlight } from "../data/eraSpotlight";
+import { isProNicknameTaken } from "../engine/nicknameGuard";
 import { loadFromSlot } from "../engine/saveManager";
 import { APP_VERSION } from "../data/patchNotes";
 
@@ -381,6 +382,13 @@ export function StartScreen({
               onChange={(e) => setName(e.target.value)}
               placeholder="Kovax"
             />
+            {isProNicknameTaken(name) && (
+              <div style={{ fontSize: 11.5, color: "var(--red)", marginTop: 4 }}>
+                {isFr
+                  ? "⛔ Pseudo réservé à un joueur pro (toutes ères confondues). Choisis un autre pseudo."
+                  : "⛔ Nickname reserved for a pro player (all eras). Pick another nickname."}
+              </div>
+            )}
           </div>
 
           <div className="aaa-two-fields">
@@ -561,7 +569,9 @@ export function StartScreen({
           <button
             type="button"
             className="aaa-cta-btn"
+            disabled={!name.trim() || isProNicknameTaken(name)}
             onClick={() => {
+              if (isProNicknameTaken(name)) return;
               // Consume current draft only when a career is actually launched
               try { localStorage.removeItem(CREATOR_DRAFT_KEY); } catch { /* ignore */ }
               onStart({ name, originId, role, startYear, birthYear, birthDay, birthMonth, difficulty, family, traits });

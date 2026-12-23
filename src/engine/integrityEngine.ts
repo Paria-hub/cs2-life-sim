@@ -137,6 +137,7 @@ export function recordBannedCareerInShame(state: PlayerState, banType: BanReason
     safeList.unshift({
       id: `ban_${Date.now()}_${state.year}`,
       name: state.name,
+      accountUsername: state.accountUsername,
       legacy_score: legacy,
       legacyScore: legacy,
       majors: state.majorsWon,

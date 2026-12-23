@@ -232,6 +232,7 @@ export function App() {
       list.unshift({
         id: `hof_${Date.now()}`,
         name: state.name,
+        accountUsername: state.accountUsername ?? authProfile?.username,
         legacy_score: legacy,
         legacyScore: legacy,
         majors: state.majorsWon,
@@ -264,7 +265,7 @@ export function App() {
     birthYear: number; birthDay: number; birthMonth: number; difficulty: Difficulty;
     family: FamilyOriginDef; traits: TraitDef[];
   }) => {
-    const fresh = createNewCareer(opts);
+    const fresh = createNewCareer({ ...opts, accountUsername: authProfile?.username });
     saveToSlot(slot, fresh);
     setState(fresh);
     setTab("play");
@@ -772,6 +773,14 @@ export function App() {
                     enc.unlockedPro ? ` • Pro croisé : ${enc.unlockedPro.name}` : "",
                     enc.newFriend ? ` • Joueur croisé : ${enc.newFriend.name} (${enc.newFriend.elo} Elo)` : ""
                   ].join("");
+                  const prevMapStat = state.mapStats?.[record.map] ?? { wins: 0, losses: 0 };
+                  const nextMapStats = {
+                    ...(state.mapStats ?? {}),
+                    [record.map]: {
+                      wins: prevMapStat.wins + (won ? 1 : 0),
+                      losses: prevMapStat.losses + (won ? 0 : 1)
+                    }
+                  };
                   setMatchOpen(false);
                   commit({
                     ...state,
@@ -779,6 +788,7 @@ export function App() {
                     elo: nextElo,
                     suspicion: nextSusp,
                     hackusations: nextHack,
+                    mapStats: nextMapStats,
                     matchesPlayed: state.matchesPlayed + 1,
                     wins: state.wins + (won ? 1 : 0),
                     ratingSum: state.ratingSum + rating,
