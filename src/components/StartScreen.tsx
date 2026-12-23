@@ -389,9 +389,9 @@ export function StartScreen({
                 <option value={2019}>2019 — Astralis / Liquid</option>
                 <option value={2021}>2021 — s1mple / NAVI</option>
                 <option value={2023}>2023 — Sortie CS2</option>
-                <option value={2025}>2025 — CS2 Moderne</option>
-                <option value={2026}>2026 — Majors Falcons &amp; FURIA</option>
-                <option value={2027}>2027 — Saison 2027+ (Actuelle)</option>
+                <option value={2025}>2025 — Vitality Era (Austin &amp; Budapest)</option>
+                <option value={2026}>2026 — Falcons &amp; FURIA (Cologne &amp; Singapore)</option>
+                <option value={2027}>2027 — Saison 2027+ (En cours)</option>
               </select>
             </div>
             <div className="aaa-field-group">
