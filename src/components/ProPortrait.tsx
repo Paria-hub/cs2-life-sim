@@ -1,10 +1,25 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+
+/**
+ * Opt-in registry for authorized local player headshots placed in `public/players/`.
+ * Example: `zywoo: "zywoo.webp"`. Unlisted or failed images cleanly fall back to
+ * the built-in studio SVG portrait with zero network 404 errors.
+ */
+const PLAYER_PHOTO_FILES: Record<string, string> = {};
+
+function getPhotoSrc(name: string, photoUrl?: string): string | null {
+  if (photoUrl) return photoUrl;
+  const key = name.trim().toLowerCase();
+  const file = PLAYER_PHOTO_FILES[key];
+  return file ? `/cs2-life-sim/players/${file}` : null;
+}
 
 interface ProPortraitProps {
   name: string;
   flag: string;
   rating: number;
   size?: number;
+  photoUrl?: string;
 }
 
 const STUDIO_PALETTES = [
@@ -41,13 +56,38 @@ function getRatingColor(rating: number): string {
   return "#f87171";
 }
 
-export function ProPortrait({ name, flag, rating, size = 48 }: ProPortraitProps) {
+export function ProPortrait({ name, flag, rating, size = 48, photoUrl }: ProPortraitProps) {
+  const [imgFailed, setImgFailed] = useState(false);
   const rawId = useId();
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
   const palette = STUDIO_PALETTES[hashName(name) % STUDIO_PALETTES.length] ?? STUDIO_PALETTES[0]!;
   const initials = getInitials(name);
   const ratingColor = getRatingColor(rating);
   const shortPlate = name.length > 8 ? name.slice(0, 8) : name;
+
+  const resolvedPhoto = getPhotoSrc(name, photoUrl);
+  if (resolvedPhoto && !imgFailed) {
+    return (
+      <img
+        src={resolvedPhoto}
+        alt={`${name} (${flag})`}
+        width={size}
+        height={size}
+        onError={() => setImgFailed(true)}
+        style={{
+          width: size,
+          height: size,
+          objectFit: "cover",
+          objectPosition: "top center",
+          borderRadius: Math.max(8, Math.round(size * 0.2)),
+          flexShrink: 0,
+          display: "block",
+          border: `1.5px solid ${ratingColor}99`,
+          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.45)"
+        }}
+      />
+    );
+  }
 
   const bgGradId = `pp-bg-${uid}`;
   const rimGradId = `pp-rim-${uid}`;
