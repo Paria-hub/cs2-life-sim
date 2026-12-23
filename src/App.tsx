@@ -26,6 +26,7 @@ import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
 import { getEraHistoricalEvents } from "./data/teamHistory";
 import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
 import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
+import { rollPostMatchEncounter } from "./engine/socialEngine";
 import { EndScreen } from "./components/EndScreen";
 import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
 import { ShopTab } from "./components/tabs/ShopTab";
@@ -519,6 +520,23 @@ export function App() {
                   const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
+                  const enc = rollPostMatchEncounter({ ...state, elo: nextElo }, "faceit");
+                  const nextMetPros = enc.unlockedPro
+                    ? {
+                        ...(state.metPros ?? {}),
+                        [enc.unlockedPro.id]: {
+                          metAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
+                          source: "faceit" as const
+                        }
+                      }
+                    : state.metPros;
+                  const nextFriendPool = enc.newFriend
+                    ? [enc.newFriend, ...(state.friendPool ?? [])].slice(0, 16)
+                    : state.friendPool;
+                  const encounterSuffix = [
+                    enc.unlockedPro ? ` • Pro croisé : ${enc.unlockedPro.name}` : "",
+                    enc.newFriend ? ` • Joueur croisé : ${enc.newFriend.name} (${enc.newFriend.elo} Elo)` : ""
+                  ].join("");
                   setMatchOpen(false);
                   commit({
                     ...state,
@@ -532,6 +550,8 @@ export function App() {
                     lastFaceitLvlForSkipAp: lvlUp ? newLvl : state.lastFaceitLvlForSkipAp,
                     skipAp: lvlUp ? { ...state.skipAp, month: 1 } : state.skipAp,
                     eseaRankIdx: clamp(state.eseaRankIdx + (won && Math.random() < 0.2 ? 1 : 0), 0, ESEA_OFFICIAL_RANKS.length - 1),
+                    metPros: nextMetPros,
+                    friendPool: nextFriendPool,
                     stats: {
                       ...state.stats,
                       energy: clamp(state.stats.energy - 16),
@@ -540,7 +560,7 @@ export function App() {
                       form: clamp(state.stats.form + (interviewFx.form ?? 0))
                     },
                     recentMatches: [record, ...state.recentMatches].slice(0, 14)
-                  }, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R`, kind: won ? "good" : "bad" });
+                  }, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}`, kind: won ? "good" : "bad" });
                   notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}`);
                 }}
               />

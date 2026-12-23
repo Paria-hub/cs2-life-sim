@@ -161,6 +161,18 @@ export interface PlayerState {
   activeCoachId?: string | null;
   doneCollabs?: string[];
   affinities?: Record<string, number>;
+  metPros?: Record<string, { metAt: string; source: "faceit" | "esea" | "prac" | "lan" | "tournoi"; lastActionMonthKey?: string }>;
+  friendPool?: Array<{
+    id: string;
+    name: string;
+    flag: string;
+    role: RoleId;
+    elo: number;
+    source: "faceit" | "esea";
+    affinity: number;
+    lastActionMonthKey?: string;
+    added: boolean;
+  }>;
   hackusations?: number;
   awardsHistory?: Array<{ year: number; rank: number | null; awper: boolean; igl: boolean; rookie: boolean }>;
   mapPool?: Record<string, number>;

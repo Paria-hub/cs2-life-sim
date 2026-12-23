@@ -80,6 +80,10 @@ export function createNewCareer(opts: {
     startYear: opts.startYear,
     displacedPros: {},
     worldState: initWorldState(opts.startYear, 0),
+    metPros: {
+      duo_fr: { metAt: `1/01/${opts.startYear}`, source: "faceit" }
+    },
+    friendPool: [],
     difficulty: opts.difficulty,
     elo: 1000,
     money: startMoney,
