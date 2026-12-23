@@ -25,7 +25,7 @@ import { AwardsModal } from "./components/modals/AwardsModal";
 import { EventModal } from "./components/modals/EventModal";
 import { PickemModal } from "./components/modals/PickemModal";
 import { FeedbackModal } from "./components/modals/FeedbackModal";
-import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
+import { APP_VERSION, PATCH_NOTES, PATCH_REVISION } from "./data/patchNotes";
 import { getEraHistoricalEvents } from "./data/teamHistory";
 import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
 import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
@@ -61,7 +61,7 @@ export function App() {
   const [showPatchNotes, setShowPatchNotes] = useState(false);
   const [showUpdateBanner, setShowUpdateBanner] = useState(() => {
     try {
-      return localStorage.getItem("cs2_life_sim_seen_version") !== APP_VERSION;
+      return localStorage.getItem("cs2_life_sim_seen_revision") !== PATCH_REVISION;
     } catch {
       return true;
     }
@@ -70,8 +70,15 @@ export function App() {
   const dismissUpdateBanner = () => {
     setShowUpdateBanner(false);
     try {
-      localStorage.setItem("cs2_life_sim_seen_version", APP_VERSION);
+      localStorage.setItem("cs2_life_sim_seen_revision", PATCH_REVISION);
     } catch { /* ignore */ }
+  };
+
+  const applyUpdateRefresh = () => {
+    try {
+      localStorage.setItem("cs2_life_sim_seen_revision", PATCH_REVISION);
+    } catch { /* ignore */ }
+    window.location.reload();
   };
 
   const openPatchNotesFromBanner = () => {
@@ -80,19 +87,30 @@ export function App() {
   };
 
   const updateBannerNode = showUpdateBanner ? (
-    <div className="update-banner" role="status" aria-live="polite">
+    <div
+      className="update-banner"
+      role="status"
+      aria-live="polite"
+      style={{
+        background: "linear-gradient(90deg, rgba(250, 204, 21, 0.22), rgba(234, 179, 8, 0.14))",
+        borderBottom: "2px solid #facc15",
+        color: "#fef08a"
+      }}
+    >
       <div className="update-banner-text">
-        <span className="tag tag-gold">MAJ v{APP_VERSION}</span>
-        <span>
-          Nouvelle mise à jour disponible — {PATCH_NOTES[0]?.summary ?? "Consulte les nouveautés dans les Patch Notes."} (F5 si besoin)
+        <span className="tag tag-gold" style={{ background: "#facc15", color: "#0b1019", fontWeight: 900 }}>
+          UPDATE v{APP_VERSION}
+        </span>
+        <span style={{ color: "#fef9c3", fontWeight: 600 }}>
+          Nouvelle mise à jour prête ({PATCH_REVISION}) — {PATCH_NOTES[0]?.summary ?? "Actualise pour appliquer."}
         </span>
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
-        <button type="button" className="btn btn-primary btn-sm" onClick={openPatchNotesFromBanner}>
-          Voir Patch Notes
+        <button type="button" className="btn btn-primary btn-sm" style={{ background: "#facc15", color: "#0b1019", borderColor: "#facc15" }} onClick={applyUpdateRefresh}>
+          ↻ Actualiser
         </button>
-        <button type="button" className="btn btn-sm" onClick={dismissUpdateBanner} aria-label="Fermer la bannière">
-          ×
+        <button type="button" className="btn btn-sm" onClick={openPatchNotesFromBanner}>
+          Patch Notes
         </button>
       </div>
     </div>

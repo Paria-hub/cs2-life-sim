@@ -1,5 +1,5 @@
 const DEVICE_ID_KEY = "cs2_life_sim_device_id";
-const PLAYER_COUNTED_KEY = "cs2_life_sim_player_counted_v1";
+const PLAYER_COUNTED_KEY = "cs2_life_sim_player_counted_v2";
 
 /**
  * Returns true ONLY in real production human browser sessions.

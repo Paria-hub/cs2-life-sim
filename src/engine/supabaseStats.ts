@@ -1,8 +1,10 @@
 import { SUPABASE_CONFIG } from "../data/gameData";
+import { isTelemetryEnabled } from "./telemetry";
 
 export interface GlobalStats {
   totalPlayers: number;
   totalCareers: number;
+  onlineNow?: number;
 }
 
 export async function fetchGlobalStats(): Promise<GlobalStats | null> {
@@ -18,6 +20,30 @@ export async function fetchGlobalStats(): Promise<GlobalStats | null> {
       totalPlayers: Number(first.total_players ?? 0),
       totalCareers: Number(first.total_careers ?? 0)
     };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sends a lightweight presence heartbeat keyed by stable per-device UUID.
+ * Multiple tabs on the same browser count as 1 online player.
+ */
+export async function pingOnlinePresence(deviceId: string): Promise<number | null> {
+  if (!isTelemetryEnabled()) return null;
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/ping_online_presence`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_CONFIG.anonKey,
+        Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_device_id: deviceId })
+    });
+    if (!res.ok) return null;
+    const count = (await res.json()) as number;
+    return typeof count === "number" && Number.isFinite(count) ? count : null;
   } catch {
     return null;
   }
