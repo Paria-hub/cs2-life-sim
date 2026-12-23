@@ -1,3 +1,5 @@
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { CS_SPONSORS, STREAMERS } from "../../data/gameData";
 import { getMonthKey } from "../../engine/socialEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
@@ -7,6 +9,7 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 interface VideoType {
@@ -103,7 +106,7 @@ function getStreamerChecklist(state: PlayerState, st: StreamerDef) {
   };
 }
 
-export function YoutubeTab({ state, onUpdate, notify }: Props) {
+export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const doneCollabs = state.doneCollabs ?? [];
   const monthKey = getMonthKey(state.year, state.month);
   const curQuota = state.mediaQuota?.monthKey === monthKey
@@ -273,8 +276,8 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
           <div>
-            <h2>YouTube &amp; Twitch Studio</h2>
-            <div className="muted">Développe ta communauté, signe les 5 sponsors CS et débloque les collabs majeures</div>
+            <h2>{tr(lang, "YouTube & Twitch Studio")}</h2>
+            <div className="muted">{pickLang(lang, { fr: "Développe ta communauté, signe les 5 sponsors CS et débloque les collabs majeures", en: "Grow your community, sign all 5 CS sponsors and unlock major collabs", es: "Haz crecer tu comunidad, firma los 5 patrocinios CS y desbloquea collabs", pt: "Cresce a tua comunidade, assina os 5 patrocinadores CS e desbloqueia collabs", ru: "Развивай аудиторию, подпиши 5 спонсоров CS и открой коллабы" })}</div>
           </div>
           <button
             className="btn btn-sm"
@@ -286,7 +289,9 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
             disabled={streamsLeft <= 0 || state.ap <= 0 || state.stats.energy < 12}
             onClick={launchTwitchLive}
           >
-            {streamsLeft <= 0 ? `⏳ Quota lives (0/${MAX_STREAMS_PER_MONTH})` : `🟣 Lancer un Live Twitch (${streamsLeft}/${MAX_STREAMS_PER_MONTH})`}
+            {streamsLeft <= 0
+              ? `⏳ ${pickLang(lang, { fr: "Quota lives", en: "Stream quota", es: "Cuota streams", pt: "Cota lives", ru: "Лимит стримов" })} (0/${MAX_STREAMS_PER_MONTH})`
+              : `🟣 ${pickLang(lang, { fr: "Lancer un Live Twitch", en: "Start Twitch Stream", es: "Iniciar Directo Twitch", pt: "Iniciar Live Twitch", ru: "Запустить стрим Twitch" })} (${streamsLeft}/${MAX_STREAMS_PER_MONTH})`}
           </button>
         </div>
 

@@ -1,3 +1,5 @@
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
@@ -21,6 +23,7 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 function getCoachEval(trust: number): { label: string; tagClass: string; barColor: string } {
@@ -42,7 +45,7 @@ function formatDuration(months: number): string {
   return `${m} mois`;
 }
 
-export function ContractsTab({ state, onUpdate, notify }: Props) {
+export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const careerRating = getCareerRating(state);
   const playerStars = Math.max(
     getPlayerStars(careerRating, false),
@@ -274,9 +277,9 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <div>
-            <h2 style={{ marginBottom: 4 }}>Contrats &amp; Marché des Transferts</h2>
+            <h2 style={{ marginBottom: 4 }}>{tr(lang, "Contrats & Marché des Transferts")}</h2>
             <div className="muted">
-              Rating carrière : <strong>{careerRating.toFixed(2)}</strong> • ELO : <strong>{state.elo}</strong> • Hype : <strong>{hype}%</strong>
+              {pickLang(lang, { fr: "Rating carrière :", en: "Career rating:", es: "Rating de carrera:", pt: "Rating de carreira:", ru: "Рейтинг карьеры:" })} <strong>{careerRating.toFixed(2)}</strong> • ELO : <strong>{state.elo}</strong> • Hype : <strong>{hype}%</strong>
             </div>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -284,7 +287,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
               {formatStars(playerStars)} ({playerStars}★)
             </span>
             <span className="tag tag-ok" style={{ fontSize: 13 }}>
-              Valeur : {formatMoney(marketValue)}
+              {pickLang(lang, { fr: "Valeur :", en: "Value:", es: "Valor:", pt: "Valor:", ru: "Цена:" })} {formatMoney(marketValue)}
             </span>
           </div>
         </div>

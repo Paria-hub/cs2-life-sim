@@ -1,3 +1,5 @@
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { generateCoachProposals, getEffectiveOrgTier, getOrgTreasury, getTierObjectives } from "../../engine/coachProposals";
 import { getActiveCoachDef } from "../../data/tournamentsData";
 import { clamp, formatMoney, rand } from "../../engine/utils";
@@ -8,6 +10,7 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 const TIER_LABEL: Record<0 | 3 | 2 | 1, string> = {
@@ -17,7 +20,7 @@ const TIER_LABEL: Record<0 | 3 | 2 | 1, string> = {
   1: "Tier 1"
 };
 
-export function StructureTab({ state, onUpdate, notify }: Props) {
+export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const tier = getEffectiveOrgTier(state);
   const treasury = getOrgTreasury(state);
   const tierObj = getTierObjectives(state);
@@ -160,19 +163,19 @@ export function StructureTab({ state, onUpdate, notify }: Props) {
               <span className="tag tag-gold">{TIER_LABEL[tier]}</span>
               <span className="tag">{state.contract ? "Sous contrat" : state.ownTeam ? "Ta structure" : "Indépendant"}</span>
             </div>
-            <h2 style={{ marginTop: 4, marginBottom: 0 }}>Structure — {orgName}</h2>
-            <div className="muted" style={{ fontSize: 12 }}>Coach référent : <strong>{coachName}</strong> • Saisons HLTV {state.year}</div>
+            <h2 style={{ marginTop: 4, marginBottom: 0 }}>{tr(lang, "Structure —")} {orgName}</h2>
+            <div className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Coach référent :", en: "Head Coach:", es: "Coach principal:", pt: "Coach principal:", ru: "Главный тренер:" })} <strong>{coachName}</strong> • HLTV {state.year}</div>
           </div>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <div className="schedule-box" style={{ marginBottom: 0, padding: "8px 14px", textAlign: "right" }}>
-            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Trésorerie Structure</div>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>{pickLang(lang, { fr: "Trésorerie Structure", en: "Org Treasury", es: "Tesorería del Club", pt: "Tesouraria da Org", ru: "Казна клуба" })}</div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 20, fontWeight: 900, color: treasury >= 0 ? "var(--green)" : "var(--red)" }}>
               {formatMoney(treasury)}
             </div>
           </div>
           <button className="btn btn-primary btn-sm" onClick={handleRefreshProposals}>
-            📩 Demander des tournois au Coach
+            📩 {pickLang(lang, { fr: "Demander des tournois au Coach", en: "Request tournaments from Coach", es: "Pedir torneos al Coach", pt: "Pedir torneios ao Coach", ru: "Запросить турниры у тренера" })}
           </button>
         </div>
       </div>

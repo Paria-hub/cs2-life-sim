@@ -1,3 +1,5 @@
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { ACADEMIES, ACADEMY_TOURNAMENTS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { generateTeammates } from "../../engine/gameLogic";
 import {
@@ -15,6 +17,7 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 const LEVEL_RANK: Record<"local" | "eu" | "elite", number> = {
@@ -41,7 +44,7 @@ function barColor(value: number): string {
   return "var(--red)";
 }
 
-export function AcademyTab({ state, onUpdate, notify }: Props) {
+export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const hype = calcPlayerHype(state);
   const careerRating = getCareerRating(state);
   const acad = state.academy;
@@ -161,9 +164,15 @@ export function AcademyTab({ state, onUpdate, notify }: Props) {
           }}
         >
           <div>
-            <h2 style={{ margin: 0 }}>Académies CS — Année {state.year}</h2>
+            <h2 style={{ margin: 0 }}>{tr(lang, "Académies CS")} — {state.year}</h2>
             <div className="muted">
-              Éligibilité jeune talent (14–17 ans) • Essai en 3 maps (-1 AP)
+              {pickLang(lang, {
+                fr: "Éligibilité jeune talent (14–17 ans) • Essai en 3 maps (-1 AP)",
+                en: "Youth talent eligibility (14–17 yrs) • 3-map trial (-1 AP)",
+                es: "Elegibilidad joven talento (14–17 años) • Prueba de 3 mapas (-1 AP)",
+                pt: "Elegibilidade jovem talento (14–17 anos) • Teste em 3 mapas (-1 AP)",
+                ru: "Доступно для юниоров (14–17 лет) • Просмотр на 3 картах (-1 AP)"
+              })}
             </div>
           </div>
           <span className="tag tag-gold">🔥 Hype : {hype}/100</span>

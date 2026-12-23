@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates } from "../../engine/socialFeedEngine";
 import { clamp } from "../../engine/utils";
 import type { PlayerState, SocialPost } from "../../types/game";
@@ -7,6 +9,7 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 const ROLE_META: Record<SocialPost["role"], { label: string; color: string }> = {
@@ -20,7 +23,7 @@ const ROLE_META: Record<SocialPost["role"], { label: string; color: string }> = 
 
 type FilterId = "all" | SocialPost["category"];
 
-export function SocialFeedTab({ state, onUpdate, notify }: Props) {
+export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [filter, setFilter] = useState<FilterId>("all");
   const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const posts = state.socialFeed && state.socialFeed.length > 0 ? state.socialFeed : generateSocialPulse(state, monthKey);
@@ -90,24 +93,26 @@ export function SocialFeedTab({ state, onUpdate, notify }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <div>
-            <h2 style={{ margin: 0 }}>𝕏 Pulse Esport — {state.year}</h2>
+            <h2 style={{ margin: 0 }}>{tr(lang, "𝕏 Pulse Esport —")} {state.year}</h2>
             <div className="muted" style={{ fontSize: 12 }}>
-              Débats GOAT de l'ère : <strong>{goats.slice(0, 3).join(" • ")}</strong> • Rumeurs mercato, HLTV Awards &amp; drama
+              {pickLang(lang, { fr: "Débats GOAT de l'ère :", en: "Era GOAT debates:", es: "Debates GOAT de la era:", pt: "Debates GOAT da era:", ru: "Споры о GOAT эпохи:" })} <strong>{goats.slice(0, 3).join(" • ")}</strong>
             </div>
           </div>
           <button className="btn btn-primary btn-sm" disabled={alreadyRefreshed} onClick={refreshFeed}>
-            {alreadyRefreshed ? "✓ Actualisé ce mois" : "↻ Actualiser le feed"}
+            {alreadyRefreshed
+              ? pickLang(lang, { fr: "✓ Actualisé ce mois", en: "✓ Refreshed this month", es: "✓ Actualizado este mes", pt: "✓ Atualizado este mês", ru: "✓ Обновлено в этом мес." })
+              : pickLang(lang, { fr: "↻ Actualiser le feed", en: "↻ Refresh feed", es: "↻ Actualizar feed", pt: "↻ Atualizar feed", ru: "↻ Обновить ленту" })}
           </button>
         </div>
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {(
             [
-              ["all", "Pour toi"],
+              ["all", pickLang(lang, { fr: "Pour toi", en: "For you", es: "Para ti", pt: "Para ti", ru: "Для тебя" })],
               ["mercato", "Mercato"],
               ["drama", "Drama"],
               ["goat", "GOAT"],
-              ["results", "Résultats"]
+              ["results", pickLang(lang, { fr: "Résultats", en: "Results", es: "Resultados", pt: "Resultados", ru: "Результаты" })]
             ] as const
           ).map(([id, label]) => (
             <button

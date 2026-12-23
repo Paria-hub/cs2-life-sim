@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { TeamLogo } from "../TeamLogo";
 import { generateTeammates } from "../../engine/gameLogic";
 import { clamp } from "../../engine/utils";
@@ -8,6 +10,7 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 const ROLE_FILTERS: ReadonlyArray<RoleId | "ALL"> = ["ALL", "AWPer", "Entry", "IGL", "Lurker", "Support"];
@@ -43,7 +46,7 @@ function calcCompat(state: PlayerState, cand: typeof MARKETPLACE_POOL[number]): 
   return clamp(Math.round(cand.affinityBase + roleBonus + flagBonus - eloDiff / 160), 32, 99);
 }
 
-export function SeekTeamTab({ state, onUpdate, notify }: Props) {
+export function SeekTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [tName, setTName] = useState(state.customTeam.name);
   const [tTag, setTTag] = useState(state.customTeam.tag);
   const [roleFilter, setRoleFilter] = useState<RoleId | "ALL">("ALL");
@@ -109,15 +112,15 @@ export function SeekTeamTab({ state, onUpdate, notify }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <TeamLogo teamName={state.customTeam.name} size={28} year={state.year} />
-            <h2 style={{ margin: 0 }}>Seek Team — {state.customTeam.name} [{state.customTeam.tag}]</h2>
+            <h2 style={{ margin: 0 }}>{tr(lang, "Seek Team —")} {state.customTeam.name} [{state.customTeam.tag}]</h2>
           </span>
           <span className="tag">{state.customTeam.members.length + 1}/5</span>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-          <input className="input" maxLength={24} value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Nom équipe" />
+          <input className="input" maxLength={24} value={tName} onChange={(e) => setTName(e.target.value)} placeholder={pickLang(lang, { fr: "Nom équipe", en: "Team name", es: "Nombre equipo", pt: "Nome equipa", ru: "Название" })} />
           <input className="input" style={{ width: 90 }} value={tTag} onChange={(e) => setTTag(e.target.value)} maxLength={5} placeholder="TAG" />
-          <button className="btn btn-primary btn-sm" onClick={saveTeam}>Enregistrer</button>
-          <button className="btn btn-sm" onClick={autoFill}>Remplir auto (4 mates)</button>
+          <button className="btn btn-primary btn-sm" onClick={saveTeam}>{pickLang(lang, { fr: "Enregistrer", en: "Save", es: "Guardar", pt: "Guardar", ru: "Сохранить" })}</button>
+          <button className="btn btn-sm" onClick={autoFill}>{pickLang(lang, { fr: "Remplir auto (4 mates)", en: "Auto-fill (4 mates)", es: "Auto-llenar (4)", pt: "Auto-preencher (4)", ru: "Автозаполнить (4)" })}</button>
         </div>
         <div className="grid-auto">
           {state.customTeam.members.map((m) => (

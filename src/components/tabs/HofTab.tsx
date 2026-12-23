@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { pickLang } from "../../i18n/uiText";
 import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
 import { formatMoney, getCareerRating } from "../../engine/utils";
@@ -190,14 +191,14 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-        <h2>{isFr ? "Hall of Fame & Top Mondial Supabase" : "Hall of Fame & Global Top 100"}</h2>
+        <h2>{pickLang(lang, { fr: "Hall of Fame & Top Mondial Supabase", en: "Hall of Fame & Global Top 100", es: "Hall of Fame y Top 100 Mundial", pt: "Hall of Fame e Top 100 Mundial", ru: "Зал славы и Мировой Топ-100" })}</h2>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span className="pill">✨ Prestige : {prestige}</span>
           <button className="btn btn-sm" onClick={() => void shareCareer()}>
-            {isFr ? "📋 Partager" : "📋 Share"}
+            📋 {pickLang(lang, { fr: "Partager", en: "Share", es: "Compartir", pt: "Partilhar", ru: "Поделиться" })}
           </button>
           <button className="btn btn-sm" onClick={retireCareer}>
-            {isFr ? "Prendre ma retraite" : "Retire Career"}
+            {pickLang(lang, { fr: "Prendre ma retraite", en: "Retire Career", es: "Retirarse", pt: "Reformar-se", ru: "Завершить карьеру" })}
           </button>
         </div>
       </div>
@@ -210,18 +211,18 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
 
       <div className="grid-3" style={{ margin: "10px 0 14px" }}>
         <div className="row"><span>Rating</span><strong>{rating}</strong></div>
-        <div className="row"><span>{isFr ? "Matchs" : "Matches"}</span><strong>{state.matchesPlayed}</strong></div>
+        <div className="row"><span>{pickLang(lang, { fr: "Matchs", en: "Matches", es: "Partidos", pt: "Jogos", ru: "Матчи" })}</span><strong>{state.matchesPlayed}</strong></div>
         <div className="row"><span>Majors</span><strong>{state.majorsWon}</strong></div>
         <div className="row"><span>MVPs</span><strong>{state.mvps}</strong></div>
         <div className="row"><span>Elo</span><strong>{state.elo}</strong></div>
-        <div className="row"><span>{isFr ? "Gains totaux" : "Total Earned"}</span><strong>{formatMoney(state.totalEarned)}</strong></div>
+        <div className="row"><span>{pickLang(lang, { fr: "Gains totaux", en: "Total Earned", es: "Ganancias", pt: "Ganhos totais", ru: "Заработано" })}</span><strong>{formatMoney(state.totalEarned)}</strong></div>
       </div>
 
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-          <strong>{isFr ? "Objectifs de carrière" : "Career Objectives"} ({doneCount}/{milestones.length})</strong>
+          <strong>{pickLang(lang, { fr: "Objectifs de carrière", en: "Career Objectives", es: "Objetivos de carrera", pt: "Objetivos de carreira", ru: "Цели карьеры" })} ({doneCount}/{milestones.length})</strong>
           <span className="tag" style={{ borderColor: archetype.color, color: archetype.color }}>
-            {isFr ? "Archétype" : "Archetype"} : {archetype.label}
+            {pickLang(lang, { fr: "Archétype", en: "Archetype", es: "Arquetipo", pt: "Arquétipo", ru: "Архетип" })} : {archetype.label}
           </span>
         </div>
         <div className="grid-auto" style={{ gap: 10 }}>
@@ -247,13 +248,13 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button className={`btn btn-sm ${subtab === "global" ? "btn-primary" : ""}`} onClick={() => setSubtab("global")}>
-            {isFr ? "🌍 Top 100 Mondial" : "🌍 Global Top 100"}
+            🌍 {pickLang(lang, { fr: "Top 100 Mondial", en: "Global Top 100", es: "Top 100 Mundial", pt: "Top 100 Mundial", ru: "Мировой Топ-100" })}
           </button>
           <button className={`btn btn-sm ${subtab === "local" ? "btn-primary" : ""}`} onClick={() => setSubtab("local")}>
-            {isFr ? `💻 Mes carrières locales (${localRows.length})` : `💻 Local Careers (${localRows.length})`}
+            💻 {pickLang(lang, { fr: "Mes carrières locales", en: "Local Careers", es: "Carreras locales", pt: "Carreiras locais", ru: "Локальные карьеры" })} ({localRows.length})
           </button>
           <button className={`btn btn-sm ${subtab === "shame" ? "btn-primary" : ""}`} onClick={() => setSubtab("shame")}>
-            {isFr ? `☠️ Mur de la Honte (${shameEntries.length})` : `☠️ Wall of Shame (${shameEntries.length})`}
+            ☠️ {pickLang(lang, { fr: "Mur de la Honte", en: "Wall of Shame", es: "Muro de la Vergüenza", pt: "Mural da Vergonha", ru: "Стена позора" })} ({shameEntries.length})
           </button>
         </div>
         {subtab !== "shame" && (
