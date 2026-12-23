@@ -6,7 +6,7 @@ import { deleteSlot, getActiveSlot, listSaveSlots, loadFromSlot, saveToSlot, set
 import { isSoundEnabled, playBeep, toggleSound } from "./engine/sound";
 import { clamp, formatMoney, formatStars, getFaceitLvl, getPlayerStars, rand } from "./engine/utils";
 import { getInitialLang, getTranslations, persistLang } from "./i18n";
-import { tr } from "./i18n/uiText";
+import { pickLang, tr } from "./i18n/uiText";
 import { TeamLogo } from "./components/TeamLogo";
 import { TrophySprite } from "./components/TrophySprite";
 import { StartScreen } from "./components/StartScreen";
@@ -123,7 +123,7 @@ export function App() {
           <div>
             <h2 style={{ margin: 0 }}>📝 Patch Notes — V{APP_VERSION}</h2>
             <div className="muted" style={{ fontSize: 11.5, fontFamily: "var(--mono)" }}>
-              Dernière révision : {PATCH_REVISION} • Nouveautés en haut
+              {pickLang(lang, { fr: "Dernière révision :", en: "Latest revision:", es: "Última revisión:", pt: "Última revisão:", ru: "Последняя ревизия:" })} {PATCH_REVISION} • {pickLang(lang, { fr: "Nouveautés en haut", en: "Newest first", es: "Más recientes arriba", pt: "Mais recentes no topo", ru: "Сначала новые" })}
             </div>
           </div>
           <button className="btn btn-sm" onClick={() => setShowPatchNotes(false)}>✕</button>
@@ -135,14 +135,14 @@ export function App() {
                 <strong style={{ fontFamily: "var(--mono)", color: idx === 0 ? "var(--accent)" : "var(--text)" }}>V{entry.version}</strong>
                 <span className={`tag ${idx === 0 ? "tag-gold" : ""}`}>{entry.tag} • {entry.date}</span>
               </div>
-              <div className="muted" style={{ marginBottom: 8 }}>{entry.summary}</div>
+              <div className="muted" style={{ marginBottom: 8 }}>{lang === "fr" ? entry.summary : (entry.summaryEn ?? entry.summary)}</div>
               <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 6, fontSize: 12.2 }}>
                 {[...entry.items].reverse().map((it, i) => (
                   <li key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
                     <span className={`tag ${it.type === "new" ? "tag-ok" : it.type === "fix" ? "tag-ko" : it.type === "ui" ? "tag-gold" : ""}`} style={{ fontSize: 9.5, flexShrink: 0 }}>
                       {it.type.toUpperCase()}
                     </span>
-                    <span>{it.text}</span>
+                    <span>{lang === "fr" ? it.text : (it.en ?? tr(lang, it.text))}</span>
                   </li>
                 ))}
               </ul>

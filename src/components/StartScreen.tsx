@@ -16,6 +16,7 @@ import { resolveHeroSpotlight } from "../data/eraSpotlight";
 import { isProNicknameTaken } from "../engine/nicknameGuard";
 import { loadFromSlot } from "../engine/saveManager";
 import { APP_VERSION } from "../data/patchNotes";
+import { ERA_OPTIONS, getFamilyText, getRoleDesc, getTraitText } from "../i18n/creatorText";
 import { pickLang } from "../i18n/uiText";
 
 const RARITY_BORDER: Record<Rarity, string> = {
@@ -401,14 +402,9 @@ export function StartScreen({
                 value={startYear}
                 onChange={(e) => setStartYear(Number(e.target.value))}
               >
-                <option value={2013}>2013 — L&apos;Aube de CS:GO (NiP / VeryGames)</option>
-                <option value={2015}>2015 — Âge d&apos;Or (Fnatic / EnVyUs)</option>
-                <option value={2017}>2017 — Duel des Titans (SK / FaZe)</option>
-                <option value={2019}>2019 — Dynastie (Astralis / Liquid)</option>
-                <option value={2021}>2021 — Règne de s1mple (NAVI / Gambit)</option>
-                <option value={2023}>2023 — Naissance CS2 (Vitality / FaZe)</option>
-                <option value={2025}>2025 — Back-to-Back (Vitality / Spirit)</option>
-                <option value={2027}>2027 — Nouvelle Ère (Saison en cours)</option>
+                {ERA_OPTIONS.map((eo) => (
+                  <option key={eo.year} value={eo.year}>{pickLang(lang, eo.label)}</option>
+                ))}
               </select>
             </div>
             <div className="aaa-field-group">
@@ -449,22 +445,32 @@ export function StartScreen({
               return (
                 <div style={{ marginTop: 6, fontSize: 11.2, lineHeight: 1.35, color: "var(--gold)" }}>
                   <span className="tag tag-gold" style={{ marginRight: 6, fontSize: 9.5 }}>
-                    {isMinor ? `🎓 Mineur (${startAge} ans)` : `💼 Majeur (${startAge} ans)`}
+                    {isMinor
+                      ? `🎓 ${pickLang(lang, { fr: `Mineur (${startAge} ans)`, en: `Minor (${startAge} y/o)`, es: `Menor (${startAge} años)`, pt: `Menor (${startAge} anos)`, ru: `Юниор (${startAge} лет)` })}`
+                      : `💼 ${pickLang(lang, { fr: `Majeur (${startAge} ans)`, en: `Adult (${startAge} y/o)`, es: `Adulto (${startAge} años)`, pt: `Adulto (${startAge} anos)`, ru: `Взрослый (${startAge} лет)` })}`}
                   </span>
                   {isMinor
-                    ? (isFr
-                        ? "Commence jeune talent : le passage par une Académie est le chemin le plus simple (progression rapide + indemnité, petits jobs uniquement)."
-                        : "Start as a youth talent: joining an Academy is the easiest path (fast growth + stipend, minor jobs only).")
-                    : (isFr
-                        ? "Accès direct aux jobs Part-Time / Full-Time et aux contrats pro sans contrainte d'âge."
-                        : "Direct access to Part-Time / Full-Time jobs and pro contracts.")}
+                    ? pickLang(lang, {
+                        fr: "Commence jeune talent : le passage par une Académie est le chemin le plus simple (progression rapide + indemnité, petits jobs uniquement).",
+                        en: "Start as a youth talent: joining an Academy is the easiest path (fast growth + stipend, minor jobs only).",
+                        es: "Empieza como joven talento: entrar en una Academia es el camino más fácil (progreso rápido + beca, trabajos menores).",
+                        pt: "Começa como jovem talento: entrar numa Academia é o caminho mais fácil (evolução rápida + bolsa, empregos menores).",
+                        ru: "Старт как юниор: Академия — самый простой путь (быстрый рост + стипендия, подработки для несовершеннолетних)."
+                      })
+                    : pickLang(lang, {
+                        fr: "Accès direct aux jobs Part-Time / Full-Time et aux contrats pro sans contrainte d'âge.",
+                        en: "Direct access to Part-Time / Full-Time jobs and pro contracts.",
+                        es: "Acceso directo a trabajos Part-Time / Full-Time y contratos pro.",
+                        pt: "Acesso direto a empregos Part-Time / Full-Time e contratos pro.",
+                        ru: "Прямой доступ к Part-Time / Full-Time работе и про-контрактам."
+                      })}
                 </div>
               );
             })()}
           </div>
 
           <div className="aaa-field-group">
-            <span className="aaa-field-label">{isFr ? "RÉGION" : "REGION"}</span>
+            <span className="aaa-field-label">{pickLang(lang, { fr: "RÉGION", en: "REGION", es: "REGIÓN", pt: "REGIÃO", ru: "РЕГИОН" })}</span>
             <div className="aaa-region-pills">
               {ORIGINS.map((o) => (
                 <button
@@ -480,15 +486,15 @@ export function StartScreen({
           </div>
 
           <div className="aaa-field-group">
-            <span className="aaa-field-label">{isFr ? "RÔLE PRINCIPAL" : "ROLE"}</span>
+            <span className="aaa-field-label">{pickLang(lang, { fr: "RÔLE PRINCIPAL", en: "ROLE", es: "ROL PRINCIPAL", pt: "FUNÇÃO PRINCIPAL", ru: "ОСНОВНАЯ РОЛЬ" })}</span>
             <div className="aaa-role-segment">
               {CREATOR_ROLES.map((r) => {
                 const isCoachRole = r.id === "Coach";
                 const locked = isCoachRole; // Gameplay Coach dédié prévu dans une prochaine MAJ
                 const active = role === r.id;
                 const coachTitle = hofUnlocked
-                  ? (isFr ? "Débloqué (Retraite + 100% HoF) — Gameplay Coach en préparation (prochaine MAJ)" : "Unlocked (Retired + 100% HoF) — Coach gameplay coming soon")
-                  : (isFr ? "Requis : Retraite + 100% objectifs Hall of Fame (gameplay en préparation)" : "Requires: Retirement + 100% HoF objectives (coming soon)");
+                  ? pickLang(lang, { fr: "Débloqué (Retraite + 100% HoF) — Gameplay Coach en préparation (prochaine MAJ)", en: "Unlocked (Retired + 100% HoF) — Coach gameplay coming soon", es: "Desbloqueado (100% HoF) — Gameplay Coach pronto", pt: "Desbloqueado (100% HoF) — Gameplay Coach em breve", ru: "Открыто (100% HoF) — Геймплей тренера скоро" })
+                  : pickLang(lang, { fr: "Requis : Retraite + 100% objectifs Hall of Fame (gameplay en préparation)", en: "Requires: Retirement + 100% HoF objectives (coming soon)", es: "Requiere: Retiro + 100% objetivos HoF (pronto)", pt: "Requer: Reforma + 100% objetivos HoF (em breve)", ru: "Нужно: Завершение карьеры + 100% целей HoF (скоро)" });
                 return (
                   <button
                     key={r.id}
@@ -496,7 +502,7 @@ export function StartScreen({
                     disabled={locked}
                     onClick={() => setRole(r.id)}
                     className={`aaa-role-btn ${active ? "active" : ""} ${locked ? "locked" : ""}`}
-                    title={isCoachRole ? coachTitle : r.desc}
+                    title={isCoachRole ? coachTitle : getRoleDesc(r.id, lang, r.desc)}
                   >
                     {isCoachRole ? (hofUnlocked ? "🔓 Coach*" : "🔒 Coach") : r.id}
                   </button>
@@ -504,7 +510,7 @@ export function StartScreen({
               })}
             </div>
             <div className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>
-              {activeRole.desc} <span style={{ color: "var(--accent)", fontFamily: "var(--mono)" }}>• {activeRole.bonusText}</span>
+              {getRoleDesc(activeRole.id, lang, activeRole.desc)} <span style={{ color: "var(--accent)", fontFamily: "var(--mono)" }}>• {activeRole.bonusText}</span>
               {hofUnlocked && (
                 <span style={{ display: "block", color: "var(--gold)", marginTop: 3 }}>
                   {isFr
@@ -531,9 +537,9 @@ export function StartScreen({
               <div className="reroll-row">
                 <div className="reroll-info">
                   <span className="reroll-kind">{pickLang(lang, { fr: "ORIGINE", en: "ORIGIN", es: "ORIGEN", pt: "ORIGEM", ru: "СЕМЬЯ" })}</span>
-                  <span className="reroll-name">
+                  <span className="reroll-name" title={getFamilyText(family.id, lang, family).desc}>
                     <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[family.rarity], display: "inline-block" }} />
-                    <strong>{family.name}</strong>
+                    <strong>{getFamilyText(family.id, lang, family).name}</strong>
                     <span className="tag" style={{ fontSize: 9 }}>{family.rarity.toUpperCase()}</span>
                   </span>
                 </div>
@@ -549,13 +555,14 @@ export function StartScreen({
               {([0, 1] as const).map((idx) => {
                 const tr = traits[idx];
                 if (!tr) return null;
+                const trText = getTraitText(tr.id, lang, tr);
                 return (
                   <div key={idx} className="reroll-row">
                     <div className="reroll-info">
                       <span className="reroll-kind">{isFr ? `TRAIT ${idx + 1}` : `TRAIT ${idx + 1}`}</span>
-                      <span className="reroll-name" title={tr.desc}>
+                      <span className="reroll-name" title={trText.desc}>
                         <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[tr.rarity], display: "inline-block" }} />
-                        <strong>{tr.name}</strong>
+                        <strong>{trText.name}</strong>
                         <span className="tag" style={{ fontSize: 9 }}>{tr.rarity.toUpperCase()}</span>
                       </span>
                     </div>
@@ -607,7 +614,7 @@ export function StartScreen({
         })}
       </footer>
 
-      {showDrops && <DropsModal onClose={() => setShowDrops(false)} />}
+      {showDrops && <DropsModal lang={lang} onClose={() => setShowDrops(false)} />}
     </div>
   );
 }
