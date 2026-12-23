@@ -85,6 +85,8 @@ export function PickemModal({ year, onClose, onResult }: Props) {
   });
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
   const [draggedTeam, setDraggedTeam] = useState<string | null>(null);
+  const [stage, setStage] = useState<1 | 2 | 3>(1);
+  const [stagePassed, setStagePassed] = useState<Record<1 | 2 | 3, boolean | null>>({ 1: null, 2: null, 3: null });
   const [sim, setSim] = useState<SimResult | null>(null);
 
   useEffect(() => {
@@ -139,20 +141,35 @@ export function PickemModal({ year, onClose, onResult }: Props) {
   const validate = () => {
     if (totalPicks < 10) return;
     const outcome = simulateSwiss(pool);
+    // Valve official rule: exact bracket match only (3:0 placed in 3:1/3:2 = 0 pt, and vice versa)
     let hits = 0;
     picks["3-0"].forEach((t) => { if (outcome.threeZero.includes(t)) hits += 1; });
-    picks.adv.forEach((t) => { if (outcome.advanced.includes(t) || outcome.threeZero.includes(t)) hits += 1; });
+    picks.adv.forEach((t) => { if (outcome.advanced.includes(t)) hits += 1; });
     picks["0-3"].forEach((t) => { if (outcome.zeroThree.includes(t)) hits += 1; });
-    const medal = hits >= 7 ? "Diamant" : hits >= 5 ? "Or" : hits >= 3 ? "Argent" : "Bronze";
+
+    const passed = hits >= 5;
+    const nextStagePassed = { ...stagePassed, [stage]: passed };
+    setStagePassed(nextStagePassed);
+
+    const passedCount = Object.values(nextStagePassed).filter((v) => v === true).length;
+    const medal = passedCount === 3 ? "Diamant" : passedCount === 2 ? "Or" : passedCount === 1 ? "Argent" : "Bronze";
     setSim({ ...outcome, hits, medal });
     onResult(medal);
   };
 
   const isHit = (name: string, bucket: BucketId): boolean | null => {
     if (!sim) return null;
+    // Valve official rule: strict bracket match
     if (bucket === "3-0") return sim.threeZero.includes(name);
-    if (bucket === "adv") return sim.advanced.includes(name) || sim.threeZero.includes(name);
+    if (bucket === "adv") return sim.advanced.includes(name);
     return sim.zeroThree.includes(name);
+  };
+
+  const switchStage = (next: 1 | 2 | 3) => {
+    setStage(next);
+    setPicks({ "3-0": [], adv: [], "0-3": [] });
+    setSelectedTeam(null);
+    setSim(null);
   };
 
   const renderSlotRow = (bucket: BucketId, count: number, label: string, subLabel: string, tone: "win" | "loss") => {
@@ -214,12 +231,27 @@ export function PickemModal({ year, onClose, onResult }: Props) {
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className="card modal-box" style={{ maxWidth: 980, width: "100%" }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <h2 style={{ margin: 0 }}>Pick&apos;Em Major {year} — Group Stage</h2>
-            <span className="tag">Swiss System (16 équipes)</span>
+            <h2 style={{ margin: 0 }}>Pick&apos;Em Major {year} — Stage {stage === 1 ? "I" : stage === 2 ? "II" : "III"}</h2>
+            <div style={{ display: "flex", gap: 4 }}>
+              {([1, 2, 3] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`btn btn-sm ${stage === s ? "btn-primary" : ""}`}
+                  onClick={() => switchStage(s)}
+                >
+                  Stage {s === 1 ? "I" : s === 2 ? "II" : "III"}
+                  {stagePassed[s] === true ? " ✓" : stagePassed[s] === false ? " ×" : ""}
+                </button>
+              ))}
+            </div>
           </div>
           <button className="btn btn-sm" onClick={onClose} aria-label="Fermer">×</button>
+        </div>
+        <div className="muted" style={{ fontSize: 11.5, marginBottom: 10 }}>
+          Règles officielles Valve : <strong>5/10 bons pronostics minimum</strong> pour valider chaque Stage. Correspondance exacte requise (un <code>3:0</code> placé en <code>3:1/3:2</code> vaut 0 pt, et inversement).
         </div>
 
         <div className="swiss-layout">
@@ -290,8 +322,11 @@ export function PickemModal({ year, onClose, onResult }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
           {sim ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <span className="tag tag-gold" style={{ fontSize: 12.5 }}>
-                {sim.hits}/10 bons pronostics — Médaille {sim.medal}
+              <span className={`tag ${sim.hits >= 5 ? "tag-ok" : "tag-ko"}`} style={{ fontSize: 12 }}>
+                {sim.hits}/10 — {sim.hits >= 5 ? "Stage validé (5+)" : "Stage échoué (< 5)"}
+              </span>
+              <span className="tag tag-gold" style={{ fontSize: 12 }}>
+                Coin actuel : {sim.medal}
               </span>
               <span className="muted" style={{ fontSize: 11.5 }}>
                 3:0 réel : {sim.threeZero.join(", ") || "—"} • 0:3 réel : {sim.zeroThree.join(", ") || "—"}
