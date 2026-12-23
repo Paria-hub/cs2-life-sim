@@ -43,6 +43,44 @@ export function App() {
   const [tab, setTab] = useState<TabId>("play");
   const [toast, setToast] = useState<string | null>(null);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
+  const [showUpdateBanner, setShowUpdateBanner] = useState(() => {
+    try {
+      return localStorage.getItem("cs2_life_sim_seen_version") !== APP_VERSION;
+    } catch {
+      return true;
+    }
+  });
+
+  const dismissUpdateBanner = () => {
+    setShowUpdateBanner(false);
+    try {
+      localStorage.setItem("cs2_life_sim_seen_version", APP_VERSION);
+    } catch { /* ignore */ }
+  };
+
+  const openPatchNotesFromBanner = () => {
+    dismissUpdateBanner();
+    setShowPatchNotes(true);
+  };
+
+  const updateBannerNode = showUpdateBanner ? (
+    <div className="update-banner" role="status" aria-live="polite">
+      <div className="update-banner-text">
+        <span className="tag tag-gold">MAJ v{APP_VERSION}</span>
+        <span>
+          Nouvelle mise à jour disponible — {PATCH_NOTES[0]?.summary ?? "Consulte les nouveautés dans les Patch Notes."} (F5 si besoin)
+        </span>
+      </div>
+      <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
+        <button type="button" className="btn btn-primary btn-sm" onClick={openPatchNotesFromBanner}>
+          Voir Patch Notes
+        </button>
+        <button type="button" className="btn btn-sm" onClick={dismissUpdateBanner} aria-label="Fermer la bannière">
+          ×
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   // Active Match Room & Modals
   const [matchOpen, setMatchOpen] = useState(false);
@@ -277,6 +315,7 @@ export function App() {
   if (!state) {
     return (
       <>
+        {updateBannerNode}
         <StartScreen
           lang={lang}
           t={t}
@@ -352,6 +391,7 @@ export function App() {
 
   return (
     <div className="app-shell">
+      {updateBannerNode}
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <TeamLogo teamName={state.contract?.teamName ?? state.academy?.parentTeam ?? state.name} size={30} />
