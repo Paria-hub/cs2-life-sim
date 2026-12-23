@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import type { PlayerState } from "../../types/game";
+import { adminResetGlobalStats } from "../../engine/auth";
 import { clamp } from "../../engine/utils";
 
 interface Props {
   state: PlayerState;
+  adminAccessToken?: string;
+  adminUsername?: string;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
   onClose: () => void;
@@ -28,8 +31,22 @@ function readFeedbacks(): FeedbackItem[] {
   }
 }
 
-export function AdminModal({ state, onUpdate, notify, onClose }: Props) {
+export function AdminModal({ state, adminAccessToken, adminUsername, onUpdate, notify, onClose }: Props) {
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>(() => readFeedbacks());
+  const [resetBusy, setResetBusy] = useState(false);
+
+  const handleServerReset = async () => {
+    if (!adminAccessToken) {
+      notify("Connecte-toi avec un compte Admin Supabase pour réinitialiser les stats serveur.");
+      return;
+    }
+    if (!window.confirm("Remettre à 0 total_players et total_careers sur Supabase ?")) return;
+    setResetBusy(true);
+    const res = await adminResetGlobalStats(adminAccessToken);
+    setResetBusy(false);
+    if (res.ok) notify("✅ Stats globales remises à 0 sur Supabase !");
+    else notify(`❌ Refusé : ${res.error ?? "Rôle admin requis"}`);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -117,6 +134,29 @@ export function AdminModal({ state, onUpdate, notify, onClose }: Props) {
           <button className="btn btn-sm" onClick={() => apply({ sTierWins: state.sTierWins + 1 }, "+1 S-Tier")}>
             +1 S-Tier
           </button>
+        </div>
+
+        <div className="schedule-box" style={{ marginBottom: 14, borderColor: adminAccessToken ? "var(--gold)" : undefined }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <div>
+              <strong style={{ color: "var(--gold)", fontSize: 12, textTransform: "uppercase" }}>
+                🛡️ Gestion Serveur (RBAC)
+              </strong>
+              <div className="muted" style={{ fontSize: 11.5 }}>
+                {adminAccessToken
+                  ? `Session admin vérifiée (${adminUsername ?? "Admin"})`
+                  : "Mode debug local — connecte un compte is_admin pour les actions serveur."}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              disabled={!adminAccessToken || resetBusy}
+              onClick={handleServerReset}
+            >
+              {resetBusy ? "..." : "Reset Stats Globales"}
+            </button>
+          </div>
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>

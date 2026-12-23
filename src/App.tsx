@@ -19,6 +19,8 @@ const EseaTab = lazy(() => import("./components/tabs/EseaTab").then((m) => ({ de
 const HltvTab = lazy(() => import("./components/tabs/HltvTab").then((m) => ({ default: m.HltvTab })));
 const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) => ({ default: m.YoutubeTab })));
 import { AdminModal } from "./components/modals/AdminModal";
+import { AuthModal } from "./components/modals/AuthModal";
+import { fetchMyProfile, getStoredSession, type AuthSession, type UserProfile } from "./engine/auth";
 import { AwardsModal } from "./components/modals/AwardsModal";
 import { EventModal } from "./components/modals/EventModal";
 import { PickemModal } from "./components/modals/PickemModal";
@@ -102,11 +104,16 @@ export function App() {
   const [showFeedback, setShowFeedback] = useState(false);
   const [showAwards, setShowAwards] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredSession());
+  const [authProfile, setAuthProfile] = useState<UserProfile | null>(null);
   const [activeEvent, setActiveEvent] = useState<NarrativeEventDef | null>(null);
   const [endInfo, setEndInfo] = useState<{ badge: string; summary: string } | null>(null);
   const [caffeine, setCaffeine] = useState(0);
   const [autoFocus, setAutoFocus] = useState<"balanced" | "aim" | "sense" | "stream" | "rest">("balanced");
-  const isAdminUrl = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("admin") === "1";
+  // Strict RBAC: ?admin=1 works ONLY on local DEV server, never in production!
+  const isDevAdminShortcut = Boolean(import.meta.env.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("admin") === "1";
+  const canOpenAdmin = Boolean(authProfile?.isAdmin) || isDevAdminShortcut;
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const [darkMode, setDarkMode] = useState(() => {
     try { return localStorage.getItem("cs2_life_sim_theme") !== "light"; } catch { return true; }
@@ -118,6 +125,15 @@ export function App() {
   }, [darkMode]);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
+  useEffect(() => {
+    if (!authSession) { setAuthProfile(null); return; }
+    let cancelled = false;
+    void fetchMyProfile(authSession.accessToken, authSession.userId).then((prof) => {
+      if (!cancelled) setAuthProfile(prof);
+    });
+    return () => { cancelled = true; };
+  }, [authSession]);
 
   useEffect(() => {
     if (!toast) return;
@@ -416,8 +432,19 @@ export function App() {
           onLoadSlot={handleLoadSlot}
           onDeleteSlot={handleDeleteSlot}
           onShowPatchNotes={() => setShowPatchNotes(true)}
+          authLabel={authProfile?.username}
+          isAdmin={authProfile?.isAdmin}
+          onOpenAuth={() => setShowAuth(true)}
           onStart={handleStart}
         />
+        {showAuth && (
+          <AuthModal
+            session={authSession}
+            profile={authProfile}
+            onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
+            onClose={() => setShowAuth(false)}
+          />
+        )}
         {showPatchNotes && (
           <div className="modal-bg" onClick={() => setShowPatchNotes(false)}>
             <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
@@ -510,8 +537,11 @@ export function App() {
             </select>
             <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour" aria-label="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
             <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son" aria-label="Son">{soundOn ? "🔊" : "🔇"}</button>
+            <button className={`btn btn-sm ${authProfile?.isAdmin ? "btn-primary" : ""}`} onClick={() => setShowAuth(true)} title="Compte" aria-label="Compte">
+              {authProfile?.isAdmin ? "🛡️" : "👤"}
+            </button>
             <button className="btn btn-sm" onClick={() => setShowFeedback(true)} title="Feedback" aria-label="Feedback">💬</button>
-            {isAdminUrl && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Debug" aria-label="Admin Debug">🛠️</button>}
+            {canOpenAdmin && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Panel" aria-label="Admin Panel">🛠️</button>}
             <button className="btn btn-sm" onClick={() => {
               if (window.confirm("Prendre ta retraite et terminer cette carrière ?")) {
                 try {
@@ -973,9 +1003,19 @@ export function App() {
           onClose={() => setShowAwards(false)}
         />
       )}
-      {showAdmin && (
+      {showAuth && (
+        <AuthModal
+          session={authSession}
+          profile={authProfile}
+          onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
+          onClose={() => setShowAuth(false)}
+        />
+      )}
+      {showAdmin && canOpenAdmin && (
         <AdminModal
           state={state}
+          adminAccessToken={authProfile?.isAdmin ? authSession?.accessToken : undefined}
+          adminUsername={authProfile?.username}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)}
           notify={notify}
           onClose={() => setShowAdmin(false)}
