@@ -43,6 +43,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "balance", text: "Économie & anti-spam : charges mensuelles de vie, jobs à mi-temps bloqués sous contrat pro T2/T1, quotas YouTube/Twitch (2 vidéos & 2 lives/mois), sponsors relevés (1 500 → 28 000 fans), Faceit Premium 1×/mois, Relations anti-spam avec rencontre RNG, bonus rôle à l'entraînement et tendinite/burnout." },
       { type: "fix", text: "Équipes réelles de l'ère dans HLTV & Mercato (filtre ère actif par défaut ; ex. en 2015 : NiKo → MOUZ, apEX → EnVyUs, FalleN → Luminosity, zéro Falcons / Vitality / Spirit / FURIA)." },
       { type: "fix", text: "Sauvegardes 4 slots avec rollback atomique, persistance complète après F5 (Matchs Pro Simulés, paris, propositions du coach, orgLedger, médailles Pick'Em, Awards, ESEA) et télémétrie propre (bloquée en dev/localhost/webdriver, décrément idempotent)." },
+      { type: "fix", text: "Anti-exploit Créateur : Origine, Trait 1, Trait 2 et compteurs de rerolls persistés dans localStorage (rafraîchir la page F5 ne reroll plus gratuitement ; réinitialisé uniquement au lancement d'une nouvelle carrière)." },
       { type: "ui", text: "Interface HLTV/FACEIT sobre (Mode Nuit / Jour), barre Loyauté, KPI trophées Pixel Art, langue auto FR/EN/ES/PT/RU et disclaimer fan-game non officiel." }
     ]
   }
