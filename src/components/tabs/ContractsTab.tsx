@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
@@ -51,6 +52,22 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
   const marketValue = getMarketValueByStars(playerStars);
   const hype = calcPlayerHype(state);
   const contract = state.contract;
+  const [negBonus, setNegBonus] = useState<Record<string, number>>({});
+  const [negTried, setNegTried] = useState<Record<string, boolean>>({});
+
+  const handleNegotiate = (team: TeamDef) => {
+    if (negTried[team.name]) return;
+    setNegTried((prev) => ({ ...prev, [team.name]: true }));
+    const chance = clamp(Math.round(35 + hype * 0.4 + state.stats.rep * 0.25 + (careerRating - 1.0) * 35), 25, 85);
+    const ok = Math.random() * 100 < chance;
+    if (ok) {
+      setNegBonus((prev) => ({ ...prev, [team.name]: 1.15 }));
+      notify(`💼 Négociation réussie avec ${team.name} ! (+15% salaire)`);
+    } else {
+      notify(`❌ ${team.name} refuse d'augmenter l'offre (-2 Rép).`);
+      onUpdate({ ...state, stats: { ...state.stats, rep: clamp(state.stats.rep - 2) } });
+    }
+  };
 
   const handleTeamBuilding = () => {
     if (!contract) return;
@@ -130,7 +147,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
       teamName: team.name,
       tier: team.tier,
       country: team.country,
-      salary,
+      salary: Math.round(salary * (negBonus[team.name] ?? 1)),
       yearsTotal,
       monthsLeft: yearsTotal * 12,
       monthsPlayed: 0,
@@ -457,8 +474,16 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
                     disabled={isCurrent || !canSign}
                     onClick={() => handleSign(team)}
                   >
-                    {isCurrent ? "✅ Équipe actuelle" : canSign ? (state.ownTeam ? "Trahir & Signer" : "Signer") : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
+                    {isCurrent ? "✅ Équipe actuelle" : canSign ? (state.ownTeam ? "Trahir & Signer" : `Signer${negBonus[team.name] ? " (+15%)" : ""}`) : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
                   </button>
+                  {canSign && !isCurrent && !negTried[team.name] && (
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => handleNegotiate(team)}
+                    >
+                      💼 Négocier (+15%)
+                    </button>
+                  )}
                   {canSign && !isCurrent && state.ownTeam && (
                     <button
                       className="btn btn-sm"

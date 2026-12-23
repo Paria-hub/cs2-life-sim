@@ -6,6 +6,7 @@ import { getArchivedBansForYear, getBanTypeLabel, getProBanStatus } from "../../
 import { getFullYearEvents, getUpcomingEvents, ORGANIZER_BADGE } from "../../data/eventCalendar";
 import { computeMajorInvites, getPlayerMajorEntryPool } from "../../engine/majorQualification";
 import { applyMatchResultToWorld, ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
+import { calcMaxBetStake } from "../../engine/balanceEngine";
 import { TrophySprite } from "../TrophySprite";
 import {
   clamp,
@@ -303,17 +304,24 @@ const BET_STAKES = [50, 100, 250, 500] as const;
 export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }: HltvTabProps) {
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
-  const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches(state.year));
+  const [matches, setMatches] = useState<SimulatedMatch[]>(() =>
+    state.recentProMatches && state.recentProMatches.length > 0
+      ? state.recentProMatches
+      : getInitialMatches(state.year)
+  );
   const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year));
   const [betStake, setBetStake] = useState<number>(100);
   const [fixtureSeq, setFixtureSeq] = useState<number>(0);
 
   useEffect(() => {
-    setMatches(getInitialMatches(state.year));
+    if (!state.recentProMatches || state.recentProMatches.length === 0) {
+      setMatches(getInitialMatches(state.year));
+    }
     setMercato(getInitialMercato(state.year));
   }, [state.year]);
-  const [onlyCurrentEra, setOnlyCurrentEra] = useState(false);
+  const [onlyCurrentEra, setOnlyCurrentEra] = useState(true);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
+  const maxBetStake = calcMaxBetStake(state.money);
   const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const hltvQuota = state.hltvQuota?.monthKey === currentMonthKey
     ? state.hltvQuota
@@ -420,11 +428,13 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
     const nextMatch = createSimulatedMatch(matches.length, eraTeams, state.year);
     const winner = nextMatch.scoreA > nextMatch.scoreB ? nextMatch.teamA : nextMatch.teamB;
     const nextWorld = applyMatchResultToWorld(liveWorld, nextMatch.teamA, nextMatch.teamB, winner, "lan");
-    setMatches((prev) => [nextMatch, ...prev].slice(0, 10));
+    const nextMatches = [nextMatch, ...matches].slice(0, 10);
+    setMatches(nextMatches);
     onUpdate(
       {
         ...state,
         worldState: nextWorld,
+        recentProMatches: nextMatches,
         hltvQuota: { ...hltvQuota, sims: hltvQuota.sims + 1 }
       },
       `📊 Match HLTV : ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (classement mis à jour)`
@@ -437,8 +447,17 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       notify(`Limite mensuelle atteinte (${MAX_MONTHLY_BETS} paris/mois).`);
       return;
     }
-    if (state.money < betStake) {
-      notify(`Fonds insuffisants (${formatMoney(betStake)} requis).`);
+    // ESIC Integrity Rule: strictly prohibit betting on your own team's match
+    if (state.contract && (fixture.teamA === state.contract.teamName || fixture.teamB === state.contract.teamName)) {
+      notify(`🚫 Règle d'intégrité ESIC : interdit de parier sur un match de ${state.contract.teamName} !`);
+      onUpdate(
+        { ...state, suspicion: clamp(state.suspicion + 10) },
+        `⚠️ Alerte ESIC : tentative de pari sur son propre match (${fixture.teamA} vs ${fixture.teamB}) — +10% suspicion.`
+      );
+      return;
+    }
+    if (betStake > maxBetStake || state.money < betStake) {
+      notify(`Mise invalide (max autorisé selon bankroll : ${formatMoney(maxBetStake)}).`);
       return;
     }
     const tA = teamByName.get(fixture.teamA);
@@ -483,7 +502,8 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       score: scoreStr
     };
 
-    setMatches((prev) => [betMatch, ...prev].slice(0, 10));
+    const nextMatches = [betMatch, ...matches].slice(0, 10);
+    setMatches(nextMatches);
     setFixtureSeq((s) => s + 1);
 
     const logMsg = won
@@ -496,6 +516,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
         ...state,
         money: nextMoney,
         worldState: nextWorld,
+        recentProMatches: nextMatches,
         hltvQuota: { ...hltvQuota, bets: hltvQuota.bets + 1 },
         resolvedBets: [nextBet, ...resolvedBets].slice(0, 8)
       },
@@ -721,9 +742,11 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                   <button
                     key={st}
                     type="button"
+                    disabled={st > maxBetStake}
                     className={`btn btn-sm ${betStake === st ? "btn-primary" : ""}`}
                     style={{ padding: "2px 7px", fontSize: 11 }}
                     onClick={() => setBetStake(st)}
+                    title={st > maxBetStake ? `Plafond bankroll : ${formatMoney(maxBetStake)}` : `Miser ${st} $`}
                   >
                     {st} $
                   </button>
