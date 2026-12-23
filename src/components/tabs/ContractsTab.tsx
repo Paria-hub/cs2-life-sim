@@ -1,4 +1,5 @@
 import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
+import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
 import {
   calcPlayerHype,
@@ -148,7 +149,22 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
             mvpsAtSign: state.mvps
           }
         : undefined,
-      teammates: generateTeammates(false)
+      teammates: (() => {
+        const real = getTeamRosterForYear(team.name, state.year);
+        if (!real || real.length < 4) return generateTeammates(false);
+        return real
+          .filter((p) => p.name !== rivalName)
+          .slice(0, 4)
+          .map((p, i) => ({
+            id: `real_${team.short}_${i}_${p.name.toLowerCase()}`,
+            name: p.name,
+            flag: p.flag,
+            role: p.role,
+            age: rand(19, 28),
+            affinity: rand(56, 78),
+            rating: p.rating
+          }));
+      })()
     };
 
     const dmText = isReplacing5Star

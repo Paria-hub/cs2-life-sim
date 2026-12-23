@@ -35,6 +35,8 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "Contrats : grille Map Pool personnel (9 maps) avec entraînement (-8 Énergie → +8% maîtrise)." },
       { type: "new", text: "HoF : tri dynamique (Legacy Score / Majors / Rating / Fans), bouton Partager, médailles Pick'Em et historique HLTV Awards persistés." },
       { type: "new", text: "ESEA : affichage du RWS et bouton Faceit Premium (8 $)." },
+      { type: "new", text: "Vrais rosters pros HLTV (5 vrais joueurs) pour toutes les ères (2013 → 2025+) dans HLTV et lors de la signature de contrat pro." },
+      { type: "new", text: "Gala annuel HLTV Awards non skippable (4 scènes mini-cinématiques) : Team of the Year, Panel Awards officiels (Anchor ≤ 2025 / Support ≥ 2026), Top 20 (#20 → #4), prédiction #1 et podium final #3 → #1." },
       { type: "new", text: "Pick'Em Major complet avec Playoffs BO3 (Quarts → Demis → Grande Finale) et simulation Elo." },
       { type: "new", text: "Rôle Coach (HoF) avec bonus PRAC initial (+20%) et rumeurs Mercato ciblant directement ton joueur (badge TOI)." },
       { type: "new", text: "Bilan de Saison dans HLTV Awards (Winrate, Elo, Gains, Pick'Em Coin) et manifest PWA installable (PC / mobile)." },

@@ -1091,3 +1091,32 @@ body::before {
     border-bottom-color: var(--accent);
   }
 }
+
+/* =========================================================
+   HLTV Awards Gala Mini-Cinématique
+   ========================================================= */
+.gala-shell {
+  border-color: rgba(245, 197, 66, 0.35);
+}
+.gala-progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.gala-progress span {
+  height: 3px;
+  border-radius: 99px;
+  background: var(--border);
+  transition: background 0.25s ease;
+}
+.gala-progress span.on {
+  background: var(--gold);
+}
+@keyframes galaReveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.gala-scene {
+  animation: galaReveal 0.32s ease-out;
+}
