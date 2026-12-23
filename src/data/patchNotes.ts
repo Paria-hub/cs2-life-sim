@@ -35,6 +35,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "Contrats : grille Map Pool personnel (9 maps) avec entraînement (-8 Énergie → +8% maîtrise)." },
       { type: "new", text: "HoF : tri dynamique (Legacy Score / Majors / Rating / Fans), bouton Partager, médailles Pick'Em et historique HLTV Awards persistés." },
       { type: "new", text: "ESEA : affichage du RWS et bouton Faceit Premium (8 $)." },
+      { type: "new", text: "Bannière de mise à jour automatique en haut de l'écran (accueil & en jeu) avec bouton Voir Patch Notes et fermeture mémorisée par version." },
       { type: "ui", text: "Nouvelle interface AAA : écran d'accueil split-screen (4 saves épurées à gauche, créateur underline à droite), sidebar verticale pleine hauteur, topbar épurée (sans barre Focus flottante) et grille d'actions équilibrée." },
       { type: "new", text: "Vrais trophées Pick'Em SVG par époque : trophées triangle/bouclier (2014–2018) et pièces rondes gravées (2019–2026) Bronze / Argent / Or / Diamant." },
       { type: "ui", text: "Refonte UI sobre façon HLTV/FACEIT : retrait des bordures gauches style IA et des emojis bruyants, onglets underline, topbar groupée, planning numéroté, barres d'attributs dynamiques et Mode Nuit / Jour." },

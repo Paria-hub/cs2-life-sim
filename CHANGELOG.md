@@ -15,6 +15,7 @@ Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versio
 - **NEW** : **Classement HLTV dynamique par ère (`2013 → 2025+`)** : `15` T1 (`#1–15`), `11` T2 (`#16–26`), `6` T3 (`#27–32`) synchronisés dans `HLTV`, `Contrats` et `Pick'Em`.
 - **NEW** : **Mercato & Transferts IA dynamiques** par ère : `RUMEUR` (`%` fiabilité évolutif), `OFFICIEL`, `TRIAL`, `BENCH`, buyouts estimés et bouton `Actualiser Mercato`.
 - **NEW** : `Seek Team` marketplace (12 free agents, filtres rôle, `Compat %`), `Map Pool` personnel (9 maps), tri & partage `HoF`, `RWS` & `Faceit Premium (8 $)` dans `ESEA`, calendrier S-Tier & médailles Pick'Em dans `HLTV`.
+- **NEW** : **Bannière de mise à jour automatique** en haut de l'écran (accueil & en jeu), mémorisée par `APP_VERSION` (`localStorage`), avec accès direct aux Patch Notes.
 - **UI** : **Nouvelle interface AAA** : écran d'accueil split-screen (hero + 4 saves épurées à gauche, créateur underline sans boîtes imbriquées à droite), **sidebar verticale groupée** en jeu (`CARRIÈRE`, `COMPÉTITION`, `SCÈNE`, `MÉDIA & MATOS`).
 - **NEW** : **Trophées Pick'Em SVG (`PickemCoin`)** fidèles à Valve : triangle/bouclier (`2014–2018`) et pièce ronde gravée (`2019–2026`) `Bronze / Argent / Or / Diamant`.
 - **UI** : Refonte sobre façon HLTV/FACEIT (retrait des bordures gauches style IA et des emojis superflus, onglets underline, topbar groupée, planning numéroté, barres d'attributs colorées dynamiquement, Mode Nuit / Jour + contraste amélioré).
