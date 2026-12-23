@@ -11,9 +11,14 @@ Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versio
 - **NEW** : 32 équipes HLTV triées par points, 21 pros (portraits studio SVG), 24 académies par époque, 6 compétitions dont `MAJOR CS`.
 - **NEW** : 8 caisses officielles avec vrais noms de skins, `High-Roller 200 $`, `Souvenir` (`Dragon Lore 0.05%`) et `Trade-Up`.
 - **NEW** : 9 événements narratifs (dont `322 permaban`) et `EndScreen` avec 4 choix de reconversion.
-- **UI** : Design matte FACEIT/HLTV, **Mode Nuit / Jour (`🌙/☀️`)**, bouton **Son (`🔊/🔇`)**, `tabular-nums`.
+- **NEW** : **Pick'Em Major officiel façon Valve** : Group Stage Swiss (16 équipes, Drag & Drop + clic), 3 Stages (`I`, `II`, `III`), règle stricte `3:0 ≠ 3:1/3:2`, seuil `5/10` et Coin `Bronze → Diamant`.
+- **NEW** : **Classement HLTV dynamique par ère (`2013 → 2025+`)** : `15` T1 (`#1–15`), `11` T2 (`#16–26`), `6` T3 (`#27–32`) synchronisés dans `HLTV`, `Contrats` et `Pick'Em`.
+- **NEW** : `Seek Team` marketplace (12 free agents, filtres rôle, `Compat %`), `Map Pool` personnel (9 maps), tri & partage `HoF`, `RWS` & `Faceit Premium (8 $)` dans `ESEA`, calendrier S-Tier & médailles Pick'Em dans `HLTV`.
+- **UI** : Refonte sobre façon HLTV/FACEIT (retrait des bordures gauches style IA et des emojis superflus, onglets underline, topbar groupée, planning numéroté, barres d'attributs colorées dynamiquement, Mode Nuit / Jour + contraste amélioré).
+- **FIX** : Persistance complète (`ESEA`, `Coach`, `Collabs`, `Affinités`, `Hackusations`, `awardsHistory`, `pickemMedals`), sauvegarde auto `MatchRoom` avant interview, warning React `EndScreen`, synchro du thème au 1er clic, labels de version unifiés sur `v0.0.1` (`APP_VERSION` + `i18n` + log initial).
 - **FIX** : Clé Prestige alignée (`cs2_life_sim_prestige_pts`), fix `Live Twitch` (`dailyQ.stream - 1`), versement `Famille riche` (`+300 $/mois`), sauvegarde HoF locale à la retraite.
 - **BALANCE** : Verrouillage Mercato des contrats `T1 / T2 / T3` selon Elo & Rating.
+- **CHORE** : `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/pull_request_template.md`, CI GitHub Actions, `Dependabot`, `ErrorBoundary`, `a11y` (`tablist` / `prefers-reduced-motion`), code-splitting `React.lazy` (**-21 %** bundle initial), `tsconfig.json` strict (`noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames`) et **`14 / 14` tests Vitest** (dont simulation headless de 50 carrières et ères HLTV).
 
 ## [19.2.0] — 2026-12-22 (`I18N`)
 - **NEW** : Détection automatique de la langue Windows/navigateur (`FR / EN / ES / PT / RU`) + `?lang=XX`.

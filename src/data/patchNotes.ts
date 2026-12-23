@@ -28,9 +28,17 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "Données complètes : 32 équipes HLTV triées par points, 21 pros avec portraits studio SVG, 24 académies par époque, 6 compétitions dont MAJOR CS." },
       { type: "new", text: "8 caisses officielles avec vrais noms de skins, High-Roller 200 $, Souvenir (Dragon Lore 0.05%) et Trade-Up." },
       { type: "new", text: "9 événements narratifs (dont 322 permaban) et EndScreen avec 4 choix de reconversion." },
-      { type: "ui", text: "Design matte FACEIT/HLTV, Mode Nuit / Jour (🌙/☀️), bouton Son (🔊/🔇) et tabular-nums." },
-      { type: "fix", text: "Alignement de la clé Prestige (cs2_life_sim_prestige_pts), fix Live Twitch (dailyQ.stream - 1), versement Famille riche (+300 $/mois) et sauvegarde HoF locale à la retraite." },
-      { type: "balance", text: "Verrouillage Mercato des contrats T1/T2/T3 selon Elo & Rating (messages 🔒 exacts)." }
+      { type: "new", text: "Pick'Em Major officiel façon Valve : Group Stage Swiss (16 équipes, Drag & Drop + clic), 3 Stages (I, II, III), règle stricte 3:0 ≠ 3:1/3:2, seuil 5/10 et Coin Bronze → Diamant." },
+      { type: "new", text: "Classement HLTV dynamique par ère (2013 → 2025+) : Top 1–15 Tier 1, Top 16–26 Tier 2, Top 27–32 Tier 3 (branché dans HLTV, Contrats et Pick'Em)." },
+      { type: "new", text: "Seek Team : marketplace de 12 free agents avec filtres par rôle et score Compat %, recrutement et retrait de membres." },
+      { type: "new", text: "Contrats : grille Map Pool personnel (9 maps) avec entraînement (-8 Énergie → +8% maîtrise)." },
+      { type: "new", text: "HoF : tri dynamique (Legacy Score / Majors / Rating / Fans), bouton Partager, médailles Pick'Em et historique HLTV Awards persistés." },
+      { type: "new", text: "ESEA : affichage du RWS et bouton Faceit Premium (8 $)." },
+      { type: "ui", text: "Refonte UI sobre façon HLTV/FACEIT : retrait des bordures gauches style IA et des emojis bruyants, onglets underline, topbar groupée, planning numéroté, barres d'attributs dynamiques et Mode Nuit / Jour." },
+      { type: "fix", text: "Persistance complète (ESEA, Coach, Collabs, Affinités, Hackusations), sauvegarde auto MatchRoom avant interview, warning React EndScreen corrigé et contraste Mode Jour renforcé." },
+      { type: "fix", text: "Alignement de la clé Prestige (cs2_life_sim_prestige_pts), fix Live Twitch (dailyQ.stream - 1), versement Famille riche (+300 $/mois), labels de version unifiés sur v0.0.1." },
+      { type: "balance", text: "Verrouillage Mercato des contrats T1/T2/T3 selon Elo & Rating." },
+      { type: "new", text: "Standards repo & perf : README, CONTRIBUTING, SECURITY, CI GitHub Actions, Dependabot, ErrorBoundary React, a11y (tablist/reduced-motion), code-splitting (-21% bundle initial), TypeScript ultra-strict et 14 tests Vitest." }
     ]
   },
   {
