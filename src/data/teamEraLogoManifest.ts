@@ -104,7 +104,8 @@ export function resolveTeamLogoFile(teamName: string, year?: number): string | n
   if (!list) {
     const lower = trimmed.toLowerCase();
     for (const [k, v] of Object.entries(TEAM_ERA_LOGOS)) {
-      if (lower === k.toLowerCase() || lower.includes(k.toLowerCase())) {
+      const kLower = k.toLowerCase();
+      if (lower === kLower || lower.includes(kLower) || (lower.length >= 4 && kLower.includes(lower))) {
         list = v;
         break;
       }
