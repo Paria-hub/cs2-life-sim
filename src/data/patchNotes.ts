@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r15";
+export const PATCH_REVISION = "2026-12-23-r16";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -57,7 +57,8 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "fix", text: "Correctifs QA Red-Team (P0/P1/P2) : retraite atomique unique (anti-duplication HoF/Prestige), validation/clamping strict des sauvegardes localStorage (NaN/Infinity/mois négatif/stats/tableaux), plafonds d'âge appliqués globalement (y compris Skip +1 An et Staff Pro limité 1×/mois + 1 AP), coach facturé même en cas de licenciement en cours de mois, quota mensuel propositions Coach, pendingEventId persisté (anti-skip F5), Caisses/Souvenir/Trade-Up filtrés par ère (Trade-Up passé à 10 skins avec EV plafonnée), Marché Noir ban immédiat à 100%, négociation salariale persistée, cohérence displacedPros, quota Démos 1×/j, maxLength inputs et Escape sur Patch Notes." },
       { type: "ui", text: "Correctifs UI live 1280×720 : retour à la ligne propre sur les boutons de jobs Part-Time (plus de chevauchement), contraste Light Mode corrigé sur la bannière jaune UPDATE v0.0.1, et contraste Dark Mode renforcé sur HLTV EVENTS." },
       { type: "new", text: "Système d'intégrité complet & Toggle Cheat (Pré-Match / Mid-Match dans MatchRoom, visible uniquement si équipement Marché Noir possédé) : risque contextuel Online 1.0× / ESEA 1.35× / LAN Offline 2.2×, ban live instantané (VAC BAN / ADMIN LAN BAN / ESIC 322), machine à états Hackusations (Clean → Clips → Sous enquête → Avertissement final → Banni), POV/Handcam 1×/mois (-1 AP, plus efficace si legit), et écran FIN DE PARTIE — BANNI écrit (trophées vacated, Coach HoF verrouillé)." },
-      { type: "new", text: "Nouvel onglet 𝕏 Pulse Esport (procédural, zéro API, adapté à chaque ère 2013–2027+) : rumeurs mercato, HLTV Awards, équipe du moment, débats GOAT sans spoiler d'ère, drama/trahisons/hackusations, sondages communautaires, likes, réponses (Humble / Pro / Trash-talk) et ring buffer persisté à 60 posts max." }
+      { type: "new", text: "Nouvel onglet 𝕏 Pulse Esport (procédural, zéro API, adapté à chaque ère 2013–2027+) : rumeurs mercato, HLTV Awards, équipe du moment, débats GOAT sans spoiler d'ère, drama/trahisons/hackusations, sondages communautaires, likes, réponses (Humble / Pro / Trash-talk) et ring buffer persisté à 60 posts max." },
+      { type: "new", text: "Hero Spotlight dynamique Butterfly Effect (StartScreen) : sur tout slot contenant une sauvegarde vivante, les 3 équipes affichées (ex. Falcons, Furia & Vitality) et le podium #1/#2/#3 reflètent automatiquement le worldState live (transferts IA + joueur s'il atteint le Top 3), même si le joueur est encore Solo Queue / Amateur." }
     ]
   }
 ];

@@ -12,7 +12,7 @@ import {
 import { loadFromSlot, saveToSlot } from "./saveManager";
 import { canUseCheatToggle, computeCheatRoundImpact, getCheatContextMultiplier, getHackusationStage } from "./integrityEngine";
 import { appendSocialPosts, getEraGoatCandidates, MAX_SOCIAL_POSTS } from "./socialFeedEngine";
-import { getEraSpotlight } from "../data/eraSpotlight";
+import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
 import { getTeamPixelLogo } from "../data/teamPixelLogos";
 import { getTrophyMatrix, type TrophyKind } from "../components/TrophySprite";
@@ -895,5 +895,35 @@ describe("QA Red-Team Regression Guards", () => {
       retweets: 0
     }));
     expect(appendSocialPosts([], flood).length).toBeLessThanOrEqual(MAX_SOCIAL_POSTS);
+  });
+
+  it("updates StartScreen Hero Spotlight dynamically via Butterfly Effect even when player is amateur", () => {
+    const emptySpot = resolveHeroSpotlight(2027, null);
+    expect(emptySpot.subtitle).toBe("FALCONS, FURIA & VITALITY");
+    expect(emptySpot.isLive).toBeFalsy();
+
+    const amateur = createNewCareer({ name: "MyStar", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    amateur.contract = null;
+    amateur.matchesPlayed = 10;
+    amateur.ratingSum = 14.5; // 1.45 avg -> enters Top 3
+    amateur.worldState = {
+      teams: {
+        MOUZ: { points: 980, prevRank: 3, rank: 1, form: ["W", "W", "W"], streak: 3 },
+        "Team Spirit": { points: 910, prevRank: 2, rank: 2, form: ["W", "L", "W"], streak: 1 },
+        NAVI: { points: 860, prevRank: 5, rank: 3, form: ["W", "W", "L"], streak: 0 }
+      },
+      rosters: {
+        MOUZ: [{ name: "torzsi", flag: "🇭🇺", role: "AWPer", rating: 1.24 }],
+        "Team Spirit": [{ name: "donk", flag: "🇷🇺", role: "Entry", rating: 1.35 }],
+        NAVI: [{ name: "w0nderful", flag: "🇺🇦", role: "AWPer", rating: 1.22 }]
+      },
+      simulatedTrophies: [],
+      lastUpdatedMonth: 5,
+      lastUpdatedYear: 2027
+    };
+    const liveSpot = resolveHeroSpotlight(2027, amateur);
+    expect(liveSpot.isLive).toBe(true);
+    expect(liveSpot.subtitle).toBe("MOUZ, SPIRIT & NAVI");
+    expect(liveSpot.top3.some((p) => p.name === "MyStar")).toBe(true);
   });
 });

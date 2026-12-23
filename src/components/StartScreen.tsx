@@ -12,7 +12,8 @@ import type { Translations } from "../i18n";
 import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/game";
 import { DropsModal } from "./modals/DropsModal";
 import { ProPortrait } from "./ProPortrait";
-import { getEraSpotlight } from "../data/eraSpotlight";
+import { resolveHeroSpotlight } from "../data/eraSpotlight";
+import { loadFromSlot } from "../engine/saveManager";
 import { APP_VERSION } from "../data/patchNotes";
 
 const RARITY_BORDER: Record<Rarity, string> = {
@@ -193,7 +194,8 @@ export function StartScreen({
   };
 
   const activeRole = CREATOR_ROLES.find((r) => r.id === role) ?? CREATOR_ROLES[0]!;
-  const spotlight = getEraSpotlight(startYear);
+  const selectedSave = slots[slot - 1] ? loadFromSlot(slot) : null;
+  const spotlight = resolveHeroSpotlight(startYear, selectedSave);
   const podiumOrder = [spotlight.top3[1], spotlight.top3[0], spotlight.top3[2]];
   const usedSlotsCount = slots.filter(Boolean).length;
 
@@ -261,7 +263,11 @@ export function StartScreen({
           >
             <div className="hero-spotlight-top">
               <span className="hero-era-badge">
-                {startYear >= 2027 ? (isFr ? "SAISON 2027+ • EN COURS" : "2027+ SEASON • ONGOING") : `${spotlight.badge} • ${startYear}`}
+                {spotlight.isLive
+                  ? spotlight.badge
+                  : startYear >= 2027
+                    ? (isFr ? "SAISON 2027+ • EN COURS" : "2027+ SEASON • ONGOING")
+                    : `${spotlight.badge} • ${startYear}`}
               </span>
               <span className="hero-era-sub">{spotlight.subtitle}</span>
             </div>

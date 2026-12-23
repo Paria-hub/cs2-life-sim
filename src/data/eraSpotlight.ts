@@ -1,3 +1,5 @@
+import type { PlayerState } from "../types/game";
+
 export interface EraSpotlightPlayer {
   rank: 1 | 2 | 3;
   name: string;
@@ -12,6 +14,7 @@ export interface EraSpotlight {
   badge: string;
   subtitle: string;
   glowColor: string;
+  isLive?: boolean;
   top3: readonly [EraSpotlightPlayer, EraSpotlightPlayer, EraSpotlightPlayer];
 }
 
@@ -132,4 +135,88 @@ const ERA_SPOTLIGHTS: ReadonlyArray<{ maxYear: number; data: EraSpotlight }> = [
 
 export function getEraSpotlight(year: number): EraSpotlight {
   return (ERA_SPOTLIGHTS.find((e) => year <= e.maxYear) ?? ERA_SPOTLIGHTS[ERA_SPOTLIGHTS.length - 1]!).data;
+}
+
+function shortTeamLabel(name: string): string {
+  return name
+    .replace(/^Team\s+/i, "")
+    .replace(/\s+Esports$/i, "")
+    .replace(/\s+Clan$/i, "")
+    .replace(/\s+Gaming$/i, "")
+    .toUpperCase()
+    .slice(0, 12);
+}
+
+/**
+ * Dynamic Butterfly Effect resolver for StartScreen Hero Spotlight.
+ * - Empty slot / no live worldState -> canonical HLTV era spotlight.
+ * - Active save with worldState -> top 3 live teams & top 3 players (including the user if eligible),
+ *   even if the player is still Solo Queue / Amateur.
+ */
+export function resolveHeroSpotlight(eraYear: number, selectedSave?: PlayerState | null): EraSpotlight {
+  const base = getEraSpotlight(eraYear);
+  const ws = selectedSave?.worldState;
+  if (!selectedSave || !ws || Object.keys(ws.teams).length < 3) {
+    return base;
+  }
+
+  const topTeams = Object.entries(ws.teams)
+    .sort((a, b) => (b[1].points - a[1].points) || (a[1].rank - b[1].rank))
+    .slice(0, 3)
+    .map(([name]) => name);
+
+  const labelA = shortTeamLabel(topTeams[0] ?? "VITALITY");
+  const labelB = shortTeamLabel(topTeams[1] ?? "SPIRIT");
+  const labelC = shortTeamLabel(topTeams[2] ?? "NAVI");
+  const subtitle = `${labelA}, ${labelB} & ${labelC}`;
+
+  const candidates: Array<{ name: string; team: string; flag: string; rating: number; role: string }> = [];
+  const seen = new Set<string>();
+  for (const [teamName, roster] of Object.entries(ws.rosters)) {
+    const teamRank = ws.teams[teamName]?.rank ?? 32;
+    const rankBonus = teamRank <= 5 ? 0.04 : teamRank <= 10 ? 0.02 : 0;
+    for (const p of roster) {
+      if (seen.has(p.name)) continue;
+      seen.add(p.name);
+      candidates.push({
+        name: p.name,
+        team: teamName,
+        flag: p.flag,
+        rating: Number((p.rating + rankBonus).toFixed(2)),
+        role: p.role
+      });
+    }
+  }
+
+  if (selectedSave.matchesPlayed >= 5) {
+    const userRating = selectedSave.ratingSum / selectedSave.matchesPlayed;
+    if (userRating >= 1.15 && !seen.has(selectedSave.name)) {
+      candidates.push({
+        name: selectedSave.name,
+        team: selectedSave.contract?.teamName ?? selectedSave.ownTeam?.name ?? "Free Agent",
+        flag: selectedSave.originFlag,
+        rating: Number(userRating.toFixed(2)),
+        role: selectedSave.role
+      });
+    }
+  }
+
+  candidates.sort((a, b) => b.rating - a.rating);
+  const top3Players: [EraSpotlightPlayer, EraSpotlightPlayer, EraSpotlightPlayer] =
+    candidates.length >= 3
+      ? [
+          { rank: 1, ...candidates[0]! },
+          { rank: 2, ...candidates[1]! },
+          { rank: 3, ...candidates[2]! }
+        ]
+      : [base.top3[0], base.top3[1], base.top3[2]];
+
+  return {
+    key: `live-${selectedSave.year}-${labelA}-${labelB}-${labelC}`,
+    badge: `SAISON ${selectedSave.year} • LIVE WORLD`,
+    subtitle,
+    glowColor: base.glowColor,
+    isLive: true,
+    top3: top3Players
+  };
 }
