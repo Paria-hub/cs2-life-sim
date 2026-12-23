@@ -126,7 +126,7 @@ export function StartScreen({
             >
               {theme === "dark" ? "☀️" : "🌙"}
             </button>
-            <button className="btn btn-sm" onClick={() => setShowDrops(true)}>📊 % Drop</button>
+            <button className="btn btn-sm" onClick={() => setShowDrops(true)}>Probabilités</button>
             <button className="btn btn-sm" onClick={onShowPatchNotes}>{t.patchNotes}</button>
           </div>
         </div>
@@ -135,7 +135,7 @@ export function StartScreen({
         {globalStats && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
             <span className="tag tag-ok">● En ligne</span>
-            <span className="tag">🎮 {globalStats.totalPlayers.toLocaleString("fr-FR")} joueurs • {globalStats.totalCareers.toLocaleString("fr-FR")} carrières</span>
+            <span className="tag">{globalStats.totalPlayers.toLocaleString("fr-FR")} joueurs • {globalStats.totalCareers.toLocaleString("fr-FR")} carrières</span>
           </div>
         )}
         <p className="muted" style={{ marginBottom: 16 }}>{t.subtitle}</p>
@@ -203,30 +203,37 @@ export function StartScreen({
                   textAlign: "left",
                   color: "var(--text)",
                   cursor: locked ? "not-allowed" : "pointer",
-                  opacity: locked ? 0.6 : 1,
-                  background: role === r.id ? "var(--accent-soft)" : "var(--surface-2)",
-                  borderColor: role === r.id ? "var(--gold)" : undefined,
-                  borderLeftColor: role === r.id ? "var(--gold)" : "var(--accent)",
+                  opacity: locked ? 0.52 : 1,
+                  background: role === r.id ? "var(--surface-3)" : "var(--surface-2)",
+                  borderColor: role === r.id ? "var(--accent)" : "var(--border)",
                   marginBottom: 0
                 }}
                 disabled={locked}
                 onClick={() => setRole(r.id)}
               >
-                <strong style={{ color: locked ? "#94a3b8" : "var(--gold)", fontSize: 14, display: "block", marginBottom: 3 }}>{locked ? "🔒 " : ""}{r.name}</strong>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
+                  <strong style={{ color: role === r.id ? "var(--gold)" : locked ? "var(--muted)" : "var(--text)", fontSize: 13.5 }}>{r.name}</strong>
+                  {role === r.id && <span className="tag tag-gold" style={{ fontSize: 9.5 }}>ACTIF</span>}
+                  {locked && <span className="tag" style={{ fontSize: 9.5 }}>HOF</span>}
+                </div>
                 <div className="muted" style={{ fontSize: 11.5 }}>{r.desc}</div>
-                <div style={{ fontSize: 11, color: "var(--accent)", marginTop: 4, fontFamily: "var(--mono)" }}>{r.bonusText}</div>
+                <div style={{ fontSize: 11, color: role === r.id ? "var(--accent)" : "var(--muted)", marginTop: 5, fontFamily: "var(--mono)" }}>{r.bonusText}</div>
               </button>
             );
           })}
         </div>
 
-        <div className="schedule-box" style={{ borderLeftColor: RARITY_BORDER[family.rarity] }}>
+        <div className="schedule-box">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-            <strong>👨‍👩‍👦 {family.name} <span className="tag">{family.rarity.toUpperCase()} • {family.chance}%</span></strong>
+            <strong style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: RARITY_BORDER[family.rarity], display: "inline-block" }} />
+              {family.name}
+              <span className="tag">{family.rarity.toUpperCase()} • {family.chance}%</span>
+            </strong>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button className="btn btn-sm" disabled={prestige < 500} onClick={handleBuySpin}>✨ +1 Spin (500 pts • {prestige})</button>
-              <button className="btn btn-sm" disabled={familySpins <= 0} onClick={handleRerollFamily}>🔄 Famille ({familySpins})</button>
-              <span className="tag tag-gold">🎲 Traits : {traitSpins}</span>
+              <button className="btn btn-sm" disabled={prestige < 500} onClick={handleBuySpin}>+1 Spin (500 pts • {prestige})</button>
+              <button className="btn btn-sm" disabled={familySpins <= 0} onClick={handleRerollFamily}>Relancer famille ({familySpins})</button>
+              <span className="tag tag-gold">Traits : {traitSpins}</span>
             </div>
           </div>
           <div className="muted" style={{ marginTop: 4 }}>{family.desc}</div>
@@ -237,14 +244,17 @@ export function StartScreen({
             const tr = traits[idx];
             if (!tr) return null;
             return (
-              <div key={idx} className="schedule-box" style={{ borderLeftColor: RARITY_BORDER[tr.rarity], marginBottom: 0 }}>
+              <div key={idx} className="schedule-box" style={{ marginBottom: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <strong>{tr.name}</strong>
+                  <strong style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[tr.rarity], display: "inline-block" }} />
+                    {tr.name}
+                  </strong>
                   <span className="tag">{tr.rarity.toUpperCase()} • {tr.chance}%</span>
                 </div>
                 <div className="muted" style={{ margin: "4px 0 8px" }}>{tr.desc}</div>
                 <button className="btn btn-sm" disabled={traitSpins <= 0} onClick={() => handleRerollSingleTrait(idx)}>
-                  🎲 Relancer ce trait ({traitSpins})
+                  Relancer ce trait ({traitSpins})
                 </button>
               </div>
             );
@@ -259,8 +269,8 @@ export function StartScreen({
         </button>
 
         <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
-          <div className="muted" style={{ fontWeight: 800, marginBottom: 8 }}>
-            {isFr ? "💾 Sauvegardes locales (4 slots max — compatible V19)" : "💾 Local saves (4 slots max — V19 compatible)"}
+          <div className="muted" style={{ fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+            {isFr ? "Sauvegardes locales (4 emplacements)" : "Local saves (4 slots)"}
           </div>
           <div className="grid-2">
             {slots.map((s, idx) => {
@@ -274,8 +284,8 @@ export function StartScreen({
                   <div style={{ display: "flex", gap: 6 }}>
                     {s ? (
                       <>
-                        <button className="btn btn-primary btn-sm" onClick={() => onLoadSlot(n)}>{isFr ? "▶ Charger" : "▶ Load"}</button>
-                        <button className="btn btn-danger btn-sm" onClick={() => onDeleteSlot(n)}>🗑</button>
+                        <button className="btn btn-primary btn-sm" onClick={() => onLoadSlot(n)}>{isFr ? "Charger" : "Load"}</button>
+                        <button className="btn btn-danger btn-sm" onClick={() => onDeleteSlot(n)} title={isFr ? "Supprimer" : "Delete"} aria-label={isFr ? "Supprimer" : "Delete"}>×</button>
                       </>
                     ) : (
                       <button className="btn btn-sm" onClick={() => onSelectSlot(n)}>{slot === n ? (isFr ? "✓ Actif" : "✓ Active") : (isFr ? "Choisir" : "Select")}</button>

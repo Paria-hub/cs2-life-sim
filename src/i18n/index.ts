@@ -22,11 +22,11 @@ const DICT: Record<LangCode, Translations> = {
     workFirst: "🌅 Fais 1 travail le matin",
     months: ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."],
     tabs: {
-      play: "Accueil", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Cups", academy: "🎓 Académies",
+      play: "Accueil", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Cups", academy: "Académies",
       contracts: "Contrats", seek: "Seek Team", proteam: "Team Pro", hltv: "HLTV",
       youtube: "YT / Twitch", relations: "Relations", shop: "Setup PC", cases: "Caisses", dark: "Marché Noir", hof: "HoF"
     },
-    patchNotes: "📝 Patch Notes"
+    patchNotes: "Patch Notes"
   },
   en: {
     startBtn: "Start Career",
@@ -36,11 +36,11 @@ const DICT: Record<LangCode, Translations> = {
     workFirst: "🌅 Do 1 morning job",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     tabs: {
-      play: "Home", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Cups", academy: "🎓 Academies",
+      play: "Home", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Cups", academy: "Academies",
       contracts: "Contracts", seek: "Seek Team", proteam: "Pro Team", hltv: "HLTV",
       youtube: "YT / Twitch", relations: "Contacts", shop: "PC Setup", cases: "Cases", dark: "Black Market", hof: "HoF"
     },
-    patchNotes: "📝 Patch Notes"
+    patchNotes: "Patch Notes"
   },
   es: {
     startBtn: "Iniciar carrera",
@@ -50,11 +50,11 @@ const DICT: Record<LangCode, Translations> = {
     workFirst: "🌅 Haz 1 trabajo matinal",
     months: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
     tabs: {
-      play: "Inicio", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Copas", academy: "🎓 Academias",
+      play: "Inicio", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Copas", academy: "Academias",
       contracts: "Contratos", seek: "Seek Team", proteam: "Equipo Pro", hltv: "HLTV",
       youtube: "YT / Twitch", relations: "Contactos", shop: "PC Setup", cases: "Cajas", dark: "Mercado Negro", hof: "HoF"
     },
-    patchNotes: "📝 Notas"
+    patchNotes: "Notas"
   },
   pt: {
     startBtn: "Iniciar carreira",
@@ -64,11 +64,11 @@ const DICT: Record<LangCode, Translations> = {
     workFirst: "🌅 Faça 1 trabalho matinal",
     months: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
     tabs: {
-      play: "Início", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Copas", academy: "🎓 Academias",
+      play: "Início", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Copas", academy: "Academias",
       contracts: "Contratos", seek: "Seek Team", proteam: "Time Pro", hltv: "HLTV",
       youtube: "YT / Twitch", relations: "Contatos", shop: "PC Setup", cases: "Caixas", dark: "Mercado Negro", hof: "HoF"
     },
-    patchNotes: "📝 Patch Notes"
+    patchNotes: "Patch Notes"
   },
   ru: {
     startBtn: "Начать карьеру",
@@ -78,11 +78,11 @@ const DICT: Record<LangCode, Translations> = {
     workFirst: "🌅 Сделай 1 работу утром",
     months: ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"],
     tabs: {
-      play: "Главная", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Турниры", academy: "🎓 Академии",
+      play: "Главная", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Турниры", academy: "Академии",
       contracts: "Контракты", seek: "Seek Team", proteam: "Про-команда", hltv: "HLTV",
       youtube: "YT / Twitch", relations: "Контакты", shop: "ПК", cases: "Кейсы", dark: "Тёмный рынок", hof: "HoF"
     },
-    patchNotes: "📝 Обновления"
+    patchNotes: "Обновления"
   }
 };
 

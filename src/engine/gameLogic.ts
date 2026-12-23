@@ -109,7 +109,7 @@ export function createNewCareer(opts: {
     academy: null,
     rivalDMs: [],
     recentMatches: [],
-    logs: [{ date: `1/01/${opts.startYear}`, text: `Début de carrière V20.0 (React + TypeScript) !`, kind: "major" }],
+    logs: [{ date: `1/01/${opts.startYear}`, text: `Début de carrière v0.0.1 !`, kind: "major" }],
     drinks: 2,
     internetTier: 0,
     pcBuild: {},
