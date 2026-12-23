@@ -127,7 +127,14 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
         category: "Rookie of the Year",
         winner: playerWinsRookie
           ? { name: state.name, team: state.contract?.teamName ?? "Free Agent", flag: state.originFlag, rating }
-          : top20[6] ?? top20[0]!,
+          : (() => {
+              const preferred = state.year >= 2024 ? ["donk", "Jimpphat", "Senzu", "m0NESY"] : state.year >= 2021 ? ["m0NESY", "b1t", "broky"] : state.year >= 2018 ? ["ZywOo", "ropz", "electronic"] : ["s1mple", "NiKo", "coldzera", "Snax"];
+              for (const nm of preferred) {
+                const hit = rosterPool.find((p) => p.name === nm);
+                if (hit) return hit;
+              }
+              return top20[6] ?? top20[0]!;
+            })(),
         isPlayer: playerWinsRookie
       }
     ];
