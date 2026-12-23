@@ -529,12 +529,13 @@ export function App() {
     );
   }
 
-  const SIDEBAR_GROUPS: ReadonlyArray<{ label: string; ids: readonly TabId[] }> = [
-    { label: lang === "fr" ? "CARRIÈRE" : "CAREER", ids: ["play", "relations"] },
-    { label: lang === "fr" ? "COMPÉTITION" : "COMPETE", ids: ["faceit", "esea", "comps", "academy"] },
-    { label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "structure", "seek"] },
-    { label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "shop", "cases", "dark", "hof"] }
+  const SIDEBAR_GROUPS: ReadonlyArray<{ id: "career" | "compete" | "scene" | "media"; label: string; ids: readonly TabId[] }> = [
+    { id: "career", label: lang === "fr" ? "CARRIÈRE" : "CAREER", ids: ["play", "relations"] },
+    { id: "compete", label: lang === "fr" ? "COMPÉTITION" : "COMPETE", ids: ["faceit", "esea", "comps", "academy"] },
+    { id: "scene", label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "structure", "seek"] },
+    { id: "media", label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "shop", "cases", "dark", "hof"] }
   ];
+  const activeGroup = SIDEBAR_GROUPS.find((g) => g.ids.includes(tab))?.id ?? "career";
 
   return (
     <div className="app-shell">
@@ -593,7 +594,14 @@ export function App() {
         </div>
       </header>
 
-      <div className="fm-workspace">
+      <div className="fm-workspace" data-bg-group={activeGroup}>
+        <div className="fm-bg-stack" aria-hidden="true">
+          <div className={`fm-bg-layer fm-bg-career ${activeGroup === "career" ? "active" : ""}`} />
+          <div className={`fm-bg-layer fm-bg-compete ${activeGroup === "compete" ? "active" : ""}`} />
+          <div className={`fm-bg-layer fm-bg-scene ${activeGroup === "scene" ? "active" : ""}`} />
+          <div className={`fm-bg-layer fm-bg-media ${activeGroup === "media" ? "active" : ""}`} />
+          <div className="fm-bg-scrim" />
+        </div>
         <aside className="fm-sidebar" role="tablist" aria-label="Navigation principale">
           {SIDEBAR_GROUPS.map((group) => (
             <div key={group.label} className="fm-nav-group">
