@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
-import { getDefunctOrgs, getPlayerSnapshotForYear } from "../../data/teamHistory";
+import { getDefunctOrgs, resolvePlayerEraState } from "../../data/teamHistory";
+import { TrophySprite } from "../TrophySprite";
 import {
   clamp,
   formatMoney,
@@ -314,9 +315,12 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
 
   const detailedPros = useMemo(() => {
     const displaced = state.displacedPros ?? {};
+    const alt = (state.startYear ?? state.year) < 2026;
     const base = PRO_PLAYERS.map((p) => {
       const built = buildDetailedPlayer(p);
-      return displaced[p.name] ? { ...built, team: displaced[p.name]! } : built;
+      const rawTeam = displaced[p.name] ?? built.team;
+      const eraState = resolvePlayerEraState(p.name, rawTeam, state.year, alt);
+      return { ...built, team: eraState.displayTeam };
     });
     if (onlyCurrentEra) {
       return base.filter(
@@ -324,7 +328,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       );
     }
     return base;
-  }, [onlyCurrentEra, state.year, state.displacedPros]);
+  }, [onlyCurrentEra, state.year, state.startYear, state.displacedPros]);
 
   const defunctOrgs = useMemo(() => getDefunctOrgs(state.year), [state.year]);
   const isAltHistory = (state.startYear ?? state.year) < 2026;
@@ -752,38 +756,48 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       )}
 
       {/* Player Detail Modal */}
-      {selectedPlayer && (
+      {selectedPlayer && ((player) => {
+        const eraState = resolvePlayerEraState(player.name, player.team, state.year, isAltHistory);
+        const snap = eraState.snapshot;
+        const mvpItems = [
+          ...snap.majors.filter((m) => m.mvp).map((m) => ({ year: m.year, event: m.event })),
+          ...snap.bigEvents.filter((e) => e.mvp).map((e) => ({ year: e.year, event: e.event }))
+        ];
+        return (
         <div
           className="modal-bg"
           style={{ zIndex: 110 }}
           onClick={() => setSelectedPlayer(null)}
           role="dialog"
           aria-modal="true"
-          aria-label={`Profil ${selectedPlayer.name}`}
+          aria-label={`Profil ${player.name}`}
         >
-          <div className="card modal-box" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+          <div className="card modal-box" style={{ maxWidth: 500, maxHeight: "88vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                 <ProPortrait
-                  name={selectedPlayer.name}
-                  flag={selectedPlayer.flag}
-                  rating={selectedPlayer.rating}
+                  name={player.name}
+                  flag={player.flag}
+                  rating={player.rating}
                   size={84}
-                  teamName={selectedPlayer.team}
+                  teamName={eraState.displayTeam}
                 />
                 <div>
                   <h2 style={{ fontSize: 22 }}>
-                    {selectedPlayer.flag} {selectedPlayer.name}
+                    {player.flag} {player.name}
                   </h2>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                    <TeamLogo teamName={selectedPlayer.team} size={18} />
-                    <span className="muted">{selectedPlayer.team}</span>
+                    <TeamLogo teamName={eraState.displayTeam} size={18} />
+                    <span className="muted">{eraState.displayTeam}</span>
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-                    <span className="tag">{selectedPlayer.role}</span>
-                    <span className="tag tag-ok">Maillot officiel</span>
-                    {selectedPlayer.eraStart && selectedPlayer.eraEnd && (
-                      <span className="tag">{selectedPlayer.eraStart}–{selectedPlayer.eraEnd}</span>
+                    <span className="tag">{player.role}</span>
+                    {eraState.hasOfficialJersey && <span className="tag tag-ok">Maillot officiel</span>}
+                    <span className={`tag ${eraState.retired ? "tag-ko" : "tag-ok"}`}>
+                      {eraState.retired ? "Retraité" : "Actif"}
+                    </span>
+                    {player.eraStart && player.eraEnd && (
+                      <span className="tag">{player.eraStart}–{player.eraEnd}</span>
                     )}
                   </div>
                 </div>
@@ -794,12 +808,12 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
             <div className="row" style={{ marginTop: 14 }}>
               <div>
                 <div className="muted" style={{ fontSize: 11 }}>Étoiles HLTV</div>
-                <div style={{ color: "var(--gold)", fontSize: 16, letterSpacing: 1.5 }}>{formatStars(selectedPlayer.stars)}</div>
+                <div style={{ color: "var(--gold)", fontSize: 16, letterSpacing: 1.5 }}>{formatStars(player.stars)}</div>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div className="muted" style={{ fontSize: 11 }}>Valeur marchande</div>
                 <div style={{ fontFamily: "var(--mono)", fontWeight: 900, fontSize: 16, color: "var(--green)" }}>
-                  {formatMoney(selectedPlayer.marketValue)}
+                  {formatMoney(player.marketValue)}
                 </div>
               </div>
             </div>
@@ -807,83 +821,150 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
             <div className="grid-2" style={{ marginTop: 12 }}>
               <div className="schedule-box" style={{ marginBottom: 0 }}>
                 <div className="muted" style={{ fontSize: 11 }}>Rating 2.1</div>
-                <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900, color: selectedPlayer.rating >= 1.2 ? "var(--gold)" : "var(--green)" }}>
-                  {selectedPlayer.rating.toFixed(2)}
+                <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900, color: player.rating >= 1.2 ? "var(--gold)" : "var(--green)" }}>
+                  {player.rating.toFixed(2)}
                 </div>
               </div>
               <div className="schedule-box pm" style={{ marginBottom: 0 }}>
                 <div className="muted" style={{ fontSize: 11 }}>ADR</div>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900 }}>
-                  {selectedPlayer.adr}
+                  {player.adr}
                 </div>
               </div>
               <div className="schedule-box ev" style={{ marginBottom: 0 }}>
                 <div className="muted" style={{ fontSize: 11 }}>KAST</div>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900 }}>
-                  {selectedPlayer.kast}%
+                  {player.kast}%
                 </div>
               </div>
               <div className="schedule-box" style={{ marginBottom: 0 }}>
                 <div className="muted" style={{ fontSize: 11 }}>K/D Ratio</div>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900 }}>
-                  {selectedPlayer.kd.toFixed(2)}
+                  {player.kd.toFixed(2)}
                 </div>
               </div>
             </div>
 
-            {/* Era-bounded Career Snapshot (never spoils future trophies) */}
-            {((player) => {
-              const snap = getPlayerSnapshotForYear(player.name, state.year, isAltHistory);
-              return (
-                <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
-                    <strong style={{ fontSize: 12.5 }}>📜 Palmarès arrêté à {state.year}</strong>
-                    <span className={`tag ${snap.retired ? "tag-ko" : "tag-ok"}`}>
-                      {snap.retired ? "Retraité" : "Actif"}
-                    </span>
+            {/* Pixel Art HLTV Trophy Shelf (era-bounded, never spoils future years) */}
+            <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+                <strong style={{ fontSize: 12.5 }}>🏆 Trophies &amp; Medals — arrêtés à {state.year}</strong>
+                {isAltHistory && <span className="tag">Histoire alternative</span>}
+              </div>
+
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+                <span className="tag tag-gold">Majors : {snap.majors.length}</span>
+                <span className="tag">Big Events : {snap.bigEvents.length}</span>
+                <span className="tag">MVPs : {snap.mvps}</span>
+                <span className="tag">Top 20 : {snap.top20.length}×</span>
+                {snap.hltvAwards.length > 0 && <span className="tag tag-ok">Awards : {snap.hltvAwards.length}</span>}
+              </div>
+
+              {/* Majors */}
+              {snap.majors.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>Majors</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {snap.majors.map((m) => (
+                      <TrophySprite
+                        key={`maj-${m.year}-${m.event}`}
+                        kind="major"
+                        size={26}
+                        label={`${m.year} • ${m.event}${m.mvp ? " (MVP)" : ""}`}
+                      />
+                    ))}
                   </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: snap.timeline.length > 0 || snap.hltvAwards.length > 0 ? 8 : 0 }}>
-                    <span className="tag tag-gold">Majors : {snap.majors.length}</span>
-                    <span className="tag">MVPs Major : {snap.mvps}</span>
-                    <span className="tag">Top 20 HLTV : {snap.top20.length}×</span>
-                    {snap.hltvAwards.length > 0 && <span className="tag tag-ok">🏆 Awards : {snap.hltvAwards.length}</span>}
-                    {isAltHistory && <span className="tag">Histoire alternative</span>}
-                  </div>
-                  {snap.hltvAwards.length > 0 && (
-                    <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 6 }}>
-                      {snap.hltvAwards.map((aw) => (
-                        <span key={`${aw.year}-${aw.label}`} className="tag tag-gold" style={{ fontSize: 10.5 }}>
-                          🏆 {aw.year} {aw.label}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {snap.majors.length > 0 && (
-                    <div className="muted" style={{ fontSize: 11.5, marginBottom: 6 }}>
-                      {snap.majors.map((m) => `${m.year} ${m.event}${m.mvp ? " (MVP)" : ""}`).join(" • ")}
-                    </div>
-                  )}
-                  {snap.timeline.length > 0 && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                      {snap.timeline.map((seg) => (
-                        <div key={`${seg.years}-${seg.team}`} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5 }}>
-                          <span className="muted" style={{ fontFamily: "var(--mono)", minWidth: 74 }}>{seg.years}</span>
-                          <TeamLogo teamName={seg.team} size={14} />
-                          <strong>{seg.team}</strong>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
-              );
-            })(selectedPlayer)}
+              )}
+
+              {/* Big Events / S-Tier LANs */}
+              {snap.bigEvents.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>Big Events / LAN</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {snap.bigEvents.map((e) => (
+                      <TrophySprite
+                        key={`lan-${e.year}-${e.event}`}
+                        kind="lan"
+                        size={22}
+                        label={`${e.year} • ${e.event}${e.mvp ? " (MVP)" : ""}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* MVP Medals */}
+              {mvpItems.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>HLTV MVP Medals</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {mvpItems.map((m) => (
+                      <TrophySprite
+                        key={`mvp-${m.year}-${m.event}`}
+                        kind="mvp"
+                        size={22}
+                        label={`MVP • ${m.year} ${m.event}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Top 20 HLTV Plaques */}
+              {snap.top20.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>Top 20 HLTV</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {snap.top20.map((t) => {
+                      const tier = t.rank === 1 ? "gold" : t.rank <= 5 ? "silver" : "bronze";
+                      return (
+                        <div key={`t20-${t.year}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, paddingRight: 6, borderRadius: 6, border: "1px solid var(--border)", background: "rgba(255,255,255,0.02)" }} title={`HLTV Top 20 • ${t.year} (#${t.rank})`}>
+                          <TrophySprite kind="top20" tier={tier} size={20} label={`HLTV #${t.rank} (${t.year})`} />
+                          <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700 }}>#{t.rank} <span className="muted">{t.year}</span></span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* HLTV Panel Awards */}
+              {snap.hltvAwards.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>HLTV Panel Awards</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {snap.hltvAwards.map((aw) => (
+                      <div key={`aw-${aw.year}-${aw.label}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, paddingRight: 7, borderRadius: 6, border: "1px solid var(--border)", background: "rgba(255,255,255,0.02)" }} title={`${aw.year} • ${aw.label}`}>
+                        <TrophySprite kind="award" size={20} label={`${aw.year} • ${aw.label}`} />
+                        <span style={{ fontSize: 10.5, fontWeight: 700 }}>{aw.year} {aw.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Team timeline */}
+              {snap.timeline.length > 0 && (
+                <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 3 }}>
+                  {snap.timeline.map((seg) => (
+                    <div key={`${seg.years}-${seg.team}`} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5 }}>
+                      <span className="muted" style={{ fontFamily: "var(--mono)", minWidth: 74 }}>{seg.years}</span>
+                      <TeamLogo teamName={seg.team} size={14} />
+                      <strong>{seg.team}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
               <button className="btn btn-primary" onClick={() => setSelectedPlayer(null)}>Fermer</button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })(selectedPlayer)}
     </div>
   );
 }
