@@ -925,5 +925,10 @@ describe("QA Red-Team Regression Guards", () => {
     expect(liveSpot.isLive).toBe(true);
     expect(liveSpot.subtitle).toBe("MOUZ, SPIRIT & NAVI");
     expect(liveSpot.top3.some((p) => p.name === "MyStar")).toBe(true);
+
+    // NEW-05: user sharing a pro's exact name still appears distinctly as "(Vous)"
+    const cloneUser = { ...amateur, name: "donk" };
+    const cloneSpot = resolveHeroSpotlight(2027, cloneUser);
+    expect(cloneSpot.top3.some((p) => p.name === "donk (Vous)")).toBe(true);
   });
 });

@@ -18,6 +18,7 @@ interface Props {
   state: PlayerState;
   context?: CheatMatchContext;
   onCancel: () => void;
+  onCheatTick?: (suspDelta: number, hackDelta: number, mentalDelta: number) => void;
   onBanned?: (banType: BanReasonType, summary: string) => void;
   onComplete: (result: {
     record: MatchRecord;
@@ -39,13 +40,14 @@ const SERVERS = [
 
 const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
 
-export function MatchRoom({ state, context = "online", onCancel, onBanned, onComplete }: Props) {
+export function MatchRoom({ state, context = "online", onCancel, onCheatTick, onBanned, onComplete }: Props) {
   const [phase, setPhase] = useState<"veto" | "knife" | "play" | "interview">("veto");
   const hasCheatGear = canUseCheatToggle(state);
   const [cheatActive, setCheatActive] = useState(false);
   const [accumSusp, setAccumSusp] = useState(0);
   const [accumHack, setAccumHack] = useState(0);
   const [accumMental, setAccumMental] = useState(0);
+  const roundLockRef = useRef(false);
   const [remainingMaps, setRemainingMaps] = useState<string[]>([...MAPS]);
   const [pickedMap, setPickedMap] = useState<string>("Mirage");
   const [side, setSide] = useState<"CT" | "T">("CT");
@@ -144,6 +146,9 @@ export function MatchRoom({ state, context = "online", onCancel, onBanned, onCom
       won,
       eloDelta: delta,
       rating,
+      cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
+      cheatHackDelta: onCheatTick ? 0 : accumHack,
+      cheatMentalDelta: onCheatTick ? 0 : accumMental,
       interviewFx: {},
       record: {
         date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
@@ -178,8 +183,11 @@ export function MatchRoom({ state, context = "online", onCancel, onBanned, onCom
   };
 
   const playRound = (bonus: number, label: string) => {
+    if (roundLockRef.current) return;
+    roundLockRef.current = true;
+    window.setTimeout(() => { roundLockRef.current = false; }, 120);
     const cheatRes = cheatActive
-      ? computeCheatRoundImpact(state.bmOwned.length, context, state.suspicion + accumSusp, (state.hackusations ?? 0) + accumHack)
+      ? computeCheatRoundImpact(state.bmOwned.length, context, state.suspicion, state.hackusations ?? 0)
       : null;
     if (cheatRes?.instantBan && cheatRes.banType) {
       submittedRef.current = true;
@@ -193,6 +201,8 @@ export function MatchRoom({ state, context = "online", onCancel, onBanned, onCom
       setAccumSusp((v) => v + cheatRes.suspicionDelta);
       setAccumHack((v) => v + cheatRes.hackusationDelta);
       setAccumMental((v) => v + cheatRes.mentalDelta);
+      // Persist immediately so F5 mid-match cannot erase cheat suspicion
+      if (onCheatTick) onCheatTick(cheatRes.suspicionDelta, cheatRes.hackusationDelta, cheatRes.mentalDelta);
     }
     const bias = MAP_SIDE_BIAS[pickedMap];
     const sideBonus = bias === side ? 4 : bias === "Balanced" ? 0 : -2;
@@ -225,6 +235,7 @@ export function MatchRoom({ state, context = "online", onCancel, onBanned, onCom
   };
 
   const quickSim = () => {
+    if (cheatActive || accumSusp > 0) return;
     const won = Math.random() * 100 < clamp(50 + (state.stats.aim + state.stats.sense - 90) * 0.4 - state.tiltLevel * 0.2, 20, 85);
     finishMatch(won ? 13 : rand(5, 11), won ? rand(5, 11) : 13);
   };
@@ -241,9 +252,9 @@ export function MatchRoom({ state, context = "online", onCancel, onBanned, onCom
       won,
       eloDelta: delta,
       rating,
-      cheatSuspicionDelta: accumSusp,
-      cheatHackDelta: accumHack,
-      cheatMentalDelta: accumMental,
+      cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
+      cheatHackDelta: onCheatTick ? 0 : accumHack,
+      cheatMentalDelta: onCheatTick ? 0 : accumMental,
       interviewFx: fx,
       record: {
         date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
@@ -274,7 +285,16 @@ export function MatchRoom({ state, context = "online", onCancel, onBanned, onCom
             ))}
           </select>
           <button className="btn btn-sm" onClick={copyServerIp} title={SERVER_CONNECT_CMD}>📋 IP</button>
-          {phase === "play" && <button className="btn btn-sm" onClick={quickSim}>⚡ Simuler la fin</button>}
+          {phase === "play" && (
+            <button
+              className="btn btn-sm"
+              disabled={cheatActive || accumSusp > 0}
+              title={cheatActive || accumSusp > 0 ? "Désactivé après activation du Toggle" : "Simuler la fin du match"}
+              onClick={quickSim}
+            >
+              ⚡ Simuler la fin
+            </button>
+          )}
           {phase !== "interview" && <button className="btn btn-danger btn-sm" onClick={onCancel}>Quitter</button>}
         </div>
       </div>
