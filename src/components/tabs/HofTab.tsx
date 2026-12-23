@@ -25,6 +25,7 @@ interface LocalHofEntry {
   prestigeAwarded: number;
   suspicion: number;
   banned: boolean;
+  banType?: string;
   retiredAt: string;
 }
 
@@ -151,8 +152,10 @@ export function HofTab({ state, onRetire }: Props) {
         id: entry.id,
         name: entry.name,
         suspicion: entry.suspicion,
-        reason: entry.banned ? "Banni définitivement de la scène" : `Retraite sous suspicion AC (${entry.suspicion}%)`,
-        badge: entry.banned ? "BANNÉ" : "SUSPECT"
+        reason: entry.banned
+          ? `Banni définitivement (${entry.banType ?? "AC / ESIC"})`
+          : `Retraite sous suspicion AC (${entry.suspicion}%)`,
+        badge: entry.banned ? (entry.banType ?? "BANNI") : "SUSPECT"
       });
     }
   }
