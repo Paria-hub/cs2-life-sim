@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r8";
+export const PATCH_REVISION = "2026-12-23-r9";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -50,7 +50,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "ui", text: "Interface HLTV/FACEIT sobre (Mode Nuit / Jour), barre Loyauté, KPI trophées Pixel Art, langue auto FR/EN/ES/PT/RU et disclaimer fan-game non officiel." },
       { type: "ui", text: "Nouveau visuel d'arène d'accueil (hero-arena.jpg) : 6 silhouettes rétro-éclairées or derrière le trophée (5 joueurs avec casque + 1 coach en costume) et tribunes remplies de fans dans la même DA." },
       { type: "ui", text: "Nouveau fond plein écran Arena Panorama (bg-arena.jpg) : prolonge les gradins, charpentes LED et faisceaux or sur toute la largeur sans gêner la lisibilité du créateur." },
-      { type: "ui", text: "Libellés d'ères 2025–2027 clarifiés sur l'accueil : Vitality Era (Austin & Budapest), Falcons & FURIA (Cologne & Singapore) et Saison 2027+ (En cours)." }
+      { type: "ui", text: "Sélecteur d'ères harmonisé par pas de 2 ans (2013 → 2025 → 2027+ ; option 2026 retirée)." }
     ]
   }
 ];
