@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import type { LangCode } from "../i18n";
+import { pickLang } from "../i18n/uiText";
 import { checkHofObjectives, unlockCoachRole } from "../engine/balanceEngine";
 import { formatMoney, formatStars, getCareerRating, getPlayerStars } from "../engine/utils";
 import type { LogEntry, PlayerState } from "../types/game";
@@ -8,6 +10,7 @@ interface EndScreenProps {
   badge: string;
   summary: string;
   onReplay: () => void;
+  lang?: LangCode;
 }
 
 interface ReconversionDef {
@@ -68,7 +71,7 @@ const LOG_ACCENT: Record<LogEntry["kind"], string> = {
   normal: "var(--border-strong)"
 };
 
-export function EndScreen({ state, badge, summary, onReplay }: EndScreenProps) {
+export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndScreenProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const rating = getCareerRating(state);
@@ -374,7 +377,7 @@ export function EndScreen({ state, badge, summary, onReplay }: EndScreenProps) {
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button type="button" className="btn btn-primary" onClick={onReplay}>
-            Nouvelle carrière
+            {pickLang(lang, { fr: "Nouvelle carrière", en: "New career", es: "Nueva carrera", pt: "Nova carreira", ru: "Новая карьера" })}
           </button>
         </div>
       </div>

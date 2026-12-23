@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { COACH_DEFS, getLocalLansForPlayer, ONLINE_CUPS, type LocalLanDef, type OnlineCupDef } from "../../data/tournamentsData";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
@@ -9,9 +11,10 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
-export function CompsTab({ state, onUpdate, notify }: Props) {
+export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [travel, setTravel] = useState<"eco" | "comfort">("eco");
   const [modeFilter, setModeFilter] = useState<"ALL" | "ONLINE" | "LAN">("ALL");
   const [levelFilter, setLevelFilter] = useState<"ALL" | "AMATEUR" | "SEMI_PRO">("ALL");
@@ -120,17 +123,23 @@ export function CompsTab({ state, onUpdate, notify }: Props) {
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Online Cups, LANs Locales &amp; PRAC</h2>
+          <h2 style={{ margin: 0 }}>{tr(lang, "Online Cups, LANs Locales & PRAC")}</h2>
           <div className="muted" style={{ fontSize: 12 }}>
-            Tournois Amateur &amp; Semi-Pro — les Qualifiers Major &amp; S-Tier sont gérés par ton Coach dans l&apos;onglet <strong>Structure</strong>.
+            {pickLang(lang, {
+              fr: "Tournois Amateur & Semi-Pro — les Qualifiers Major & S-Tier sont gérés par ton Coach dans l'onglet Structure.",
+              en: "Amateur & Semi-Pro tournaments — Major & S-Tier Qualifiers are managed by your Coach in the Structure tab.",
+              es: "Torneos Amateur y Semi-Pro — los Qualifiers Major y S-Tier los gestiona tu Coach en la pestaña Estructura.",
+              pt: "Torneios Amador e Semi-Pro — os Qualifiers Major e S-Tier são geridos pelo teu Coach na aba Estrutura.",
+              ru: "Любительские и Semi-Pro турниры — Major и S-Tier квалификации управляются тренером во вкладке Структура."
+            })}
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span className="tag tag-ok">PRAC : {state.pracLevel}%</span>
           {activeCoach && <span className="tag tag-gold">🧠 {activeCoach.name} (+{activeCoach.winBonus}% win)</span>}
           <select className="select" value={travel} onChange={(e) => setTravel(e.target.value as "eco" | "comfort")}>
-            <option value="eco">Voyage LAN : Éco</option>
-            <option value="comfort">Voyage LAN : Confort (+180 $, +Forme)</option>
+            <option value="eco">{pickLang(lang, { fr: "Voyage LAN : Éco", en: "LAN Travel: Eco", es: "Viaje LAN: Eco", pt: "Viagem LAN: Eco", ru: "Поездка LAN: Эко" })}</option>
+            <option value="comfort">{pickLang(lang, { fr: "Voyage LAN : Confort (+180 $, +Forme)", en: "LAN Travel: Comfort (+$180, +Form)", es: "Viaje LAN: Confort (+180 $, +Forma)", pt: "Viagem LAN: Conforto (+180 $, +Forma)", ru: "Поездка LAN: Комфорт (+180 $, +Форма)" })}</option>
           </select>
           <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 14} onClick={runPrac}>🎯 PRAC (-1 AP)</button>
         </div>
@@ -140,7 +149,7 @@ export function CompsTab({ state, onUpdate, notify }: Props) {
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
         {(["ALL", "ONLINE", "LAN"] as const).map((m) => (
           <button key={m} className={`btn btn-sm ${modeFilter === m ? "btn-primary" : ""}`} onClick={() => setModeFilter(m)}>
-            {m === "ALL" ? "Tous formats" : m === "ONLINE" ? "🌐 Online" : "🏟️ LAN Offline"}
+            {m === "ALL" ? pickLang(lang, { fr: "Tous formats", en: "All formats", es: "Todos los formatos", pt: "Todos os formatos", ru: "Все форматы" }) : m === "ONLINE" ? "🌐 Online" : "🏟️ LAN Offline"}
           </button>
         ))}
         <span className="muted" style={{ alignSelf: "center" }}>•</span>

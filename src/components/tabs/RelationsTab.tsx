@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { PRO_PLAYERS, STREAMERS } from "../../data/gameData";
 import {
   calcAffinityGain,
@@ -16,9 +18,10 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
-export function RelationsTab({ state, onUpdate, notify }: Props) {
+export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [sub, setSub] = useState<"friends" | "pros" | "influencers">("pros");
   const affinities = state.affinities ?? {};
   const metPros = state.metPros ?? {};
@@ -126,23 +129,23 @@ export function RelationsTab({ state, onUpdate, notify }: Props) {
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Relations &amp; DMs</h2>
+          <h2 style={{ margin: 0 }}>{tr(lang, "Relations & DMs")}</h2>
           <div className="muted" style={{ fontSize: 11.5 }}>
-            1 interaction/mois par joueur • Coût -1 AP / -8 ⚡ • Synergie Duo :{" "}
+            {pickLang(lang, { fr: "1 interaction/mois • -1 AP / -8 ⚡ • Synergie Duo :", en: "1 interaction/mo • -1 AP / -8 ⚡ • Duo Synergy:", es: "1 interacción/mes • -1 AP / -8 ⚡ • Sinergia Dúo:", pt: "1 interação/mês • -1 AP / -8 ⚡ • Sinergia Duo:", ru: "1 контакт/мес • -1 AP / -8 ⚡ • Синергия Дуо:" })}{" "}
             <strong style={{ color: duoBonus > 0 ? "var(--green)" : "var(--muted)" }}>
-              {duoBonus > 0 ? `+${duoBonus}% winrate` : "0% (affinité 70+)"}
+              {duoBonus > 0 ? `+${duoBonus}% winrate` : "0% (70+)"}
             </strong>
           </div>
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <button className={`btn btn-sm ${sub === "friends" ? "btn-primary" : ""}`} onClick={() => setSub("friends")}>
-            👥 Amis ({friendPool.filter((f) => f.added).length})
+            👥 {pickLang(lang, { fr: "Amis", en: "Friends", es: "Amigos", pt: "Amigos", ru: "Друзья" })} ({friendPool.filter((f) => f.added).length})
           </button>
           <button className={`btn btn-sm ${sub === "pros" ? "btn-primary" : ""}`} onClick={() => setSub("pros")}>
-            🏆 Pros &amp; Légendes
+            🏆 {pickLang(lang, { fr: "Pros & Légendes", en: "Pros & Legends", es: "Pros & Leyendas", pt: "Pros & Lendas", ru: "Про и Легенды" })}
           </button>
           <button className={`btn btn-sm ${sub === "influencers" ? "btn-primary" : ""}`} onClick={() => setSub("influencers")}>
-            🎬 Influenceurs
+            🎬 {pickLang(lang, { fr: "Influenceurs", en: "Creators", es: "Creadores", pt: "Criadores", ru: "Стримеры" })}
           </button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { deleteSlot, getActiveSlot, listSaveSlots, loadFromSlot, saveToSlot, set
 import { isSoundEnabled, playBeep, toggleSound } from "./engine/sound";
 import { clamp, formatMoney, formatStars, getFaceitLvl, getPlayerStars, rand } from "./engine/utils";
 import { getInitialLang, getTranslations, persistLang } from "./i18n";
+import { tr } from "./i18n/uiText";
 import { TeamLogo } from "./components/TeamLogo";
 import { TrophySprite } from "./components/TrophySprite";
 import { StartScreen } from "./components/StartScreen";
@@ -617,6 +618,7 @@ export function App() {
     return (
       <EndScreen
         state={state}
+        lang={lang}
         badge={endInfo?.badge ?? fallbackBadge}
         summary={endInfo?.summary ?? fallbackSummary}
         onReplay={() => {
@@ -629,10 +631,10 @@ export function App() {
   }
 
   const SIDEBAR_GROUPS: ReadonlyArray<{ id: "career" | "compete" | "scene" | "media"; label: string; ids: readonly TabId[] }> = [
-    { id: "career", label: lang === "fr" ? "CARRIÈRE" : "CAREER", ids: ["play", "relations"] },
-    { id: "compete", label: lang === "fr" ? "COMPÉTITION" : "COMPETE", ids: ["faceit", "esea", "comps", "academy"] },
-    { id: "scene", label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "structure", "seek"] },
-    { id: "media", label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "social", "shop", "cases", "dark", "hof"] }
+    { id: "career", label: t.groups.career, ids: ["play", "relations"] },
+    { id: "compete", label: t.groups.compete, ids: ["faceit", "esea", "comps", "academy"] },
+    { id: "scene", label: t.groups.scene, ids: ["hltv", "contracts", "proteam", "structure", "seek"] },
+    { id: "media", label: t.groups.media, ids: ["youtube", "social", "shop", "cases", "dark", "hof"] }
   ];
   const activeGroup = SIDEBAR_GROUPS.find((g) => g.ids.includes(tab))?.id ?? "career";
 
@@ -645,7 +647,7 @@ export function App() {
           <div>
             <strong>{state.originFlag} {state.name}</strong> <span className="tag">{state.role}</span>{" "}
             <span style={{ color: "var(--gold)", fontSize: 12 }}>{formatStars(myStars)}</span>
-            <div className="muted" style={{ fontSize: 11.5 }}>{state.age} {isFr ? "ans" : "y/o"} • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
+            <div className="muted" style={{ fontSize: 11.5 }}>{state.age} {t.home.yearsOld} • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
           </div>
         </div>
         <div className="topbar-actions">
@@ -718,7 +720,7 @@ export function App() {
         <div className="dash-columns">
           <div className="dash-panel">
             <div className="dash-panel-head">
-              <strong>{isFr ? "Planning quotidien" : "Daily Schedule"}</strong>
+              <strong>{t.home.dailySchedule}</strong>
               <span style={{ fontFamily: "var(--mono)", fontSize: 12 }}>
                 {state.ap}/{state.apMax} AP
                 <span className="ap-dots">{Array.from({ length: state.apMax }).map((_, i) => <span key={i} className={`ap-dot ${i < state.ap ? "on" : ""}`} />)}</span>
@@ -819,15 +821,15 @@ export function App() {
 
             <div className={`dash-section ${state.workedToday < 1 ? "priority" : ""}`}>
               <div className="dash-label">
-                <span>{isFr ? "01. Matinée — Repos & Travail" : "01. Morning — Rest & Work"}</span>
+                <span>{t.home.morning}</span>
                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                  <span className="muted" style={{ fontSize: 10.5 }}>{isFr ? "Charges" : "Expenses"} : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/{isFr ? "mois" : "mo"}</span>
-                  <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? (isFr ? "Validé" : "Done") : (isFr ? "Requis" : "Required")}</span>
+                  <span className="muted" style={{ fontSize: 10.5 }}>{t.home.expenses} : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/{isFr ? "mois" : "mo"}</span>
+                  <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? t.home.done : t.home.required}</span>
                 </div>
               </div>
               <div className="fm-action-grid" style={{ marginBottom: 8 }}>
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>{isFr ? "Sieste" : "Nap"} ({state.dailyQ.nap}/1 {isFr ? "j" : "d"})</button>
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>{isFr ? "Sport" : "Workout"} ({state.weeklySportLeft}/3 {isFr ? "sem" : "wk"})</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>{t.home.nap} ({state.dailyQ.nap}/1)</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>{t.home.workout} ({state.weeklySportLeft}/3)</button>
               </div>
               {state.contract ? (
                 <div className="tag tag-ok" style={{ display: "inline-block", padding: "6px 10px" }}>
@@ -849,8 +851,8 @@ export function App() {
                     </div>
                   ) : (
                     <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>
-                      {isFr ? `🎓 Mineur (${state.age} ans) : petits boulots adaptés • Passe par une ` : `🎓 Minor (${state.age} y/o): minor jobs only • Join an `}
-                      <strong>{isFr ? "Académie" : "Academy"}</strong>
+                      {isFr ? `🎓 Mineur (${state.age} ans) : petits boulots adaptés • Passe par une ` : `🎓 Minor (${state.age} ${t.home.yearsOld}): minor jobs only • Join an `}
+                      <strong>{t.tabs.academy}</strong>
                       {isFr ? " pour percer plus vite !" : " to break through faster!"}
                     </div>
                   )}
@@ -858,8 +860,8 @@ export function App() {
                     {getAvailableJobs(state.age, workMode).map((j) => {
                       const locked = state.elo < j.minElo || (j.minSense ? state.stats.sense < j.minSense : false) || (state.ap <= 0 && state.workedToday >= 1);
                       return (
-                        <button key={j.id} className="btn btn-sm" disabled={locked} onClick={() => doJob(j.id)} title={`-${j.energyCost} ${isFr ? "Énergie" : "Energy"}`}>
-                          {j.title} (+{j.pay} $ • -{j.energyCost}⚡)
+                        <button key={j.id} className="btn btn-sm" disabled={locked} onClick={() => doJob(j.id)} title={`-${j.energyCost} ${t.home.energy}`}>
+                          {tr(lang, j.title)} (+{j.pay} $ • -{j.energyCost}⚡)
                         </button>
                       );
                     })}
@@ -869,24 +871,24 @@ export function App() {
             </div>
 
             <div className="dash-section">
-              <div className="dash-label"><span>{isFr ? "02. Après-midi — Entraînement" : "02. Afternoon — Training"}</span></div>
+              <div className="dash-label"><span>{t.home.afternoon}</span></div>
               <div className="fm-action-grid">
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 {isFr ? "j" : "d"})</button>
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 {isFr ? "j" : "d"})</button>
-                <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0} onClick={() => doDaily("demos")}>{isFr ? "Démos & Map Pool" : "Demos & Map Pool"}</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2)</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1)</button>
+                <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0} onClick={() => doDaily("demos")}>{t.home.demos}</button>
               </div>
             </div>
 
             <div className="dash-section">
-              <div className="dash-label"><span>{isFr ? "03. Soirée — Compétition & Stream" : "03. Evening — Compete & Stream"}</span></div>
+              <div className="dash-label"><span>{t.home.evening}</span></div>
               <div className="fm-action-grid">
-                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>{isFr ? "Lancer Match FACEIT (-1 AP)" : "Start FACEIT Match (-1 AP)"}</button>
-                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 {isFr ? "j" : "d"})</button>
+                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>{t.home.startFaceit}</button>
+                <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1)</button>
               </div>
             </div>
 
             <div className="dash-section">
-              <div className="dash-label"><span>{isFr ? "Actions rapides & Skip" : "Quick Actions & Skip"}</span></div>
+              <div className="dash-label"><span>{t.home.quickActions}</span></div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                 <select className="select" style={{ padding: "6px 10px", fontSize: 12, flex: 1 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)} aria-label="Focus skip">
                   <option value="balanced">{isFr ? "Focus : Équilibré" : "Focus: Balanced"}</option>
@@ -906,7 +908,7 @@ export function App() {
                     playBeep(660, 0.05);
                   }}
                 >
-                  {isFr ? "Canette" : "Energy"} +20 ({state.drinks})
+                  {t.home.caffeine} +20 ({state.drinks})
                 </button>
               </div>
             </div>
@@ -914,19 +916,19 @@ export function App() {
 
           <div className="dash-panel">
             <div className="dash-panel-head">
-              <strong>{isFr ? "Attributs & Journal" : "Attributes & Log"}</strong>
-              <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>{state.matchesPlayed} {isFr ? "matchs" : "matches"}</span>
+              <strong>{t.home.attributesLog}</strong>
+              <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>{state.matchesPlayed} {t.home.matches}</span>
             </div>
             <div className="grid-2" style={{ gap: "14px 22px", marginBottom: 10 }}>
               {([
-                ["aim", isFr ? "Aim / Précision" : "Aim / Accuracy"],
-                ["sense", "Game Sense"],
-                ["mental", "Mental"],
-                ["clutch", "Clutch"],
-                ["energy", isFr ? "Énergie" : "Energy"],
-                ["health", isFr ? "Santé" : "Health"],
-                ["form", isFr ? "Forme" : "Form"],
-                ["rep", isFr ? "Réputation" : "Reputation"]
+                ["aim", t.home.aim],
+                ["sense", t.home.sense],
+                ["mental", t.home.mental],
+                ["clutch", t.home.clutch],
+                ["energy", t.home.energy],
+                ["health", t.home.health],
+                ["form", t.home.form],
+                ["rep", t.home.rep]
               ] as Array<[keyof PlayerState["stats"], string]>).map(([k, label]) => {
                 const v = state.stats[k];
                 const barColor =
@@ -952,7 +954,7 @@ export function App() {
                   <div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
                       <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>
-                        {isFr ? "Loyauté" : "Loyalty"} {betrayals > 0 ? `(${betrayals} ${isFr ? `trahison${betrayals > 1 ? "s" : ""}` : `betrayal${betrayals > 1 ? "s" : ""}`})` : ""}
+                        {t.home.loyalty} {betrayals > 0 ? `(${betrayals})` : ""}
                       </span>
                       <strong style={{ fontFamily: "var(--mono)" }}>{loyalty}</strong>
                     </div>
@@ -962,7 +964,7 @@ export function App() {
               })()}
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
-                  <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{isFr ? "Amis FACEIT/ESEA" : "FACEIT/ESEA Friends"}</span>
+                  <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{t.home.friends}</span>
                   <strong style={{ fontFamily: "var(--mono)" }}>{(state.friendPool ?? []).filter((f) => f.added).length}</strong>
                 </div>
                 <div className="stat-bar">
@@ -1044,7 +1046,7 @@ export function App() {
                   lineHeight: 1.15
                 }}
               >
-                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>{isFr ? "Caféine" : "Caffeine"}</span>
+                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>{t.home.caffeine}</span>
                 <strong style={{ fontFamily: "var(--mono)", fontSize: 15, color: "var(--text)" }}>{caffeine}/2</strong>
               </div>
             </div>
@@ -1110,7 +1112,7 @@ export function App() {
                         playBeep(520, 0.06);
                       }}
                     >
-                      {povUsed ? (isFr ? "✓ POV postée (ce mois)" : "✓ POV posted (this month)") : (isFr ? "Poster POV / Handcam (-1 AP)" : "Post POV / Handcam (-1 AP)")}
+                      {povUsed ? t.home.povPosted : t.home.povPost}
                     </button>
                   </>
                 );
@@ -1126,17 +1128,18 @@ export function App() {
       {tab === "faceit" && (
         <FaceitTab
           state={state}
+          lang={lang}
           onStartMatch={() => { setTab("play"); startFaceitMatch(); }}
           notify={notify}
         />
       )}
 
-      <Suspense fallback={<div className="card muted">Chargement du module...</div>}>
-      {tab === "esea" && <EseaTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      <Suspense fallback={<div className="card muted">{tr(lang, "Chargement du module...")}</div>}>
+      {tab === "esea" && <EseaTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
 
-      {tab === "academy" && <AcademyTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
+      {tab === "academy" && <AcademyTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
 
-      {tab === "contracts" && <ContractsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
+      {tab === "contracts" && <ContractsTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
 
       {tab === "hltv" && (
         <HltvTab
@@ -1152,6 +1155,7 @@ export function App() {
       {tab === "youtube" && (
         <YoutubeTab
           state={state}
+          lang={lang}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)}
           notify={notify}
         />
@@ -1160,23 +1164,25 @@ export function App() {
       {tab === "social" && (
         <SocialFeedTab
           state={state}
+          lang={lang}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "normal" } : undefined)}
           notify={notify}
         />
       )}
 
-      {tab === "cases" && <CasesTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
-      {tab === "comps" && <CompsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
-      {tab === "structure" && <StructureTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
+      {tab === "cases" && <CasesTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "comps" && <CompsTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "structure" && <StructureTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
       </Suspense>
 
-      {tab === "relations" && <RelationsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
-      {tab === "seek" && <SeekTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
-      {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
-      {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "relations" && <RelationsTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
+      {tab === "seek" && <SeekTeamTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "proteam" && <ProTeamTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "shop" && <ShopTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "dark" && (
         <DarkMarketTab
           state={state}
+          lang={lang}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)}
           onBanned={(banType, summary) => {
             const bannedState = { ...state, ended: true, banType, suspicion: 100, pendingEventId: undefined };

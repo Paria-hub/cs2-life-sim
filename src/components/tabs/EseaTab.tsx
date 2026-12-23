@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import type { LangCode } from "../../i18n";
+import { pickLang, tr } from "../../i18n/uiText";
 import { ESEA_OFFICIAL_RANKS, MAPS } from "../../data/gameData";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { MatchRecord, PlayerState } from "../../types/game";
@@ -7,6 +9,7 @@ interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
+  lang?: LangCode;
 }
 
 type PassPlan = "none" | "monthly" | "season";
@@ -88,7 +91,7 @@ function formatDate(state: PlayerState): string {
   return `${d}/${m}/${state.year}`;
 }
 
-export function EseaTab({ state, onUpdate, notify }: Props) {
+export function EseaTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const playerTeamName =
     state.contract?.teamName ||
     state.academy?.name ||
@@ -335,11 +338,11 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
           <div>
-            <h2>ESEA League &amp; Ladder Officiel</h2>
-            <div className="muted">Progression officielle de D- jusqu&apos;au Rank S • Saison #{seasonNumber}</div>
+            <h2>{tr(lang, "ESEA League & Ladder Officiel")}</h2>
+            <div className="muted">{pickLang(lang, { fr: "Progression officielle de D- jusqu'au Rank S", en: "Official progression from D- to Rank S", es: "Progresión oficial de D- a Rank S", pt: "Progressão oficial de D- ao Rank S", ru: "Официальный прогресс от D- до Rank S" })} • #{seasonNumber}</div>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <span className="tag tag-gold">Rang actuel : {currentRank}</span>
+            <span className="tag tag-gold">{pickLang(lang, { fr: "Rang actuel :", en: "Current rank:", es: "Rango actual:", pt: "Rank atual:", ru: "Текущий ранг:" })} {currentRank}</span>
             <span className="tag">{rankIdx + 1} / {ESEA_OFFICIAL_RANKS.length}</span>
             <span className="tag">
               RWS : {(state.matchesPlayed > 0 ? clamp(8.5 + (state.ratingSum / state.matchesPlayed - 0.9) * 9, 6, 17.5) : 10.2).toFixed(2)}
