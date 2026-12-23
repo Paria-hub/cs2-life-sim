@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getTeamPalette } from "../data/teamHistory";
 
 /**
  * Opt-in registry for authorized local player headshots placed in `public/players/`.
@@ -20,6 +21,7 @@ interface ProPortraitProps {
   rating: number;
   size?: number;
   photoUrl?: string;
+  teamName?: string;
 }
 
 interface PixelPreset {
@@ -202,7 +204,7 @@ function getRatingBorder(rating: number): string {
 /**
  * Crisp 16x16 Pixel Art Portrait (with opt-in authorized photo override from `public/players/`).
  */
-export function ProPortrait({ name, flag, rating, size = 48, photoUrl }: ProPortraitProps) {
+export function ProPortrait({ name, flag, rating, size = 48, photoUrl, teamName }: ProPortraitProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const borderColor = getRatingBorder(rating);
 
@@ -231,7 +233,17 @@ export function ProPortrait({ name, flag, rating, size = 48, photoUrl }: ProPort
     );
   }
 
-  const p = STAR_PRESETS[name.trim().toLowerCase()] ?? getFallbackPreset(name);
+  const basePreset = STAR_PRESETS[name.trim().toLowerCase()] ?? getFallbackPreset(name);
+  const teamPalette = getTeamPalette(teamName);
+  const p: PixelPreset = teamPalette
+    ? {
+        ...basePreset,
+        bg: teamPalette.bg,
+        jersey: teamPalette.jersey,
+        jerseyAccent: teamPalette.accent,
+        headset: teamPalette.headset
+      }
+    : basePreset;
 
   return (
     <svg

@@ -76,6 +76,8 @@ export function createNewCareer(opts: {
     day: 1,
     month: 0,
     year: opts.startYear,
+    startYear: opts.startYear,
+    displacedPros: {},
     difficulty: opts.difficulty,
     elo: 1000,
     money: startMoney,

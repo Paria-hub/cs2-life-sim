@@ -11,6 +11,7 @@ import {
 } from "./utils";
 import { loadFromSlot, saveToSlot } from "./saveManager";
 import { getEraSpotlight } from "../data/eraSpotlight";
+import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette } from "../data/teamHistory";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
@@ -296,5 +297,31 @@ describe("Era Spotlight Top 3 & Atomic Save Backup", () => {
     const recovered = loadFromSlot(2);
     expect(recovered).not.toBeNull();
     expect(recovered?.name).toBe("BackupTest");
+  });
+});
+
+describe("Unified Team Pixel Palettes, Org History & Alt-History Snapshots", () => {
+  it("provides a single official jersey palette for Team Vitality & historical orgs", () => {
+    const vit = getTeamPalette("Team Vitality");
+    expect(vit).not.toBeNull();
+    expect(vit?.accent).toBe("#facc15");
+    expect(getTeamPalette("Titan")?.accent).toBe("#38bdf8");
+    expect(getTeamPalette("Unknown Mix Team")).toBeNull();
+  });
+
+  it("marks Titan defunct only after 2016 and emits historical events on key years", () => {
+    expect(getDefunctOrgs(2015).some((o) => o.name === "Titan")).toBe(false);
+    expect(getDefunctOrgs(2017).some((o) => o.name === "Titan")).toBe(true);
+    expect(getEraHistoricalEvents(2016).some((e) => e.includes("Titan"))).toBe(true);
+  });
+
+  it("never spoils future Majors in era-bounded Career Snapshots and delays retirement in alt-history", () => {
+    const zywoo2019 = getPlayerSnapshotForYear("ZywOo", 2019, true);
+    expect(zywoo2019.majors).toHaveLength(0);
+    expect(zywoo2019.top20).toHaveLength(1);
+    const zywoo2025 = getPlayerSnapshotForYear("ZywOo", 2025, false);
+    expect(zywoo2025.majors).toHaveLength(2);
+    expect(getPlayerSnapshotForYear("kennyS", 2024, false).retired).toBe(true);
+    expect(getPlayerSnapshotForYear("kennyS", 2024, true).retired).toBe(false);
   });
 });

@@ -17,6 +17,9 @@ Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versio
 - **NEW** : `Seek Team` marketplace (12 free agents, filtres rôle, `Compat %`), `Map Pool` personnel (9 maps), tri & partage `HoF`, `RWS` & `Faceit Premium (8 $)` dans `ESEA`, calendrier S-Tier & médailles Pick'Em dans `HLTV`.
 - **UI** : **Rerolls explicites** sur l'accueil (`Origine`, `Trait 1`, `Trait 2`, chacun avec son bouton `↺ Relancer (X)`).
 - **NEW** : **Portraits Pixel Art 16×16** nets (`crispEdges` / `image-rendering: pixelated`) avec presets reconnaissables pour les stars du Top 3 et fallback déterministe pour tous les pros.
+- **NEW** : **Logos d'équipes Pixel Art 16×16** & **maillots officiels unifiés** (`TEAM_JERSEY_PALETTE`) partagés entre `<TeamLogo />` et `<ProPortrait />` (tous les joueurs d'une même équipe portent les mêmes couleurs).
+- **NEW** : **Histoire des organisations & Musée des Équipes Disparues** dans `HLTV` (`VeryGames → Titan → G2`, `LDLC → EnVyUs`, `Luminosity → SK Gaming → MIBR`, `HellRaisers`) + événements historiques automatiques au changement d'année.
+- **NEW** : **Effet papillon & Histoire alternative** : remplacer un pro le déplace vers une autre équipe (`displacedPros`), et la fiche joueur affiche le palmarès arrêté à l'année en cours (`Actif / Retraité`, badge `Maillot officiel`, frise chronologique, zéro spoiler futur).
 - **UI** : **Accueil Hero avec key art d'arène esport** (`public/hero-arena.jpg`, trophée doré, projecteurs, murs LED, public) + `scrim` CSS et podium **Top 3 HLTV par ère** avec `crossfade`.
 - **NEW** : **Support opt-in de vraies photos joueurs** (`public/players/<nom>.webp` dans `ProPortrait.tsx`) avec fallback studio SVG garanti sans erreur `404`.
 - **NEW** : **Sauvegardes de secours atomiques** (`_backup` par slot avec rollback automatique si la sauvegarde principale est corrompue).
