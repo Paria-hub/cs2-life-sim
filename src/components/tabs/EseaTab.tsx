@@ -84,7 +84,7 @@ function buildInitialStandings(playerTeamName: string, playerFlag: string): Stan
 
 function formatDate(state: PlayerState): string {
   const d = String(state.day).padStart(2, "0");
-  const m = String(state.month).padStart(2, "0");
+  const m = String(state.month + 1).padStart(2, "0");
   return `${d}/${m}/${state.year}`;
 }
 
@@ -174,8 +174,8 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
       notify("Saison terminée ! Lance une nouvelle saison pour continuer.");
       return;
     }
-    if (!simulated && state.ap <= 0) {
-      notify("Plus d'AP aujourd'hui. Utilise ⚡ Simuler match ou passe au jour suivant.");
+    if (state.ap <= 0) {
+      notify("Plus d'AP aujourd'hui. Passe au jour/mois suivant pour rejouer en ligue.");
       return;
     }
 
@@ -294,7 +294,7 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
     onUpdate(
       {
         ...state,
-        ap: simulated ? state.ap : Math.max(0, state.ap - 1),
+        ap: Math.max(0, state.ap - 1),
         matchesPlayed: state.matchesPlayed + 1,
         wins: state.wins + (won ? 1 : 0),
         ratingSum: Number((state.ratingSum + rating).toFixed(2)),
@@ -344,23 +344,30 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
             <span className="tag">
               RWS : {(state.matchesPlayed > 0 ? clamp(8.5 + (state.ratingSum / state.matchesPlayed - 0.9) * 9, 6, 17.5) : 10.2).toFixed(2)}
             </span>
-            <button
-              className="btn btn-sm"
-              disabled={state.money < 8}
-              onClick={() => {
-                onUpdate(
-                  {
-                    ...state,
-                    money: Math.round((state.money - 8) * 100) / 100,
-                    stats: { ...state.stats, rep: clamp(state.stats.rep + 1) }
-                  },
-                  "⚡ FACEIT Premium activé (8 $/mois, +1 Rep, priorité files)"
-                );
-                notify("FACEIT Premium activé (-8 $) !");
-              }}
-            >
-              ⚡ Faceit Premium (8 $)
-            </button>
+            {(() => {
+              const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+              const premiumActive = state.faceitPremiumMonthKey === monthKey;
+              return (
+                <button
+                  className="btn btn-sm"
+                  disabled={premiumActive || state.money < 8}
+                  onClick={() => {
+                    onUpdate(
+                      {
+                        ...state,
+                        faceitPremiumMonthKey: monthKey,
+                        money: Math.round((state.money - 8) * 100) / 100,
+                        stats: { ...state.stats, rep: clamp(state.stats.rep + 1) }
+                      },
+                      "⚡ FACEIT Premium activé (8 $/mois, +1 Rep, priorité files)"
+                    );
+                    notify("FACEIT Premium activé (-8 $) !");
+                  }}
+                >
+                  {premiumActive ? "✅ Faceit Premium actif" : "⚡ Faceit Premium (8 $)"}
+                </button>
+              );
+            })()}
             {passActive ? (
               <span className="tag tag-ok">
                 ✅ Pass actif ({passPlan === "season" ? "Saison 3 mois" : "1 mois"} • {passMonthsLeft}m restants)

@@ -20,6 +20,7 @@ interface SkinPool {
 }
 
 interface RichCaseDef extends CaseDef {
+  minYear?: number;
   drops: SkinPool;
 }
 
@@ -27,6 +28,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "recoil",
     name: "Recoil Case + Clé",
+    minYear: 2022,
     price: 2.9,
     mode: "official",
     goldChance: 0.26,
@@ -46,6 +48,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "kilowatt",
     name: "Kilowatt Case + Clé",
+    minYear: 2024,
     price: 3.3,
     mode: "official",
     goldChance: 0.26,
@@ -65,6 +68,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "fracture",
     name: "Fracture Case + Clé",
+    minYear: 2020,
     price: 3.1,
     mode: "official",
     goldChance: 0.26,
@@ -84,6 +88,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "revolution",
     name: "Revolution Case + Clé",
+    minYear: 2023,
     price: 3.2,
     mode: "official",
     goldChance: 0.26,
@@ -103,6 +108,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "dreams_nightmares",
     name: "Dreams & Nightmares + Clé",
+    minYear: 2022,
     price: 3.5,
     mode: "official",
     goldChance: 0.26,
@@ -122,6 +128,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "chroma2",
     name: "Chroma 2 Case + Clé",
+    minYear: 2015,
     price: 5.2,
     mode: "official",
     goldChance: 0.26,
@@ -141,6 +148,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "operation_bravo",
     name: "Operation Bravo Case + Clé",
+    minYear: 2013,
     price: 45,
     mode: "official",
     goldChance: 0.26,
@@ -160,6 +168,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "csgo_weapon_case",
     name: "CS:GO Weapon Case + Clé",
+    minYear: 2013,
     price: 95,
     mode: "official",
     goldChance: 0.26,
@@ -343,14 +352,11 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
         .slice(0, 5)
         .map((s) => s.id)
     );
-    const consumedSum = state.skins
-      .filter((s) => consumedIds.has(s.id))
-      .reduce((acc, s) => acc + s.value, 0);
     const upgradedRarity = NEXT_RARITY[tradeUpRarity];
     const pool = TRADE_UP_POOL[upgradedRarity];
     const name = pool.names[rand(0, pool.names.length - 1)] ?? "Trade-Up Skin";
     const rolled = rollFloat(pool.value[0], pool.value[1]);
-    const value = Math.round(Math.max(rolled, consumedSum * 1.15) * 100) / 100;
+    const value = Math.round(rolled * 100) / 100;
     const item = {
       id: `sk_${Date.now()}_${rand(1, 999)}`,
       name,
@@ -410,7 +416,10 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
         </div>
       ) : (
         <div className="grid-auto" style={{ marginBottom: 14 }}>
-          {(mode === "official" ? OFFICIAL_CASES : ALL_HELLCASE_BOXES).map((c) => (
+          {(mode === "official"
+            ? OFFICIAL_CASES.filter((c) => state.year >= (c.minYear ?? 2013))
+            : ALL_HELLCASE_BOXES
+          ).map((c) => (
             <div key={c.id} className="schedule-box">
               <strong>{c.name}</strong>
               <div className="muted">Or {c.goldChance}% • Rouge {c.redChance}% • Violet {c.purpleChance}%</div>

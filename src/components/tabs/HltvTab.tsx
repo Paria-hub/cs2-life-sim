@@ -1,6 +1,12 @@
-import { useMemo, useState } from "react";
-import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
+import { useEffect, useMemo, useState } from "react";
+import { getEraTeams, MAPS, PRO_PLAYERS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
+import { getDefunctOrgs, getTeamTrophiesForYear, resolvePlayerEraState } from "../../data/teamHistory";
+import { getArchivedBansForYear, getBanTypeLabel, getProBanStatus } from "../../data/bannedPros";
+import { getFullYearEvents, getUpcomingEvents, ORGANIZER_BADGE } from "../../data/eventCalendar";
+import { computeMajorInvites, getPlayerMajorEntryPool } from "../../engine/majorQualification";
+import { applyMatchResultToWorld, ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
+import { TrophySprite } from "../TrophySprite";
 import {
   clamp,
   formatMoney,
@@ -116,40 +122,14 @@ function getTeamRoster(team: TeamDef, year: number): DetailedPlayer[] {
     });
   }
 
-  const realPros = PRO_PLAYERS.filter((p) => p.team === team.name).map(buildDetailedPlayer);
-  if (realPros.length >= 5) return realPros;
-
-  const fallbackRoles: ProPlayerDef["role"][] = ["Entry", "AWPer", "IGL", "Lurker", "Support"];
-  const usedRoles = new Set(realPros.map((p) => p.role));
-  const fillerBase = team.tier === 1 ? 1.07 : team.tier === 2 ? 1.01 : 0.95;
-
-  const fillers: DetailedPlayer[] = [];
-  for (let i = realPros.length; i < 5; i++) {
-    const role = fallbackRoles.find((r) => !usedRoles.has(r)) ?? fallbackRoles[i % fallbackRoles.length] ?? "Support";
-    usedRoles.add(role);
-    const seed = (team.rank * 7 + i * 13) % 11;
-    const rating = Number((fillerBase + (seed - 5) * 0.02).toFixed(2));
-    const stars = getPlayerStars(rating);
-    fillers.push({
-      id: `${team.short.toLowerCase()}-p${i + 1}`,
-      name: `${team.short}_${role.slice(0, 3)}${i + 1}`,
-      team: team.name,
-      flag: team.country,
-      role,
-      rating,
-      adr: clamp(Math.round(rating * 66), 54, 92),
-      kast: Number(clamp(63 + (rating - 0.85) * 24, 60, 79).toFixed(1)),
-      kd: Number(Math.max(0.78, rating + (role === "AWPer" ? 0.08 : -0.02)).toFixed(2)),
-      stars,
-      marketValue: getMarketValueByStars(stars)
-    });
-  }
-
-  return [...realPros, ...fillers];
+  const realPros = PRO_PLAYERS.filter(
+    (p) => p.team === team.name && year >= p.eraStart && year <= p.eraEnd
+  ).map(buildDetailedPlayer);
+  return realPros;
 }
 
-function createSimulatedMatch(indexSeed: number): SimulatedMatch {
-  const pool = TEAMS.slice(0, 12);
+function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: number): SimulatedMatch {
+  const pool = poolTeams.slice(0, 12);
   const idxA = rand(0, pool.length - 1);
   let idxB = rand(0, pool.length - 1);
   if (idxA === idxB) idxB = (idxB + 1) % pool.length;
@@ -164,10 +144,12 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
   const scoreB = aWins ? loseScore : winScore;
   const winnerName = aWins ? teamA.name : teamB.name;
 
-  const winnerPros = PRO_PLAYERS.filter((p) => p.team === winnerName);
+  const winnerPros = PRO_PLAYERS.filter(
+    (p) => p.team === winnerName && year >= p.eraStart && year <= p.eraEnd
+  );
   const mvp = winnerPros.length > 0
-    ? (winnerPros[rand(0, winnerPros.length - 1)]?.name ?? `${(aWins ? teamA : teamB).short}_Star`)
-    : `${(aWins ? teamA : teamB).short}_Star`;
+    ? (winnerPros[rand(0, winnerPros.length - 1)]?.name ?? `${(aWins ? teamA : teamB).short} Star`)
+    : `${(aWins ? teamA : teamB).short} Star`;
 
   return {
     id: `m-${Date.now()}-${indexSeed}-${rand(10, 999)}`,
@@ -181,37 +163,40 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
   };
 }
 
-function getInitialMatches(): SimulatedMatch[] {
+function getInitialMatches(year: number): SimulatedMatch[] {
+  const era = getEraTeams(year);
+  const t = (i: number) => era[i % era.length]?.name ?? era[0]!.name;
+  const eventLabel = year <= 2014 ? "DreamHack Winter" : year <= 2018 ? "ESL One Cologne" : "IEM Katowice";
   return [
     {
       id: "init-1",
-      teamA: "Team Spirit",
-      teamB: "Team Vitality",
-      scoreA: 13,
-      scoreB: 10,
-      map: "Mirage",
-      event: "IEM Katowice",
-      mvp: "donk"
+      teamA: t(0),
+      teamB: t(1),
+      scoreA: 16,
+      scoreB: 12,
+      map: "Inferno",
+      event: eventLabel,
+      mvp: `${era[0]?.short ?? "TOP"} Star`
     },
     {
       id: "init-2",
-      teamA: "G2 Esports",
-      teamB: "NAVI",
+      teamA: t(2),
+      teamB: t(3),
       scoreA: 16,
       scoreB: 13,
-      map: "Inferno",
-      event: "BLAST Premier",
-      mvp: "m0NESY"
+      map: "Mirage",
+      event: "ESL Pro League",
+      mvp: `${era[2]?.short ?? "T3"} Star`
     },
     {
       id: "init-3",
-      teamA: "FaZe Clan",
-      teamB: "MOUZ",
+      teamA: t(4),
+      teamB: t(5),
       scoreA: 11,
-      scoreB: 13,
+      scoreB: 16,
       map: "Nuke",
-      event: "ESL Pro League",
-      mvp: "MZ_Ent1"
+      event: "StarSeries LAN",
+      mvp: `${era[5]?.short ?? "T6"} Star`
     }
   ];
 }
@@ -264,13 +249,76 @@ function getInitialMercato(year: number): MercatoEntry[] {
   ];
 }
 
+interface UpcomingFixture {
+  id: string;
+  teamA: string;
+  teamB: string;
+  event: string;
+  bo: "BO1" | "BO3";
+}
+
+function calcMatchOdds(ptsA: number, ptsB: number): { oddsA: number; oddsB: number; probA: number } {
+  const probA = clamp(1 / (1 + Math.pow(10, (ptsB - ptsA) / 420)), 0.16, 0.84);
+  const probB = 1 - probA;
+  // ~6% sportsbook vig, clamped to sane odds
+  const oddsA = Number(clamp((1 / probA) * 0.94, 1.12, 5.2).toFixed(2));
+  const oddsB = Number(clamp((1 / probB) * 0.94, 1.12, 5.2).toFixed(2));
+  return { oddsA, oddsB, probA };
+}
+
+function generateFixtures(poolTeams: TeamDef[], year: number, seqSeed = 0): UpcomingFixture[] {
+  const pool = poolTeams.slice(0, 12);
+  if (pool.length < 4) return [];
+  const evPool = year <= 2015
+    ? ["DreamHack Winter", "SLTV StarSeries", "ESL One Cologne", "FACEIT League"]
+    : year <= 2020
+      ? ["IEM Katowice", "ESL Pro League", "BLAST Premier", "IEM Cologne"]
+      : ["IEM Katowice", "BLAST Bounty", "ESL Pro League", "PGL Cluj-Napoca"];
+  const used = new Set<number>();
+  const out: UpcomingFixture[] = [];
+  for (let i = 0; i < 4; i++) {
+    let a = (i * 2 + seqSeed) % pool.length;
+    while (used.has(a)) a = (a + 1) % pool.length;
+    used.add(a);
+    let b = (a + 1 + ((i + seqSeed) % 3)) % pool.length;
+    while (used.has(b) || b === a) b = (b + 1) % pool.length;
+    used.add(b);
+    const tA = pool[a]!;
+    const tB = pool[b]!;
+    out.push({
+      id: `fix-${year}-${seqSeed}-${i}-${tA.short}-${tB.short}`,
+      teamA: tA.name,
+      teamB: tB.name,
+      event: evPool[i % evPool.length]!,
+      bo: i < 2 ? "BO3" : "BO1"
+    });
+  }
+  return out;
+}
+
+const MAX_MONTHLY_BETS = 6;
+const MAX_MONTHLY_SIMS = 6;
+const BET_STAKES = [50, 100, 250, 500] as const;
+
 export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }: HltvTabProps) {
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
-  const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches());
+  const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches(state.year));
   const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year));
+  const [betStake, setBetStake] = useState<number>(100);
+  const [fixtureSeq, setFixtureSeq] = useState<number>(0);
+
+  useEffect(() => {
+    setMatches(getInitialMatches(state.year));
+    setMercato(getInitialMercato(state.year));
+  }, [state.year]);
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(false);
-  const [betHistory, setBetHistory] = useState<Array<{ id: string; team: string; odds: number; won: boolean; delta: number }>>([]);
+  const [showFullCalendar, setShowFullCalendar] = useState(false);
+  const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  const hltvQuota = state.hltvQuota?.monthKey === currentMonthKey
+    ? state.hltvQuota
+    : { monthKey: currentMonthKey, bets: 0, sims: 0 };
+  const resolvedBets = state.resolvedBets ?? [];
 
   const simulateMercatoTick = () => {
     setMercato((prev) => {
@@ -312,65 +360,148 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
   };
 
   const detailedPros = useMemo(() => {
-    const base = PRO_PLAYERS.map(buildDetailedPlayer);
+    const displaced = state.displacedPros ?? {};
+    const alt = (state.startYear ?? state.year) < 2026;
+    const base = PRO_PLAYERS.map((p) => {
+      const built = buildDetailedPlayer(p);
+      const rawTeam = displaced[p.name] ?? built.team;
+      const eraState = resolvePlayerEraState(p.name, rawTeam, state.year, alt);
+      return { ...built, team: eraState.displayTeam };
+    });
     if (onlyCurrentEra) {
       return base.filter(
         (p) => (p.eraStart ?? 2013) <= state.year && (p.eraEnd ?? 2026) >= state.year
       );
     }
     return base;
-  }, [onlyCurrentEra, state.year]);
+  }, [onlyCurrentEra, state.year, state.startYear, state.displacedPros]);
 
-  const eraTeams = useMemo(() => getEraTeams(state.year), [state.year]);
-  const top4Teams = useMemo(() => eraTeams.slice(0, 4), [eraTeams]);
+  const defunctOrgs = useMemo(() => getDefunctOrgs(state.year), [state.year]);
+  const archivedBans = useMemo(
+    () => getArchivedBansForYear(state.year, state.month),
+    [state.year, state.month]
+  );
+  const isAltHistory = (state.startYear ?? state.year) < 2026;
+  const upcomingEvents = useMemo(
+    () => getUpcomingEvents(state.year, state.month, state.day, 5),
+    [state.year, state.month, state.day]
+  );
+  const fullYearEvents = useMemo(() => getFullYearEvents(state.year), [state.year]);
+  const MONTH_SHORT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."] as const;
+
+  const liveWorld = useMemo(
+    () => ensureWorldState(state.worldState, state.year, state.month),
+    [state.worldState, state.year, state.month]
+  );
+
+  const eraTeams = useMemo(
+    () => getSortedWorldTeams(liveWorld, state.year),
+    [liveWorld, state.year]
+  );
+  const fixtures = useMemo(
+    () => generateFixtures(eraTeams, state.year, fixtureSeq),
+    [eraTeams, state.year, fixtureSeq]
+  );
+  const teamByName = useMemo(() => new Map(eraTeams.map((t) => [t.name, t])), [eraTeams]);
+  const majorInvites = useMemo(
+    () => computeMajorInvites(liveWorld, state.year),
+    [liveWorld, state.year]
+  );
+  const playerMajorEntry = useMemo(
+    () => getPlayerMajorEntryPool(state.contract?.teamName, majorInvites),
+    [state.contract?.teamName, majorInvites]
+  );
 
   const handleSimulateMatch = () => {
-    const nextMatch = createSimulatedMatch(matches.length);
+    if (hltvQuota.sims >= MAX_MONTHLY_SIMS) {
+      notify(`Quota mensuel atteint (${MAX_MONTHLY_SIMS} simulations/mois). Passe au mois suivant !`);
+      return;
+    }
+    const nextMatch = createSimulatedMatch(matches.length, eraTeams, state.year);
+    const winner = nextMatch.scoreA > nextMatch.scoreB ? nextMatch.teamA : nextMatch.teamB;
+    const nextWorld = applyMatchResultToWorld(liveWorld, nextMatch.teamA, nextMatch.teamB, winner, "lan");
     setMatches((prev) => [nextMatch, ...prev].slice(0, 10));
+    onUpdate(
+      {
+        ...state,
+        worldState: nextWorld,
+        hltvQuota: { ...hltvQuota, sims: hltvQuota.sims + 1 }
+      },
+      `📊 Match HLTV : ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (classement mis à jour)`
+    );
     notify(`Match simulé : ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB}`);
   };
 
-  const handleQuickBet = (team: TeamDef) => {
-    const stake = 100;
-    if (state.money < stake) {
-      notify("Fonds insuffisants (100 $ requis pour parier).");
+  const handleFixtureBet = (fixture: UpcomingFixture, pick: string) => {
+    if (hltvQuota.bets >= MAX_MONTHLY_BETS) {
+      notify(`Limite mensuelle atteinte (${MAX_MONTHLY_BETS} paris/mois).`);
       return;
     }
+    if (state.money < betStake) {
+      notify(`Fonds insuffisants (${formatMoney(betStake)} requis).`);
+      return;
+    }
+    const tA = teamByName.get(fixture.teamA);
+    const tB = teamByName.get(fixture.teamB);
+    if (!tA || !tB) return;
 
-    const odds = Number((1.45 + team.rank * 0.18).toFixed(2));
-    const winChance = clamp(1 / odds, 0.25, 0.72);
-    const won = Math.random() < winChance;
-    const profit = Math.round((stake * odds - stake) * 100) / 100;
-    const delta = won ? profit : -stake;
+    const { oddsA, oddsB, probA } = calcMatchOdds(tA.hltvPoints ?? 100, tB.hltvPoints ?? 100);
+    const chosenOdds = pick === tA.name ? oddsA : oddsB;
+    const aWins = Math.random() < probA;
+    const winner = aWins ? tA.name : tB.name;
+    const won = pick === winner;
+    const profit = Math.round((betStake * chosenOdds - betStake) * 100) / 100;
+    const delta = won ? profit : -betStake;
     const nextMoney = Math.round((state.money + delta) * 100) / 100;
 
-    const opponentPool = eraTeams.filter((t) => t.name !== team.name).slice(0, 8);
-    const opp = opponentPool[rand(0, opponentPool.length - 1)]!;
-    const map = MAPS[rand(0, MAPS.length - 1)] ?? "Mirage";
-    const winScore = 13;
-    const loseScore = rand(6, 11);
+    const scoreA = fixture.bo === "BO3" ? (aWins ? 2 : rand(0, 1)) : (aWins ? 13 : rand(5, 11));
+    const scoreB = fixture.bo === "BO3" ? (aWins ? rand(0, 1) : 2) : (aWins ? rand(5, 11) : 13);
+    const scoreStr = `${scoreA}-${scoreB}`;
+    const map = fixture.bo === "BO3" ? "BO3" : (MAPS[rand(0, MAPS.length - 1)] ?? "Mirage");
 
     const betMatch: SimulatedMatch = {
       id: `bet-${Date.now()}-${rand(10, 999)}`,
-      teamA: team.name,
-      teamB: opp.name,
-      scoreA: won ? winScore : loseScore,
-      scoreB: won ? loseScore : winScore,
+      teamA: tA.name,
+      teamB: tB.name,
+      scoreA,
+      scoreB,
       map,
-      event: "Pari HLTV",
-      mvp: won ? `${team.short} Carry` : `${opp.short} Carry`,
+      event: `Pari • ${fixture.event}`,
+      mvp: won ? `${(pick === tA.name ? tA : tB).short} Carry` : `${(pick === tA.name ? tB : tA).short} Carry`,
       isLiveBet: true
     };
 
+    const nextBet = {
+      id: betMatch.id,
+      teamA: tA.name,
+      teamB: tB.name,
+      pick,
+      odds: chosenOdds,
+      stake: betStake,
+      won,
+      delta,
+      score: scoreStr
+    };
+
     setMatches((prev) => [betMatch, ...prev].slice(0, 10));
-    setBetHistory((prev) => [{ id: betMatch.id, team: team.name, odds, won, delta }, ...prev].slice(0, 5));
+    setFixtureSeq((s) => s + 1);
 
     const logMsg = won
-      ? `🎰 Pari HLTV gagné sur ${team.name} (x${odds.toFixed(2)}) : +${formatMoney(profit)}`
-      : `🎰 Pari HLTV perdu sur ${team.name} (x${odds.toFixed(2)}) : -${formatMoney(stake)}`;
+      ? `🎰 Pari gagné (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : +${formatMoney(profit)}`
+      : `🎰 Pari perdu (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : -${formatMoney(betStake)}`;
 
-    onUpdate({ ...state, money: nextMoney }, logMsg);
-    notify(won ? `Pari gagné ! +${formatMoney(profit)}` : `Pari perdu (-${formatMoney(stake)})`);
+    const nextWorld = applyMatchResultToWorld(liveWorld, tA.name, tB.name, winner, "lan");
+    onUpdate(
+      {
+        ...state,
+        money: nextMoney,
+        worldState: nextWorld,
+        hltvQuota: { ...hltvQuota, bets: hltvQuota.bets + 1 },
+        resolvedBets: [nextBet, ...resolvedBets].slice(0, 8)
+      },
+      logMsg
+    );
+    notify(won ? `✅ Pari gagné ! ${tA.short} ${scoreStr} ${tB.short} (+${formatMoney(profit)})` : `❌ Pari perdu : ${tA.short} ${scoreStr} ${tB.short} (-${formatMoney(betStake)})`);
   };
 
   return (
@@ -462,13 +593,35 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                     >
                       #{displayRank}
                     </span>
-                    <TeamLogo teamName={team.name} size={24} />
+                    <TeamLogo teamName={team.name} size={24} year={state.year} />
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 13 }}>
-                        {team.country} {team.name}
+                        {team.country} {team.name}{" "}
+                        {team.streak >= 4 && <span title={`Série de ${team.streak} victoires`}>🔥</span>}
                       </div>
-                      <div className="muted" style={{ fontSize: 11 }}>
-                        {team.short} • {team.elo} pts
+                      <div className="muted" style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                        <span>{team.short} • <strong style={{ color: "var(--text)" }}>{team.hltvPoints ?? 0} pts</strong></span>
+                        {team.rankDelta !== 0 && (
+                          <span style={{ color: team.rankDelta > 0 ? "var(--green)" : "var(--red)", fontFamily: "var(--mono)", fontWeight: 700, fontSize: 10 }}>
+                            {team.rankDelta > 0 ? `▲+${team.rankDelta}` : `▼${team.rankDelta}`}
+                          </span>
+                        )}
+                        {team.form.length > 0 && (
+                          <span style={{ display: "inline-flex", gap: 2 }}>
+                            {team.form.slice(0, 5).map((r, fi) => (
+                              <span
+                                key={fi}
+                                style={{
+                                  width: 6,
+                                  height: 6,
+                                  borderRadius: 2,
+                                  background: r === "W" ? "var(--green)" : "var(--red)"
+                                }}
+                                title={r === "W" ? "Victoire" : "Défaite"}
+                              />
+                            ))}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -481,46 +634,157 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
           </div>
         </div>
 
-        {/* Right column: Betting + Simulated Matches + Mercato */}
+        {/* Right column: HLTV Events Countdown + Betting + Simulated Matches + Mercato */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {/* Quick Match Betting */}
-          <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <h3>Paris Rapides — Top 4</h3>
-              <span className="tag tag-gold">Mise fixe 100 $</span>
+          {/* HLTV-style EVENTS countdown widget */}
+          <div className="card" style={{ padding: "12px 14px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, fontWeight: 800, letterSpacing: "0.08em", color: "var(--muted)" }}>
+                EVENTS • {state.year}
+              </span>
+              <span className="muted" style={{ fontSize: 10.5 }}>
+                MAJ {state.day} {MONTH_SHORT[state.month]}
+              </span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-              {top4Teams.map((team) => {
-                const odds = Number((1.45 + team.rank * 0.18).toFixed(2));
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, borderRadius: 6, overflow: "hidden", border: "1px solid var(--border)" }}>
+              {upcomingEvents.map((ev) => {
+                const badge = ORGANIZER_BADGE[ev.organizer];
                 return (
-                  <div key={team.name} className="row">
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <TeamLogo teamName={team.name} size={24} />
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: 13 }}>
-                          #{team.rank} {team.country} {team.name}
-                        </div>
-                        <div className="muted" style={{ fontSize: 11 }}>
-                          Cote : <strong style={{ color: "var(--gold)" }}>x{odds.toFixed(2)}</strong> • Gain potentiel : {formatMoney(100 * odds)}
-                        </div>
+                  <div
+                    key={`${ev.id}-${ev.year}`}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: "8px 10px",
+                      background: ev.isOngoing ? "rgba(250, 204, 21, 0.08)" : "var(--surface-2)",
+                      borderBottom: "1px solid var(--border)"
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 4,
+                        background: badge.bg,
+                        color: badge.fg,
+                        fontFamily: "var(--mono)",
+                        fontSize: 9.5,
+                        fontWeight: 900,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        border: "1px solid rgba(255,255,255,0.08)"
+                      }}
+                    >
+                      {badge.short}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+                      <div style={{ fontWeight: 800, fontSize: 12.5, display: "flex", alignItems: "center", gap: 5 }}>
+                        <span>{ev.name}</span>
+                        {ev.category === "major" && <span className="tag tag-gold" style={{ fontSize: 9 }}>MAJOR</span>}
+                      </div>
+                      <div className="muted" style={{ fontSize: 11.5 }}>
+                        {ev.isOngoing
+                          ? "EN COURS"
+                          : ev.daysUntil === 0
+                            ? "Aujourd'hui"
+                            : ev.daysUntil === 1
+                              ? "1 jour"
+                              : `${ev.daysUntil} jours`}
                       </div>
                     </div>
-                    <button
-                      className="btn btn-primary btn-sm"
-                      disabled={state.money < 100}
-                      onClick={() => handleQuickBet(team)}
-                    >
-                      Parier 100 $
-                    </button>
                   </div>
                 );
               })}
             </div>
-            {betHistory.length > 0 && (
-              <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {betHistory.map((b) => (
-                  <span key={b.id} className={`tag ${b.won ? "tag-ok" : "tag-ko"}`}>
-                    {b.team} (x{b.odds.toFixed(2)}) {b.won ? `+${formatMoney(b.delta)}` : formatMoney(b.delta)}
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ width: "100%", marginTop: 8, justifyContent: "center" }}
+              onClick={() => setShowFullCalendar(true)}
+            >
+              Event calendar ({state.year})
+            </button>
+          </div>
+
+          {/* Matchs à venir & Paris (Team A vs Team B) */}
+          <div className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 6, flexWrap: "wrap" }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Matchs à venir &amp; Paris</h3>
+                <div className="muted" style={{ fontSize: 11 }}>Cotes calculées depuis les points HLTV live • {hltvQuota.bets}/{MAX_MONTHLY_BETS} paris ce mois</div>
+              </div>
+              <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                {BET_STAKES.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    className={`btn btn-sm ${betStake === st ? "btn-primary" : ""}`}
+                    style={{ padding: "2px 7px", fontSize: 11 }}
+                    onClick={() => setBetStake(st)}
+                  >
+                    {st} $
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {fixtures.map((fx) => {
+                const tA = teamByName.get(fx.teamA);
+                const tB = teamByName.get(fx.teamB);
+                if (!tA || !tB) return null;
+                const { oddsA, oddsB } = calcMatchOdds(tA.hltvPoints ?? 100, tB.hltvPoints ?? 100);
+                const canBet = state.money >= betStake && hltvQuota.bets < MAX_MONTHLY_BETS;
+                return (
+                  <div key={fx.id} className="schedule-box" style={{ marginBottom: 0, padding: "9px 10px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 10.5, marginBottom: 6 }}>
+                      <span className="muted">{fx.event}</span>
+                      <span className="tag" style={{ fontSize: 9.5 }}>{fx.bo}</span>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 6, alignItems: "center" }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={!canBet}
+                        onClick={() => handleFixtureBet(fx, tA.name)}
+                        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, padding: "6px 8px" }}
+                      >
+                        <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                          <TeamLogo teamName={tA.name} size={18} year={state.year} />
+                          <span style={{ fontWeight: 800, fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            #{tA.rank} {tA.short}
+                          </span>
+                        </span>
+                        <span style={{ color: "var(--gold)", fontFamily: "var(--mono)", fontWeight: 800, fontSize: 11 }}>x{oddsA.toFixed(2)}</span>
+                      </button>
+                      <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 800 }}>VS</span>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={!canBet}
+                        onClick={() => handleFixtureBet(fx, tB.name)}
+                        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, padding: "6px 8px" }}
+                      >
+                        <span style={{ color: "var(--gold)", fontFamily: "var(--mono)", fontWeight: 800, fontSize: 11 }}>x{oddsB.toFixed(2)}</span>
+                        <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                          <span style={{ fontWeight: 800, fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {tB.short} #{tB.rank}
+                          </span>
+                          <TeamLogo teamName={tB.name} size={18} year={state.year} />
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {resolvedBets.length > 0 && (
+              <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 5 }}>
+                {resolvedBets.slice(0, 6).map((b) => (
+                  <span key={b.id} className={`tag ${b.won ? "tag-ok" : "tag-ko"}`} style={{ fontSize: 10.5 }}>
+                    {b.pick} ({b.score}) x{b.odds.toFixed(2)} {b.won ? `+${formatMoney(b.delta)}` : formatMoney(b.delta)}
                   </span>
                 ))}
               </div>
@@ -531,8 +795,8 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" }}>
               <h3>Matchs Pro Simulés</h3>
-              <button className="btn btn-sm" onClick={handleSimulateMatch}>
-                🎲 Simuler un match
+              <button className="btn btn-sm" disabled={hltvQuota.sims >= MAX_MONTHLY_SIMS} onClick={handleSimulateMatch}>
+                🎲 Simuler ({hltvQuota.sims}/{MAX_MONTHLY_SIMS})
               </button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 240, overflowY: "auto" }}>
@@ -545,7 +809,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                     style={{ borderColor: m.isLiveBet ? "rgba(229, 155, 44, 0.45)" : "var(--border)" }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 180 }}>
-                      <TeamLogo teamName={m.teamA} size={20} />
+                      <TeamLogo teamName={m.teamA} size={20} year={state.year} />
                       <span style={{ fontWeight: aWon ? 800 : 600, fontSize: 12.5 }}>{m.teamA}</span>
                       <span className="pill" style={{ padding: "2px 7px", fontSize: 11.5 }}>
                         <span style={{ color: aWon ? "var(--green)" : "var(--muted)" }}>{m.scoreA}</span>
@@ -553,7 +817,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                         <span style={{ color: !aWon ? "var(--green)" : "var(--muted)" }}>{m.scoreB}</span>
                       </span>
                       <span style={{ fontWeight: !aWon ? 800 : 600, fontSize: 12.5 }}>{m.teamB}</span>
-                      <TeamLogo teamName={m.teamB} size={20} />
+                      <TeamLogo teamName={m.teamB} size={20} year={state.year} />
                     </div>
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <span className="tag">{m.map}</span>
@@ -631,7 +895,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                 width: "100%"
               }}
             >
-              <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={56} />
+              <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={56} teamName={p.team} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, justifyContent: "space-between" }}>
                   <strong style={{ fontSize: 14 }}>
@@ -640,7 +904,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                   <span className="tag">{p.role}</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3 }}>
-                  <TeamLogo teamName={p.team} size={16} />
+                  <TeamLogo teamName={p.team} size={16} year={state.year} />
                   <span className="muted" style={{ fontSize: 12 }}>{p.team}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6, fontSize: 12 }}>
@@ -655,6 +919,201 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
         </div>
       </div>
 
+      {/* Qualification Major (VRS / RMR / Classic GSL) */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🌍 Qualification Major {state.year} — {majorInvites.format.label}</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Seeding calculé en direct depuis les points HLTV / VRS • Roster Lock 3/5 •{" "}
+              EU: <strong>{majorInvites.regionalCounts.EU}</strong> •{" "}
+              Americas: <strong>{majorInvites.regionalCounts.Americas}</strong> •{" "}
+              APAC: <strong>{majorInvites.regionalCounts.APAC}</strong>
+            </div>
+          </div>
+          {state.contract && (
+            <span className={`tag ${playerMajorEntry.qualified ? "tag-gold" : ""}`}>
+              TOI : {playerMajorEntry.poolLabel}
+            </span>
+          )}
+        </div>
+        <div className="grid-auto" style={{ alignItems: "start" }}>
+          {majorInvites.pools.map((pool) => (
+            <div key={pool.id} className="schedule-box" style={{ marginBottom: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <strong style={{ fontSize: 12.5 }}>{pool.label}</strong>
+                <span className="tag">{pool.teams.length} éq.</span>
+              </div>
+              <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>{pool.note}</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                {pool.teams.map((tm) => {
+                  const isMine = state.contract?.teamName === tm.name;
+                  return (
+                    <div
+                      key={tm.name}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 6,
+                        padding: "3px 6px",
+                        borderRadius: 5,
+                        background: isMine ? "var(--accent-soft)" : "rgba(255,255,255,0.02)",
+                        border: isMine ? "1px solid var(--gold)" : "1px solid transparent",
+                        fontSize: 11.5
+                      }}
+                    >
+                      <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                        <span className="muted" style={{ fontFamily: "var(--mono)", width: 22 }}>#{tm.rank}</span>
+                        <TeamLogo teamName={tm.name} size={14} year={state.year} />
+                        <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {tm.name}
+                        </strong>
+                      </span>
+                      <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 10.5, flexShrink: 0 }}>
+                        {tm.hltvPoints} pts
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Archives des Bans & Scandales (Zero-Spoiler Temporal Bounding) */}
+      {archivedBans.length > 0 && (
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>🚨 Archives des Bans &amp; Scandales (≤ {state.year})</h3>
+              <div className="muted" style={{ fontSize: 12 }}>Sanctions historiques VAC, Match-Fixing, LAN Cheat &amp; Coach Bug (zéro spoiler avant la date du ban).</div>
+            </div>
+            <span className="tag tag-ko">{archivedBans.length} sanctions</span>
+          </div>
+          <div className="grid-auto">
+            {archivedBans.map((bp) => {
+              const status = getProBanStatus(bp, state.year, state.month);
+              const isRehab = status === "rehabilitated";
+              return (
+                <div
+                  key={bp.id}
+                  className="schedule-box"
+                  style={{ marginBottom: 0, display: "flex", gap: 10, alignItems: "flex-start" }}
+                >
+                  <ProPortrait name={bp.name} flag={bp.flag} rating={1.0} size={42} teamName={bp.team} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                      <strong>{bp.flag} {bp.name}</strong>
+                      <span className="tag tag-ko" style={{ fontSize: 9.5 }}>{getBanTypeLabel(bp.banType)}</span>
+                      <span className={`tag ${isRehab ? "tag-ok" : "tag-gold"}`} style={{ fontSize: 9.5 }}>
+                        {status === "scandal_now" ? "BREAKING" : isRehab ? "ÉLIGIBLE" : "BANNI"}
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 2, fontSize: 11.5 }}>
+                      <TeamLogo teamName={bp.team} size={14} year={bp.banYear} />
+                      <span className="muted">{bp.team} • {bp.banMonth + 1}/{bp.banYear} • {bp.duration}</span>
+                    </div>
+                    <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>{bp.summary}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Musée des Équipes Disparues / Rebrandées */}
+      {defunctOrgs.length > 0 && (
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>🏛️ Musée des Équipes Disparues ({state.year})</h3>
+              <div className="muted" style={{ fontSize: 12 }}>Organisations historiques fermées ou rebrandées avant {state.year}.</div>
+            </div>
+            <span className="tag">{defunctOrgs.length} archives</span>
+          </div>
+          <div className="grid-auto">
+            {defunctOrgs.map((org) => (
+              <div key={org.name} className="schedule-box" style={{ marginBottom: 0, display: "flex", gap: 10, alignItems: "flex-start" }}>
+                <TeamLogo teamName={org.name} size={34} year={org.activeTo} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                    <strong>{org.country} {org.name}</strong>
+                    <span className="tag">{org.activeFrom}–{org.activeTo}</span>
+                    {org.successor && <span className="tag tag-gold">→ {org.successor}</span>}
+                  </div>
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>{org.note}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Full Year Event Calendar Modal */}
+      {showFullCalendar && (
+        <div
+          className="modal-bg"
+          onClick={() => setShowFullCalendar(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Calendrier HLTV ${state.year}`}
+        >
+          <div className="card modal-box" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <div>
+                <h2 style={{ margin: 0 }}>📅 Calendrier HLTV {state.year}</h2>
+                <div className="muted" style={{ fontSize: 12 }}>Tournois adaptés à l&apos;ère courante.</div>
+              </div>
+              <button className="btn btn-sm" onClick={() => setShowFullCalendar(false)}>✕</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 420, overflowY: "auto" }}>
+              {fullYearEvents.map((ev) => {
+                const badge = ORGANIZER_BADGE[ev.organizer];
+                return (
+                  <div key={ev.id} className="row" style={{ padding: "8px 10px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <span
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 4,
+                          background: badge.bg,
+                          color: badge.fg,
+                          fontFamily: "var(--mono)",
+                          fontSize: 9,
+                          fontWeight: 900,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0
+                        }}
+                      >
+                        {badge.short}
+                      </span>
+                      <div>
+                        <strong style={{ fontSize: 13 }}>{ev.name}</strong>
+                        <div className="muted" style={{ fontSize: 11 }}>
+                          {ev.day} {MONTH_SHORT[ev.month]} {state.year} • {ev.durationDays} j
+                        </div>
+                      </div>
+                    </div>
+                    <span className={`tag ${ev.category === "major" ? "tag-gold" : ev.category === "awards" ? "tag-ok" : ""}`}>
+                      {ev.category.toUpperCase()}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+              <button className="btn btn-primary btn-sm" onClick={() => setShowFullCalendar(false)}>Fermer</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Team Detail Modal */}
       {selectedTeam && (
         <div
@@ -667,12 +1126,12 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
           <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <TeamLogo teamName={selectedTeam.name} size={52} />
+                <TeamLogo teamName={selectedTeam.name} size={52} year={state.year} />
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <span className="tag tag-gold">#{selectedTeam.rank} HLTV</span>
                     <span className={`tag ${selectedTeam.tier === 1 ? "tag-ok" : ""}`}>Tier {selectedTeam.tier}</span>
-                    <span className="tag">{selectedTeam.elo} pts</span>
+                    <span className="tag">{selectedTeam.hltvPoints ?? 0} pts HLTV</span>
                   </div>
                   <h2 style={{ marginTop: 4 }}>
                     {selectedTeam.country} {selectedTeam.name}
@@ -682,9 +1141,36 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
               <button className="btn btn-sm" onClick={() => setSelectedTeam(null)}>✕</button>
             </div>
 
-            <h3 style={{ marginBottom: 8 }}>Roster actuel</h3>
+            <h3 style={{ marginBottom: 8 }}>Roster actif ({state.year})</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {getTeamRoster(selectedTeam, state.year).map((rp) => (
+              {(() => {
+                const seedRoster = getTeamRosterForYear(selectedTeam.name, state.year) ?? [];
+                const seedNames = new Set(seedRoster.map((s) => s.name));
+                const liveRoster = liveWorld.rosters[selectedTeam.name];
+                const players: Array<DetailedPlayer & { transferred?: boolean }> =
+                  liveRoster && liveRoster.length >= 5
+                    ? liveRoster.map((p, idx) => {
+                        const rating = Number(p.rating.toFixed(2));
+                        const stars = getPlayerStars(rating);
+                        const transferred = seedNames.size > 0 && !seedNames.has(p.name);
+                        return {
+                          id: `${selectedTeam.short.toLowerCase()}-live-${idx}-${p.name.toLowerCase()}`,
+                          name: p.name,
+                          team: selectedTeam.name,
+                          flag: p.flag,
+                          role: p.role,
+                          rating,
+                          adr: clamp(Math.round(rating * 66), 56, 96),
+                          kast: Number(clamp(64 + (rating - 0.85) * 24, 61, 80).toFixed(1)),
+                          kd: Number(Math.max(0.8, rating + (p.role === "AWPer" ? 0.08 : -0.02)).toFixed(2)),
+                          stars,
+                          marketValue: getMarketValueByStars(stars),
+                          transferred
+                        };
+                      })
+                    : getTeamRoster(selectedTeam, state.year);
+                return players;
+              })().map((rp) => (
                 <button
                   key={rp.id}
                   type="button"
@@ -693,10 +1179,12 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                   onClick={() => setSelectedPlayer(rp)}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <ProPortrait name={rp.name} flag={rp.flag} rating={rp.rating} size={42} />
+                    <ProPortrait name={rp.name} flag={rp.flag} rating={rp.rating} size={42} teamName={rp.team} />
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: 13.5 }}>
-                        {rp.flag} {rp.name} <span className="tag" style={{ marginLeft: 4 }}>{rp.role}</span>
+                      <div style={{ fontWeight: 800, fontSize: 13.5, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                        <span>{rp.flag} {rp.name}</span>
+                        <span className="tag">{rp.role}</span>
+                        {rp.transferred && <span className="tag tag-gold" style={{ fontSize: 9.5 }}>Transfert</span>}
                       </div>
                       <div style={{ fontSize: 11.5, color: "var(--gold)" }}>
                         {formatStars(rp.stars)} • <span className="muted">{formatMoney(rp.marketValue)}</span>
@@ -708,6 +1196,48 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
               ))}
             </div>
 
+            {(() => {
+              const histTrophies = getTeamTrophiesForYear(selectedTeam.name, state.year);
+              const simTrophies = liveWorld.simulatedTrophies.filter((t) => t.winnerTeam === selectedTeam.name);
+              const allTrophies = [
+                ...histTrophies.map((t) => ({ ...t, sim: false })),
+                ...simTrophies.map((t) => ({ year: t.year, event: t.event, kind: t.kind, sim: true }))
+              ];
+              return (
+                <div className="schedule-box" style={{ marginTop: 14, marginBottom: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                    <strong style={{ fontSize: 12.5 }}>🏆 Trophées de l&apos;équipe (≤ {state.year})</strong>
+                    <span className="tag tag-gold">{allTrophies.length} titre{allTrophies.length > 1 ? "s" : ""}</span>
+                  </div>
+                  {allTrophies.length === 0 ? (
+                    <div className="muted" style={{ fontSize: 12 }}>Aucun trophée majeur recensé jusqu&apos;à {state.year}.</div>
+                  ) : (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                      {allTrophies.map((tr, ti) => (
+                        <div
+                          key={`${tr.year}-${tr.event}-${ti}`}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 5,
+                            padding: "3px 7px 3px 4px",
+                            borderRadius: 6,
+                            border: tr.sim ? "1px solid var(--gold)" : "1px solid var(--border)",
+                            background: "rgba(255,255,255,0.03)",
+                            fontSize: 11
+                          }}
+                          title={`${tr.year} • ${tr.event}${tr.sim ? " (Simulé)" : ""}`}
+                        >
+                          <TrophySprite kind={tr.kind} size={20} label={tr.event} />
+                          <span><strong>{tr.year}</strong> {tr.event}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
               <button className="btn" onClick={() => setSelectedTeam(null)}>Fermer</button>
             </div>
@@ -716,36 +1246,48 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       )}
 
       {/* Player Detail Modal */}
-      {selectedPlayer && (
+      {selectedPlayer && ((player) => {
+        const eraState = resolvePlayerEraState(player.name, player.team, state.year, isAltHistory);
+        const snap = eraState.snapshot;
+        const mvpItems = [
+          ...snap.majors.filter((m) => m.mvp).map((m) => ({ year: m.year, event: m.event })),
+          ...snap.bigEvents.filter((e) => e.mvp).map((e) => ({ year: e.year, event: e.event }))
+        ];
+        return (
         <div
           className="modal-bg"
           style={{ zIndex: 110 }}
           onClick={() => setSelectedPlayer(null)}
           role="dialog"
           aria-modal="true"
-          aria-label={`Profil ${selectedPlayer.name}`}
+          aria-label={`Profil ${player.name}`}
         >
-          <div className="card modal-box" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+          <div className="card modal-box" style={{ maxWidth: 500, maxHeight: "88vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                 <ProPortrait
-                  name={selectedPlayer.name}
-                  flag={selectedPlayer.flag}
-                  rating={selectedPlayer.rating}
+                  name={player.name}
+                  flag={player.flag}
+                  rating={player.rating}
                   size={84}
+                  teamName={eraState.displayTeam}
                 />
                 <div>
                   <h2 style={{ fontSize: 22 }}>
-                    {selectedPlayer.flag} {selectedPlayer.name}
+                    {player.flag} {player.name}
                   </h2>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                    <TeamLogo teamName={selectedPlayer.team} size={18} />
-                    <span className="muted">{selectedPlayer.team}</span>
+                    <TeamLogo teamName={eraState.displayTeam} size={18} year={state.year} />
+                    <span className="muted">{eraState.displayTeam}</span>
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-                    <span className="tag">{selectedPlayer.role}</span>
-                    {selectedPlayer.eraStart && selectedPlayer.eraEnd && (
-                      <span className="tag">{selectedPlayer.eraStart}–{selectedPlayer.eraEnd}</span>
+                    <span className="tag">{player.role}</span>
+                    {eraState.hasOfficialJersey && <span className="tag tag-ok">Maillot officiel</span>}
+                    <span className={`tag ${eraState.retired ? "tag-ko" : "tag-ok"}`}>
+                      {eraState.retired ? "Retraité" : "Actif"}
+                    </span>
+                    {player.eraStart && player.eraEnd && (
+                      <span className="tag">{player.eraStart}–{player.eraEnd}</span>
                     )}
                   </div>
                 </div>
@@ -756,12 +1298,12 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
             <div className="row" style={{ marginTop: 14 }}>
               <div>
                 <div className="muted" style={{ fontSize: 11 }}>Étoiles HLTV</div>
-                <div style={{ color: "var(--gold)", fontSize: 16, letterSpacing: 1.5 }}>{formatStars(selectedPlayer.stars)}</div>
+                <div style={{ color: "var(--gold)", fontSize: 16, letterSpacing: 1.5 }}>{formatStars(player.stars)}</div>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div className="muted" style={{ fontSize: 11 }}>Valeur marchande</div>
                 <div style={{ fontFamily: "var(--mono)", fontWeight: 900, fontSize: 16, color: "var(--green)" }}>
-                  {formatMoney(selectedPlayer.marketValue)}
+                  {formatMoney(player.marketValue)}
                 </div>
               </div>
             </div>
@@ -769,28 +1311,141 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
             <div className="grid-2" style={{ marginTop: 12 }}>
               <div className="schedule-box" style={{ marginBottom: 0 }}>
                 <div className="muted" style={{ fontSize: 11 }}>Rating 2.1</div>
-                <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900, color: selectedPlayer.rating >= 1.2 ? "var(--gold)" : "var(--green)" }}>
-                  {selectedPlayer.rating.toFixed(2)}
+                <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900, color: player.rating >= 1.2 ? "var(--gold)" : "var(--green)" }}>
+                  {player.rating.toFixed(2)}
                 </div>
               </div>
               <div className="schedule-box pm" style={{ marginBottom: 0 }}>
                 <div className="muted" style={{ fontSize: 11 }}>ADR</div>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900 }}>
-                  {selectedPlayer.adr}
+                  {player.adr}
                 </div>
               </div>
               <div className="schedule-box ev" style={{ marginBottom: 0 }}>
                 <div className="muted" style={{ fontSize: 11 }}>KAST</div>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900 }}>
-                  {selectedPlayer.kast}%
+                  {player.kast}%
                 </div>
               </div>
               <div className="schedule-box" style={{ marginBottom: 0 }}>
                 <div className="muted" style={{ fontSize: 11 }}>K/D Ratio</div>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900 }}>
-                  {selectedPlayer.kd.toFixed(2)}
+                  {player.kd.toFixed(2)}
                 </div>
               </div>
+            </div>
+
+            {/* Pixel Art HLTV Trophy Shelf (era-bounded, never spoils future years) */}
+            <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+                <strong style={{ fontSize: 12.5 }}>🏆 Trophies &amp; Medals — arrêtés à {state.year}</strong>
+                {isAltHistory && <span className="tag">Histoire alternative</span>}
+              </div>
+
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+                <span className="tag tag-gold">Majors : {snap.majors.length}</span>
+                <span className="tag">Big Events : {snap.bigEvents.length}</span>
+                <span className="tag">MVPs : {snap.mvps}</span>
+                <span className="tag">Top 20 : {snap.top20.length}×</span>
+                {snap.hltvAwards.length > 0 && <span className="tag tag-ok">Awards : {snap.hltvAwards.length}</span>}
+              </div>
+
+              {/* Majors */}
+              {snap.majors.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>Majors</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {snap.majors.map((m) => (
+                      <TrophySprite
+                        key={`maj-${m.year}-${m.event}`}
+                        kind="major"
+                        size={26}
+                        label={`${m.year} • ${m.event}${m.mvp ? " (MVP)" : ""}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Big Events / S-Tier LANs */}
+              {snap.bigEvents.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>Big Events / LAN</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {snap.bigEvents.map((e) => (
+                      <TrophySprite
+                        key={`lan-${e.year}-${e.event}`}
+                        kind="lan"
+                        size={22}
+                        label={`${e.year} • ${e.event}${e.mvp ? " (MVP)" : ""}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* MVP Medals */}
+              {mvpItems.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>HLTV MVP Medals</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {mvpItems.map((m) => (
+                      <TrophySprite
+                        key={`mvp-${m.year}-${m.event}`}
+                        kind="mvp"
+                        size={22}
+                        label={`MVP • ${m.year} ${m.event}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Top 20 HLTV Plaques */}
+              {snap.top20.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>Top 20 HLTV</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {snap.top20.map((t) => {
+                      const tier = t.rank === 1 ? "gold" : t.rank <= 5 ? "silver" : "bronze";
+                      return (
+                        <div key={`t20-${t.year}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, paddingRight: 6, borderRadius: 6, border: "1px solid var(--border)", background: "rgba(255,255,255,0.02)" }} title={`HLTV Top 20 • ${t.year} (#${t.rank})`}>
+                          <TrophySprite kind="top20" tier={tier} size={20} label={`HLTV #${t.rank} (${t.year})`} />
+                          <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700 }}>#{t.rank} <span className="muted">{t.year}</span></span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* HLTV Panel Awards */}
+              {snap.hltvAwards.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div className="muted" style={{ fontSize: 10.5, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>HLTV Panel Awards</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {snap.hltvAwards.map((aw) => (
+                      <div key={`aw-${aw.year}-${aw.label}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, paddingRight: 7, borderRadius: 6, border: "1px solid var(--border)", background: "rgba(255,255,255,0.02)" }} title={`${aw.year} • ${aw.label}`}>
+                        <TrophySprite kind="award" size={20} label={`${aw.year} • ${aw.label}`} />
+                        <span style={{ fontSize: 10.5, fontWeight: 700 }}>{aw.year} {aw.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Team timeline */}
+              {snap.timeline.length > 0 && (
+                <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 3 }}>
+                  {snap.timeline.map((seg) => (
+                    <div key={`${seg.years}-${seg.team}`} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5 }}>
+                      <span className="muted" style={{ fontFamily: "var(--mono)", minWidth: 74 }}>{seg.years}</span>
+                      <TeamLogo teamName={seg.team} size={14} year={state.year} />
+                      <strong>{seg.team}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
@@ -798,7 +1453,8 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
             </div>
           </div>
         </div>
-      )}
+        );
+      })(selectedPlayer)}
     </div>
   );
 }

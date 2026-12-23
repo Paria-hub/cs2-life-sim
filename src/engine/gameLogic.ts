@@ -2,6 +2,7 @@ import { ORIGINS, PRO_PLAYERS } from "../data/gameData";
 import { CREATOR_ROLES, type FamilyOriginDef, type TraitDef } from "../data/creatorData";
 import type { Difficulty, PlayerState, RoleId, Teammate } from "../types/game";
 import { clamp, getFaceitLvl, pingGlobalStatRpc, rand } from "./utils";
+import { initWorldState } from "./worldSim";
 
 export function generateTeammates(isAcademy: boolean): Teammate[] {
   const roles: RoleId[] = ["IGL", "AWPer", "Entry", "Support"];
@@ -76,6 +77,13 @@ export function createNewCareer(opts: {
     day: 1,
     month: 0,
     year: opts.startYear,
+    startYear: opts.startYear,
+    displacedPros: {},
+    worldState: initWorldState(opts.startYear, 0),
+    metPros: {
+      duo_fr: { metAt: `1/01/${opts.startYear}`, source: "faceit" }
+    },
+    friendPool: [],
     difficulty: opts.difficulty,
     elo: 1000,
     money: startMoney,

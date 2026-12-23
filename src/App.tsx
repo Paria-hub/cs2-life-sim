@@ -7,11 +7,12 @@ import { isSoundEnabled, playBeep, toggleSound } from "./engine/sound";
 import { clamp, formatMoney, formatStars, getFaceitLvl, getPlayerStars, rand } from "./engine/utils";
 import { getInitialLang, getTranslations, persistLang } from "./i18n";
 import { TeamLogo } from "./components/TeamLogo";
+import { TrophySprite } from "./components/TrophySprite";
 import { StartScreen } from "./components/StartScreen";
 import { MatchRoom } from "./components/MatchRoom";
 import { FaceitTab } from "./components/tabs/FaceitTab";
 import { RelationsTab } from "./components/tabs/RelationsTab";
-import { CompsTab } from "./components/tabs/CompsTab";
+const CompsTab = lazy(() => import("./components/tabs/CompsTab").then((m) => ({ default: m.CompsTab })));
 const AcademyTab = lazy(() => import("./components/tabs/AcademyTab").then((m) => ({ default: m.AcademyTab })));
 const ContractsTab = lazy(() => import("./components/tabs/ContractsTab").then((m) => ({ default: m.ContractsTab })));
 const EseaTab = lazy(() => import("./components/tabs/EseaTab").then((m) => ({ default: m.EseaTab })));
@@ -23,11 +24,17 @@ import { EventModal } from "./components/modals/EventModal";
 import { PickemModal } from "./components/modals/PickemModal";
 import { FeedbackModal } from "./components/modals/FeedbackModal";
 import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
+import { getEraHistoricalEvents } from "./data/teamHistory";
+import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
+import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
+import { rollPostMatchEncounter } from "./engine/socialEngine";
 import { EndScreen } from "./components/EndScreen";
 import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
 import { ShopTab } from "./components/tabs/ShopTab";
 const CasesTab = lazy(() => import("./components/tabs/CasesTab").then((m) => ({ default: m.CasesTab })));
 import { ProTeamTab } from "./components/tabs/ProTeamTab";
+const StructureTab = lazy(() => import("./components/tabs/StructureTab").then((m) => ({ default: m.StructureTab })));
+import { getActiveCoachDef } from "./data/tournamentsData";
 import { DarkMarketTab } from "./components/tabs/DarkMarketTab";
 import { SeekTeamTab } from "./components/tabs/SeekTeamTab";
 import { HofTab } from "./components/tabs/HofTab";
@@ -268,11 +275,27 @@ export function App() {
     const acPay = state.academy?.allowance ?? 0;
     const proPay = state.contract ? (state.contract.benched ? Math.round(state.contract.salary * 0.45) : state.contract.salary) : 0;
     const richPay = state.traits?.some((tr) => tr.id === "rich_family") ? 300 : 0;
-    const totalPay = twitchPay + acPay + proPay + richPay;
+    const activeCoach = getActiveCoachDef(state.activeCoachId);
+    const coachCost = activeCoach ? activeCoach.monthlyCost : 0;
+    const totalPay = twitchPay + acPay + proPay + richPay - coachCost;
+    const nextLedger = coachCost > 0
+      ? [{ id: `coach-${newYear}-${newMonth}`, date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, label: `Salaire ${activeCoach!.name}`, amount: -coachCost, kind: "salary" as const }, ...(state.orgLedger ?? [])].slice(0, 30)
+      : state.orgLedger;
     const nextCooldowns: Record<string, number> = {};
     Object.entries(state.academyCooldowns).forEach(([k, v]) => {
       if (v > 1) nextCooldowns[k] = v - 1;
     });
+
+    const currentWorld = ensureWorldState(state.worldState, state.year, state.month);
+    const { world: nextWorld, highlights: worldHighlights, displacedDelta } = applyMonthlyWorldDecay(currentWorld, newYear, newMonth);
+    const nextDisplacedPros = Object.keys(displacedDelta).length > 0
+      ? { ...(state.displacedPros ?? {}), ...displacedDelta }
+      : state.displacedPros;
+    const worldLogs: PlayerState["logs"] = worldHighlights.map((text) => ({
+      date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+      text,
+      kind: text.startsWith("🏆") || text.startsWith("👑") ? ("major" as const) : ("normal" as const)
+    }));
 
     const next: PlayerState = {
       ...state,
@@ -286,8 +309,11 @@ export function App() {
       weeklySportLeft: 3,
       scrimMainDoneMonth: false,
       academyCooldowns: nextCooldowns,
-      money: Math.round((state.money + totalPay) * 100) / 100,
-      totalEarned: Math.round((state.totalEarned + totalPay) * 100) / 100,
+      worldState: nextWorld,
+      displacedPros: nextDisplacedPros,
+      orgLedger: nextLedger,
+      money: Math.max(0, Math.round((state.money + totalPay) * 100) / 100),
+      totalEarned: Math.round((state.totalEarned + Math.max(0, totalPay)) * 100) / 100,
       pracLevel: state.academy ? clamp(state.pracLevel + 6) : state.pracLevel,
       tiltLevel: Math.max(0, state.tiltLevel - 20),
       stats: { ...state.stats, form: clamp(state.stats.form + 2), mental: clamp(state.stats.mental + 1) },
@@ -303,12 +329,36 @@ export function App() {
     };
     setCaffeine(0);
     if (newMonth === 0) setShowAwards(true);
-    if (next.suspicion >= 100) {
+    const historicalLogs: PlayerState["logs"] =
+      newMonth === 0
+        ? getEraHistoricalEvents(newYear).map((ev) => ({
+            date: `1/01/${newYear}`,
+            text: `🏛️ ${ev}`,
+            kind: "major" as const
+          }))
+        : [];
+    const scandalLogs: PlayerState["logs"] = [
+      ...getActiveScandalsForMonth(newYear, newMonth).map((s) => ({
+        date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+        text: `🚨 BREAKING [${getBanTypeLabel(s.banType)}] : ${s.name} (${s.team}) — ${s.summary}`,
+        kind: "bad" as const
+      })),
+      ...getIntegrityRuleEventsForMonth(newYear, newMonth).map((msg) => ({
+        date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+        text: `⚖️ ${msg}`,
+        kind: "major" as const
+      }))
+    ];
+    const nextWithHistory: PlayerState =
+      historicalLogs.length > 0 || worldLogs.length > 0 || scandalLogs.length > 0
+        ? { ...next, logs: [...scandalLogs, ...worldLogs, ...historicalLogs, ...next.logs].slice(0, 60) }
+        : next;
+    if (nextWithHistory.suspicion >= 100) {
       setEndInfo({ badge: "Banni AC (100% Suspicion)", summary: "L'anti-cheat a détecté tes équipements suspects. Fin de carrière définitive." });
     } else if (!activeEvent && Math.random() < 0.45) {
-      setActiveEvent(pickRandomEvent(next));
+      setActiveEvent(pickRandomEvent(nextWithHistory));
     }
-    commit(next, { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" });
+    commit(nextWithHistory, { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" });
     notify(`📅 ${t.months[newMonth]} ${newYear} ! (+${totalPay} $)`);
   };
 
@@ -385,7 +435,7 @@ export function App() {
   const SIDEBAR_GROUPS: ReadonlyArray<{ label: string; ids: readonly TabId[] }> = [
     { label: lang === "fr" ? "CARRIÈRE" : "CAREER", ids: ["play", "relations"] },
     { label: lang === "fr" ? "COMPÉTITION" : "COMPETE", ids: ["faceit", "esea", "comps", "academy"] },
-    { label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "seek"] },
+    { label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "structure", "seek"] },
     { label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "shop", "cases", "dark", "hof"] }
   ];
 
@@ -394,7 +444,7 @@ export function App() {
       {updateBannerNode}
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <TeamLogo teamName={state.contract?.teamName ?? state.academy?.parentTeam ?? state.name} size={30} />
+          <TeamLogo teamName={state.contract?.teamName ?? state.academy?.parentTeam ?? state.name} size={30} year={state.year} />
           <div>
             <strong>{state.originFlag} {state.name}</strong> <span className="tag">{state.role}</span>{" "}
             <span style={{ color: "var(--gold)", fontSize: 12 }}>{formatStars(myStars)}</span>
@@ -483,6 +533,23 @@ export function App() {
                   const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
+                  const enc = rollPostMatchEncounter({ ...state, elo: nextElo }, "faceit");
+                  const nextMetPros = enc.unlockedPro
+                    ? {
+                        ...(state.metPros ?? {}),
+                        [enc.unlockedPro.id]: {
+                          metAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
+                          source: "faceit" as const
+                        }
+                      }
+                    : state.metPros;
+                  const nextFriendPool = enc.newFriend
+                    ? [enc.newFriend, ...(state.friendPool ?? [])].slice(0, 16)
+                    : state.friendPool;
+                  const encounterSuffix = [
+                    enc.unlockedPro ? ` • Pro croisé : ${enc.unlockedPro.name}` : "",
+                    enc.newFriend ? ` • Joueur croisé : ${enc.newFriend.name} (${enc.newFriend.elo} Elo)` : ""
+                  ].join("");
                   setMatchOpen(false);
                   commit({
                     ...state,
@@ -496,6 +563,8 @@ export function App() {
                     lastFaceitLvlForSkipAp: lvlUp ? newLvl : state.lastFaceitLvlForSkipAp,
                     skipAp: lvlUp ? { ...state.skipAp, month: 1 } : state.skipAp,
                     eseaRankIdx: clamp(state.eseaRankIdx + (won && Math.random() < 0.2 ? 1 : 0), 0, ESEA_OFFICIAL_RANKS.length - 1),
+                    metPros: nextMetPros,
+                    friendPool: nextFriendPool,
                     stats: {
                       ...state.stats,
                       energy: clamp(state.stats.energy - 16),
@@ -504,7 +573,7 @@ export function App() {
                       form: clamp(state.stats.form + (interviewFx.form ?? 0))
                     },
                     recentMatches: [record, ...state.recentMatches].slice(0, 14)
-                  }, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R`, kind: won ? "good" : "bad" });
+                  }, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}`, kind: won ? "good" : "bad" });
                   notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}`);
                 }}
               />
@@ -577,7 +646,7 @@ export function App() {
               <strong>Attributs &amp; Journal</strong>
               <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>{state.matchesPlayed} matchs</span>
             </div>
-            <div className="grid-2" style={{ gap: "14px 22px", marginBottom: 6 }}>
+            <div className="grid-2" style={{ gap: "14px 22px", marginBottom: 10 }}>
               {([
                 ["aim", "Aim / Précision"],
                 ["sense", "Game Sense"],
@@ -603,13 +672,125 @@ export function App() {
                   </div>
                 );
               })}
+              {/* Loyauté / Trahison bar */}
+              {(() => {
+                const loyalty = state.loyaltyScore ?? 100;
+                const betrayals = state.betrayedTeams?.length ?? 0;
+                const barColor = loyalty >= 70 ? "var(--green)" : loyalty >= 40 ? "var(--accent)" : "var(--red)";
+                return (
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+                      <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>
+                        Loyauté {betrayals > 0 ? `(${betrayals} trahison${betrayals > 1 ? "s" : ""})` : ""}
+                      </span>
+                      <strong style={{ fontFamily: "var(--mono)" }}>{loyalty}</strong>
+                    </div>
+                    <div className="stat-bar"><div className="stat-fill" style={{ width: `${loyalty}%`, background: barColor }} /></div>
+                  </div>
+                );
+              })()}
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+                  <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>Amis FACEIT/ESEA</span>
+                  <strong style={{ fontFamily: "var(--mono)" }}>{(state.friendPool ?? []).filter((f) => f.added).length}</strong>
+                </div>
+                <div className="stat-bar">
+                  <div
+                    className="stat-fill"
+                    style={{
+                      width: `${Math.min(100, ((state.friendPool ?? []).filter((f) => f.added).length) * 12)}%`,
+                      background: "var(--ct)"
+                    }}
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="dash-kpi-strip">
-              <div className="dash-kpi-item"><span>Caféine</span><strong>{caffeine}/2</strong></div>
-              <div className="dash-kpi-item"><span>Grand Slam</span><strong>{state.sTierWins}/4</strong></div>
-              <div className="dash-kpi-item"><span>Stickers</span><strong>{state.majorsWon}</strong></div>
+            <div
+              className="dash-kpi-strip"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(112px, 1fr))",
+                gap: 8,
+                paddingTop: 12,
+                paddingBottom: 12
+              }}
+            >
+              {([
+                { kind: "major" as const, label: "Majors", value: String(state.majorsWon), title: "Majors gagnés" },
+                { kind: "slam" as const, label: "Grand Slam", value: String(state.sTierWins), title: "Lingots Grand Slam (S-Tier)" },
+                { kind: "mvp" as const, label: "MVPs", value: String(state.mvps), title: "Médailles MVP" },
+                { kind: "top20" as const, label: "Stickers", value: String(state.majorsWon), title: "Stickers Major" },
+                { kind: "award" as const, label: "Pick'Em", value: String((state.pickemMedals ?? []).length), title: "Pick'Em Coins" }
+              ]).map((kpi) => (
+                <div
+                  key={kpi.label}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "6px 8px",
+                    borderRadius: 8,
+                    background: "rgba(255,255,255,0.025)",
+                    border: "1px solid var(--border)"
+                  }}
+                >
+                  <TrophySprite kind={kpi.kind} size={18} label={kpi.title} />
+                  <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.15, minWidth: 0 }}>
+                    <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>
+                      {kpi.label}
+                    </span>
+                    <strong style={{ fontFamily: "var(--mono)", fontSize: 15, color: "var(--text)" }}>
+                      {kpi.value}
+                    </strong>
+                  </div>
+                </div>
+              ))}
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  padding: "6px 10px",
+                  borderRadius: 8,
+                  background: "rgba(255,255,255,0.025)",
+                  border: "1px solid var(--border)",
+                  lineHeight: 1.15
+                }}
+              >
+                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>LANs</span>
+                <strong style={{ fontFamily: "var(--mono)", fontSize: 15, color: "var(--text)" }}>{state.lansPlayed}</strong>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  padding: "6px 10px",
+                  borderRadius: 8,
+                  background: "rgba(255,255,255,0.025)",
+                  border: "1px solid var(--border)",
+                  lineHeight: 1.15
+                }}
+              >
+                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)", fontWeight: 700 }}>Caféine</span>
+                <strong style={{ fontFamily: "var(--mono)", fontSize: 15, color: "var(--text)" }}>{caffeine}/2</strong>
+              </div>
             </div>
+
+            {(state.majorsWon > 0 || state.mvps > 0 || state.sTierWins > 0) && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 5, alignItems: "center", marginBottom: 10 }}>
+                {Array.from({ length: Math.min(state.majorsWon, 8) }).map((_, i) => (
+                  <TrophySprite key={`p-maj-${i}`} kind="major" size={20} label={`Major #${i + 1}`} />
+                ))}
+                {Array.from({ length: Math.min(state.sTierWins, 8) }).map((_, i) => (
+                  <TrophySprite key={`p-lan-${i}`} kind="lan" size={18} label={`S-Tier LAN #${i + 1}`} />
+                ))}
+                {Array.from({ length: Math.min(state.mvps, 10) }).map((_, i) => (
+                  <TrophySprite key={`p-mvp-${i}`} kind="mvp" size={18} label={`MVP #${i + 1}`} />
+                ))}
+              </div>
+            )}
 
             {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 10 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--border)", marginBottom: 10 }}>
@@ -659,9 +840,10 @@ export function App() {
       )}
 
       {tab === "cases" && <CasesTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "comps" && <CompsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "structure" && <StructureTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
       </Suspense>
 
-      {tab === "comps" && <CompsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "relations" && <RelationsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
       {tab === "seek" && <SeekTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
@@ -674,15 +856,21 @@ export function App() {
       {showPickem && (
         <PickemModal
           year={state.year}
+          worldState={state.worldState}
           onClose={() => setShowPickem(false)}
           onResult={(medal) => {
+            const alreadyDone = (state.pickemMedals ?? []).some((m) => m.year === state.year);
+            if (alreadyDone) {
+              notify(`Pick'Em ${state.year} déjà validé pour cette saison.`);
+              return;
+            }
             commit(
               {
                 ...state,
                 fans: state.fans + 500,
-                pickemMedals: [...(state.pickemMedals ?? []).filter((m) => m.year !== state.year), { year: state.year, medal }]
+                pickemMedals: [...(state.pickemMedals ?? []), { year: state.year, medal }]
               },
-              { text: `🏆 Pick'Em ${state.year} : Médaille ${medal}`, kind: "major" }
+              { text: `🏆 Pick'Em ${state.year} : Médaille ${medal} (+500 fans)`, kind: "major" }
             );
             notify(`Médaille Pick'Em obtenue : ${medal} !`);
           }}
@@ -718,7 +906,7 @@ export function App() {
       )}
       {showAwards && (
         <AwardsModal
-          state={state}
+          state={{ ...state, year: state.month === 0 ? state.year - 1 : state.year }}
           onRecord={(entry) => {
             const exists = (state.awardsHistory ?? []).some((a) => a.year === entry.year);
             if (exists) return;

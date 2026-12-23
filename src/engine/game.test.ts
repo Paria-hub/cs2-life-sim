@@ -11,6 +11,18 @@ import {
 } from "./utils";
 import { loadFromSlot, saveToSlot } from "./saveManager";
 import { getEraSpotlight } from "../data/eraSpotlight";
+import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
+import { getTeamPixelLogo } from "../data/teamPixelLogos";
+import { getTrophyMatrix, type TrophyKind } from "../components/TrophySprite";
+import { applyMatchResultToWorld, applyMercatoTransfer, applyMonthlyWorldDecay, applyRosterDisbandPenalty, initWorldState } from "./worldSim";
+import { BANNED_PROS, getActiveScandalsForMonth, getArchivedBansForYear, getProBanStatus } from "../data/bannedPros";
+import { getFullYearEvents, getUpcomingEvents } from "../data/eventCalendar";
+import { computeBuchholzPairs, computeMajorInvites, getMajorFormatForYear, getPlayerMajorEntryPool } from "./majorQualification";
+import { calcAffinityGain, calcDuoSynergyBonus, canInteractWithPro, getMonthKey } from "./socialEngine";
+import { generateAmateurOpponent, getEseaPromotion, getNemesisRageBonus, syncBetrayedTeamsProgression } from "./betrayalEngine";
+import { FAMILY_ORIGINS, rollFamilyOrigin, rollStartingTrait, STARTING_TRAITS, type Rarity } from "../data/creatorData";
+import { resolveTeamLogoFile, TEAM_ERA_LOGOS } from "../data/teamEraLogoManifest";
+import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
@@ -199,10 +211,24 @@ describe("Anti-Exploit & Career Creation Invariants", () => {
       expect(list.filter((t) => t.tier === 3)).toHaveLength(6);
     }
     expect(getEraTeams(2013)[0]?.name).toBe("Ninjas in Pyjamas");
+    const names2013 = new Set(getEraTeams(2013).map((t) => t.name));
+    expect(names2013.has("VeryGames")).toBe(true);
+    expect(names2013.has("Titan")).toBe(true);
+    expect(names2013.has("LDLC")).toBe(true);
+    expect(names2013.has("Team Vitality")).toBe(false);
+    expect(names2013.has("Team Spirit")).toBe(false);
+    expect(names2013.has("Falcons")).toBe(false);
+    expect(names2013.has("Astralis")).toBe(false);
     expect(getEraTeams(2015)[0]?.name).toBe("FNATIC");
     expect(getEraTeams(2019)[0]?.name).toBe("Astralis");
     expect(getEraTeams(2021)[0]?.name).toBe("NAVI");
     expect(getEraTeams(2025)[0]?.name).toBe("Team Spirit");
+    expect(getEraTeams(2026)[0]?.hltvPoints).toBe(1000);
+    expect(getEraTeams(2026)[1]?.hltvPoints ?? 0).toBeLessThan(1000);
+    expect(getEraTeams(2026)[31]?.hltvPoints ?? 999).toBeLessThanOrEqual(60);
+    for (let i = 0; i < 31; i++) {
+      expect(getEraTeams(2026)[i]?.hltvPoints ?? 0).toBeGreaterThanOrEqual(getEraTeams(2026)[i + 1]?.hltvPoints ?? 0);
+    }
   });
 });
 
@@ -296,5 +322,393 @@ describe("Era Spotlight Top 3 & Atomic Save Backup", () => {
     const recovered = loadFromSlot(2);
     expect(recovered).not.toBeNull();
     expect(recovered?.name).toBe("BackupTest");
+  });
+});
+
+describe("Unified Team Pixel Palettes, Org History & Alt-History Snapshots", () => {
+  it("provides a single official jersey palette for Team Vitality & historical orgs", () => {
+    const vit = getTeamPalette("Team Vitality");
+    expect(vit).not.toBeNull();
+    expect(vit?.accent).toBe("#facc15");
+    expect(getTeamPalette("Titan")?.accent).toBe("#38bdf8");
+    expect(getTeamPalette("Unknown Mix Team")).toBeNull();
+  });
+
+  it("marks Titan defunct only after 2016 and emits historical events on key years", () => {
+    expect(getDefunctOrgs(2015).some((o) => o.name === "Titan")).toBe(false);
+    expect(getDefunctOrgs(2017).some((o) => o.name === "Titan")).toBe(true);
+    expect(getEraHistoricalEvents(2016).some((e) => e.includes("Titan"))).toBe(true);
+  });
+
+  it("never spoils future Majors in era-bounded Career Snapshots and delays retirement in alt-history", () => {
+    const zywoo2019 = getPlayerSnapshotForYear("ZywOo", 2019, true);
+    expect(zywoo2019.majors).toHaveLength(0);
+    expect(zywoo2019.top20).toHaveLength(1);
+    const zywoo2025 = getPlayerSnapshotForYear("ZywOo", 2025, false);
+    expect(zywoo2025.majors).toHaveLength(3);
+    expect(getPlayerSnapshotForYear("apEX", 2026, false).majors).toHaveLength(4);
+    expect(getPlayerSnapshotForYear("ropz", 2026, false).majors).toHaveLength(3);
+    expect(getPlayerSnapshotForYear("m0NESY", 2026, false).majors).toHaveLength(1);
+    expect(getPlayerSnapshotForYear("NiKo", 2026, false).majors).toHaveLength(1);
+    expect(getPlayerSnapshotForYear("FalleN", 2026, false).majors).toHaveLength(3);
+    expect(getPlayerSnapshotForYear("molodoy", 2026, false).majors).toHaveLength(1);
+    expect(getPlayerSnapshotForYear("kennyS", 2024, false).retired).toBe(true);
+    expect(getPlayerSnapshotForYear("kennyS", 2024, true).retired).toBe(false);
+  });
+
+  it("ships canonical HLTV Awards 2025 winners and prevents 2025 award spoilers in 2023", () => {
+    const a2025 = HISTORICAL_HLTV_AWARDS[2025];
+    expect(a2025).toBeDefined();
+    expect(a2025?.teamOfTheYear.name).toBe("Team Vitality");
+    expect(a2025?.panel.opener.name).toBe("donk");
+    expect(a2025?.panel.closer.name).toBe("ropz");
+    expect(a2025?.panel.awper.name).toBe("ZywOo");
+    expect(a2025?.panel.igl.name).toBe("apEX");
+    expect(a2025?.panel.backbone.name).toBe("mezii");
+    expect(a2025?.panel.rookie.name).toBe("molodoy");
+    expect(a2025?.panel.coach.name).toBe("XTQZZZ");
+
+    expect(getPlayerSnapshotForYear("apEX", 2023, true).hltvAwards).toHaveLength(0);
+    expect(getPlayerSnapshotForYear("apEX", 2026, false).hltvAwards.some((a) => a.label === "IGL of the Year")).toBe(true);
+  });
+
+  it("provides valid 16x16 pixel art logo matrices for all 32 modern teams and 7 historical orgs", () => {
+    const allNames = [...TEAMS.map((t) => t.name), ...HISTORICAL_ORGS.map((o) => o.name)];
+    for (const nm of allNames) {
+      const sprite = getTeamPixelLogo(nm);
+      expect(sprite, `Missing pixel logo for ${nm}`).not.toBeNull();
+      expect(sprite?.rows).toHaveLength(16);
+      for (const row of sprite?.rows ?? []) {
+        expect(row).toHaveLength(16);
+      }
+    }
+  });
+
+  it("fixes pashaBiceps & all retired legends with iconic orgs, coherent status, and era-bounded trophy shelves", () => {
+    const pasha2026 = resolvePlayerEraState("pashaBiceps", "Légende (Retraité)", 2026, false);
+    expect(pasha2026.displayTeam).toBe("Virtus.pro");
+    expect(pasha2026.hasOfficialJersey).toBe(true);
+    expect(pasha2026.retired).toBe(true);
+    expect(pasha2026.snapshot.majors.some((m) => m.event.includes("Katowice 2014"))).toBe(true);
+    expect(pasha2026.snapshot.mvps).toBeGreaterThanOrEqual(1);
+    expect(pasha2026.snapshot.top20.length).toBeGreaterThanOrEqual(3);
+    expect(pasha2026.snapshot.bigEvents.length).toBeGreaterThanOrEqual(5);
+
+    const pasha2014 = resolvePlayerEraState("pashaBiceps", "Légende (Retraité)", 2014, true);
+    expect(pasha2014.retired).toBe(false);
+    expect(pasha2014.displayTeam).toBe("Virtus.pro");
+    expect(pasha2014.snapshot.bigEvents.some((e) => e.year > 2014)).toBe(false);
+
+    const legends = ["pashaBiceps", "kennyS", "shox", "ScreaM", "GeT_RiGhT", "f0rest", "olofmeister", "coldzera"];
+    for (const nm of legends) {
+      const st = resolvePlayerEraState(nm, "Légende (Retraité)", 2026, false);
+      expect(st.retired, `${nm} should be retired in 2026`).toBe(true);
+      expect(st.hasOfficialJersey, `${nm} should have official jersey`).toBe(true);
+      expect(
+        st.snapshot.majors.length + st.snapshot.bigEvents.length + st.snapshot.top20.length,
+        `${nm} should have trophies`
+      ).toBeGreaterThan(0);
+    }
+
+    const kinds: TrophyKind[] = ["major", "lan", "mvp", "top20", "award"];
+    for (const k of kinds) {
+      const mat = getTrophyMatrix(k);
+      expect(mat.rows).toHaveLength(16);
+      for (const row of mat.rows) expect(row).toHaveLength(16);
+    }
+  });
+});
+
+describe("Live HLTV World Simulation & 2026 Rosters", () => {
+  it("seeds 2026 worldState with real 2026 HLTV rosters and 1000-pt cap", () => {
+    const world = initWorldState(2026, 0);
+    expect(Object.keys(world.teams)).toHaveLength(32);
+    const no1 = Object.values(world.teams).find((t) => t.rank === 1);
+    expect(no1?.points).toBe(1000);
+    expect(world.rosters["Team Spirit"]?.some((p) => p.name === "tN1R")).toBe(true);
+    expect(world.rosters["Falcons"]?.some((p) => p.name === "m0NESY")).toBe(true);
+    expect(world.rosters["Falcons"]?.some((p) => p.name === "karrigan")).toBe(true);
+    expect(world.rosters["FURIA"]?.some((p) => p.name === "molodoy")).toBe(true);
+  });
+
+  it("rewards upsets more, caps points <= 1000, and bounds form strip to 5", () => {
+    let world = initWorldState(2026, 0);
+    const beforeLow = world.teams["HEROIC"]!.points;
+    world = applyMatchResultToWorld(world, "Team Spirit", "HEROIC", "HEROIC", "major");
+    const upsetGain = world.teams["HEROIC"]!.points - beforeLow;
+    expect(upsetGain).toBeGreaterThan(25);
+    expect(Object.values(world.teams).every((t) => t.points <= 1000 && Number.isFinite(t.points))).toBe(true);
+
+    for (let i = 0; i < 8; i++) {
+      world = applyMatchResultToWorld(world, "Team Vitality", "G2 Esports", "Team Vitality", "lan");
+    }
+    expect(world.teams["Team Vitality"]!.form).toHaveLength(5);
+    expect(world.teams["Team Vitality"]!.streak).toBe(8);
+  });
+
+  it("applies monthly decay with unique ranks 1..32, 3/5 retention penalty, and safe mercato swaps", () => {
+    let world = initWorldState(2026, 0);
+    const { world: decayed } = applyMonthlyWorldDecay(world, 2026, 4);
+    const ranks = Object.values(decayed.teams).map((t) => t.rank).sort((a, b) => a - b);
+    expect(ranks).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
+    expect(decayed.simulatedTrophies.length).toBeGreaterThanOrEqual(1);
+
+    const beforePts = world.teams["Team Vitality"]!.points;
+    const penalized = applyRosterDisbandPenalty(world, "Team Vitality", 2);
+    expect(penalized.teams["Team Vitality"]!.points).toBeLessThan(beforePts);
+
+    const kept = applyRosterDisbandPenalty(world, "Team Vitality", 3);
+    expect(kept.teams["Team Vitality"]!.points).toBe(beforePts);
+
+    const swapped = applyMercatoTransfer(world, "flameZ", "Team Vitality", "NAVI");
+    expect(swapped.swappedOut).not.toBeNull();
+    expect(swapped.world.rosters["Team Vitality"]).toHaveLength(5);
+    expect(swapped.world.rosters["NAVI"]).toHaveLength(5);
+  });
+});
+
+describe("Banned Pros Temporal Lifecycle & Zero-Spoiler Archives", () => {
+  it("transitions KQLY cleanly across active -> scandal_now -> banned", () => {
+    const kqly = BANNED_PROS.find((p) => p.id === "kqly")!;
+    expect(getProBanStatus(kqly, 2014, 9)).toBe("active");
+    expect(getProBanStatus(kqly, 2014, 10)).toBe("scandal_now");
+    expect(getProBanStatus(kqly, 2015, 0)).toBe("banned");
+    expect(getActiveScandalsForMonth(2014, 10).some((p) => p.id === "kqly")).toBe(true);
+  });
+
+  it("hides all future bans in 2013 and lists full historical records in 2026", () => {
+    expect(getArchivedBansForYear(2013)).toHaveLength(0);
+    const archive2026 = getArchivedBansForYear(2026);
+    const ids = new Set(archive2026.map((p) => p.id));
+    expect(ids.has("kqly")).toBe(true);
+    expect(ids.has("sf")).toBe(true);
+    expect(ids.has("emilio")).toBe(true);
+    expect(ids.has("dazed")).toBe(true);
+    expect(ids.has("forsaken")).toBe(true);
+    expect(ids.has("jamppi")).toBe(true);
+    expect(ids.has("hunden")).toBe(true);
+
+    const jamppi = BANNED_PROS.find((p) => p.id === "jamppi")!;
+    expect(getProBanStatus(jamppi, 2026, 0)).toBe("rehabilitated");
+  });
+});
+
+describe("HLTV Era-Adaptive Event Calendar", () => {
+  it("computes sorted exact-day countdowns across eras", () => {
+    const up2026 = getUpcomingEvents(2026, 0, 1, 5);
+    expect(up2026).toHaveLength(5);
+    expect(up2026[0]?.name).toBe("HLTV Awards");
+    expect(up2026[0]?.daysUntil).toBe(9);
+    for (let i = 0; i < up2026.length - 1; i++) {
+      expect(up2026[i]!.daysUntil).toBeLessThanOrEqual(up2026[i + 1]!.daysUntil);
+    }
+
+    expect(getFullYearEvents(2014).some((e) => e.name.includes("DreamHack Winter"))).toBe(true);
+    expect(getFullYearEvents(2016).some((e) => e.name.includes("MLG Columbus"))).toBe(true);
+    expect(getFullYearEvents(2026).some((e) => e.name.includes("IEM Kraków"))).toBe(true);
+  });
+});
+
+describe("Valve / HLTV Major Qualification & VRS Seeding", () => {
+  it("switches Major format accurately across Classic 16, RMR 24, and VRS 32 eras", () => {
+    expect(getMajorFormatForYear(2014).totalTeams).toBe(16);
+    expect(getMajorFormatForYear(2021).totalTeams).toBe(24);
+    expect(getMajorFormatForYear(2026).totalTeams).toBe(32);
+  });
+
+  it("allocates 8/8/16 unique VRS teams in 2026 and computes Buchholz Round 1 pairing", () => {
+    const world = initWorldState(2026, 0);
+    const invites = computeMajorInvites(world, 2026);
+    expect(invites.pools).toHaveLength(3);
+    expect(invites.pools[0]?.teams).toHaveLength(8);
+    expect(invites.pools[1]?.teams).toHaveLength(8);
+    expect(invites.pools[2]?.teams).toHaveLength(16);
+
+    const allNames = invites.pools.flatMap((p) => p.teams.map((t) => t.name));
+    expect(new Set(allNames).size).toBe(32);
+
+    const no1 = invites.pools[0]!.teams[0]!.name;
+    expect(getPlayerMajorEntryPool(no1, invites).poolLabel).toContain("Stage 3");
+
+    const pairs = computeBuchholzPairs(Array.from({ length: 16 }, (_, i) => ({ rank: i + 1 })));
+    expect(pairs).toHaveLength(8);
+    expect(pairs[0]?.[0].rank).toBe(1);
+    expect(pairs[0]?.[1].rank).toBe(16);
+  });
+});
+
+describe("Anti-Spam Social Engine & Encounter-Gated Pros", () => {
+  it("blocks interactions with locked pros and enforces monthly cooldown", () => {
+    const career = createNewCareer({
+      name: "SocialTest",
+      originId: "FR",
+      role: "AWPer",
+      startYear: 2026,
+      birthYear: 2010,
+      difficulty: "normal"
+    });
+    expect(canInteractWithPro(career, "zywoo").reason).toBe("locked");
+
+    const unlocked = {
+      ...career,
+      metPros: { zywoo: { metAt: "1/01/2026", source: "tournoi" as const } }
+    };
+    expect(canInteractWithPro(unlocked, "zywoo").allowed).toBe(true);
+
+    const onCooldown = {
+      ...unlocked,
+      metPros: {
+        zywoo: {
+          metAt: "1/01/2026",
+          source: "tournoi" as const,
+          lastActionMonthKey: getMonthKey(2026, 0)
+        }
+      }
+    };
+    expect(canInteractWithPro(onCooldown, "zywoo").reason).toBe("cooldown");
+  });
+
+  it("applies diminishing returns on affinity and grants Duo synergy bonus at 70+", () => {
+    expect(calcAffinityGain(0)).toBe(10);
+    expect(calcAffinityGain(45)).toBe(6);
+    expect(calcAffinityGain(80)).toBe(3);
+
+    const base = createNewCareer({
+      name: "SynTest",
+      originId: "FR",
+      role: "Entry",
+      startYear: 2026,
+      birthYear: 2010,
+      difficulty: "normal"
+    });
+    expect(calcDuoSynergyBonus(base)).toBe(0);
+    const withFriend = {
+      ...base,
+      friendPool: [{ id: "f1", name: "Kairo", flag: "🇫🇷", role: "Support" as const, elo: 1200, source: "faceit" as const, affinity: 75, added: true }]
+    };
+    expect(calcDuoSynergyBonus(withFriend)).toBe(3);
+  });
+});
+
+describe("Grassroots Own Team & Betrayal Nemesis AI", () => {
+  it("generates strictly amateur local LAN opponents (zero pros)", () => {
+    for (let i = 0; i < 20; i++) {
+      const opp = generateAmateurOpponent();
+      expect(opp.elo).toBeLessThanOrEqual(1550);
+      expect(opp.lanName.length).toBeGreaterThan(3);
+    }
+  });
+
+  it("promotes indie team through ESEA Open -> Premier (T3 -> T2 -> T1)", () => {
+    expect(getEseaPromotion("Open", 0)).toEqual({ nextDiv: "Open", nextTier: 0 });
+    expect(getEseaPromotion("Open", 2)).toEqual({ nextDiv: "Intermediate", nextTier: 3 });
+    expect(getEseaPromotion("Main", 6)).toEqual({ nextDiv: "Advanced", nextTier: 2 });
+    expect(getEseaPromotion("Advanced", 8)).toEqual({ nextDiv: "Premier", nextTier: 1 });
+  });
+
+  it("mirrors betrayed team progression (T2->T3, T1->T2, Major->T1) and applies Nemesis rage buff", () => {
+    const base = [{ name: "Quartier Five", tag: "Q5", tier: 3 as const, rage: 55, betrayedAt: "1/01/2026", members: ["Kairo"] }];
+    expect(syncBetrayedTeamsProgression(base, 2, 0)[0]?.tier).toBe(3);
+    expect(syncBetrayedTeamsProgression(base, 1, 0)[0]?.tier).toBe(2);
+    expect(syncBetrayedTeamsProgression(base, 1, 1)[0]?.tier).toBe(1);
+
+    const rage = getNemesisRageBonus(base, "Quartier Five");
+    expect(rage.isNemesis).toBe(true);
+    expect(rage.formBonus).toBeGreaterThan(0);
+    expect(rage.clutchBonus).toBeGreaterThan(0);
+    expect(getNemesisRageBonus(base, "Team Vitality").isNemesis).toBe(false);
+  });
+});
+
+describe("Creator Secret Rarity & Unique Origins/Traits", () => {
+  it("covers all 6 rarities (common -> secret) with zero duplicate IDs", () => {
+    const rarities: Rarity[] = ["common", "rare", "epic", "legendary", "mythic", "secret"];
+    for (const r of rarities) {
+      expect(FAMILY_ORIGINS.some((f) => f.rarity === r), `Missing origin rarity ${r}`).toBe(true);
+      expect(STARTING_TRAITS.some((t) => t.rarity === r), `Missing trait rarity ${r}`).toBe(true);
+    }
+    expect(new Set(FAMILY_ORIGINS.map((f) => f.id)).size).toBe(FAMILY_ORIGINS.length);
+    expect(new Set(STARTING_TRAITS.map((t) => t.id)).size).toBe(STARTING_TRAITS.length);
+    expect(rollFamilyOrigin().name.length).toBeGreaterThan(0);
+    expect(rollStartingTrait().name.length).toBeGreaterThan(0);
+  });
+});
+
+describe("Era-Adaptive 32x32 Pixel Team Logos", () => {
+  it("resolves different historical logo versions by year", () => {
+    expect(Object.keys(TEAM_ERA_LOGOS).length).toBeGreaterThanOrEqual(80);
+    const navi2018 = resolveTeamLogoFile("NAVI", 2018);
+    const navi2025 = resolveTeamLogoFile("NAVI", 2025);
+    expect(navi2018).not.toBeNull();
+    expect(navi2025).not.toBeNull();
+    expect(navi2018).not.toBe(navi2025);
+
+    const faze2017 = resolveTeamLogoFile("FaZe Clan", 2017);
+    const faze2025 = resolveTeamLogoFile("FaZe Clan", 2025);
+    expect(faze2017).not.toBe(faze2025);
+
+    expect(resolveTeamLogoFile("Titan", 2014)).toContain("titan");
+    expect(resolveTeamLogoFile("EnVyUs", 2016)).toBe("team-envyus__2015-2021.png");
+  });
+});
+
+describe("QA Red-Team Regression Guards", () => {
+  beforeEach(() => {
+    Object.defineProperty(globalThis, "localStorage", { value: makeMemoryStorage(), configurable: true });
+  });
+
+  it("preserves all V20 fields across saveToSlot / loadFromSlot (no F5 wipe)", () => {
+    const career = createNewCareer({
+      name: "PersistQA",
+      originId: "FR",
+      role: "AWPer",
+      startYear: 2027,
+      birthYear: 2011,
+      difficulty: "normal"
+    });
+    const rich = {
+      ...career,
+      loyaltyScore: 80,
+      mediaQuota: { monthKey: "2027-01", videos: 2, streams: 1 },
+      pickemMedals: [{ year: 2027, medal: "Or" }],
+      awardsHistory: [{ year: 2026, rank: 4, awper: true, igl: false, rookie: false }],
+      displacedPros: { ropz: "FaZe Clan" },
+      betrayedTeams: [{ name: "Q5", tag: "Q5", tier: 3 as const, rage: 55, betrayedAt: "1/01/2027", members: ["Kairo"] }]
+    };
+    saveToSlot(3, rich);
+    const loaded = loadFromSlot(3);
+    expect(loaded?.loyaltyScore).toBe(80);
+    expect(loaded?.mediaQuota).toEqual({ monthKey: "2027-01", videos: 2, streams: 1 });
+    expect(loaded?.pickemMedals).toEqual([{ year: 2027, medal: "Or" }]);
+    expect(loaded?.awardsHistory).toHaveLength(1);
+    expect(loaded?.displacedPros).toEqual({ ropz: "FaZe Clan" });
+    expect(loaded?.betrayedTeams).toHaveLength(1);
+    expect(loaded?.worldState?.teams).toBeDefined();
+    expect(loaded?.metPros).toBeDefined();
+  });
+
+  it("never leaks 2025/2026 rosters into 2014 era teams", () => {
+    expect(getTeamRosterForYear("Team Vitality", 2014)).toBeNull();
+    expect(getTeamRosterForYear("Falcons", 2016)).toBeNull();
+    expect(getTeamRosterForYear("Team Spirit", 2014)).toBeNull();
+    expect(getTeamRosterForYear("MIBR", 2016)).toBeNull();
+    expect(getTeamRosterForYear("SK Gaming", 2016)?.some((p) => p.name === "coldzera")).toBe(true);
+  });
+
+  it("QA Gate: 100% real 5-player unique rosters for all 15 eras x 32 teams (480 combinations)", () => {
+    const years = [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027];
+    let checked = 0;
+    for (const year of years) {
+      const teams = getEraTeams(year);
+      expect(teams.length, `Expected 32 teams in ${year}`).toBe(32);
+      for (const team of teams) {
+        const roster = getTeamRosterForYear(team.name, year);
+        expect(roster, `Missing roster for ${team.name} in ${year}`).not.toBeNull();
+        expect(roster!.length, `Expected 5 players for ${team.name} in ${year}`).toBe(5);
+        expect(new Set(roster!.map((p) => p.name)).size, `Duplicate player in ${team.name} (${year})`).toBe(5);
+        checked += 1;
+      }
+    }
+    expect(checked).toBe(480);
   });
 });

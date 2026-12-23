@@ -1,28 +1,121 @@
+import { useState } from "react";
 import { TEAMS } from "../data/gameData";
+import { resolveTeamLogoFile } from "../data/teamEraLogoManifest";
+import { getTeamPalette } from "../data/teamHistory";
+import { getTeamPixelLogo } from "../data/teamPixelLogos";
 
 interface Props {
   teamName: string;
   size?: number;
+  year?: number;
 }
 
-export function TeamLogo({ teamName, size = 22 }: Props) {
+/**
+ * Crisp 16x16 Pixel Art Team Emblem rendered from pixel matrices (`teamPixelLogos.ts`)
+ * and unified with `TEAM_JERSEY_PALETTE` (single source of truth with `<ProPortrait />`).
+ */
+export function TeamLogo({ teamName, size = 22, year }: Props) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const file = resolveTeamLogoFile(teamName, year);
+
+  if (file && !imgFailed) {
+    return (
+      <img
+        src={`/cs2-life-sim/teams/${file}`}
+        alt={teamName}
+        width={size}
+        height={size}
+        onError={() => setImgFailed(true)}
+        style={{
+          width: size,
+          height: size,
+          objectFit: "contain",
+          imageRendering: "pixelated",
+          verticalAlign: "middle",
+          flexShrink: 0,
+          display: "block"
+        }}
+      />
+    );
+  }
+
+  const sprite = getTeamPixelLogo(teamName);
+
+  if (sprite) {
+    const rects: Array<{ x: number; y: number; fill: string }> = [];
+    sprite.rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const ch = row[x];
+        if (ch === "#") rects.push({ x, y, fill: sprite.accent });
+        else if (ch === "W") rects.push({ x, y, fill: sprite.secondary });
+        else if (ch === "D") rects.push({ x, y, fill: "#090b10" });
+      }
+    });
+
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        shapeRendering="crispEdges"
+        role="img"
+        aria-label={teamName}
+        style={{
+          verticalAlign: "middle",
+          flexShrink: 0,
+          imageRendering: "pixelated",
+          display: "block",
+          background: sprite.bg,
+          outline: "1px solid rgba(255,255,255,0.08)",
+          outlineOffset: -1,
+          borderRadius: size >= 32 ? 4 : 2
+        }}
+      >
+        <rect x="0" y="0" width="16" height="16" fill={sprite.bg} />
+        {rects.map((r) => (
+          <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width="1" height="1" fill={r.fill} />
+        ))}
+      </svg>
+    );
+  }
+
+  // Fallback for custom player-created stacks
   const found = TEAMS.find((t) => t.name === teamName);
-  const cfg = found?.logo ?? {
-    bg: "#161d29",
-    fg: "#e59b2c",
-    txt: teamName.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "CS",
-    shape: "shield" as const
-  };
+  const palette = getTeamPalette(teamName);
+  const bg = palette?.bg ?? found?.logo.bg ?? "#161d29";
+  const fg = palette?.accent ?? found?.logo.fg ?? "#e59b2c";
+  const txt =
+    found?.logo.txt ??
+    (teamName.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "CS");
 
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-label={teamName} style={{ verticalAlign: "middle", flexShrink: 0 }}>
-      {cfg.shape === "hex" && <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill={cfg.bg} stroke={cfg.fg} strokeWidth="2.2" />}
-      {cfg.shape === "diamond" && <polygon points="16,2 30,16 16,30 2,16" fill={cfg.bg} stroke={cfg.fg} strokeWidth="2.2" />}
-      {cfg.shape === "circle" && <circle cx="16" cy="16" r="13.5" fill={cfg.bg} stroke={cfg.fg} strokeWidth="2.2" />}
-      {cfg.shape === "slash" && <rect x="2" y="2" width="28" height="28" rx="6" fill={cfg.bg} stroke={cfg.fg} strokeWidth="2.2" />}
-      {cfg.shape === "shield" && <path d="M16 2 L28 6.5 V15.5 C28 22.8 22.5 27.6 16 30 C9.5 27.6 4 22.8 4 15.5 V6.5 Z" fill={cfg.bg} stroke={cfg.fg} strokeWidth="2.2" />}
-      <text x="16" y={cfg.txt.length === 1 ? 20.5 : 19.8} textAnchor="middle" fontSize={cfg.txt.length === 1 ? 14 : 10.5} fontWeight="900" fill={cfg.fg}>
-        {cfg.txt}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
+      role="img"
+      aria-label={teamName}
+      style={{
+        verticalAlign: "middle",
+        flexShrink: 0,
+        imageRendering: "pixelated",
+        borderRadius: Math.max(3, Math.round(size * 0.14))
+      }}
+    >
+      <rect x="0" y="0" width="16" height="16" fill={bg} />
+      <rect x="1" y="1" width="14" height="14" fill={fg} />
+      <rect x="2" y="2" width="12" height="12" fill={bg} />
+      <text
+        x="8"
+        y={txt.length === 1 ? 10.6 : 10.1}
+        textAnchor="middle"
+        fontSize={txt.length === 1 ? 7.2 : 5.4}
+        fontWeight="900"
+        fontFamily="monospace"
+        fill={fg}
+      >
+        {txt}
       </text>
     </svg>
   );

@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { PRO_PLAYERS, STREAMERS } from "../../data/gameData";
+import {
+  calcAffinityGain,
+  calcDuoSynergyBonus,
+  canInteractWithPro,
+  getMonthKey,
+  getProUnlockHint
+} from "../../engine/socialEngine";
 import { ProPortrait } from "../ProPortrait";
+import { resolvePlayerEraState } from "../../data/teamHistory";
 import { clamp, formatMoney, formatStars, getMarketValueByStars, getPlayerStars } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
 
@@ -13,24 +21,88 @@ interface Props {
 export function RelationsTab({ state, onUpdate, notify }: Props) {
   const [sub, setSub] = useState<"friends" | "pros" | "influencers">("pros");
   const affinities = state.affinities ?? {};
+  const metPros = state.metPros ?? {};
+  const friendPool = state.friendPool ?? [];
+  const monthKey = getMonthKey(state.year, state.month);
+  const duoBonus = calcDuoSynergyBonus(state);
 
   const interactPro = (proId: string, proName: string, kind: "duo" | "clash") => {
-    if (state.stats.energy < 6) { notify("Énergie insuffisante (-6 ⚡) !"); return; }
-    const delta = kind === "duo" ? 12 : -10;
-    const nextAffinities = { ...affinities, [proId]: clamp((affinities[proId] ?? 0) + delta, -100, 100) };
-    onUpdate({
-      ...state,
-      affinities: nextAffinities,
-      stats: {
-        ...state.stats,
-        energy: clamp(state.stats.energy - 6),
-        aim: clamp(state.stats.aim + (kind === "duo" ? 1 : 0)),
-        mental: clamp(state.stats.mental + (kind === "duo" ? 3 : 0)),
-        rep: clamp(state.stats.rep + (kind === "clash" ? 5 : 0)),
-        form: clamp(state.stats.form + (kind === "clash" ? 4 : 0))
-      }
-    }, kind === "duo" ? `🤝 Duo avec ${proName} (+12 affinité, +1 Aim, +3 Mental)` : `🔥 Clash X avec ${proName} (+5 Rep, +4 Forme)`);
-    notify(kind === "duo" ? `Duo avec ${proName} !` : `Clash X viral avec ${proName} !`);
+    const check = canInteractWithPro(state, proId);
+    if (!check.allowed) {
+      if (check.reason === "locked") notify(`${proName} n'a pas encore été rencontré en match/tournoi.`);
+      else if (check.reason === "cooldown") notify(`Cooldown actif : 1 interaction par mois avec ${proName}.`);
+      else if (check.reason === "no_ap") notify("AP insuffisant (-1 AP requis) !");
+      else notify("Énergie insuffisante (-8 ⚡) !");
+      return;
+    }
+
+    const currentAff = affinities[proId] ?? 0;
+    const gain = kind === "duo" ? calcAffinityGain(currentAff) : -10;
+    const nextAffinities = { ...affinities, [proId]: clamp(currentAff + gain, -100, 100) };
+    const prevMet = metPros[proId]!;
+    const nextMetPros = {
+      ...metPros,
+      [proId]: { ...prevMet, lastActionMonthKey: monthKey }
+    };
+
+    onUpdate(
+      {
+        ...state,
+        ap: state.ap - 1,
+        affinities: nextAffinities,
+        metPros: nextMetPros,
+        stats: {
+          ...state.stats,
+          energy: clamp(state.stats.energy - 8),
+          aim: clamp(state.stats.aim + (kind === "duo" ? 1 : 0)),
+          mental: clamp(state.stats.mental + (kind === "duo" ? 3 : 0)),
+          rep: clamp(state.stats.rep + (kind === "clash" ? 5 : 0)),
+          form: clamp(state.stats.form + (kind === "clash" ? 4 : 0))
+        }
+      },
+      kind === "duo"
+        ? `🤝 Duo avec ${proName} (+${gain} affinité, -1 AP, -8 ⚡ — cooldown mensuel)`
+        : `🔥 Clash X avec ${proName} (+5 Rep, +4 Forme, -10 affinité — cooldown mensuel)`
+    );
+    notify(kind === "duo" ? `Duo avec ${proName} (+${gain} affinité) !` : `Clash X viral avec ${proName} !`);
+  };
+
+  const handleAddFriend = (id: string) => {
+    const nextPool = friendPool.map((f) => (f.id === id ? { ...f, added: true } : f));
+    const target = friendPool.find((f) => f.id === id);
+    onUpdate({ ...state, friendPool: nextPool }, `👋 ${target?.name ?? "Joueur"} ajouté à ta liste d'amis.`);
+    notify(`${target?.name ?? "Joueur"} ajouté en ami !`);
+  };
+
+  const handleFriendDuo = (id: string) => {
+    const target = friendPool.find((f) => f.id === id);
+    if (!target || !target.added) return;
+    if (target.lastActionMonthKey === monthKey) {
+      notify(`Cooldown actif : 1 duo par mois avec ${target.name}.`);
+      return;
+    }
+    if (state.ap < 1) { notify("AP insuffisant (-1 AP requis) !"); return; }
+    if (state.stats.energy < 8) { notify("Énergie insuffisante (-8 ⚡) !"); return; }
+    const gain = calcAffinityGain(target.affinity);
+    const nextPool = friendPool.map((f) =>
+      f.id === id
+        ? { ...f, affinity: clamp(f.affinity + gain, 0, 100), lastActionMonthKey: monthKey }
+        : f
+    );
+    onUpdate(
+      {
+        ...state,
+        ap: state.ap - 1,
+        friendPool: nextPool,
+        stats: {
+          ...state.stats,
+          energy: clamp(state.stats.energy - 8),
+          mental: clamp(state.stats.mental + 2)
+        }
+      },
+      `🤝 Duo FACEIT/ESEA avec ${target.name} (+${gain} affinité, cooldown mensuel).`
+    );
+    notify(`Duo avec ${target.name} (+${gain} affinité) !`);
   };
 
   const replyRival = (id: string, tone: "humble" | "trash" | "ignore") => {
@@ -53,11 +125,25 @@ export function RelationsTab({ state, onUpdate, notify }: Props) {
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-        <h2>Relations &amp; DMs</h2>
+        <div>
+          <h2 style={{ margin: 0 }}>Relations &amp; DMs</h2>
+          <div className="muted" style={{ fontSize: 11.5 }}>
+            1 interaction/mois par joueur • Coût -1 AP / -8 ⚡ • Synergie Duo :{" "}
+            <strong style={{ color: duoBonus > 0 ? "var(--green)" : "var(--muted)" }}>
+              {duoBonus > 0 ? `+${duoBonus}% winrate` : "0% (affinité 70+)"}
+            </strong>
+          </div>
+        </div>
         <div style={{ display: "flex", gap: 6 }}>
-          <button className={`btn btn-sm ${sub === "friends" ? "btn-primary" : ""}`} onClick={() => setSub("friends")}>👥 Amis &amp; Faceit</button>
-          <button className={`btn btn-sm ${sub === "pros" ? "btn-primary" : ""}`} onClick={() => setSub("pros")}>🏆 Pros &amp; Légendes</button>
-          <button className={`btn btn-sm ${sub === "influencers" ? "btn-primary" : ""}`} onClick={() => setSub("influencers")}>🎬 Influenceurs</button>
+          <button className={`btn btn-sm ${sub === "friends" ? "btn-primary" : ""}`} onClick={() => setSub("friends")}>
+            👥 Amis ({friendPool.filter((f) => f.added).length})
+          </button>
+          <button className={`btn btn-sm ${sub === "pros" ? "btn-primary" : ""}`} onClick={() => setSub("pros")}>
+            🏆 Pros &amp; Légendes
+          </button>
+          <button className={`btn btn-sm ${sub === "influencers" ? "btn-primary" : ""}`} onClick={() => setSub("influencers")}>
+            🎬 Influenceurs
+          </button>
         </div>
       </div>
 
@@ -82,19 +168,51 @@ export function RelationsTab({ state, onUpdate, notify }: Props) {
         <div className="grid-auto">
           {PRO_PLAYERS.filter((p) => state.year >= p.eraStart && state.year <= p.eraEnd).map((p) => {
             const ps = getPlayerStars(p.baseRating, false);
+            const eraState = resolvePlayerEraState(p.name, p.team, state.year, (state.startYear ?? state.year) < 2027);
+            const met = metPros[p.id];
+            const isLocked = !met;
+            const onCooldown = met?.lastActionMonthKey === monthKey;
+            const disabled = isLocked || onCooldown || state.ap < 1 || state.stats.energy < 8;
             return (
-              <div key={p.id} className="schedule-box" style={{ marginBottom: 0 }}>
+              <div key={p.id} className="schedule-box" style={{ marginBottom: 0, opacity: isLocked ? 0.65 : 1 }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <ProPortrait name={p.name} flag={p.flag} rating={p.baseRating} size={46} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong>{p.flag} {p.name}</strong>
+                  <div style={{ filter: isLocked ? "grayscale(1) brightness(0.45)" : undefined }}>
+                    <ProPortrait name={p.name} flag={p.flag} rating={p.baseRating} size={46} teamName={eraState.displayTeam} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
+                      <strong>{isLocked ? "🔒 " : ""}{p.flag} {p.name}</strong>
                       <span className="tag tag-gold">{formatStars(ps)}</span>
                     </div>
-                    <div className="muted">{p.team} • {p.role} • {formatMoney(getMarketValueByStars(ps))} • Affinité : {affinities[p.id] ?? 0}</div>
-                    <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                      <button className="btn btn-sm" onClick={() => interactPro(p.id, p.name, "duo")}>🤝 Duo (-6 ⚡)</button>
-                      <button className="btn btn-danger btn-sm" onClick={() => interactPro(p.id, p.name, "clash")}>🔥 Clash X</button>
+                    {isLocked ? (
+                      <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>
+                        Non rencontré — {getProUnlockHint(p)}
+                      </div>
+                    ) : (
+                      <>
+                        <div className="muted" style={{ fontSize: 11.5 }}>
+                          {eraState.displayTeam} • {p.role} • {formatMoney(getMarketValueByStars(ps))} • Affinité : <strong>{affinities[p.id] ?? 0}</strong>
+                        </div>
+                        <div className="muted" style={{ fontSize: 10.5 }}>
+                          Rencontré via {met.source.toUpperCase()} ({met.metAt})
+                        </div>
+                      </>
+                    )}
+                    <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                      {isLocked ? (
+                        <span className="tag">🔒 Verrouillé</span>
+                      ) : onCooldown ? (
+                        <span className="tag tag-gold">⏳ Cooldown (mois)</span>
+                      ) : (
+                        <>
+                          <button className="btn btn-sm" disabled={disabled} onClick={() => interactPro(p.id, p.name, "duo")}>
+                            🤝 Duo (-1 AP)
+                          </button>
+                          <button className="btn btn-danger btn-sm" disabled={disabled} onClick={() => interactPro(p.id, p.name, "clash")}>
+                            🔥 Clash X (-1 AP)
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -105,7 +223,45 @@ export function RelationsTab({ state, onUpdate, notify }: Props) {
       )}
 
       {sub === "friends" && (
-        <div className="muted">Ajoute des mates via <strong>Seek Team</strong> ou tes matchs Faceit pour jouer en Duo / Trio / 5-Stack.</div>
+        friendPool.length === 0 ? (
+          <div className="muted">
+            Aucun joueur rencontré pour le moment. Joue des matchs <strong>FACEIT</strong> ou <strong>ESEA</strong> pour croiser des joueurs à ton Elo et les ajouter en ami !
+          </div>
+        ) : (
+          <div className="grid-auto">
+            {friendPool.map((f) => {
+              const onCooldown = f.lastActionMonthKey === monthKey;
+              return (
+                <div key={f.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                    <strong>{f.flag} {f.name}</strong>
+                    <span className="tag">{f.source.toUpperCase()} • {f.elo} Elo</span>
+                  </div>
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>
+                    {f.role} • Affinité : <strong>{f.affinity}</strong>/100
+                  </div>
+                  <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
+                    {!f.added ? (
+                      <button className="btn btn-primary btn-sm" onClick={() => handleAddFriend(f.id)}>
+                        + Ajouter en ami
+                      </button>
+                    ) : onCooldown ? (
+                      <span className="tag tag-gold">⏳ Cooldown (mois)</span>
+                    ) : (
+                      <button
+                        className="btn btn-sm"
+                        disabled={state.ap < 1 || state.stats.energy < 8}
+                        onClick={() => handleFriendDuo(f.id)}
+                      >
+                        🤝 Duo (-1 AP, -8 ⚡)
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
       )}
 
       {sub === "influencers" && (
