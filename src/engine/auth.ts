@@ -7,6 +7,7 @@ export interface AuthSession {
   refreshToken: string;
   userId: string;
   email: string;
+  username?: string;
   expiresAt: number;
 }
 
@@ -47,6 +48,7 @@ export function getStoredSession(): AuthSession | null {
       refreshToken: parsed.refreshToken ?? "",
       userId: parsed.userId,
       email: parsed.email,
+      username: typeof parsed.username === "string" ? parsed.username : undefined,
       expiresAt: parsed.expiresAt ?? Date.now() + 3600_000
     };
   } catch {
@@ -133,7 +135,7 @@ export async function signUpAccount(email: string, password: string, username: s
     const profile = await fetchMyProfile(session.accessToken, session.userId);
     return {
       ok: true,
-      session,
+      session: { ...session, username: cleanUser },
       profile: profile ?? { id: session.userId, username: cleanUser, isAdmin: false }
     };
   } catch {
@@ -156,23 +158,29 @@ export async function signInAccount(email: string, password: string): Promise<Au
       access_token?: string;
       refresh_token?: string;
       expires_in?: number;
-      user?: { id?: string; email?: string };
+      user?: { id?: string; email?: string; user_metadata?: { username?: string } };
       error_description?: string;
       msg?: string;
     };
     if (!res.ok || !data.access_token || !data.user?.id) {
       return { ok: false, error: parseAuthError(data.error_description ?? data.msg) };
     }
+    const metaUser = typeof data.user.user_metadata?.username === "string" ? data.user.user_metadata.username.trim() : undefined;
     const session: AuthSession = {
       accessToken: data.access_token,
       refreshToken: data.refresh_token ?? "",
       userId: data.user.id,
       email: data.user.email ?? cleanEmail,
+      username: metaUser,
       expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000
     };
     saveStoredSession(session);
     const profile = await fetchMyProfile(session.accessToken, session.userId);
-    return { ok: true, session, profile };
+    return {
+      ok: true,
+      session,
+      profile: profile ?? (metaUser ? { id: session.userId, username: metaUser, isAdmin: false } : null)
+    };
   } catch {
     return { ok: false, error: "Connexion réseau impossible (mode hors-ligne)." };
   }
