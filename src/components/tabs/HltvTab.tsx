@@ -400,7 +400,11 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       const fromWorld = findPlayerInWorldRosters(p.name, worldRosters);
       const eraState = resolvePlayerEraState(p.name, fromDisplaced ?? fromWorld ?? built.team, state.year, alt);
       const resolvedTeam = fromDisplaced ?? fromWorld ?? eraState.displayTeam;
-      const safeTeam = eraTeamNames.has(resolvedTeam) ? resolvedTeam : (eraState.retired ? "Légende (Retraité)" : "Free Agent");
+      const safeTeam = eraTeamNames.has(resolvedTeam)
+        ? resolvedTeam
+        : eraState.displayTeam !== built.team
+          ? eraState.displayTeam
+          : (eraState.retired ? "Légende (Retraité)" : "Free Agent");
       return { ...built, team: safeTeam };
     });
     if (onlyCurrentEra) {
