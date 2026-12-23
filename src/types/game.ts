@@ -320,6 +320,10 @@ export interface StreamerDef {
 
 export interface WorldTeamState {
   points: number;
+  /** HLTV 3-pillar breakdown: Achievements (0–500) + Form (0–200) + Recent LANs (0–300) */
+  achievements?: number;
+  formPts?: number;
+  lanPts?: number;
   prevRank: number;
   rank: number;
   form: Array<"W" | "L">;

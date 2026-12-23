@@ -1051,4 +1051,22 @@ describe("QA Red-Team Regression Guards", () => {
     expect(versionManifest.version).toBe(APP_VERSION);
     expect(versionManifest.revision).toBe(PATCH_REVISION);
   });
+
+  it("models authentic 3-pillar HLTV ranking (Achievements <= 500, Form <= 200, Recent LANs <= 300)", () => {
+    const w = initWorldState(2027, 0);
+    const spiritBefore = { ...w.teams["Team Spirit"]! };
+    const afterLoss = applyMatchResultToWorld(w, "Team Spirit", "MOUZ", "MOUZ", "online");
+    const spiritAfter = afterLoss.teams["Team Spirit"]!;
+    // Losing an online match drops Form points without erasing past Achievements
+    expect(spiritAfter.formPts!).toBeLessThan(spiritBefore.formPts!);
+    expect(spiritAfter.achievements!).toBe(spiritBefore.achievements!);
+    expect(spiritAfter.achievements!).toBeLessThanOrEqual(500);
+    expect(spiritAfter.formPts!).toBeLessThanOrEqual(200);
+    expect(spiritAfter.lanPts!).toBeLessThanOrEqual(300);
+    expect(spiritAfter.points).toBeLessThanOrEqual(1000);
+
+    // Core 3/5 disband penalty scales all 3 pillars down
+    const disbanded = applyRosterDisbandPenalty(w, "Team Spirit", 2);
+    expect(disbanded.teams["Team Spirit"]!.points).toBeLessThan(spiritBefore.points);
+  });
 });
