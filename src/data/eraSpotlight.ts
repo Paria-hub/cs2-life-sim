@@ -190,9 +190,10 @@ export function resolveHeroSpotlight(eraYear: number, selectedSave?: PlayerState
 
   if (selectedSave.matchesPlayed >= 5) {
     const userRating = selectedSave.ratingSum / selectedSave.matchesPlayed;
-    if (userRating >= 1.15 && !seen.has(selectedSave.name)) {
+    if (userRating >= 1.15) {
+      const displayName = seen.has(selectedSave.name) ? `${selectedSave.name} (Vous)` : selectedSave.name;
       candidates.push({
-        name: selectedSave.name,
+        name: displayName,
         team: selectedSave.contract?.teamName ?? selectedSave.ownTeam?.name ?? "Free Agent",
         flag: selectedSave.originFlag,
         rating: Number(userRating.toFixed(2)),
