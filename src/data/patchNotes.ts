@@ -30,6 +30,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "9 événements narratifs (dont 322 permaban) et EndScreen avec 4 choix de reconversion." },
       { type: "new", text: "Pick'Em Major officiel façon Valve : Group Stage Swiss (16 équipes, Drag & Drop + clic), 3 Stages (I, II, III), règle stricte 3:0 ≠ 3:1/3:2, seuil 5/10 et Coin Bronze → Diamant." },
       { type: "new", text: "Classement HLTV dynamique par ère (2013 → 2025+) : Top 1–15 Tier 1, Top 16–26 Tier 2, Top 27–32 Tier 3 (branché dans HLTV, Contrats et Pick'Em)." },
+      { type: "new", text: "Mercato & Transferts IA dynamiques par ère : statuts RUMEUR (avec % fiabilité), OFFICIEL, TRIAL et BENCH, buyouts estimés et bouton Actualiser Mercato." },
       { type: "new", text: "Seek Team : marketplace de 12 free agents avec filtres par rôle et score Compat %, recrutement et retrait de membres." },
       { type: "new", text: "Contrats : grille Map Pool personnel (9 maps) avec entraînement (-8 Énergie → +8% maîtrise)." },
       { type: "new", text: "HoF : tri dynamique (Legacy Score / Majors / Rating / Fans), bouton Partager, médailles Pick'Em et historique HLTV Awards persistés." },

@@ -36,8 +36,9 @@ interface MercatoEntry {
   player: string;
   from: string;
   to: string;
-  tag: "OFFICIEL" | "RUMEUR" | "BENCH";
+  tag: "OFFICIEL" | "RUMEUR" | "BENCH" | "TRIAL";
   note: string;
+  confidence?: number;
 }
 
 interface DetailedPlayer {
@@ -191,40 +192,51 @@ function getInitialMatches(): SimulatedMatch[] {
   ];
 }
 
-function getInitialMercato(): MercatoEntry[] {
+function generateMercatoEntry(year: number, seq: number): MercatoEntry {
+  const eraTeams = getEraTeams(year);
+  const activePros = PRO_PLAYERS.filter((p) => p.eraStart <= year && p.eraEnd >= year);
+  const prosPool = activePros.length > 0 ? activePros : PRO_PLAYERS;
+  const pro = prosPool[rand(0, prosPool.length - 1)]!;
+  const teamPool = eraTeams.slice(0, 18);
+  const targetCandidates = teamPool.filter((t) => t.name !== pro.team);
+  const dest = targetCandidates[rand(0, targetCandidates.length - 1)] ?? eraTeams[0]!;
+  const fromTeam = pro.team.includes("Retraité") || pro.team.includes("Free") ? "Free Agent" : pro.team;
+  const stars = getPlayerStars(pro.baseRating, false);
+  const estBuyout = formatMoney(getMarketValueByStars(stars) * rand(8, 16) * 10);
+
+  const roll = Math.random();
+  const tag: MercatoEntry["tag"] =
+    roll < 0.36 ? "RUMEUR" : roll < 0.66 ? "OFFICIEL" : roll < 0.84 ? "TRIAL" : "BENCH";
+
+  const confidence = tag === "RUMEUR" ? rand(35, 88) : undefined;
+  let note = "";
+  if (tag === "RUMEUR") {
+    note = `Discussions avancées selon sources HLTV (fiabilité ${confidence}% • valeur ~${estBuyout}).`;
+  } else if (tag === "OFFICIEL") {
+    note = `Transfert confirmé vers ${dest.name} (buyout estimé ${estBuyout}).`;
+  } else if (tag === "TRIAL") {
+    note = `Essai privé de 2 semaines avec ${dest.name} avant la trêve.`;
+  } else {
+    note = `Écarté du cinq majeur de ${fromTeam} après de mauvais résultats.`;
+  }
+
+  return {
+    id: `tr-${Date.now()}-${seq}-${rand(10, 999)}`,
+    player: pro.name,
+    from: fromTeam,
+    to: tag === "BENCH" ? "Banc / Inactive" : dest.name,
+    tag,
+    note,
+    confidence
+  };
+}
+
+function getInitialMercato(year: number): MercatoEntry[] {
   return [
-    {
-      id: "tr-1",
-      player: "ropz",
-      from: "FaZe Clan",
-      to: "Team Vitality",
-      tag: "OFFICIEL",
-      note: "Transfert majeur pour renforcer le lurk en T1."
-    },
-    {
-      id: "tr-2",
-      player: "NiKo",
-      from: "G2 Esports",
-      to: "Falcons",
-      tag: "OFFICIEL",
-      note: "Buyout record sur la scène européenne."
-    },
-    {
-      id: "tr-3",
-      player: "s1mple",
-      from: "NAVI",
-      to: "Team Liquid",
-      tag: "RUMEUR",
-      note: "Discussions avancées selon plusieurs sources HLTV."
-    },
-    {
-      id: "tr-4",
-      player: "m0NESY",
-      from: "G2 Esports",
-      to: "Falcons",
-      tag: "RUMEUR",
-      note: "Retrouvailles possibles avec NiKo la saison prochaine."
-    }
+    generateMercatoEntry(year, 1),
+    generateMercatoEntry(year, 2),
+    generateMercatoEntry(year, 3),
+    generateMercatoEntry(year, 4)
   ];
 }
 
@@ -232,9 +244,35 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
   const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches());
-  const [mercato] = useState<MercatoEntry[]>(() => getInitialMercato());
+  const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year));
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(false);
   const [betHistory, setBetHistory] = useState<Array<{ id: string; team: string; odds: number; won: boolean; delta: number }>>([]);
+
+  const simulateMercatoTick = () => {
+    setMercato((prev) => {
+      const updated = prev.map((entry) => {
+        if (entry.tag === "RUMEUR" && Math.random() < 0.45) {
+          const confirmed = Math.random() < ((entry.confidence ?? 55) / 100);
+          return confirmed
+            ? {
+                ...entry,
+                tag: "OFFICIEL" as const,
+                note: `CONFIRMÉ : ${entry.player} rejoint officiellement ${entry.to} !`
+              }
+            : {
+                ...entry,
+                tag: "BENCH" as const,
+                to: "Transfert avorté",
+                note: `Les négociations entre ${entry.player} et ${entry.to} ont échoué.`
+              };
+        }
+        return entry;
+      });
+      const fresh = generateMercatoEntry(state.year, prev.length + 1);
+      return [fresh, ...updated].slice(0, 8);
+    });
+    notify(`Mercato ${state.year} mis à jour (nouvelles rumeurs / officialisations).`);
+  };
 
   const detailedPros = useMemo(() => {
     const base = PRO_PLAYERS.map(buildDetailedPlayer);
@@ -484,24 +522,31 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
 
           {/* Mercato / Transfers Feed */}
           <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <h3>Mercato &amp; Transferts</h3>
-              <span className="tag">Flux CS2</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Mercato &amp; Transferts ({state.year})</h3>
+                <div className="muted" style={{ fontSize: 11 }}>Flux dynamique IA : rumeurs pouvant passer en officiel ou capoter.</div>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={simulateMercatoTick}>
+                Actualiser Mercato
+              </button>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-              {mercato.map((tr) => (
-                <div key={tr.id} className="schedule-box" style={{ marginBottom: 0 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                    <strong style={{ fontSize: 13 }}>
-                      {tr.player} : {tr.from} → {tr.to}
-                    </strong>
-                    <span className={`tag ${tr.tag === "OFFICIEL" ? "tag-ok" : "tag-gold"}`}>
-                      {tr.tag}
-                    </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 340, overflowY: "auto" }}>
+              {mercato.map((tr) => {
+                const tagClass =
+                  tr.tag === "OFFICIEL" ? "tag-ok" : tr.tag === "BENCH" ? "tag-ko" : tr.tag === "TRIAL" ? "" : "tag-gold";
+                return (
+                  <div key={tr.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <strong style={{ fontSize: 13 }}>
+                        {tr.player} : {tr.from} → {tr.to}
+                      </strong>
+                      <span className={`tag ${tagClass}`}>{tr.tag}</span>
+                    </div>
+                    <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{tr.note}</div>
                   </div>
-                  <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{tr.note}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

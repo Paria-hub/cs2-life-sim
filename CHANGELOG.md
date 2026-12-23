@@ -13,6 +13,7 @@ Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versio
 - **NEW** : 9 événements narratifs (dont `322 permaban`) et `EndScreen` avec 4 choix de reconversion.
 - **NEW** : **Pick'Em Major officiel façon Valve** : Group Stage Swiss (16 équipes, Drag & Drop + clic), 3 Stages (`I`, `II`, `III`), règle stricte `3:0 ≠ 3:1/3:2`, seuil `5/10` et Coin `Bronze → Diamant`.
 - **NEW** : **Classement HLTV dynamique par ère (`2013 → 2025+`)** : `15` T1 (`#1–15`), `11` T2 (`#16–26`), `6` T3 (`#27–32`) synchronisés dans `HLTV`, `Contrats` et `Pick'Em`.
+- **NEW** : **Mercato & Transferts IA dynamiques** par ère : `RUMEUR` (`%` fiabilité évolutif), `OFFICIEL`, `TRIAL`, `BENCH`, buyouts estimés et bouton `Actualiser Mercato`.
 - **NEW** : `Seek Team` marketplace (12 free agents, filtres rôle, `Compat %`), `Map Pool` personnel (9 maps), tri & partage `HoF`, `RWS` & `Faceit Premium (8 $)` dans `ESEA`, calendrier S-Tier & médailles Pick'Em dans `HLTV`.
 - **UI** : Refonte sobre façon HLTV/FACEIT (retrait des bordures gauches style IA et des emojis superflus, onglets underline, topbar groupée, planning numéroté, barres d'attributs colorées dynamiquement, Mode Nuit / Jour + contraste amélioré).
 - **FIX** : Persistance complète (`ESEA`, `Coach`, `Collabs`, `Affinités`, `Hackusations`, `awardsHistory`, `pickemMedals`), sauvegarde auto `MatchRoom` avant interview, warning React `EndScreen`, synchro du thème au 1er clic, labels de version unifiés sur `v0.0.1` (`APP_VERSION` + `i18n` + log initial).
