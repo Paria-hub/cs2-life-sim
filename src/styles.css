@@ -1256,3 +1256,40 @@ body::before {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* Explicit reroll rows (Origine / Trait 1 / Trait 2) */
+.reroll-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.reroll-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.reroll-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.reroll-kind {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.reroll-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}

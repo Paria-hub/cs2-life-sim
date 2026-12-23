@@ -35,6 +35,8 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "Contrats : grille Map Pool personnel (9 maps) avec entraînement (-8 Énergie → +8% maîtrise)." },
       { type: "new", text: "HoF : tri dynamique (Legacy Score / Majors / Rating / Fans), bouton Partager, médailles Pick'Em et historique HLTV Awards persistés." },
       { type: "new", text: "ESEA : affichage du RWS et bouton Faceit Premium (8 $)." },
+      { type: "ui", text: "Boutons de reroll explicites sur l'accueil : lignes dédiées Origine, Trait 1 et Trait 2 avec bouton ↺ Relancer (X) visible." },
+      { type: "new", text: "Portraits pros en Pixel Art 16×16 net (shape-rendering crispEdges / image-rendering pixelated) avec designs distincts pour les stars du Top 3 (ZywOo, donk, ropz, s1mple, m0NESY, NiKo, device, coldzera, olofmeister, GeT_RiGhT, f0rest)." },
       { type: "ui", text: "Accueil Hero avec key art d'arène esport (trophée doré, projecteurs volumétriques, murs LED, public), scrim lisible et podium Top 3 HLTV avec transition crossfade." },
       { type: "new", text: "Support prêt à l'emploi de vraies photos joueurs autorisées dans public/players/ avec fallback automatique sur les portraits studio SVG (zéro erreur 404)." },
       { type: "new", text: "Sauvegardes de secours atomiques automatiques (rollback auto si une sauvegarde principale est corrompue)." },

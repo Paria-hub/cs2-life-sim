@@ -367,40 +367,49 @@ export function StartScreen({
                 +1 Spin (500 pts • {prestige})
               </button>
             </div>
-            <div className="aaa-traits-strip">
-              <button
-                type="button"
-                className="aaa-reroll-icon"
-                disabled={familySpins <= 0}
-                onClick={handleRerollFamily}
-                title={isFr ? `Relancer famille (${familySpins})` : `Reroll family (${familySpins})`}
-              >
-                ↺ {familySpins}
-              </button>
-              <div className="aaa-traits-text">
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: RARITY_BORDER[family.rarity], display: "inline-block" }} />
-                  <strong>{family.name}</strong>
-                </span>
-                {([0, 1] as const).map((idx) => {
-                  const tr = traits[idx];
-                  if (!tr) return null;
-                  return (
+            <div className="reroll-list">
+              <div className="reroll-row">
+                <div className="reroll-info">
+                  <span className="reroll-kind">{isFr ? "ORIGINE" : "ORIGIN"}</span>
+                  <span className="reroll-name">
+                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[family.rarity], display: "inline-block" }} />
+                    <strong>{family.name}</strong>
+                    <span className="tag" style={{ fontSize: 9 }}>{family.rarity.toUpperCase()}</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={familySpins <= 0}
+                  onClick={handleRerollFamily}
+                >
+                  ↺ {isFr ? "Relancer" : "Reroll"} ({familySpins})
+                </button>
+              </div>
+              {([0, 1] as const).map((idx) => {
+                const tr = traits[idx];
+                if (!tr) return null;
+                return (
+                  <div key={idx} className="reroll-row">
+                    <div className="reroll-info">
+                      <span className="reroll-kind">{isFr ? `TRAIT ${idx + 1}` : `TRAIT ${idx + 1}`}</span>
+                      <span className="reroll-name" title={tr.desc}>
+                        <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[tr.rarity], display: "inline-block" }} />
+                        <strong>{tr.name}</strong>
+                        <span className="tag" style={{ fontSize: 9 }}>{tr.rarity.toUpperCase()}</span>
+                      </span>
+                    </div>
                     <button
-                      key={idx}
                       type="button"
-                      className="aaa-trait-chip"
+                      className="btn btn-sm"
                       disabled={traitSpins <= 0}
                       onClick={() => handleRerollSingleTrait(idx)}
-                      title={`${tr.desc} — cliquer pour relancer (${traitSpins})`}
                     >
-                      <span style={{ width: 6, height: 6, borderRadius: "50%", background: RARITY_BORDER[tr.rarity], display: "inline-block" }} />
-                      {tr.name}
+                      ↺ {isFr ? "Relancer" : "Reroll"} ({traitSpins})
                     </button>
-                  );
-                })}
-              </div>
-              <span className="aaa-reroll-count" title="Spins traits restants">{traitSpins}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
