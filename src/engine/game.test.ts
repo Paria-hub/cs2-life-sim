@@ -648,5 +648,6 @@ describe("Era-Adaptive 32x32 Pixel Team Logos", () => {
     expect(faze2017).not.toBe(faze2025);
 
     expect(resolveTeamLogoFile("Titan", 2014)).toContain("titan");
+    expect(resolveTeamLogoFile("EnVyUs", 2016)).toBe("team-envyus__2015-2021.png");
   });
 });
