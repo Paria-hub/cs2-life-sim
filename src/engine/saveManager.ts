@@ -99,6 +99,7 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     bmOwned: Array.isArray(raw.bmOwned) ? (raw.bmOwned as string[]) : [],
     suspicion: Number(raw.suspicion ?? 0),
     ended: Boolean(raw.ended),
+    countedInGlobalStats: Boolean(raw.countedInGlobalStats),
     isCoach: Boolean(raw.isCoach),
     familyName: typeof raw.familyName === "string" ? raw.familyName : undefined,
     traits: Array.isArray(raw.traits) ? (raw.traits as PlayerState["traits"]) : undefined,
@@ -176,9 +177,10 @@ export function listSaveSlots(): Array<SaveSlotSummary | null> {
 
 export function deleteSlot(slot: number): void {
   const key = `${SLOT_PREFIX}${slot}`;
-  const existed = !!localStorage.getItem(key);
+  const existing = loadFromSlot(slot);
+  const shouldDecrement = Boolean(existing?.countedInGlobalStats);
   localStorage.removeItem(key);
   localStorage.removeItem(`${key}_backup`);
   if (slot === 1) localStorage.removeItem(LEGACY_SAVE_KEY);
-  if (existed) void pingGlobalStatRpc("decrement_total_careers");
+  if (shouldDecrement) void pingGlobalStatRpc("decrement_total_careers");
 }

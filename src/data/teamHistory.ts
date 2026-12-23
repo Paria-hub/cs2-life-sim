@@ -642,9 +642,11 @@ export function resolvePlayerEraState(
     }
   }
 
-  const displayTeam = isGenericLegendLabel
-    ? (eraTeam ?? hist?.iconicTeam ?? fallbackTeam)
-    : fallbackTeam;
+  const displayTeam = eraTeam
+    ? eraTeam
+    : isGenericLegendLabel
+      ? (hist?.iconicTeam ?? fallbackTeam)
+      : fallbackTeam;
 
   const hasOfficialJersey = getTeamPalette(displayTeam) !== null;
   const retired = snapshot.retired || (isGenericLegendLabel && !eraTeam && hist?.retiredYear !== undefined && currentYear >= hist.retiredYear);

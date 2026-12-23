@@ -202,15 +202,34 @@ function getInitialMatches(year: number): SimulatedMatch[] {
   ];
 }
 
-function generateMercatoEntry(year: number, seq: number): MercatoEntry {
+function findPlayerInWorldRosters(
+  playerName: string,
+  rosters: Record<string, Array<{ name: string }>> | undefined
+): string | null {
+  if (!rosters) return null;
+  for (const [teamName, list] of Object.entries(rosters)) {
+    if (list.some((p) => p.name === playerName)) return teamName;
+  }
+  return null;
+}
+
+function generateMercatoEntry(
+  year: number,
+  seq: number,
+  worldRosters?: Record<string, Array<{ name: string }>>
+): MercatoEntry {
   const eraTeams = getEraTeams(year);
+  const eraTeamNames = new Set(eraTeams.map((t) => t.name));
   const activePros = PRO_PLAYERS.filter((p) => p.eraStart <= year && p.eraEnd >= year);
   const prosPool = activePros.length > 0 ? activePros : PRO_PLAYERS;
   const pro = prosPool[rand(0, prosPool.length - 1)]!;
+  const worldTeam = findPlayerInWorldRosters(pro.name, worldRosters);
+  const eraResolved = resolvePlayerEraState(pro.name, pro.team, year, year < 2026).displayTeam;
+  const candidateFrom = worldTeam ?? eraResolved;
+  const fromTeam = eraTeamNames.has(candidateFrom) ? candidateFrom : "Free Agent";
   const teamPool = eraTeams.slice(0, 18);
-  const targetCandidates = teamPool.filter((t) => t.name !== pro.team);
+  const targetCandidates = teamPool.filter((t) => t.name !== fromTeam);
   const dest = targetCandidates[rand(0, targetCandidates.length - 1)] ?? eraTeams[0]!;
-  const fromTeam = pro.team.includes("Retraité") || pro.team.includes("Free") ? "Free Agent" : pro.team;
   const stars = getPlayerStars(pro.baseRating, false);
   const estBuyout = formatMoney(getMarketValueByStars(stars) * rand(8, 16) * 10);
 
@@ -241,12 +260,15 @@ function generateMercatoEntry(year: number, seq: number): MercatoEntry {
   };
 }
 
-function getInitialMercato(year: number): MercatoEntry[] {
+function getInitialMercato(
+  year: number,
+  worldRosters?: Record<string, Array<{ name: string }>>
+): MercatoEntry[] {
   return [
-    generateMercatoEntry(year, 1),
-    generateMercatoEntry(year, 2),
-    generateMercatoEntry(year, 3),
-    generateMercatoEntry(year, 4)
+    generateMercatoEntry(year, 1, worldRosters),
+    generateMercatoEntry(year, 2, worldRosters),
+    generateMercatoEntry(year, 3, worldRosters),
+    generateMercatoEntry(year, 4, worldRosters)
   ];
 }
 
@@ -309,7 +331,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       ? state.recentProMatches
       : getInitialMatches(state.year)
   );
-  const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year));
+  const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year, state.worldState?.rosters));
   const [betStake, setBetStake] = useState<number>(100);
   const [fixtureSeq, setFixtureSeq] = useState<number>(0);
 
@@ -317,7 +339,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
     if (!state.recentProMatches || state.recentProMatches.length === 0) {
       setMatches(getInitialMatches(state.year));
     }
-    setMercato(getInitialMercato(state.year));
+    setMercato(getInitialMercato(state.year, state.worldState?.rosters));
   }, [state.year]);
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(true);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
@@ -361,7 +383,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
             confidence: rand(42, 84),
             note: `Selon des insiders HLTV, ${destTeam.name} suivrait ton profil (${state.elo} Elo) pour la prochaine fenêtre.`
           }
-        : generateMercatoEntry(state.year, prev.length + 1);
+        : generateMercatoEntry(state.year, prev.length + 1, liveWorld.rosters);
       return [fresh, ...updated].slice(0, 8);
     });
     notify(`Mercato ${state.year} mis à jour (nouvelles rumeurs / officialisations).`);
@@ -370,11 +392,16 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
   const detailedPros = useMemo(() => {
     const displaced = state.displacedPros ?? {};
     const alt = (state.startYear ?? state.year) < 2026;
+    const eraTeamNames = new Set(getEraTeams(state.year).map((t) => t.name));
+    const worldRosters = state.worldState?.rosters;
     const base = PRO_PLAYERS.map((p) => {
       const built = buildDetailedPlayer(p);
-      const rawTeam = displaced[p.name] ?? built.team;
-      const eraState = resolvePlayerEraState(p.name, rawTeam, state.year, alt);
-      return { ...built, team: eraState.displayTeam };
+      const fromDisplaced = displaced[p.name];
+      const fromWorld = findPlayerInWorldRosters(p.name, worldRosters);
+      const eraState = resolvePlayerEraState(p.name, fromDisplaced ?? fromWorld ?? built.team, state.year, alt);
+      const resolvedTeam = fromDisplaced ?? fromWorld ?? eraState.displayTeam;
+      const safeTeam = eraTeamNames.has(resolvedTeam) ? resolvedTeam : (eraState.retired ? "Légende (Retraité)" : "Free Agent");
+      return { ...built, team: safeTeam };
     });
     if (onlyCurrentEra) {
       return base.filter(
@@ -382,7 +409,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       );
     }
     return base;
-  }, [onlyCurrentEra, state.year, state.startYear, state.displacedPros]);
+  }, [onlyCurrentEra, state.year, state.startYear, state.displacedPros, state.worldState]);
 
   const defunctOrgs = useMemo(() => getDefunctOrgs(state.year), [state.year]);
   const archivedBans = useMemo(
