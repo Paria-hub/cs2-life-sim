@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
+import { getEraTeams, MAPS, PRO_PLAYERS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, resolvePlayerEraState } from "../../data/teamHistory";
 import { getArchivedBansForYear, getBanTypeLabel, getProBanStatus } from "../../data/bannedPros";
@@ -154,8 +154,8 @@ function getTeamRoster(team: TeamDef, year: number): DetailedPlayer[] {
   return [...realPros, ...fillers];
 }
 
-function createSimulatedMatch(indexSeed: number): SimulatedMatch {
-  const pool = TEAMS.slice(0, 12);
+function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: number): SimulatedMatch {
+  const pool = poolTeams.slice(0, 12);
   const idxA = rand(0, pool.length - 1);
   let idxB = rand(0, pool.length - 1);
   if (idxA === idxB) idxB = (idxB + 1) % pool.length;
@@ -170,10 +170,12 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
   const scoreB = aWins ? loseScore : winScore;
   const winnerName = aWins ? teamA.name : teamB.name;
 
-  const winnerPros = PRO_PLAYERS.filter((p) => p.team === winnerName);
+  const winnerPros = PRO_PLAYERS.filter(
+    (p) => p.team === winnerName && year >= p.eraStart && year <= p.eraEnd
+  );
   const mvp = winnerPros.length > 0
-    ? (winnerPros[rand(0, winnerPros.length - 1)]?.name ?? `${(aWins ? teamA : teamB).short}_Star`)
-    : `${(aWins ? teamA : teamB).short}_Star`;
+    ? (winnerPros[rand(0, winnerPros.length - 1)]?.name ?? `${(aWins ? teamA : teamB).short} Star`)
+    : `${(aWins ? teamA : teamB).short} Star`;
 
   return {
     id: `m-${Date.now()}-${indexSeed}-${rand(10, 999)}`,
@@ -187,37 +189,40 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
   };
 }
 
-function getInitialMatches(): SimulatedMatch[] {
+function getInitialMatches(year: number): SimulatedMatch[] {
+  const era = getEraTeams(year);
+  const t = (i: number) => era[i % era.length]?.name ?? era[0]!.name;
+  const eventLabel = year <= 2014 ? "DreamHack Winter" : year <= 2018 ? "ESL One Cologne" : "IEM Katowice";
   return [
     {
       id: "init-1",
-      teamA: "Team Spirit",
-      teamB: "Team Vitality",
-      scoreA: 13,
-      scoreB: 10,
-      map: "Mirage",
-      event: "IEM Katowice",
-      mvp: "donk"
+      teamA: t(0),
+      teamB: t(1),
+      scoreA: 16,
+      scoreB: 12,
+      map: "Inferno",
+      event: eventLabel,
+      mvp: `${era[0]?.short ?? "TOP"} Star`
     },
     {
       id: "init-2",
-      teamA: "G2 Esports",
-      teamB: "NAVI",
+      teamA: t(2),
+      teamB: t(3),
       scoreA: 16,
       scoreB: 13,
-      map: "Inferno",
-      event: "BLAST Premier",
-      mvp: "m0NESY"
+      map: "Mirage",
+      event: "ESL Pro League",
+      mvp: `${era[2]?.short ?? "T3"} Star`
     },
     {
       id: "init-3",
-      teamA: "FaZe Clan",
-      teamB: "MOUZ",
+      teamA: t(4),
+      teamB: t(5),
       scoreA: 11,
-      scoreB: 13,
+      scoreB: 16,
       map: "Nuke",
-      event: "ESL Pro League",
-      mvp: "MZ_Ent1"
+      event: "StarSeries LAN",
+      mvp: `${era[5]?.short ?? "T6"} Star`
     }
   ];
 }
@@ -273,7 +278,7 @@ function getInitialMercato(year: number): MercatoEntry[] {
 export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }: HltvTabProps) {
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
-  const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches());
+  const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches(state.year));
   const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year));
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(false);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
@@ -368,7 +373,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
   );
 
   const handleSimulateMatch = () => {
-    const nextMatch = createSimulatedMatch(matches.length);
+    const nextMatch = createSimulatedMatch(matches.length, eraTeams, state.year);
     const winner = nextMatch.scoreA > nextMatch.scoreB ? nextMatch.teamA : nextMatch.teamB;
     const nextWorld = applyMatchResultToWorld(liveWorld, nextMatch.teamA, nextMatch.teamB, winner, "lan");
     setMatches((prev) => [nextMatch, ...prev].slice(0, 10));

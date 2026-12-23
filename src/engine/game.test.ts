@@ -211,6 +211,14 @@ describe("Anti-Exploit & Career Creation Invariants", () => {
       expect(list.filter((t) => t.tier === 3)).toHaveLength(6);
     }
     expect(getEraTeams(2013)[0]?.name).toBe("Ninjas in Pyjamas");
+    const names2013 = new Set(getEraTeams(2013).map((t) => t.name));
+    expect(names2013.has("VeryGames")).toBe(true);
+    expect(names2013.has("Titan")).toBe(true);
+    expect(names2013.has("LDLC")).toBe(true);
+    expect(names2013.has("Team Vitality")).toBe(false);
+    expect(names2013.has("Team Spirit")).toBe(false);
+    expect(names2013.has("Falcons")).toBe(false);
+    expect(names2013.has("Astralis")).toBe(false);
     expect(getEraTeams(2015)[0]?.name).toBe("FNATIC");
     expect(getEraTeams(2019)[0]?.name).toBe("Astralis");
     expect(getEraTeams(2021)[0]?.name).toBe("NAVI");
