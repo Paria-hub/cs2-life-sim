@@ -354,44 +354,46 @@ export function App() {
             <div className="muted">{state.age} ans • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="topbar-actions">
           <span className="pill">{state.day} {t.months[state.month]} {state.year}</span>
           <span className="pill" style={{ color: "var(--ct)" }}>LVL {getFaceitLvl(state.elo)} • {state.elo} Elo</span>
           <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
           <button
-            className={`btn btn-sm ${state.ap === 0 && state.workedToday >= 1 ? "btn-primary" : ""}`}
+            className={`btn btn-sm ${state.ap === 0 && state.workedToday >= 1 ? "btn-primary btn-ready" : ""}`}
             disabled={state.ap > 0 || state.workedToday < 1}
             onClick={nextMonth}
           >
             {state.ap > 0 ? `${t.spendApFirst} (${state.ap})` : state.workedToday < 1 ? t.workFirst : t.nextMonth}
           </button>
-          <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
           <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>⏭ Skip ({state.skipAp.month}/1)</button>
-          <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)}>
-            <option value="fr">🇫🇷 FR</option>
-            <option value="en">🇬🇧 EN</option>
-            <option value="es">🇪🇸 ES</option>
-            <option value="pt">🇧🇷 PT</option>
-            <option value="ru">🇷🇺 RU</option>
-          </select>
-          <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
-          <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son">{soundOn ? "🔊" : "🔇"}</button>
-          <button className="btn btn-sm" onClick={() => setShowFeedback(true)}>💬</button>
-          {isAdminUrl && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Debug">🛠️</button>}
-          <button className="btn btn-sm" onClick={() => {
-            if (window.confirm("Prendre ta retraite et terminer cette carrière ?")) {
-              try {
-                const raw = localStorage.getItem("cs2_life_sim_hof");
-                const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-                const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
-                const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
-                list.unshift({ name: state.name, legacyScore: legacy, majors: state.majorsWon, rating, fans: state.fans, year: state.year, banned: false });
-                localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 50)));
-              } catch { /* ignore */ }
-              setEndInfo({ badge: "FIN DE CARRIÈRE", summary: `Retraite volontaire à ${state.age} ans après ${state.matchesPlayed} matchs.` });
-            }
-          }} title="Retraite">🏁</button>
-          <button className="btn btn-sm" onClick={() => setState(null)}>↺</button>
+          <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
+          <div className="topbar-utils">
+            <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)} aria-label="Langue">
+              <option value="fr">🇫🇷 FR</option>
+              <option value="en">🇬🇧 EN</option>
+              <option value="es">🇪🇸 ES</option>
+              <option value="pt">🇧🇷 PT</option>
+              <option value="ru">🇷🇺 RU</option>
+            </select>
+            <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour" aria-label="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
+            <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son" aria-label="Son">{soundOn ? "🔊" : "🔇"}</button>
+            <button className="btn btn-sm" onClick={() => setShowFeedback(true)} title="Feedback" aria-label="Feedback">💬</button>
+            {isAdminUrl && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Debug" aria-label="Admin Debug">🛠️</button>}
+            <button className="btn btn-sm" onClick={() => {
+              if (window.confirm("Prendre ta retraite et terminer cette carrière ?")) {
+                try {
+                  const raw = localStorage.getItem("cs2_life_sim_hof");
+                  const list = raw ? (JSON.parse(raw) as unknown[]) : [];
+                  const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
+                  const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
+                  list.unshift({ name: state.name, legacyScore: legacy, majors: state.majorsWon, rating, fans: state.fans, year: state.year, banned: false });
+                  localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 50)));
+                } catch { /* ignore */ }
+                setEndInfo({ badge: "FIN DE CARRIÈRE", summary: `Retraite volontaire à ${state.age} ans après ${state.matchesPlayed} matchs.` });
+              }
+            }} title="Retraite" aria-label="Retraite">🏁</button>
+            <button className="btn btn-sm" onClick={() => setState(null)} title="Menu principal" aria-label="Menu principal">↺</button>
+          </div>
         </div>
       </header>
 
@@ -483,8 +485,8 @@ export function App() {
               />
             )}
 
-            <div className="schedule-box">
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌅 Matinée — Repos &amp; Travail obligatoire ({state.workedToday >= 1 ? "✅ fait" : "⏳ requis"})</div>
+            <div className={`schedule-box ${state.workedToday < 1 ? "priority" : ""}`}>
+              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌅 1. Matinée — Repos &amp; Travail obligatoire ({state.workedToday >= 1 ? "✅ fait" : "⏳ requis"})</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>Sieste ({state.dailyQ.nap}/1 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>Sport ({state.weeklySportLeft}/3 sem)</button>
@@ -499,7 +501,7 @@ export function App() {
             </div>
 
             <div className="schedule-box pm">
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>☀️ Après-midi — Entraînement</div>
+              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>☀️ 2. Après-midi — Entraînement</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 j)</button>
@@ -508,7 +510,7 @@ export function App() {
             </div>
 
             <div className="schedule-box ev">
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌙 Soirée — Compétition &amp; Stream</div>
+              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌙 3. Soirée — Compétition &amp; Stream</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>▶ Match FACEIT (-1 AP)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 j)</button>
@@ -519,15 +521,31 @@ export function App() {
           <div className="card">
             <strong style={{ display: "block", marginBottom: 10 }}>Attributs &amp; Journal</strong>
             <div className="grid-2" style={{ marginBottom: 12 }}>
-              {(Object.entries(state.stats) as [keyof PlayerState["stats"], number][]).map(([k, v]) => (
-                <div key={k}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                    <span style={{ textTransform: "uppercase", color: "var(--muted)" }}>{k}</span>
-                    <strong>{v}</strong>
+              {([
+                ["aim", "Aim / Précision"],
+                ["sense", "Game Sense"],
+                ["mental", "Mental"],
+                ["clutch", "Clutch"],
+                ["energy", "Énergie"],
+                ["health", "Santé"],
+                ["form", "Forme"],
+                ["rep", "Réputation"]
+              ] as Array<[keyof PlayerState["stats"], string]>).map(([k, label]) => {
+                const v = state.stats[k];
+                const barColor =
+                  k === "health" || k === "energy" || k === "mental" || k === "form"
+                    ? v >= 75 ? "var(--green)" : v >= 40 ? "var(--accent)" : "var(--red)"
+                    : k === "rep" ? "var(--gold)" : "var(--ct)";
+                return (
+                  <div key={k}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+                      <span style={{ color: "var(--text-secondary)", fontWeight: 600 }}>{label}</span>
+                      <strong style={{ fontFamily: "var(--mono)" }}>{v}</strong>
+                    </div>
+                    <div className="stat-bar"><div className="stat-fill" style={{ width: `${v}%`, background: barColor }} /></div>
                   </div>
-                  <div className="stat-bar"><div className="stat-fill" style={{ width: `${v}%`, background: k === "health" ? "var(--green)" : k === "form" ? "var(--gold)" : "var(--ct)" }} /></div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8 }}>😤 TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
             <div className="row" style={{ marginBottom: 8 }}>
