@@ -53,6 +53,49 @@ interface Props {
   }) => void;
 }
 
+const CREATOR_DRAFT_KEY = "cs2_life_sim_creator_draft_v1";
+
+interface CreatorDraft {
+  family: FamilyOriginDef;
+  traits: TraitDef[];
+  familySpins: number;
+  traitSpins: number;
+}
+
+function loadOrCreateDraft(): CreatorDraft {
+  try {
+    const raw = localStorage.getItem(CREATOR_DRAFT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<CreatorDraft>;
+      if (
+        parsed.family &&
+        typeof parsed.family.id === "string" &&
+        Array.isArray(parsed.traits) &&
+        parsed.traits.length === 2 &&
+        typeof parsed.familySpins === "number" &&
+        typeof parsed.traitSpins === "number"
+      ) {
+        return {
+          family: parsed.family,
+          traits: parsed.traits,
+          familySpins: Math.max(0, parsed.familySpins),
+          traitSpins: Math.max(0, parsed.traitSpins)
+        };
+      }
+    }
+  } catch { /* fallback to fresh roll */ }
+  const first = rollStartingTrait();
+  const second = rollStartingTrait([first.id]);
+  const fresh: CreatorDraft = {
+    family: rollFamilyOrigin(),
+    traits: [first, second],
+    familySpins: 10,
+    traitSpins: 5
+  };
+  try { localStorage.setItem(CREATOR_DRAFT_KEY, JSON.stringify(fresh)); } catch { /* ignore */ }
+  return fresh;
+}
+
 export function StartScreen({
   lang, t, slot, slots, darkMode, onToggleTheme, onChangeLang, onSelectSlot, onLoadSlot, onDeleteSlot, onShowPatchNotes, authLabel, isAdmin, onOpenAuth, onStart
 }: Props) {
@@ -65,15 +108,20 @@ export function StartScreen({
   const [birthYear, setBirthYear] = useState(2011);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
 
-  const [familySpins, setFamilySpins] = useState(10);
-  const [traitSpins, setTraitSpins] = useState(5);
+  const [initialDraft] = useState<CreatorDraft>(() => loadOrCreateDraft());
+  const [familySpins, setFamilySpins] = useState(initialDraft.familySpins);
+  const [traitSpins, setTraitSpins] = useState(initialDraft.traitSpins);
   const [prestige, setPrestige] = useState(() => getPrestigePoints());
-  const [family, setFamily] = useState<FamilyOriginDef>(() => rollFamilyOrigin());
-  const [traits, setTraits] = useState<TraitDef[]>(() => {
-    const first = rollStartingTrait();
-    const second = rollStartingTrait([first.id]);
-    return [first, second];
-  });
+  const [family, setFamily] = useState<FamilyOriginDef>(initialDraft.family);
+  const [traits, setTraits] = useState<TraitDef[]>(initialDraft.traits);
+
+  // Persist current roll & remaining spins so F5 NEVER grants free rerolls
+  useEffect(() => {
+    try {
+      const draft: CreatorDraft = { family, traits, familySpins, traitSpins };
+      localStorage.setItem(CREATOR_DRAFT_KEY, JSON.stringify(draft));
+    } catch { /* ignore quota */ }
+  }, [family, traits, familySpins, traitSpins]);
   const [showDrops, setShowDrops] = useState(false);
   const [globalStats, setGlobalStats] = useState<GlobalStats | null>(null);
   const theme = darkMode ? "dark" : "light";
@@ -445,7 +493,11 @@ export function StartScreen({
           <button
             type="button"
             className="aaa-cta-btn"
-            onClick={() => onStart({ name, originId, role, startYear, birthYear, birthDay, birthMonth, difficulty, family, traits })}
+            onClick={() => {
+              // Consume current draft only when a career is actually launched
+              try { localStorage.removeItem(CREATOR_DRAFT_KEY); } catch { /* ignore */ }
+              onStart({ name, originId, role, startYear, birthYear, birthDay, birthMonth, difficulty, family, traits });
+            }}
           >
             {isFr ? "LANCER LA CARRIÈRE →" : "START CAREER →"}
           </button>
