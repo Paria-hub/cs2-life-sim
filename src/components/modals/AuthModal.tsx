@@ -64,10 +64,10 @@ export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div className="schedule-box" style={{ marginBottom: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <strong style={{ fontSize: 16 }}>{profile?.username ?? "Joueur"}</strong>
+                <strong style={{ fontSize: 16 }}>{profile?.username ?? session.username ?? "Joueur"}</strong>
                 {profile?.isAdmin && <span className="tag tag-gold">🛡️ ADMIN</span>}
               </div>
-              <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{session.email}</div>
+              <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Connecté</div>
               {profile?.isAdmin && (
                 <div style={{ fontSize: 11.5, color: "var(--gold)", marginTop: 6 }}>
                   Accès Admin Panel actif dans la barre du jeu.
