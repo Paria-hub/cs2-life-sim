@@ -343,6 +343,13 @@ export function App() {
     );
   }
 
+  const SIDEBAR_GROUPS: ReadonlyArray<{ label: string; ids: readonly TabId[] }> = [
+    { label: lang === "fr" ? "CARRIÈRE" : "CAREER", ids: ["play", "relations"] },
+    { label: lang === "fr" ? "COMPÉTITION" : "COMPETE", ids: ["faceit", "esea", "comps", "academy"] },
+    { label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "seek"] },
+    { label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "shop", "cases", "dark", "hof"] }
+  ];
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -424,20 +431,27 @@ export function App() {
         </button>
       </div>
 
-      <nav className="tabs" role="tablist" aria-label="Navigation principale">
-        {(Object.keys(t.tabs) as TabId[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={`tab-btn ${tab === id ? "active" : ""}`}
-            onClick={() => setTab(id)}
-          >
-            {t.tabs[id]}
-          </button>
-        ))}
-      </nav>
+      <div className="fm-workspace">
+        <aside className="fm-sidebar" role="tablist" aria-label="Navigation principale">
+          {SIDEBAR_GROUPS.map((group) => (
+            <div key={group.label} className="fm-nav-group">
+              <div className="fm-nav-label">{group.label}</div>
+              {group.ids.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  className={`fm-nav-btn ${tab === id ? "active" : ""}`}
+                  onClick={() => setTab(id)}
+                >
+                  {t.tabs[id]}
+                </button>
+              ))}
+            </div>
+          ))}
+        </aside>
+        <main className="fm-main">
 
       {tab === "play" && (
         <div className="grid-2">
@@ -606,6 +620,8 @@ export function App() {
       {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "dark" && <DarkMarketTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)} notify={notify} />}
       {tab === "hof" && <HofTab state={state} />}
+        </main>
+      </div>
 
       {showPickem && (
         <PickemModal
