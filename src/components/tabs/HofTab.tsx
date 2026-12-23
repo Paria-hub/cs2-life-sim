@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
 import { formatMoney, getCareerRating } from "../../engine/utils";
-import type { PlayerState } from "../../types/game";
+import type { LangCode, PlayerState } from "../../types/game";
 
 interface HofRow {
   name: string;
@@ -34,6 +34,7 @@ interface LocalHofEntry {
 
 interface Props {
   state: PlayerState;
+  lang?: LangCode;
   onRetire?: () => void;
 }
 
@@ -82,7 +83,8 @@ function calcLegacyScore(state: PlayerState, rating: number): number {
   );
 }
 
-export function HofTab({ state, onRetire }: Props) {
+export function HofTab({ state, lang = "fr", onRetire }: Props) {
+  const isFr = lang === "fr";
   const [subtab, setSubtab] = useState<HofSubtab>("global");
   const [globalRows, setGlobalRows] = useState<HofRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,7 +137,7 @@ export function HofTab({ state, onRetire }: Props) {
     return () => { active = false; };
   }, []);
 
-  const milestones = getCareerObjectives(state);
+  const milestones = getCareerObjectives(state, lang);
   const doneCount = milestones.filter((m) => m.done).length;
   const archetype = getCareerArchetype(state);
 
@@ -188,14 +190,14 @@ export function HofTab({ state, onRetire }: Props) {
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-        <h2>Hall of Fame &amp; Top Mondial Supabase</h2>
+        <h2>{isFr ? "Hall of Fame & Top Mondial Supabase" : "Hall of Fame & Global Top 100"}</h2>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span className="pill">✨ Prestige : {prestige}</span>
           <button className="btn btn-sm" onClick={() => void shareCareer()}>
-            📋 Partager
+            {isFr ? "📋 Partager" : "📋 Share"}
           </button>
           <button className="btn btn-sm" onClick={retireCareer}>
-            Prendre ma retraite
+            {isFr ? "Prendre ma retraite" : "Retire Career"}
           </button>
         </div>
       </div>
@@ -208,18 +210,18 @@ export function HofTab({ state, onRetire }: Props) {
 
       <div className="grid-3" style={{ margin: "10px 0 14px" }}>
         <div className="row"><span>Rating</span><strong>{rating}</strong></div>
-        <div className="row"><span>Matchs</span><strong>{state.matchesPlayed}</strong></div>
+        <div className="row"><span>{isFr ? "Matchs" : "Matches"}</span><strong>{state.matchesPlayed}</strong></div>
         <div className="row"><span>Majors</span><strong>{state.majorsWon}</strong></div>
         <div className="row"><span>MVPs</span><strong>{state.mvps}</strong></div>
         <div className="row"><span>Elo</span><strong>{state.elo}</strong></div>
-        <div className="row"><span>Gains totaux</span><strong>{formatMoney(state.totalEarned)}</strong></div>
+        <div className="row"><span>{isFr ? "Gains totaux" : "Total Earned"}</span><strong>{formatMoney(state.totalEarned)}</strong></div>
       </div>
 
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-          <strong>Objectifs de carrière ({doneCount}/{milestones.length})</strong>
+          <strong>{isFr ? "Objectifs de carrière" : "Career Objectives"} ({doneCount}/{milestones.length})</strong>
           <span className="tag" style={{ borderColor: archetype.color, color: archetype.color }}>
-            Archétype : {archetype.label}
+            {isFr ? "Archétype" : "Archetype"} : {archetype.label}
           </span>
         </div>
         <div className="grid-auto" style={{ gap: 10 }}>
@@ -231,7 +233,7 @@ export function HofTab({ state, onRetire }: Props) {
               </div>
               <div className="muted" style={{ fontSize: 11.8, lineHeight: 1.4, marginBottom: 4 }}>{m.description}</div>
               <div style={{ fontSize: 11, color: "var(--text-secondary)", marginBottom: 6 }}>
-                <strong>Comment :</strong> {m.howTo}
+                <strong>{isFr ? "Comment :" : "How:"}</strong> {m.howTo}
               </div>
               <div className="stat-bar" style={{ marginBottom: 6, height: 5 }}>
                 <div className="stat-fill" style={{ width: `${m.progressPct}%`, background: m.done ? "var(--green)" : "var(--accent)" }} />
@@ -245,31 +247,31 @@ export function HofTab({ state, onRetire }: Props) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button className={`btn btn-sm ${subtab === "global" ? "btn-primary" : ""}`} onClick={() => setSubtab("global")}>
-            🌍 Top 100 Mondial
+            {isFr ? "🌍 Top 100 Mondial" : "🌍 Global Top 100"}
           </button>
           <button className={`btn btn-sm ${subtab === "local" ? "btn-primary" : ""}`} onClick={() => setSubtab("local")}>
-            💻 Mes carrières locales ({localRows.length})
+            {isFr ? `💻 Mes carrières locales (${localRows.length})` : `💻 Local Careers (${localRows.length})`}
           </button>
           <button className={`btn btn-sm ${subtab === "shame" ? "btn-primary" : ""}`} onClick={() => setSubtab("shame")}>
-            ☠️ Mur de la Honte ({shameEntries.length})
+            {isFr ? `☠️ Mur de la Honte (${shameEntries.length})` : `☠️ Wall of Shame (${shameEntries.length})`}
           </button>
         </div>
         {subtab !== "shame" && (
-          <select className="select" value={sortBy} onChange={(e) => setSortBy(e.target.value as HofSort)} aria-label="Trier le classement">
-            <option value="score">Tri : Legacy Score</option>
-            <option value="majors">Tri : Majors</option>
-            <option value="rating">Tri : Rating</option>
-            <option value="fans">Tri : Fans</option>
+          <select className="select" value={sortBy} onChange={(e) => setSortBy(e.target.value as HofSort)} aria-label={isFr ? "Trier le classement" : "Sort leaderboard"}>
+            <option value="score">{isFr ? "Tri : Legacy Score" : "Sort: Legacy Score"}</option>
+            <option value="majors">{isFr ? "Tri : Majors" : "Sort: Majors"}</option>
+            <option value="rating">{isFr ? "Tri : Rating" : "Sort: Rating"}</option>
+            <option value="fans">{isFr ? "Tri : Fans" : "Sort: Fans"}</option>
           </select>
         )}
       </div>
 
       {subtab === "global" && (
         <div>
-          <strong style={{ display: "block", marginBottom: 8 }}>🌍 Top 100 Mondial (Supabase en direct)</strong>
-          {loading ? <div className="muted">Chargement...</div> : (
+          <strong style={{ display: "block", marginBottom: 8 }}>{isFr ? "🌍 Top 100 Mondial (Supabase en direct)" : "🌍 Global Top 100 (Live Supabase)"}</strong>
+          {loading ? <div className="muted">{isFr ? "Chargement..." : "Loading..."}</div> : (
             <div className="log-list">
-              {sortedGlobal.length === 0 ? <div className="muted">Aucun score en ligne disponible.</div> : sortedGlobal.map((r, i) => (
+              {sortedGlobal.length === 0 ? <div className="muted">{isFr ? "Aucun score en ligne disponible." : "No online scores yet."}</div> : sortedGlobal.map((r, i) => (
                 <div key={`${r.name}_${i}`} className="row">
                   <span>
                     <strong>#{i + 1}</strong> <strong>{r.name}</strong>{" "}

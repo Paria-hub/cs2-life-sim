@@ -16,13 +16,14 @@ import {
   getPlayerStars,
   rand
 } from "../../engine/utils";
-import type { PlayerState, ProPlayerDef, TeamDef } from "../../types/game";
+import type { LangCode, PlayerState, ProPlayerDef, TeamDef } from "../../types/game";
 import { ProPortrait } from "../ProPortrait";
 import { TeamLogo } from "../TeamLogo";
 import { PickemCoin } from "../PickemCoin";
 
 interface HltvTabProps {
   state: PlayerState;
+  lang?: LangCode;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
   onOpenPickem: () => void;
@@ -323,7 +324,8 @@ const MAX_MONTHLY_BETS = 6;
 const MAX_MONTHLY_SIMS = 6;
 const BET_STAKES = [50, 100, 250, 500] as const;
 
-export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }: HltvTabProps) {
+export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, onOpenAwards }: HltvTabProps) {
+  const isFr = lang === "fr";
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
   const [matches, setMatches] = useState<SimulatedMatch[]>(() =>
@@ -565,7 +567,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
             <span className="badge"><span className="dot" />HLTV.ORG</span>
             <span className="tag">Saison {state.year}</span>
           </div>
-          <h2 style={{ marginTop: 6 }}>Classement Mondial, Pros &amp; Paris</h2>
+          <h2 style={{ marginTop: 6 }}>{isFr ? "Classement Mondial, Pros & Paris" : "World Ranking, Pros & Betting"}</h2>
           <div className="muted">Cliquez sur une équipe ou un joueur pour ouvrir la fiche détaillée.</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -765,8 +767,8 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 6, flexWrap: "wrap" }}>
               <div>
-                <h3 style={{ margin: 0 }}>Matchs à venir &amp; Paris</h3>
-                <div className="muted" style={{ fontSize: 11 }}>Cotes calculées depuis les points HLTV live • {hltvQuota.bets}/{MAX_MONTHLY_BETS} paris ce mois</div>
+                <h3 style={{ margin: 0 }}>{isFr ? "Matchs à venir & Paris" : "Upcoming Matches & Betting"}</h3>
+                <div className="muted" style={{ fontSize: 11 }}>{isFr ? `Cotes calculées depuis les points HLTV live • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} paris ce mois` : `Odds from live HLTV points • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} bets this month`}</div>
               </div>
               <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
                 {BET_STAKES.map((st) => (
