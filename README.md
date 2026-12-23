@@ -1,8 +1,16 @@
 # CS2 Life Sim — Road to Tier 1 (`v0.0.1` Pré-Alpha)
 
-Simulation de carrière esport **Counter-Strike (CS:GO → CS2, 2013–2026)** jouable directement dans le navigateur.
+<p align="center">
+  <a href="https://paria-hub.github.io/cs2-life-sim/">
+    <img src="https://img.shields.io/badge/%E2%96%B6_JOUER_EN_LIGNE-paria--hub.github.io%2Fcs2--life--sim-f97316?style=for-the-badge&logo=counterstrike&logoColor=white" alt="Jouer en ligne à CS2 Life Sim" />
+  </a>
+</p>
 
-> **Statut :** Pré-alpha **`v0.0.1`** (développement local sur **Vite + React 18 + TypeScript strict**).
+Simulation de carrière esport **Counter-Strike (CS:GO → CS2, 2013–2027+)** jouable directement dans le navigateur.
+
+> **Jouer maintenant :** [https://paria-hub.github.io/cs2-life-sim/](https://paria-hub.github.io/cs2-life-sim/)
+>
+> **Statut :** Pré-alpha **`v0.0.1`** (Vite + React 18 + TypeScript strict).
 > La documentation détaillée se trouve dans [`CAHIER_DES_CHARGES.md`](./CAHIER_DES_CHARGES.md), la convention de versionage dans [`VERSIONING.md`](./VERSIONING.md) et l'historique dans [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Stack technique
@@ -11,7 +19,7 @@ Simulation de carrière esport **Counter-Strike (CS:GO → CS2, 2013–2026)** j
 - **Bundler** : Vite 6
 - **Tests** : Vitest
 - **Backend / Classement** : Supabase (RLS public en lecture/insertion, aucune clé privée côté client)
-- **Hébergement prévu** : GitHub Pages via GitHub Actions
+- **Hébergement** : GitHub Pages ([paria-hub.github.io/cs2-life-sim](https://paria-hub.github.io/cs2-life-sim/)) via GitHub Actions
 
 ## Démarrage local
 
