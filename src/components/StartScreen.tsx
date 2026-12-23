@@ -423,8 +423,8 @@ export function StartScreen({
               const startAge = Math.max(14, Math.min(30, startYear - birthYear));
               const isMinor = startAge < 18;
               return (
-                <div style={{ marginTop: 6, fontSize: 11.2, lineHeight: 1.35, color: isMinor ? "var(--gold)" : "var(--muted)" }}>
-                  <span className={`tag ${isMinor ? "tag-gold" : ""}`} style={{ marginRight: 6, fontSize: 9.5 }}>
+                <div style={{ marginTop: 6, fontSize: 11.2, lineHeight: 1.35, color: "var(--gold)" }}>
+                  <span className="tag tag-gold" style={{ marginRight: 6, fontSize: 9.5 }}>
                     {isMinor ? `🎓 Mineur (${startAge} ans)` : `💼 Majeur (${startAge} ans)`}
                   </span>
                   {isMinor
