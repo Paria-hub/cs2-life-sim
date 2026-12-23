@@ -2,23 +2,12 @@ const DEVICE_ID_KEY = "cs2_life_sim_device_id";
 const PLAYER_COUNTED_KEY = "cs2_life_sim_player_counted_v1";
 
 /**
- * Environment Isolation: returns true ONLY on a real production origin.
- * Local dev (localhost, 127.0.0.1, ::1), Vite DEV mode, and Vitest test runs
- * NEVER send telemetry mutations to the production Supabase database.
+ * Returns true in real browser sessions (both local and production),
+ * false only in headless Node/Vitest unit tests so unit tests never hit the network.
  */
-export function isTelemetryProdEnvironment(): boolean {
+export function isTelemetryEnabled(): boolean {
   if (typeof window === "undefined") return false;
-  if (import.meta.env?.DEV) return false;
-  const host = window.location.hostname.toLowerCase();
-  if (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "::1" ||
-    host === "[::1]" ||
-    host.endsWith(".local")
-  ) {
-    return false;
-  }
+  if (import.meta.env?.MODE === "test") return false;
   return true;
 }
 
@@ -47,7 +36,7 @@ export function getOrCreateDeviceId(): string {
  * Idempotency guard ensuring a device increments total_players at most once.
  */
 export function shouldCountPlayerOnce(): boolean {
-  if (!isTelemetryProdEnvironment()) return false;
+  if (!isTelemetryEnabled()) return false;
   try {
     if (localStorage.getItem(PLAYER_COUNTED_KEY) === "1") return false;
     localStorage.setItem(PLAYER_COUNTED_KEY, "1");

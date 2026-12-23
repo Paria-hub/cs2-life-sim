@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ORIGINS } from "../data/gameData";
 import { fetchGlobalStats, type GlobalStats } from "../engine/supabaseStats";
-import { getOrCreateDeviceId, isTelemetryProdEnvironment } from "../engine/telemetry";
+import { getOrCreateDeviceId, isTelemetryEnabled } from "../engine/telemetry";
 import {
   CREATOR_ROLES, getPrestigePoints, hasHoFCompletion, rollFamilyOrigin,
   rollStartingTrait, spendPrestigePoints, type FamilyOriginDef, type Rarity, type TraitDef
@@ -73,13 +73,13 @@ export function StartScreen({
   const isFr = lang === "fr";
   const hofUnlocked = hasHoFCompletion();
 
-  const isProdTelemetry = isTelemetryProdEnvironment();
+  const telemetryOn = isTelemetryEnabled();
 
   useEffect(() => {
     getOrCreateDeviceId();
-    if (!isProdTelemetry) return;
+    if (!telemetryOn) return;
     void fetchGlobalStats().then((st) => { if (st) setGlobalStats(st); });
-  }, [isProdTelemetry]);
+  }, [telemetryOn]);
 
   const handleRerollFamily = () => {
     if (familySpins <= 0) return;
@@ -112,19 +112,14 @@ export function StartScreen({
       {/* Slim top bar */}
       <header className="aaa-start-topbar">
         <div className="aaa-status-line">
-          <span className="aaa-live-dot" style={{ background: isProdTelemetry ? "var(--green)" : "var(--accent)" }} />
-          <span>{isProdTelemetry ? (isFr ? "EN LIGNE" : "ONLINE") : "LOCAL DEV"}</span>
-          {isProdTelemetry && globalStats ? (
+          <span className="aaa-live-dot" />
+          <span>{isFr ? "EN LIGNE" : "ONLINE"}</span>
+          {globalStats && (
             <>
               <span className="aaa-sep">•</span>
               <span>{globalStats.totalPlayers.toLocaleString("fr-FR")} {isFr ? "appareils uniques" : "unique devices"}</span>
               <span className="aaa-sep">•</span>
-              <span>{globalStats.totalCareers.toLocaleString("fr-FR")} {isFr ? "carrières actives" : "active careers"}</span>
-            </>
-          ) : (
-            <>
-              <span className="aaa-sep">•</span>
-              <span>{isFr ? "Stats prod isolées (localhost)" : "Prod stats isolated (localhost)"}</span>
+              <span>{globalStats.totalCareers.toLocaleString("fr-FR")} {isFr ? "carrières" : "careers"}</span>
             </>
           )}
         </div>

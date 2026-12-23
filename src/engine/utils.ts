@@ -1,5 +1,5 @@
 import { SUPABASE_CONFIG } from "../data/gameData";
-import { isTelemetryProdEnvironment } from "./telemetry";
+import { isTelemetryEnabled } from "./telemetry";
 import type { PlayerState } from "../types/game";
 
 export const clamp = (v: number, min = 0, max = 100): number => Math.max(min, Math.min(max, v));
@@ -74,8 +74,7 @@ export function calcTeamChemistry(mates: { affinity: number }[]): number {
 }
 
 export async function pingGlobalStatRpc(fnName: "increment_total_players" | "increment_total_careers" | "decrement_total_careers"): Promise<void> {
-  // Environment Isolation: never pollute production Supabase stats from localhost / dev / tests
-  if (!isTelemetryProdEnvironment()) return;
+  if (!isTelemetryEnabled()) return;
   try {
     await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/${fnName}`, {
       method: "POST",

@@ -12,7 +12,7 @@ import {
 import { loadFromSlot } from "./saveManager";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
-import { countUniqueOnlineDevices, getOrCreateDeviceId, isTelemetryProdEnvironment } from "./telemetry";
+import { countUniqueOnlineDevices, getOrCreateDeviceId, isTelemetryEnabled } from "./telemetry";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -209,8 +209,8 @@ describe("Telemetry Isolation & Device Deduplication", () => {
     Object.defineProperty(globalThis, "localStorage", { value: makeMemoryStorage(), configurable: true });
   });
 
-  it("blocks production telemetry in local/test environment", () => {
-    expect(isTelemetryProdEnvironment()).toBe(false);
+  it("disables network RPC calls during headless Vitest tests", () => {
+    expect(isTelemetryEnabled()).toBe(false);
   });
 
   it("creates and reuses a persistent deviceId per browser/device", () => {
