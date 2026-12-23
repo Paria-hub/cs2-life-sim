@@ -10,7 +10,9 @@ import {
   getPlayerStars
 } from "./utils";
 import { loadFromSlot } from "./saveManager";
-import type { PlayerState } from "../types/game";
+import { createNewCareer, generateTeammates } from "./gameLogic";
+import { ESEA_OFFICIAL_RANKS, TIER_CONTRACT_RULES } from "../data/gameData";
+import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
   const store = new Map<string, string>();
@@ -118,5 +120,69 @@ describe("V19 -> V20 Save Migration", () => {
     expect(loaded?.apMax).toBe(6);
     expect(loaded?.drinks).toBe(2);
     expect(loaded?.stats.aim).toBe(72);
+  });
+});
+
+describe("Anti-Exploit & Career Creation Invariants", () => {
+  it("enforces strict 6 AP, daily quotas, and 1/1/1 skip AP on new careers", () => {
+    const career = createNewCareer({
+      name: "  TestPlayer  ",
+      originId: "FR",
+      role: "AWPer",
+      startYear: 2025,
+      birthYear: 2009,
+      difficulty: "normal"
+    });
+    expect(career.name).toBe("TestPlayer");
+    expect(career.age).toBe(16);
+    expect(career.ap).toBe(6);
+    expect(career.apMax).toBe(6);
+    expect(career.skipAp).toEqual({ week: 1, month: 1, year: 1 });
+    expect(career.dailyQ.kovaak).toBe(1);
+    expect(career.dailyQ.dm).toBe(2);
+    expect(career.dailyQ.stream).toBe(1);
+    expect(career.dailyQ.nap).toBe(1);
+    expect(career.weeklySportLeft).toBe(3);
+  });
+
+  it("clamps starting age between 14 and 30", () => {
+    const young = createNewCareer({ name: "Kid", originId: "FR", role: "Entry", startYear: 2025, birthYear: 2020, difficulty: "normal" });
+    const old = createNewCareer({ name: "Vet", originId: "FR", role: "IGL", startYear: 2025, birthYear: 1970, difficulty: "hard" });
+    expect(young.age).toBe(14);
+    expect(old.age).toBe(30);
+  });
+
+  it("keeps official 14-rank ESEA ladder and modest tier contract rules", () => {
+    expect(ESEA_OFFICIAL_RANKS).toHaveLength(14);
+    expect(ESEA_OFFICIAL_RANKS[0]).toBe("D-");
+    expect(ESEA_OFFICIAL_RANKS[ESEA_OFFICIAL_RANKS.length - 1]).toBe("Rank S");
+    expect(TIER_CONTRACT_RULES[3].salaryRange[1]).toBeLessThan(TIER_CONTRACT_RULES[2].salaryRange[1]);
+    expect(TIER_CONTRACT_RULES[2].salaryRange[1]).toBeLessThan(TIER_CONTRACT_RULES[1].salaryRange[1]);
+  });
+
+  it("simulates 50 headless careers without NaN, overflow, or invalid stats", () => {
+    const roles: RoleId[] = ["AWPer", "Entry", "IGL", "Lurker", "Support"];
+    const years = [2013, 2015, 2017, 2019, 2021, 2023, 2025];
+    for (let i = 0; i < 50; i++) {
+      const role = roles[i % roles.length]!;
+      const startYear = years[i % years.length]!;
+      const c = createNewCareer({
+        name: `Bot${i}`,
+        originId: "FR",
+        role,
+        startYear,
+        birthYear: startYear - (14 + (i % 10)),
+        difficulty: i % 2 === 0 ? "normal" : "hard"
+      });
+      const mates = generateTeammates(c.age < 18);
+      expect(mates).toHaveLength(4);
+      expect(Number.isFinite(c.elo)).toBe(true);
+      expect(Number.isFinite(c.money)).toBe(true);
+      expect(c.money).toBeGreaterThanOrEqual(0);
+      expect(calcPlayerHype(c)).toBeGreaterThanOrEqual(0);
+      expect(calcPlayerHype(c)).toBeLessThanOrEqual(100);
+      expect(calcTeamChemistry(mates)).toBeGreaterThanOrEqual(0);
+      expect(calcTeamChemistry(mates)).toBeLessThanOrEqual(100);
+    }
   });
 });
