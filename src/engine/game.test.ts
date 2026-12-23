@@ -12,6 +12,7 @@ import {
 import { loadFromSlot } from "./saveManager";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
+import { countUniqueOnlineDevices, getOrCreateDeviceId, isTelemetryProdEnvironment } from "./telemetry";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -200,5 +201,42 @@ describe("Anti-Exploit & Career Creation Invariants", () => {
     expect(getEraTeams(2019)[0]?.name).toBe("Astralis");
     expect(getEraTeams(2021)[0]?.name).toBe("NAVI");
     expect(getEraTeams(2025)[0]?.name).toBe("Team Spirit");
+  });
+});
+
+describe("Telemetry Isolation & Device Deduplication", () => {
+  beforeEach(() => {
+    Object.defineProperty(globalThis, "localStorage", { value: makeMemoryStorage(), configurable: true });
+  });
+
+  it("blocks production telemetry in local/test environment", () => {
+    expect(isTelemetryProdEnvironment()).toBe(false);
+  });
+
+  it("creates and reuses a persistent deviceId per browser/device", () => {
+    const first = getOrCreateDeviceId();
+    const second = getOrCreateDeviceId();
+    expect(first.length).toBeGreaterThanOrEqual(8);
+    expect(second).toBe(first);
+  });
+
+  it("deduplicates 5 tabs on same device as 1 online player, and 2 devices on same Wi-Fi as 2", () => {
+    expect(
+      countUniqueOnlineDevices([
+        { deviceId: "pc-a" },
+        { deviceId: "pc-a" },
+        { deviceId: "pc-a" },
+        { deviceId: "pc-a" },
+        { deviceId: "pc-a" }
+      ])
+    ).toBe(1);
+
+    expect(
+      countUniqueOnlineDevices([
+        { deviceId: "pc-a" },
+        { deviceId: "pc-a" },
+        { deviceId: "phone-b" }
+      ])
+    ).toBe(2);
   });
 });
