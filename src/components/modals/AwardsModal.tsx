@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { PRO_PLAYERS, TEAMS } from "../../data/gameData";
-import { formatStars, getCareerRating, getPlayerStars } from "../../engine/utils";
+import { formatMoney, formatStars, getCareerRating, getPlayerStars } from "../../engine/utils";
+import { PickemCoin } from "../PickemCoin";
 import type { PlayerState, ProPlayerDef } from "../../types/game";
 
 interface Props {
@@ -144,6 +145,29 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
             </div>
           </div>
           <span className="tag" style={{ color: "#fde047" }}>{formatStars(ceremony.stars)}</span>
+        </div>
+
+        <div className="dash-kpi-strip" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", marginTop: 0 }}>
+          <div className="dash-kpi-item">
+            <span>Winrate</span>
+            <strong>{state.matchesPlayed > 0 ? Math.round((state.wins / state.matchesPlayed) * 100) : 0}%</strong>
+          </div>
+          <div className="dash-kpi-item">
+            <span>Elo FACEIT</span>
+            <strong>{state.elo}</strong>
+          </div>
+          <div className="dash-kpi-item">
+            <span>Gains</span>
+            <strong>{formatMoney(state.totalEarned)}</strong>
+          </div>
+          <div className="dash-kpi-item">
+            <span>Pick&apos;Em</span>
+            <strong style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              {(state.pickemMedals ?? []).find((m) => m.year === state.year)
+                ? <PickemCoin year={state.year} medal={(state.pickemMedals ?? []).find((m) => m.year === state.year)!.medal} size={22} />
+                : "—"}
+            </strong>
+          </div>
         </div>
 
         <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
