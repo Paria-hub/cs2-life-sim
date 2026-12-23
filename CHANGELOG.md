@@ -15,6 +15,8 @@ Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versio
 - **NEW** : **Classement HLTV dynamique par ère (`2013 → 2025+`)** : `15` T1 (`#1–15`), `11` T2 (`#16–26`), `6` T3 (`#27–32`) synchronisés dans `HLTV`, `Contrats` et `Pick'Em`.
 - **NEW** : **Mercato & Transferts IA dynamiques** par ère : `RUMEUR` (`%` fiabilité évolutif), `OFFICIEL`, `TRIAL`, `BENCH`, buyouts estimés et bouton `Actualiser Mercato`.
 - **NEW** : `Seek Team` marketplace (12 free agents, filtres rôle, `Compat %`), `Map Pool` personnel (9 maps), tri & partage `HoF`, `RWS` & `Faceit Premium (8 $)` dans `ESEA`, calendrier S-Tier & médailles Pick'Em dans `HLTV`.
+- **UI** : **Rerolls explicites** sur l'accueil (`Origine`, `Trait 1`, `Trait 2`, chacun avec son bouton `↺ Relancer (X)`).
+- **NEW** : **Portraits Pixel Art 16×16** nets (`crispEdges` / `image-rendering: pixelated`) avec presets reconnaissables pour les stars du Top 3 et fallback déterministe pour tous les pros.
 - **UI** : **Accueil Hero avec key art d'arène esport** (`public/hero-arena.jpg`, trophée doré, projecteurs, murs LED, public) + `scrim` CSS et podium **Top 3 HLTV par ère** avec `crossfade`.
 - **NEW** : **Support opt-in de vraies photos joueurs** (`public/players/<nom>.webp` dans `ProPortrait.tsx`) avec fallback studio SVG garanti sans erreur `404`.
 - **NEW** : **Sauvegardes de secours atomiques** (`_backup` par slot avec rollback automatique si la sauvegarde principale est corrompue).

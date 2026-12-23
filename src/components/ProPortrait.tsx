@@ -1,9 +1,9 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 
 /**
  * Opt-in registry for authorized local player headshots placed in `public/players/`.
  * Example: `zywoo: "zywoo.webp"`. Unlisted or failed images cleanly fall back to
- * the built-in studio SVG portrait with zero network 404 errors.
+ * the built-in 16x16 Pixel Art portrait with zero network 404 errors.
  */
 const PLAYER_PHOTO_FILES: Record<string, string> = {};
 
@@ -22,48 +22,189 @@ interface ProPortraitProps {
   photoUrl?: string;
 }
 
-const STUDIO_PALETTES = [
-  { bg1: "#253652", bg2: "#0d131f", rim: "#38bdf8", jersey: "#1e293b", accent: "#38bdf8" },
-  { bg1: "#3d2e14", bg2: "#120f0b", rim: "#facc15", jersey: "#211d14", accent: "#facc15" },
-  { bg1: "#3a1e24", bg2: "#140b0e", rim: "#f43f5e", jersey: "#221519", accent: "#fb7185" },
-  { bg1: "#18362e", bg2: "#0a1412", rim: "#34d399", jersey: "#13221e", accent: "#10b981" },
-  { bg1: "#2c2246", bg2: "#0f0d1a", rim: "#a78bfa", jersey: "#1b1629", accent: "#a78bfa" },
-  { bg1: "#3b2718", bg2: "#140e0a", rim: "#fb923c", jersey: "#221710", accent: "#e59b2c" }
-] as const;
+interface PixelPreset {
+  bg: string;
+  skin: string;
+  skinShade: string;
+  hair: string;
+  hairStyle: "short" | "fluffy" | "buzz" | "long" | "part";
+  jersey: string;
+  jerseyAccent: string;
+  headset: string;
+  beard?: boolean;
+  glasses?: boolean;
+}
+
+const STAR_PRESETS: Record<string, PixelPreset> = {
+  zywoo: {
+    bg: "#171409",
+    skin: "#f1c7a5",
+    skinShade: "#d9a27b",
+    hair: "#4a3222",
+    hairStyle: "short",
+    jersey: "#1f232c",
+    jerseyAccent: "#facc15",
+    headset: "#e89a2c"
+  },
+  donk: {
+    bg: "#091820",
+    skin: "#f6d5bc",
+    skinShade: "#dfb090",
+    hair: "#3b2c20",
+    hairStyle: "long",
+    jersey: "#111827",
+    jerseyAccent: "#22d3ee",
+    headset: "#22d3ee"
+  },
+  ropz: {
+    bg: "#191509",
+    skin: "#f3cfb4",
+    skinShade: "#d9ab8a",
+    hair: "#6b4b32",
+    hairStyle: "part",
+    jersey: "#1c2028",
+    jerseyAccent: "#facc15",
+    headset: "#94a3b8"
+  },
+  s1mple: {
+    bg: "#16140a",
+    skin: "#efc5a3",
+    skinShade: "#d29d76",
+    hair: "#7a5b3e",
+    hairStyle: "short",
+    jersey: "#141416",
+    jerseyAccent: "#facc15",
+    headset: "#f59e0b",
+    beard: true
+  },
+  m0nesy: {
+    bg: "#180d0f",
+    skin: "#f5d3b9",
+    skinShade: "#dba988",
+    hair: "#362519",
+    hairStyle: "fluffy",
+    jersey: "#16161a",
+    jerseyAccent: "#ef4444",
+    headset: "#ef4444"
+  },
+  niko: {
+    bg: "#071d18",
+    skin: "#e9be9a",
+    skinShade: "#c8966e",
+    hair: "#2a1e16",
+    hairStyle: "buzz",
+    jersey: "#0f1c18",
+    jerseyAccent: "#10b981",
+    headset: "#10b981",
+    beard: true
+  },
+  device: {
+    bg: "#1a0b0e",
+    skin: "#f2ccb0",
+    skinShade: "#d6a481",
+    hair: "#8c6d46",
+    hairStyle: "part",
+    jersey: "#190c0f",
+    jerseyAccent: "#ef4444",
+    headset: "#ef4444"
+  },
+  coldzera: {
+    bg: "#0d1a14",
+    skin: "#dfae84",
+    skinShade: "#bf885c",
+    hair: "#231a14",
+    hairStyle: "buzz",
+    jersey: "#12211a",
+    jerseyAccent: "#facc15",
+    headset: "#22c55e",
+    beard: true
+  },
+  olofmeister: {
+    bg: "#1b1106",
+    skin: "#f2ccb0",
+    skinShade: "#d4a17d",
+    hair: "#9e7b47",
+    hairStyle: "short",
+    jersey: "#191208",
+    jerseyAccent: "#f97316",
+    headset: "#f97316"
+  },
+  get_right: {
+    bg: "#131909",
+    skin: "#f0c8a8",
+    skinShade: "#d29f78",
+    hair: "#6e5134",
+    hairStyle: "short",
+    jersey: "#171c0c",
+    jerseyAccent: "#a3e635",
+    headset: "#a3e635",
+    glasses: true
+  },
+  f0rest: {
+    bg: "#141a09",
+    skin: "#ecc2a0",
+    skinShade: "#ca9770",
+    hair: "#4d3523",
+    hairStyle: "buzz",
+    jersey: "#171c0c",
+    jerseyAccent: "#a3e635",
+    headset: "#a3e635",
+    beard: true
+  }
+};
 
 function hashName(name: string): number {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  }
-  return hash;
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return h;
 }
 
-function getInitials(name: string): string {
-  const cleaned = name.trim();
-  if (!cleaned) return "CS";
-  const parts = cleaned.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-  }
-  return cleaned.slice(0, 2).toUpperCase();
+function getFallbackPreset(name: string): PixelPreset {
+  const h = hashName(name);
+  const skins: Array<[string, string]> = [
+    ["#f4d0b5", "#d9a784"],
+    ["#ebc09c", "#cc9871"],
+    ["#dfa97e", "#bf8256"],
+    ["#b8825a", "#93623e"]
+  ];
+  const hairs = ["#231914", "#4a3222", "#6e4d30", "#9c7847", "#362519"];
+  const styles: PixelPreset["hairStyle"][] = ["short", "fluffy", "buzz", "part", "long"];
+  const jerseys: Array<[string, string, string]> = [
+    ["#181c26", "#4b95ea", "#0d1626"],
+    ["#1f1b10", "#facc15", "#171409"],
+    ["#1f1012", "#ef4444", "#170b0d"],
+    ["#0e1f19", "#10b981", "#081713"],
+    ["#1c1424", "#a78bfa", "#120d1a"]
+  ];
+  const sk = skins[h % skins.length]!;
+  const j = jerseys[(h >>> 3) % jerseys.length]!;
+  return {
+    bg: j[2],
+    skin: sk[0],
+    skinShade: sk[1],
+    hair: hairs[(h >>> 5) % hairs.length]!,
+    hairStyle: styles[(h >>> 7) % styles.length]!,
+    jersey: j[0],
+    jerseyAccent: j[1],
+    headset: j[1],
+    beard: (h & 32) === 32,
+    glasses: (h & 64) === 64
+  };
 }
 
-function getRatingColor(rating: number): string {
-  if (rating >= 1.25) return "#facc15";
-  if (rating >= 1.12) return "#38c172";
-  if (rating >= 1.0) return "#60a5fa";
-  return "#f87171";
+function getRatingBorder(rating: number): string {
+  if (rating >= 1.28) return "#f5c542";
+  if (rating >= 1.15) return "#e89a2c";
+  if (rating >= 1.02) return "#4b95ea";
+  return "#475569";
 }
 
+/**
+ * Crisp 16x16 Pixel Art Portrait (with opt-in authorized photo override from `public/players/`).
+ */
 export function ProPortrait({ name, flag, rating, size = 48, photoUrl }: ProPortraitProps) {
   const [imgFailed, setImgFailed] = useState(false);
-  const rawId = useId();
-  const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
-  const palette = STUDIO_PALETTES[hashName(name) % STUDIO_PALETTES.length] ?? STUDIO_PALETTES[0]!;
-  const initials = getInitials(name);
-  const ratingColor = getRatingColor(rating);
-  const shortPlate = name.length > 8 ? name.slice(0, 8) : name;
+  const borderColor = getRatingBorder(rating);
 
   const resolvedPhoto = getPhotoSrc(name, photoUrl);
   if (resolvedPhoto && !imgFailed) {
@@ -79,144 +220,123 @@ export function ProPortrait({ name, flag, rating, size = 48, photoUrl }: ProPort
           height: size,
           objectFit: "cover",
           objectPosition: "top center",
-          borderRadius: Math.max(8, Math.round(size * 0.2)),
+          imageRendering: "pixelated",
+          borderRadius: Math.max(6, Math.round(size * 0.16)),
           flexShrink: 0,
           display: "block",
-          border: `1.5px solid ${ratingColor}99`,
+          border: `1.5px solid ${borderColor}`,
           boxShadow: "0 4px 12px rgba(0, 0, 0, 0.45)"
         }}
       />
     );
   }
 
-  const bgGradId = `pp-bg-${uid}`;
-  const rimGradId = `pp-rim-${uid}`;
-  const skinGradId = `pp-skin-${uid}`;
-  const clipId = `pp-clip-${uid}`;
+  const p = STAR_PRESETS[name.trim().toLowerCase()] ?? getFallbackPreset(name);
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 80 80"
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
       role="img"
-      aria-label={`${name} (${flag}) rating ${rating.toFixed(2)}`}
+      aria-label={`${name} (${flag}) ${rating.toFixed(2)} R`}
       style={{
-        borderRadius: Math.max(8, Math.round(size * 0.2)),
+        imageRendering: "pixelated",
+        borderRadius: Math.max(6, Math.round(size * 0.16)),
         flexShrink: 0,
         display: "block",
-        border: `1.5px solid ${palette.rim}55`,
-        boxShadow: `0 4px 12px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255,255,255,0.06)`
+        border: `1.5px solid ${borderColor}`,
+        background: p.bg,
+        boxShadow: "0 4px 10px rgba(0, 0, 0, 0.4)"
       }}
     >
-      <defs>
-        <radialGradient id={bgGradId} cx="50%" cy="34%" r="72%">
-          <stop offset="0%" stopColor={palette.bg1} />
-          <stop offset="70%" stopColor={palette.bg2} />
-          <stop offset="100%" stopColor="#070a0f" />
-        </radialGradient>
-        <linearGradient id={rimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={palette.rim} stopOpacity="0.9" />
-          <stop offset="50%" stopColor={palette.rim} stopOpacity="0.25" />
-          <stop offset="100%" stopColor={palette.rim} stopOpacity="0.8" />
-        </linearGradient>
-        <linearGradient id={skinGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#cbd5e1" />
-          <stop offset="100%" stopColor="#64748b" />
-        </linearGradient>
-        <clipPath id={clipId}>
-          <rect x="0" y="0" width="80" height="80" rx="14" />
-        </clipPath>
-      </defs>
+      {/* Background subtle pixel sheen */}
+      <rect x="0" y="0" width="16" height="16" fill={p.bg} />
+      <rect x="2" y="1" width="12" height="1" fill="#ffffff" opacity="0.06" />
 
-      <g clipPath={`url(#${clipId})`}>
-        {/* Studio radial backdrop */}
-        <rect x="0" y="0" width="80" height="80" fill={`url(#${bgGradId})`} />
+      {/* Jersey & shoulders */}
+      <rect x="2" y="12" width="12" height="4" fill={p.jersey} />
+      <rect x="1" y="13" width="14" height="3" fill={p.jersey} />
+      <rect x="4" y="12" width="8" height="1" fill={p.jerseyAccent} />
+      <rect x="6" y="13" width="4" height="1" fill={p.jerseyAccent} opacity="0.7" />
+      <rect x="7" y="10" width="2" height="2" fill={p.skinShade} />
 
-        {/* Subtle studio rim light arc */}
-        <circle cx="40" cy="34" r="24" fill="none" stroke={`url(#${rimGradId})`} strokeWidth="2.5" opacity="0.55" />
-        <ellipse cx="40" cy="14" rx="28" ry="12" fill={palette.rim} opacity="0.1" />
+      {/* Face base */}
+      <rect x="5" y="4" width="6" height="6" fill={p.skin} />
+      <rect x="5" y="9" width="6" height="1" fill={p.skinShade} />
+      <rect x="4" y="6" width="1" height="2" fill={p.skinShade} />
+      <rect x="11" y="6" width="1" height="2" fill={p.skinShade} />
 
-        {/* Shoulders / Jersey silhouette */}
-        <path
-          d="M9 80 C10 61, 22 53, 40 53 C58 53, 70 61, 71 80 Z"
-          fill={palette.jersey}
-          stroke={palette.rim}
-          strokeOpacity="0.45"
-          strokeWidth="1.2"
-        />
-        {/* Jersey collar & accent stripes */}
-        <path d="M31 54 L40 63 L49 54" fill="none" stroke={palette.accent} strokeWidth="2" strokeLinecap="round" opacity="0.85" />
-        <path d="M18 68 L29 60" stroke={palette.accent} strokeWidth="1.4" opacity="0.45" />
-        <path d="M62 68 L51 60" stroke={palette.accent} strokeWidth="1.4" opacity="0.45" />
+      {/* Hair styles */}
+      {p.hairStyle === "buzz" && (
+        <>
+          <rect x="5" y="3" width="6" height="2" fill={p.hair} />
+          <rect x="4" y="4" width="1" height="1" fill={p.hair} />
+          <rect x="11" y="4" width="1" height="1" fill={p.hair} />
+        </>
+      )}
+      {p.hairStyle === "short" && (
+        <>
+          <rect x="4" y="2" width="8" height="2" fill={p.hair} />
+          <rect x="4" y="4" width="2" height="1" fill={p.hair} />
+          <rect x="10" y="4" width="2" height="1" fill={p.hair} />
+        </>
+      )}
+      {p.hairStyle === "part" && (
+        <>
+          <rect x="4" y="2" width="8" height="2" fill={p.hair} />
+          <rect x="4" y="4" width="3" height="1" fill={p.hair} />
+          <rect x="11" y="4" width="1" height="1" fill={p.hair} />
+        </>
+      )}
+      {p.hairStyle === "fluffy" && (
+        <>
+          <rect x="4" y="2" width="8" height="2" fill={p.hair} />
+          <rect x="3" y="3" width="10" height="2" fill={p.hair} />
+          <rect x="5" y="4" width="2" height="1" fill={p.hair} />
+        </>
+      )}
+      {p.hairStyle === "long" && (
+        <>
+          <rect x="4" y="2" width="8" height="2" fill={p.hair} />
+          <rect x="3" y="4" width="2" height="5" fill={p.hair} />
+          <rect x="11" y="4" width="2" height="5" fill={p.hair} />
+          <rect x="4" y="4" width="2" height="1" fill={p.hair} />
+        </>
+      )}
 
-        {/* Neck */}
-        <rect x="34" y="45" width="12" height="11" rx="4" fill="#64748b" />
+      {/* Gaming headset */}
+      <rect x="3" y="5" width="1" height="3" fill={p.headset} />
+      <rect x="12" y="5" width="1" height="3" fill={p.headset} />
+      <rect x="4" y="1" width="8" height="1" fill="#334155" />
+      <rect x="3" y="2" width="1" height="3" fill="#334155" />
+      <rect x="12" y="2" width="1" height="3" fill="#334155" />
+      {/* Headset mic boom */}
+      <rect x="4" y="8" width="2" height="1" fill="#475569" />
 
-        {/* Head silhouette with studio highlight */}
-        <ellipse cx="40" cy="32" rx="14.5" ry="16.5" fill={`url(#${skinGradId})`} />
-        {/* Hair / headset top contour */}
-        <path
-          d="M25.5 30 C25.5 18, 33 13, 40 13 C47 13, 54.5 18, 54.5 30 C52 24, 46 21, 40 21 C34 21, 28 24, 25.5 30 Z"
-          fill="#0f172a"
-          opacity="0.92"
-        />
-        {/* Pro headset earcups */}
-        <rect x="22.5" y="27" width="4" height="11" rx="2" fill="#0b0e14" stroke={palette.rim} strokeWidth="1" />
-        <rect x="53.5" y="27" width="4" height="11" rx="2" fill="#0b0e14" stroke={palette.rim} strokeWidth="1" />
-        {/* Subtle left rim light on face */}
-        <path d="M27.5 28 C27 36, 30 43, 35 46" fill="none" stroke={palette.rim} strokeWidth="1.2" opacity="0.6" />
+      {/* Eyes */}
+      <rect x="6" y="6" width="1" height="1" fill="#0f172a" />
+      <rect x="9" y="6" width="1" height="1" fill="#0f172a" />
 
-        {/* Initials emblem on jersey */}
-        <text
-          x="40"
-          y="71.5"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="900"
-          letterSpacing="0.8"
-          fill="#f8fafc"
-          opacity="0.92"
-        >
-          {initials}
-        </text>
+      {/* Optional glasses */}
+      {p.glasses && (
+        <>
+          <rect x="5" y="6" width="1" height="1" fill="#94a3b8" />
+          <rect x="7" y="6" width="2" height="1" fill="#94a3b8" />
+          <rect x="10" y="6" width="1" height="1" fill="#94a3b8" />
+        </>
+      )}
 
-        {/* Bottom nameplate bar */}
-        <rect x="0" y="65" width="80" height="15" fill="rgba(7, 10, 15, 0.82)" />
-        <line x1="0" y1="65" x2="80" y2="65" stroke={palette.rim} strokeOpacity="0.45" strokeWidth="1" />
-        <text x="5" y="75.2" fontSize="8.5" fontWeight="800" fill="#e9eef7">
-          {shortPlate}
-        </text>
-
-        {/* Top-left flag pill */}
-        <rect x="3" y="3" width="18" height="14" rx="4" fill="rgba(7, 10, 15, 0.72)" stroke="rgba(255,255,255,0.12)" strokeWidth="0.8" />
-        <text x="12" y="13" textAnchor="middle" fontSize="9.5">
-          {flag}
-        </text>
-
-        {/* Rating badge (bottom-right) */}
-        <rect
-          x="49"
-          y="66.5"
-          width="28"
-          height="11.5"
-          rx="3.5"
-          fill="#0b0e14"
-          stroke={ratingColor}
-          strokeWidth="1"
-        />
-        <text
-          x="63"
-          y="74.8"
-          textAnchor="middle"
-          fontSize="8"
-          fontWeight="900"
-          fontFamily="Consolas, monospace"
-          fill={ratingColor}
-        >
-          {rating.toFixed(2)}
-        </text>
-      </g>
+      {/* Optional beard / mouth */}
+      {p.beard ? (
+        <>
+          <rect x="5" y="8" width="6" height="2" fill={p.hair} opacity="0.85" />
+          <rect x="7" y="8" width="2" height="1" fill="#7c2d12" opacity="0.7" />
+        </>
+      ) : (
+        <rect x="7" y="8" width="2" height="1" fill="#9a5b40" />
+      )}
     </svg>
   );
 }
