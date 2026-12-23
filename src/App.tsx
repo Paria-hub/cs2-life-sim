@@ -33,6 +33,8 @@ import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./d
 import { ShopTab } from "./components/tabs/ShopTab";
 const CasesTab = lazy(() => import("./components/tabs/CasesTab").then((m) => ({ default: m.CasesTab })));
 import { ProTeamTab } from "./components/tabs/ProTeamTab";
+import { StructureTab } from "./components/tabs/StructureTab";
+import { getActiveCoachDef } from "./data/tournamentsData";
 import { DarkMarketTab } from "./components/tabs/DarkMarketTab";
 import { SeekTeamTab } from "./components/tabs/SeekTeamTab";
 import { HofTab } from "./components/tabs/HofTab";
@@ -273,14 +275,22 @@ export function App() {
     const acPay = state.academy?.allowance ?? 0;
     const proPay = state.contract ? (state.contract.benched ? Math.round(state.contract.salary * 0.45) : state.contract.salary) : 0;
     const richPay = state.traits?.some((tr) => tr.id === "rich_family") ? 300 : 0;
-    const totalPay = twitchPay + acPay + proPay + richPay;
+    const activeCoach = getActiveCoachDef(state.activeCoachId);
+    const coachCost = activeCoach ? activeCoach.monthlyCost : 0;
+    const totalPay = twitchPay + acPay + proPay + richPay - coachCost;
+    const nextLedger = coachCost > 0
+      ? [{ id: `coach-${newYear}-${newMonth}`, date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, label: `Salaire ${activeCoach!.name}`, amount: -coachCost, kind: "salary" as const }, ...(state.orgLedger ?? [])].slice(0, 30)
+      : state.orgLedger;
     const nextCooldowns: Record<string, number> = {};
     Object.entries(state.academyCooldowns).forEach(([k, v]) => {
       if (v > 1) nextCooldowns[k] = v - 1;
     });
 
     const currentWorld = ensureWorldState(state.worldState, state.year, state.month);
-    const { world: nextWorld, highlights: worldHighlights } = applyMonthlyWorldDecay(currentWorld, newYear, newMonth);
+    const { world: nextWorld, highlights: worldHighlights, displacedDelta } = applyMonthlyWorldDecay(currentWorld, newYear, newMonth);
+    const nextDisplacedPros = Object.keys(displacedDelta).length > 0
+      ? { ...(state.displacedPros ?? {}), ...displacedDelta }
+      : state.displacedPros;
     const worldLogs: PlayerState["logs"] = worldHighlights.map((text) => ({
       date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
       text,
@@ -300,8 +310,10 @@ export function App() {
       scrimMainDoneMonth: false,
       academyCooldowns: nextCooldowns,
       worldState: nextWorld,
-      money: Math.round((state.money + totalPay) * 100) / 100,
-      totalEarned: Math.round((state.totalEarned + totalPay) * 100) / 100,
+      displacedPros: nextDisplacedPros,
+      orgLedger: nextLedger,
+      money: Math.max(0, Math.round((state.money + totalPay) * 100) / 100),
+      totalEarned: Math.round((state.totalEarned + Math.max(0, totalPay)) * 100) / 100,
       pracLevel: state.academy ? clamp(state.pracLevel + 6) : state.pracLevel,
       tiltLevel: Math.max(0, state.tiltLevel - 20),
       stats: { ...state.stats, form: clamp(state.stats.form + 2), mental: clamp(state.stats.mental + 1) },
@@ -423,7 +435,7 @@ export function App() {
   const SIDEBAR_GROUPS: ReadonlyArray<{ label: string; ids: readonly TabId[] }> = [
     { label: lang === "fr" ? "CARRIÈRE" : "CAREER", ids: ["play", "relations"] },
     { label: lang === "fr" ? "COMPÉTITION" : "COMPETE", ids: ["faceit", "esea", "comps", "academy"] },
-    { label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "seek"] },
+    { label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "structure", "seek"] },
     { label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "shop", "cases", "dark", "hof"] }
   ];
 
@@ -834,6 +846,7 @@ export function App() {
       {tab === "relations" && <RelationsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
       {tab === "seek" && <SeekTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "structure" && <StructureTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
       {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "dark" && <DarkMarketTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)} notify={notify} />}
       {tab === "hof" && <HofTab state={state} />}
@@ -843,6 +856,7 @@ export function App() {
       {showPickem && (
         <PickemModal
           year={state.year}
+          worldState={state.worldState}
           onClose={() => setShowPickem(false)}
           onResult={(medal) => {
             const alreadyDone = (state.pickemMedals ?? []).some((m) => m.year === state.year);

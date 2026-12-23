@@ -1,34 +1,7 @@
 import { useState } from "react";
+import { COACH_DEFS, getLocalLansForPlayer, ONLINE_CUPS, type LocalLanDef, type OnlineCupDef } from "../../data/tournamentsData";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
-
-interface CompDef {
-  id: string;
-  name: string;
-  type: "ONLINE" | "LAN" | "MAJOR";
-  minElo: number;
-  minPrac: number;
-  cost: number;
-  prize: number;
-  fans: number;
-  grantsSTier?: boolean;
-  isMajor?: boolean;
-}
-
-const COMPS: readonly CompDef[] = [
-  { id: "local_online", name: "Cup Online Communauté", type: "ONLINE", minElo: 1200, minPrac: 0, cost: 0, prize: 350, fans: 220 },
-  { id: "lan_fr", name: "LAN Régionale FR", type: "LAN", minElo: 1650, minPrac: 15, cost: 140, prize: 1100, fans: 950 },
-  { id: "eu_cct", name: "CCT Europe Series", type: "ONLINE", minElo: 2100, minPrac: 25, cost: 0, prize: 2600, fans: 1800 },
-  { id: "eu_closed_qual", name: "Online Qualifier Closed EU", type: "ONLINE", minElo: 2300, minPrac: 35, cost: 0, prize: 4200, fans: 2800 },
-  { id: "dreamhack_lan", name: "Open LAN Europe", type: "LAN", minElo: 2450, minPrac: 45, cost: 380, prize: 6500, fans: 4200, grantsSTier: true },
-  { id: "major_cs", name: "MAJOR CS (Qualification Finale)", type: "MAJOR", minElo: 2800, minPrac: 65, cost: 600, prize: 25000, fans: 18000, grantsSTier: true, isMajor: true }
-];
-
-const COACHES = [
-  { id: "coach_t3", name: "Coach T3", monthlyCost: 180, winBonus: 6, desc: "Relecture de démos & bases tactiques" },
-  { id: "coach_t2", name: "Coach T2", monthlyCost: 420, winBonus: 10, desc: "Préparation anti-strat & protocols" },
-  { id: "coach_t1", name: "Coach T1 Élite", monthlyCost: 950, winBonus: 14, desc: "Staff pro, mentale & execs LAN" }
-] as const;
 
 const COACH_MIN_ELO = 2000;
 
@@ -40,12 +13,18 @@ interface Props {
 
 export function CompsTab({ state, onUpdate, notify }: Props) {
   const [travel, setTravel] = useState<"eco" | "comfort">("eco");
+  const [modeFilter, setModeFilter] = useState<"ALL" | "ONLINE" | "LAN">("ALL");
+  const [levelFilter, setLevelFilter] = useState<"ALL" | "AMATEUR" | "SEMI_PRO">("ALL");
   const activeCoachId = state.activeCoachId ?? null;
 
-  const activeCoach = COACHES.find((c) => c.id === activeCoachId) ?? null;
+  const activeCoach = COACH_DEFS.find((c) => c.id === activeCoachId) ?? null;
   const coachesUnlocked = state.elo >= COACH_MIN_ELO;
+  const localLans = getLocalLansForPlayer(state.origin);
 
-  const toggleCoach = (coach: typeof COACHES[number]) => {
+  const visibleOnline = ONLINE_CUPS.filter((c) => levelFilter === "ALL" || c.level === levelFilter);
+  const visibleLans = localLans.filter((l) => levelFilter === "ALL" || l.level === levelFilter);
+
+  const toggleCoach = (coach: typeof COACH_DEFS[number]) => {
     if (!coachesUnlocked) {
       notify(`Débloqué à Faceit Lvl 10 (${COACH_MIN_ELO} Elo) !`);
       return;
@@ -69,64 +48,80 @@ export function CompsTab({ state, onUpdate, notify }: Props) {
     }, "🎯 PRAC d'équipe (+14% PRAC, +1 Sense)");
   };
 
-  const playComp = (c: CompDef) => {
+  const playOnline = (c: OnlineCupDef) => {
     if (state.ap <= 0) return;
     if (state.elo < c.minElo) { notify(`Elo insuffisant (${c.minElo}+ requis) !`); return; }
     if (state.pracLevel < c.minPrac) { notify(`PRAC insuffisant (${c.minPrac}% requis) !`); return; }
-    const isLan = c.type === "LAN" || c.type === "MAJOR";
-    const travelCost = isLan && travel === "comfort" ? 180 : 0;
-    const totalCost = (state.contract ? 0 : c.cost) + travelCost;
-    if (state.money < totalCost) { notify(`Budget insuffisant (${formatMoney(totalCost)}) !`); return; }
+    const cost = state.contract ? 0 : c.entryFee;
+    if (state.money < cost) { notify(`Budget insuffisant (${formatMoney(cost)}) !`); return; }
     const coachBonus = activeCoach ? activeCoach.winBonus : 0;
-    const prob = clamp(Math.round(48 + (state.pracLevel - 30) * 0.3 + (state.stats.aim - 50) * 0.35 - state.tiltLevel * 0.25 + (travel === "comfort" ? 5 : 0) + coachBonus), 18, 88);
+    const prob = clamp(Math.round(48 + (state.pracLevel - 30) * 0.3 + (state.stats.aim - 50) * 0.35 - state.tiltLevel * 0.25 + coachBonus), 18, 88);
     const won = Math.random() * 100 < prob;
     const gain = won ? c.prize : rand(0, Math.round(c.prize * 0.15));
-    const wonMajor = won && Boolean(c.isMajor);
-    const wonSTier = won && Boolean(c.grantsSTier);
-    const mvpChance = clamp(Math.round(35 + (state.stats.aim - 60) * 0.6 + (state.stats.clutch - 55) * 0.4), 25, 85);
-    const wonMvp = wonMajor && Math.random() * 100 < mvpChance;
-    const mvpFansBonus = wonMvp ? 5000 : 0;
-    const totalFansGain = (won ? c.fans : Math.round(c.fans * 0.25)) + mvpFansBonus;
+    const fansGain = won ? c.fans : Math.round(c.fans * 0.25);
 
-    let logMsg = won ? `🏆 Victoire ${c.name} (+${formatMoney(gain)})` : `Participation ${c.name} (${formatMoney(gain)})`;
-    let toastMsg = won ? `🏆 Champion : ${c.name} !` : `Éliminé de ${c.name}`;
+    onUpdate({
+      ...state,
+      ap: state.ap - 1,
+      money: Math.round((state.money - cost + gain) * 100) / 100,
+      totalEarned: state.totalEarned + gain,
+      fans: state.fans + fansGain,
+      stats: { ...state.stats, energy: clamp(state.stats.energy - 12) }
+    }, won ? `🏆 Victoire ${c.name} (+${formatMoney(gain)})` : `Participation ${c.name} (${formatMoney(gain)})`);
+    notify(won ? `🏆 Champion : ${c.name} !` : `Éliminé de ${c.name}`);
+  };
 
-    if (wonMajor) {
-      logMsg = wonMvp
-        ? `🏆👑 MAJOR CHAMPION : ${c.name} (+${formatMoney(gain)}) • ⭐ MVP HLTV (+${mvpFansBonus.toLocaleString("fr-FR")} fans) !`
-        : `🏆👑 MAJOR CHAMPION : ${c.name} (+${formatMoney(gain)}, +1 Major, +1 S-Tier)`;
-      toastMsg = wonMvp ? `🏆 MAJOR CHAMPION & ⭐ MVP HLTV !` : `🏆 MAJOR CHAMPION : ${c.name} !`;
-    } else if (wonSTier) {
-      logMsg = `🏆 Trophée S-Tier : ${c.name} (+${formatMoney(gain)}, +1 S-Tier)`;
-      toastMsg = `🏆 Trophée S-Tier : ${c.name} !`;
+  const playLan = (lan: LocalLanDef & { isLocal: boolean; travelCost: number }) => {
+    if (state.ap <= 0) return;
+    if (state.elo < lan.minElo) { notify(`Elo insuffisant (${lan.minElo}+ requis) !`); return; }
+    if (state.pracLevel < lan.minPrac) { notify(`PRAC insuffisant (${lan.minPrac}% requis) !`); return; }
+    const comfortFee = travel === "comfort" ? 180 : 0;
+    const totalCost = (state.contract ? 0 : lan.entryFee + lan.travelCost) + comfortFee;
+    if (state.money < totalCost) { notify(`Budget insuffisant (${formatMoney(totalCost)}) !`); return; }
+    const coachBonus = activeCoach ? activeCoach.winBonus : 0;
+    const prob = clamp(Math.round(46 + (state.pracLevel - 25) * 0.3 + (state.stats.aim - 50) * 0.35 - state.tiltLevel * 0.22 + (travel === "comfort" ? 5 : 0) + coachBonus), 18, 88);
+    const won = Math.random() * 100 < prob;
+    const gain = won ? lan.prize : rand(0, Math.round(lan.prize * 0.15));
+    const fansGain = won ? lan.fans : Math.round(lan.fans * 0.25);
+
+    const dateStr = `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`;
+    const ledgerUpdate = [...(state.orgLedger ?? [])];
+    if (totalCost > 0) {
+      ledgerUpdate.unshift({ id: `lan-cost-${Date.now()}`, date: dateStr, label: `Frais/Voyage ${lan.name}`, amount: -totalCost, kind: "travel" });
+    }
+    if (gain > 0) {
+      ledgerUpdate.unshift({ id: `lan-prz-${Date.now()}`, date: dateStr, label: `Cashprize ${lan.name}`, amount: gain, kind: "prize" });
     }
 
     onUpdate({
       ...state,
       ap: state.ap - 1,
-      lansPlayed: isLan ? state.lansPlayed + 1 : state.lansPlayed,
-      majorsWon: wonMajor ? state.majorsWon + 1 : state.majorsWon,
-      sTierWins: wonSTier ? state.sTierWins + 1 : state.sTierWins,
-      mvps: wonMvp ? state.mvps + 1 : state.mvps,
+      lansPlayed: state.lansPlayed + 1,
       money: Math.round((state.money - totalCost + gain) * 100) / 100,
       totalEarned: state.totalEarned + gain,
-      fans: state.fans + totalFansGain,
+      fans: state.fans + fansGain,
+      orgLedger: ledgerUpdate.slice(0, 30),
+      ownTeam: state.ownTeam && won ? { ...state.ownTeam, localLanWins: state.ownTeam.localLanWins + 1 } : state.ownTeam,
       stats: {
         ...state.stats,
-        energy: clamp(state.stats.energy - (isLan && travel === "eco" ? 22 : 12)),
+        energy: clamp(state.stats.energy - (travel === "eco" ? 20 : 12)),
         form: clamp(state.stats.form + (travel === "comfort" ? 4 : 0))
       }
-    }, logMsg);
-    notify(toastMsg);
+    }, won ? `🏆 Victoire LAN ${lan.name} (${lan.city}) (+${formatMoney(gain)})` : `LAN ${lan.name} (${lan.city}) terminée (${formatMoney(gain)})`);
+    notify(won ? `🏆 Champion LAN : ${lan.name} !` : `Éliminé de ${lan.name}`);
   };
 
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-        <h2>LAN / Cups &amp; PRAC</h2>
+        <div>
+          <h2 style={{ margin: 0 }}>Online Cups, LANs Locales &amp; PRAC</h2>
+          <div className="muted" style={{ fontSize: 12 }}>
+            Tournois Amateur &amp; Semi-Pro — les Qualifiers Major &amp; S-Tier sont gérés par ton Coach dans l&apos;onglet <strong>Structure</strong>.
+          </div>
+        </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span className="tag tag-ok">PRAC : {state.pracLevel}%</span>
-          <span className="tag tag-gold">🏆 Majors : {state.majorsWon} • S-Tier : {state.sTierWins} • MVP : {state.mvps}</span>
           {activeCoach && <span className="tag tag-gold">🧠 {activeCoach.name} (+{activeCoach.winBonus}% win)</span>}
           <select className="select" value={travel} onChange={(e) => setTravel(e.target.value as "eco" | "comfort")}>
             <option value="eco">Voyage LAN : Éco</option>
@@ -136,30 +131,84 @@ export function CompsTab({ state, onUpdate, notify }: Props) {
         </div>
       </div>
 
-      <div className="grid-auto">
-        {COMPS.map((c) => {
-          const ok = state.elo >= c.minElo && state.pracLevel >= c.minPrac && state.ap > 0;
-          const cost = state.contract ? 0 : c.cost;
-          const lockLabel = state.elo < c.minElo
-            ? `🔒 Elo ${c.minElo}`
-            : state.pracLevel < c.minPrac
-              ? `🔒 PRAC ${c.minPrac}%`
-              : "Participer (-1 AP)";
-          return (
-            <div key={c.id} className="schedule-box" style={{ marginBottom: 0, borderColor: c.isMajor ? "var(--gold)" : undefined }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <strong>{c.name}</strong>
-                <span className={`tag ${c.type === "LAN" || c.type === "MAJOR" ? "tag-gold" : ""}`}>{c.type}</span>
-              </div>
-              <div className="muted">Elo {c.minElo}+ • PRAC {c.minPrac}% • Frais : {cost === 0 ? "Gratuit" : formatMoney(cost)} • Prix : {formatMoney(c.prize)}</div>
-              <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok} onClick={() => playComp(c)}>
-                {lockLabel}
-              </button>
-            </div>
-          );
-        })}
+      {/* Filters */}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+        {(["ALL", "ONLINE", "LAN"] as const).map((m) => (
+          <button key={m} className={`btn btn-sm ${modeFilter === m ? "btn-primary" : ""}`} onClick={() => setModeFilter(m)}>
+            {m === "ALL" ? "Tous formats" : m === "ONLINE" ? "🌐 Online" : "🏟️ LAN Offline"}
+          </button>
+        ))}
+        <span className="muted" style={{ alignSelf: "center" }}>•</span>
+        {(["ALL", "AMATEUR", "SEMI_PRO"] as const).map((lv) => (
+          <button key={lv} className={`btn btn-sm ${levelFilter === lv ? "btn-primary" : ""}`} onClick={() => setLevelFilter(lv)}>
+            {lv === "ALL" ? "Tous niveaux" : lv === "AMATEUR" ? "Amateur" : "Semi-Pro"}
+          </button>
+        ))}
       </div>
 
+      {/* Online Cups */}
+      {(modeFilter === "ALL" || modeFilter === "ONLINE") && (
+        <div style={{ marginBottom: 16 }}>
+          <h3 style={{ marginBottom: 8 }}>🌐 Tournois Online</h3>
+          <div className="grid-auto">
+            {visibleOnline.map((c) => {
+              const ok = state.elo >= c.minElo && state.pracLevel >= c.minPrac && state.ap > 0;
+              const cost = state.contract ? 0 : c.entryFee;
+              const lockLabel = state.elo < c.minElo ? `🔒 Elo ${c.minElo}` : state.pracLevel < c.minPrac ? `🔒 PRAC ${c.minPrac}%` : "Participer (-1 AP)";
+              return (
+                <div key={c.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                    <strong>{c.name}</strong>
+                    <span className="tag">{c.level === "AMATEUR" ? "AMATEUR" : "SEMI-PRO"}</span>
+                  </div>
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
+                    Elo {c.minElo}+ • PRAC {c.minPrac}% • Frais : {cost === 0 ? "Gratuit" : formatMoney(cost)} • Prix : {formatMoney(c.prize)}
+                  </div>
+                  <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok} onClick={() => playOnline(c)}>
+                    {lockLabel}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Local & Travel LANs */}
+      {(modeFilter === "ALL" || modeFilter === "LAN") && (
+        <div>
+          <h3 style={{ marginBottom: 8 }}>🏟️ LANs Offline ({state.originFlag} locales en priorité • voyages à tes frais)</h3>
+          <div className="grid-auto">
+            {visibleLans.map((lan) => {
+              const ok = state.elo >= lan.minElo && state.pracLevel >= lan.minPrac && state.ap > 0;
+              const entry = state.contract ? 0 : lan.entryFee;
+              const travelFee = state.contract ? 0 : lan.travelCost;
+              const lockLabel = state.elo < lan.minElo ? `🔒 Elo ${lan.minElo}` : state.pracLevel < lan.minPrac ? `🔒 PRAC ${lan.minPrac}%` : "S'inscrire (-1 AP)";
+              return (
+                <div key={lan.id} className="schedule-box" style={{ marginBottom: 0, borderColor: lan.isLocal ? "rgba(56, 193, 114, 0.45)" : undefined }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                    <strong>{lan.flag} {lan.name}</strong>
+                    <span className={`tag ${lan.level === "SEMI_PRO" ? "tag-gold" : ""}`}>
+                      {lan.isLocal ? "LOCALE" : "VOYAGE"} • {lan.level === "AMATEUR" ? "AM" : "SEMI"}
+                    </span>
+                  </div>
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
+                    {lan.city} • Elo {lan.minElo}+ • PRAC {lan.minPrac}%
+                  </div>
+                  <div className="muted" style={{ fontSize: 11.5 }}>
+                    Entrée : {entry === 0 ? "Prise en charge" : formatMoney(entry)} • Voyage : {travelFee === 0 ? "0 $" : formatMoney(travelFee)} • Prix : {formatMoney(lan.prize)}
+                  </div>
+                  <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok} onClick={() => playLan(lan)}>
+                    {lockLabel}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Paid Coaches */}
       <div style={{ marginTop: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <h3 style={{ margin: 0 }}>🧠 Coachs Payants</h3>
@@ -168,7 +217,7 @@ export function CompsTab({ state, onUpdate, notify }: Props) {
           </span>
         </div>
         <div className="grid-auto">
-          {COACHES.map((coach) => {
+          {COACH_DEFS.map((coach) => {
             const isHired = activeCoachId === coach.id;
             return (
               <div key={coach.id} className="schedule-box" style={{ marginBottom: 0, borderColor: isHired ? "var(--gold)" : undefined }}>

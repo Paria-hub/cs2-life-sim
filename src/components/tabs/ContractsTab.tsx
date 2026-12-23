@@ -2,6 +2,7 @@ import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
 import { buildBetrayalDM, syncBetrayedTeamsProgression } from "../../engine/betrayalEngine";
+import { applyMercatoTransfer, ensureWorldState } from "../../engine/worldSim";
 import {
   calcPlayerHype,
   calcTeamChemistry,
@@ -186,8 +187,11 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
       ? (otherTeams[rand(0, Math.min(11, otherTeams.length - 1))]?.name ?? "Free Agent")
       : null;
     const nextDisplacedPros: Record<string, string> = { ...(state.displacedPros ?? {}) };
+    let nextWorld = ensureWorldState(state.worldState, state.year, state.month);
     if (replacedTeamPro && relocatedTo) {
       nextDisplacedPros[replacedTeamPro.name] = relocatedTo;
+      const swapped = applyMercatoTransfer(nextWorld, replacedTeamPro.name, team.name, relocatedTo);
+      nextWorld = swapped.world;
     }
 
     const isBetrayal = Boolean(state.ownTeam && state.ownTeam.name !== team.name);
@@ -219,6 +223,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
         academy: null,
         ownTeam: isBetrayal ? null : state.ownTeam,
         contract: newContract,
+        worldState: nextWorld,
         displacedPros: nextDisplacedPros,
         betrayedTeams: nextBetrayedTeams,
         loyaltyScore: isBetrayal ? clamp((state.loyaltyScore ?? 100) - 20, 0, 100) : (state.loyaltyScore ?? 100),
