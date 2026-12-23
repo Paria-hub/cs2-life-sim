@@ -12,10 +12,11 @@ export async function fetchGlobalStats(): Promise<GlobalStats | null> {
     });
     if (!res.ok) return null;
     const rows = (await res.json()) as Array<{ total_players?: number; total_careers?: number }>;
-    if (!rows.length) return null;
+    const first = rows[0];
+    if (!first) return null;
     return {
-      totalPlayers: Number(rows[0].total_players ?? 0),
-      totalCareers: Number(rows[0].total_careers ?? 0)
+      totalPlayers: Number(first.total_players ?? 0),
+      totalCareers: Number(first.total_careers ?? 0)
     };
   } catch {
     return null;

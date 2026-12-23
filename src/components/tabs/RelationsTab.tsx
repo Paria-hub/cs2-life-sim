@@ -12,14 +12,15 @@ interface Props {
 
 export function RelationsTab({ state, onUpdate, notify }: Props) {
   const [sub, setSub] = useState<"friends" | "pros" | "influencers">("pros");
-  const [affinities, setAffinities] = useState<Record<string, number>>({});
+  const affinities = state.affinities ?? {};
 
   const interactPro = (proId: string, proName: string, kind: "duo" | "clash") => {
     if (state.stats.energy < 6) { notify("Énergie insuffisante (-6 ⚡) !"); return; }
     const delta = kind === "duo" ? 12 : -10;
-    setAffinities((prev) => ({ ...prev, [proId]: clamp((prev[proId] ?? 0) + delta, -100, 100) }));
+    const nextAffinities = { ...affinities, [proId]: clamp((affinities[proId] ?? 0) + delta, -100, 100) };
     onUpdate({
       ...state,
+      affinities: nextAffinities,
       stats: {
         ...state.stats,
         energy: clamp(state.stats.energy - 6),

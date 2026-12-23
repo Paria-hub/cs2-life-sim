@@ -254,5 +254,5 @@ export function pickRandomEvent(state?: PlayerState): NarrativeEventDef {
     : NARRATIVE_EVENTS;
 
   const source = pool.length > 0 ? pool : NARRATIVE_EVENTS;
-  return source[Math.floor(Math.random() * source.length)];
+  return source[Math.floor(Math.random() * source.length)]!;
 }

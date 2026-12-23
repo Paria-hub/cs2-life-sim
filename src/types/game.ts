@@ -154,6 +154,31 @@ export interface PlayerState {
   bmOwned: string[];
   suspicion: number;
   ended: boolean;
+  activeCoachId?: string | null;
+  doneCollabs?: string[];
+  affinities?: Record<string, number>;
+  hackusations?: number;
+  awardsHistory?: Array<{ year: number; rank: number | null; awper: boolean; igl: boolean; rookie: boolean }>;
+  mapPool?: Record<string, number>;
+  pickemMedals?: Array<{ year: number; medal: string }>;
+  eseaState?: {
+    passPlan: "none" | "monthly" | "season";
+    passMonthsLeft: number;
+    rankProgress: number;
+    seasonNumber: number;
+    standings: Array<{
+      id: string;
+      name: string;
+      tag: string;
+      flag: string;
+      region: "EU" | "NA";
+      rating: number;
+      wins: number;
+      losses: number;
+      rd: number;
+      isPlayer: boolean;
+    }>;
+  };
   _savedAt?: number;
 }
 

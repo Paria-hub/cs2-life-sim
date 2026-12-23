@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
+import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
 import {
   clamp,
   formatMoney,
@@ -11,6 +11,7 @@ import {
 import type { PlayerState, ProPlayerDef, TeamDef } from "../../types/game";
 import { ProPortrait } from "../ProPortrait";
 import { TeamLogo } from "../TeamLogo";
+import { PickemCoin } from "../PickemCoin";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -36,8 +37,9 @@ interface MercatoEntry {
   player: string;
   from: string;
   to: string;
-  tag: "OFFICIEL" | "RUMEUR" | "BENCH";
+  tag: "OFFICIEL" | "RUMEUR" | "BENCH" | "TRIAL";
   note: string;
+  confidence?: number;
 }
 
 interface DetailedPlayer {
@@ -100,7 +102,7 @@ function getTeamRoster(team: TeamDef): DetailedPlayer[] {
 
   const fillers: DetailedPlayer[] = [];
   for (let i = realPros.length; i < 5; i++) {
-    const role = fallbackRoles.find((r) => !usedRoles.has(r)) ?? fallbackRoles[i % fallbackRoles.length];
+    const role = fallbackRoles.find((r) => !usedRoles.has(r)) ?? fallbackRoles[i % fallbackRoles.length] ?? "Support";
     usedRoles.add(role);
     const seed = (team.rank * 7 + i * 13) % 11;
     const rating = Number((fillerBase + (seed - 5) * 0.02).toFixed(2));
@@ -128,8 +130,8 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
   const idxA = rand(0, pool.length - 1);
   let idxB = rand(0, pool.length - 1);
   if (idxA === idxB) idxB = (idxB + 1) % pool.length;
-  const teamA = pool[idxA];
-  const teamB = pool[idxB];
+  const teamA = pool[idxA]!;
+  const teamB = pool[idxB]!;
 
   const aWins = Math.random() < clamp(0.5 + (teamA.elo - teamB.elo) / 900, 0.25, 0.75);
   const ot = Math.random() < 0.16;
@@ -141,7 +143,7 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
 
   const winnerPros = PRO_PLAYERS.filter((p) => p.team === winnerName);
   const mvp = winnerPros.length > 0
-    ? winnerPros[rand(0, winnerPros.length - 1)].name
+    ? (winnerPros[rand(0, winnerPros.length - 1)]?.name ?? `${(aWins ? teamA : teamB).short}_Star`)
     : `${(aWins ? teamA : teamB).short}_Star`;
 
   return {
@@ -150,8 +152,8 @@ function createSimulatedMatch(indexSeed: number): SimulatedMatch {
     teamB: teamB.name,
     scoreA,
     scoreB,
-    map: MAPS[rand(0, MAPS.length - 1)],
-    event: EVENTS_POOL[rand(0, EVENTS_POOL.length - 1)],
+    map: MAPS[rand(0, MAPS.length - 1)] ?? "Mirage",
+    event: EVENTS_POOL[rand(0, EVENTS_POOL.length - 1)] ?? "IEM Katowice",
     mvp
   };
 }
@@ -191,40 +193,51 @@ function getInitialMatches(): SimulatedMatch[] {
   ];
 }
 
-function getInitialMercato(): MercatoEntry[] {
+function generateMercatoEntry(year: number, seq: number): MercatoEntry {
+  const eraTeams = getEraTeams(year);
+  const activePros = PRO_PLAYERS.filter((p) => p.eraStart <= year && p.eraEnd >= year);
+  const prosPool = activePros.length > 0 ? activePros : PRO_PLAYERS;
+  const pro = prosPool[rand(0, prosPool.length - 1)]!;
+  const teamPool = eraTeams.slice(0, 18);
+  const targetCandidates = teamPool.filter((t) => t.name !== pro.team);
+  const dest = targetCandidates[rand(0, targetCandidates.length - 1)] ?? eraTeams[0]!;
+  const fromTeam = pro.team.includes("Retraité") || pro.team.includes("Free") ? "Free Agent" : pro.team;
+  const stars = getPlayerStars(pro.baseRating, false);
+  const estBuyout = formatMoney(getMarketValueByStars(stars) * rand(8, 16) * 10);
+
+  const roll = Math.random();
+  const tag: MercatoEntry["tag"] =
+    roll < 0.36 ? "RUMEUR" : roll < 0.66 ? "OFFICIEL" : roll < 0.84 ? "TRIAL" : "BENCH";
+
+  const confidence = tag === "RUMEUR" ? rand(35, 88) : undefined;
+  let note = "";
+  if (tag === "RUMEUR") {
+    note = `Discussions avancées selon sources HLTV (fiabilité ${confidence}% • valeur ~${estBuyout}).`;
+  } else if (tag === "OFFICIEL") {
+    note = `Transfert confirmé vers ${dest.name} (buyout estimé ${estBuyout}).`;
+  } else if (tag === "TRIAL") {
+    note = `Essai privé de 2 semaines avec ${dest.name} avant la trêve.`;
+  } else {
+    note = `Écarté du cinq majeur de ${fromTeam} après de mauvais résultats.`;
+  }
+
+  return {
+    id: `tr-${Date.now()}-${seq}-${rand(10, 999)}`,
+    player: pro.name,
+    from: fromTeam,
+    to: tag === "BENCH" ? "Banc / Inactive" : dest.name,
+    tag,
+    note,
+    confidence
+  };
+}
+
+function getInitialMercato(year: number): MercatoEntry[] {
   return [
-    {
-      id: "tr-1",
-      player: "ropz",
-      from: "FaZe Clan",
-      to: "Team Vitality",
-      tag: "OFFICIEL",
-      note: "Transfert majeur pour renforcer le lurk en T1."
-    },
-    {
-      id: "tr-2",
-      player: "NiKo",
-      from: "G2 Esports",
-      to: "Falcons",
-      tag: "OFFICIEL",
-      note: "Buyout record sur la scène européenne."
-    },
-    {
-      id: "tr-3",
-      player: "s1mple",
-      from: "NAVI",
-      to: "Team Liquid",
-      tag: "RUMEUR",
-      note: "Discussions avancées selon plusieurs sources HLTV."
-    },
-    {
-      id: "tr-4",
-      player: "m0NESY",
-      from: "G2 Esports",
-      to: "Falcons",
-      tag: "RUMEUR",
-      note: "Retrouvailles possibles avec NiKo la saison prochaine."
-    }
+    generateMercatoEntry(year, 1),
+    generateMercatoEntry(year, 2),
+    generateMercatoEntry(year, 3),
+    generateMercatoEntry(year, 4)
   ];
 }
 
@@ -232,9 +245,35 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
   const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches());
-  const [mercato] = useState<MercatoEntry[]>(() => getInitialMercato());
+  const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year));
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(false);
   const [betHistory, setBetHistory] = useState<Array<{ id: string; team: string; odds: number; won: boolean; delta: number }>>([]);
+
+  const simulateMercatoTick = () => {
+    setMercato((prev) => {
+      const updated = prev.map((entry) => {
+        if (entry.tag === "RUMEUR" && Math.random() < 0.45) {
+          const confirmed = Math.random() < ((entry.confidence ?? 55) / 100);
+          return confirmed
+            ? {
+                ...entry,
+                tag: "OFFICIEL" as const,
+                note: `CONFIRMÉ : ${entry.player} rejoint officiellement ${entry.to} !`
+              }
+            : {
+                ...entry,
+                tag: "BENCH" as const,
+                to: "Transfert avorté",
+                note: `Les négociations entre ${entry.player} et ${entry.to} ont échoué.`
+              };
+        }
+        return entry;
+      });
+      const fresh = generateMercatoEntry(state.year, prev.length + 1);
+      return [fresh, ...updated].slice(0, 8);
+    });
+    notify(`Mercato ${state.year} mis à jour (nouvelles rumeurs / officialisations).`);
+  };
 
   const detailedPros = useMemo(() => {
     const base = PRO_PLAYERS.map(buildDetailedPlayer);
@@ -246,7 +285,8 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
     return base;
   }, [onlyCurrentEra, state.year]);
 
-  const top4Teams = useMemo(() => TEAMS.slice(0, 4), []);
+  const eraTeams = useMemo(() => getEraTeams(state.year), [state.year]);
+  const top4Teams = useMemo(() => eraTeams.slice(0, 4), [eraTeams]);
 
   const handleSimulateMatch = () => {
     const nextMatch = createSimulatedMatch(matches.length);
@@ -268,9 +308,9 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
     const delta = won ? profit : -stake;
     const nextMoney = Math.round((state.money + delta) * 100) / 100;
 
-    const opponentPool = TEAMS.filter((t) => t.name !== team.name).slice(0, 8);
-    const opp = opponentPool[rand(0, opponentPool.length - 1)];
-    const map = MAPS[rand(0, MAPS.length - 1)];
+    const opponentPool = eraTeams.filter((t) => t.name !== team.name).slice(0, 8);
+    const opp = opponentPool[rand(0, opponentPool.length - 1)]!;
+    const map = MAPS[rand(0, MAPS.length - 1)] ?? "Mirage";
     const winScore = 13;
     const loseScore = rand(6, 11);
 
@@ -317,17 +357,43 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
         </div>
       </div>
 
+      {/* Calendrier S-Tier / Major & Médailles Pick'Em */}
+      <div className="card" style={{ padding: "12px 16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <strong style={{ fontSize: 12, color: "var(--accent)", textTransform: "uppercase" }}>📅 S-Tier {state.year}</strong>
+            <span className="tag">Févr. IEM Katowice</span>
+            <span className="tag tag-gold">Mai Major Printemps</span>
+            <span className="tag">Août IEM Cologne</span>
+            <span className="tag tag-gold">Nov. Major Hiver</span>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <strong style={{ fontSize: 11.5, color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Pick&apos;Em Coins</strong>
+            {(state.pickemMedals ?? []).length === 0 ? (
+              <span className="muted" style={{ fontSize: 12 }}>Aucune médaille</span>
+            ) : (
+              (state.pickemMedals ?? []).map((pm) => (
+                <span key={pm.year} style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Major ${pm.year} — ${pm.medal}`}>
+                  <PickemCoin year={pm.year} medal={pm.medal} size={28} />
+                  <span className="tag tag-gold" style={{ fontSize: 10 }}>{pm.year}</span>
+                </span>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Main 2-column grid */}
       <div className="grid-2" style={{ alignItems: "start" }}>
         {/* Left: Top 20 World Ranking */}
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <h3>Top 32 Mondial</h3>
-            <span className="tag">HLTV Ranking</span>
+            <h3>Top 32 Mondial ({state.year})</h3>
+            <span className="tag">T1: #1–15 • T2: #16–26 • T3: #27–32</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 540, overflowY: "auto", paddingRight: 2 }}>
-            {[...TEAMS].sort((a, b) => b.elo - a.elo).map((team, idx) => {
-              const displayRank = idx + 1;
+            {eraTeams.map((team) => {
+              const displayRank = team.rank;
               const tierClass = team.tier === 1 ? "tag-gold" : team.tier === 2 ? "tag-ok" : "";
               return (
                 <button
@@ -460,24 +526,31 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
 
           {/* Mercato / Transfers Feed */}
           <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <h3>Mercato &amp; Transferts</h3>
-              <span className="tag">Flux CS2</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Mercato &amp; Transferts ({state.year})</h3>
+                <div className="muted" style={{ fontSize: 11 }}>Flux dynamique IA : rumeurs pouvant passer en officiel ou capoter.</div>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={simulateMercatoTick}>
+                Actualiser Mercato
+              </button>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-              {mercato.map((tr) => (
-                <div key={tr.id} className="schedule-box" style={{ marginBottom: 0 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                    <strong style={{ fontSize: 13 }}>
-                      {tr.player} : {tr.from} → {tr.to}
-                    </strong>
-                    <span className={`tag ${tr.tag === "OFFICIEL" ? "tag-ok" : "tag-gold"}`}>
-                      {tr.tag}
-                    </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 340, overflowY: "auto" }}>
+              {mercato.map((tr) => {
+                const tagClass =
+                  tr.tag === "OFFICIEL" ? "tag-ok" : tr.tag === "BENCH" ? "tag-ko" : tr.tag === "TRIAL" ? "" : "tag-gold";
+                return (
+                  <div key={tr.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <strong style={{ fontSize: 13 }}>
+                        {tr.player} : {tr.from} → {tr.to}
+                      </strong>
+                      <span className={`tag ${tagClass}`}>{tr.tag}</span>
+                    </div>
+                    <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{tr.note}</div>
                   </div>
-                  <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{tr.note}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

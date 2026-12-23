@@ -29,7 +29,7 @@ function getInitials(name: string): string {
   if (!cleaned) return "CS";
   const parts = cleaned.split(/\s+/);
   if (parts.length >= 2) {
-    return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
   }
   return cleaned.slice(0, 2).toUpperCase();
 }
@@ -44,7 +44,7 @@ function getRatingColor(rating: number): string {
 export function ProPortrait({ name, flag, rating, size = 48 }: ProPortraitProps) {
   const rawId = useId();
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
-  const palette = STUDIO_PALETTES[hashName(name) % STUDIO_PALETTES.length];
+  const palette = STUDIO_PALETTES[hashName(name) % STUDIO_PALETTES.length] ?? STUDIO_PALETTES[0]!;
   const initials = getInitials(name);
   const ratingColor = getRatingColor(rating);
   const shortPlate = name.length > 8 ? name.slice(0, 8) : name;

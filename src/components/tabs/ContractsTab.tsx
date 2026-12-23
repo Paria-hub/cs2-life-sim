@@ -1,4 +1,4 @@
-import { PRO_PLAYERS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
+import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
 import {
   calcPlayerHype,
@@ -119,7 +119,8 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
 
     const fallbackRival = pickRivalPro(state.year);
     const rival = replacedTeamPro ?? fallbackRival;
-    const rivalStars = getPlayerStars(rival.baseRating, false);
+    const rivalName = rival?.name ?? "Rival";
+    const rivalStars = getPlayerStars(rival?.baseRating ?? 1.05, false);
     const isReplacing5Star = rivalStars >= 5;
 
     const newContract: Contract = {
@@ -141,7 +142,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
       majorsAtSign: state.majorsWon,
       replaced5Star: isReplacing5Star
         ? {
-            name: rival.name,
+            name: rivalName,
             stars: rivalStars,
             majorsAtSign: state.majorsWon,
             mvpsAtSign: state.mvps
@@ -156,7 +157,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
 
     const newDM: RivalDM = {
       id: `dm_${Date.now()}_${rand(100, 999)}`,
-      name: rival.name,
+      name: rivalName,
       teamName: team.name,
       stars: rivalStars,
       text: dmText,
@@ -171,13 +172,13 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
         rivalDMs: [newDM, ...state.rivalDMs]
       },
       `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
-        isReplacing5Star ? ` — Tu remplaces la légende ${rival.name} (${formatStars(rivalStars)}) !` : ""
+        isReplacing5Star ? ` — Tu remplaces la légende ${rivalName} (${formatStars(rivalStars)}) !` : ""
       }`
     );
     notify(
       isReplacing5Star
-        ? `Signé chez ${team.name} ! DM furieux de ${rival.name} (${formatStars(rivalStars)}) reçu.`
-        : `Signé chez ${team.name} ! DM de rivalité de ${rival.name} reçu.`
+        ? `Signé chez ${team.name} ! DM furieux de ${rivalName} (${formatStars(rivalStars)}) reçu.`
+        : `Signé chez ${team.name} ! DM de rivalité de ${rivalName} reçu.`
     );
   };
 
@@ -355,12 +356,12 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
 
       {/* Grille des Offres */}
       <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>Offres des Équipes ({TEAMS.length})</h3>
-          <span className="muted">Salaires réalistes par Tier</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
+          <h3 style={{ margin: 0 }}>Offres des Équipes ({state.year})</h3>
+          <span className="muted">15 T1 • 11 T2 • 6 T3 — Salaires réalistes par Tier</span>
         </div>
         <div className="grid-auto">
-          {TEAMS.map((team) => {
+          {getEraTeams(state.year).map((team) => {
             const rules = TIER_CONTRACT_RULES[team.tier];
             const isCurrent = contract?.teamName === team.name;
             const isTop5 = team.rank <= 5;
@@ -392,6 +393,52 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
                   onClick={() => handleSign(team)}
                 >
                   {isCurrent ? "✅ Équipe actuelle" : canSign ? "Signer" : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Map Pool Personnel (9 maps) */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🗺️ Map Pool personnel (9 maps)</h3>
+            <div className="muted">Entraîne tes maps clés (-8 ⚡) pour monter leur maîtrise et impressionner les recruteurs</div>
+          </div>
+          <span className="tag">{MAPS.length} maps</span>
+        </div>
+        <div className="grid-3">
+          {MAPS.map((m) => {
+            const mastery = state.mapPool?.[m] ?? 42;
+            const barColor = mastery >= 75 ? "var(--green)" : mastery >= 55 ? "var(--accent)" : "var(--ct)";
+            return (
+              <div key={m} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: barColor }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong>{m}</strong>
+                  <span className={`tag ${mastery >= 75 ? "tag-ok" : ""}`}>{mastery}%</span>
+                </div>
+                <div className="stat-bar" style={{ margin: "6px 0 8px" }}>
+                  <div className="stat-fill" style={{ width: `${mastery}%`, background: barColor }} />
+                </div>
+                <button
+                  className="btn btn-sm"
+                  disabled={state.stats.energy < 8 || mastery >= 100}
+                  onClick={() => {
+                    const nextMastery = clamp(mastery + 8);
+                    onUpdate(
+                      {
+                        ...state,
+                        mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
+                        stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
+                      },
+                      `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%)`
+                    );
+                    notify(`Maîtrise ${m} : ${nextMastery}% (+1 Sense) !`);
+                  }}
+                >
+                  {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-8 ⚡)"}
                 </button>
               </div>
             );
