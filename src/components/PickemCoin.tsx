@@ -1,16 +1,14 @@
-import { useId } from "react";
-
 interface PickemCoinProps {
   year: number;
   medal: string;
   size?: number;
 }
 
-const MEDAL_PALETTES: Record<string, { rim: string; rimDark: string; inner: string; glow: string; label: string }> = {
-  Bronze: { rim: "#c47f45", rimDark: "#6b3d1a", inner: "#2e1c11", glow: "#c47f45", label: "B" },
-  Argent: { rim: "#cbd5e1", rimDark: "#64748b", inner: "#1e293b", glow: "#94a3b8", label: "S" },
-  Or: { rim: "#f5c542", rimDark: "#9a6c08", inner: "#2b2109", glow: "#f5c542", label: "G" },
-  Diamant: { rim: "#7dd3fc", rimDark: "#1d4ed8", inner: "#0c1f3a", glow: "#38bdf8", label: "D" }
+const MEDAL_PALETTES: Record<string, { rim: string; rimDark: string; inner: string; hi: string }> = {
+  Bronze: { rim: "#c47f45", rimDark: "#6b3d1a", inner: "#2e1c11", hi: "#f3c79e" },
+  Argent: { rim: "#cbd5e1", rimDark: "#64748b", inner: "#1e293b", hi: "#f8fafc" },
+  Or: { rim: "#f5c542", rimDark: "#9a6c08", inner: "#2b2109", hi: "#fef08a" },
+  Diamant: { rim: "#7dd3fc", rimDark: "#1d4ed8", inner: "#0c1f3a", hi: "#e0f2fe" }
 };
 
 function getCityColor(year: number): string {
@@ -32,12 +30,11 @@ function normalizeMedal(medal: string): string {
 }
 
 /**
- * Era-accurate Valve CS:GO / CS2 Major Pick'Em Trophy:
- * - 2014–2018: CS:GO metallic triangular / shield trophy
- * - 2019–2026: Engraved circular Major Coin with city accent
+ * Crisp 16x16 Pixel Art Valve CS:GO / CS2 Major Pick'Em Trophy:
+ * - 2014–2018: metallic triangular / shield trophy
+ * - 2019–2026: engraved circular Major Coin with city accent
  */
 export function PickemCoin({ year, medal, size = 34 }: PickemCoinProps) {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const key = normalizeMedal(medal);
   const pal = MEDAL_PALETTES[key] ?? MEDAL_PALETTES.Bronze!;
   const accent = getCityColor(year);
@@ -47,88 +44,41 @@ export function PickemCoin({ year, medal, size = 34 }: PickemCoinProps) {
     <svg
       width={size}
       height={size}
-      viewBox="0 0 64 64"
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
       role="img"
       aria-label={`Pick'Em Coin ${year} ${key}`}
-      style={{ flexShrink: 0, display: "block" }}
+      style={{ flexShrink: 0, display: "block", imageRendering: "pixelated" }}
     >
-      <defs>
-        <linearGradient id={`pc-rim-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={pal.rim} />
-          <stop offset="100%" stopColor={pal.rimDark} />
-        </linearGradient>
-        <radialGradient id={`pc-in-${uid}`} cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stopColor={accent} stopOpacity="0.45" />
-          <stop offset="70%" stopColor={pal.inner} />
-        </radialGradient>
-      </defs>
-
       {isLegacyTriangle ? (
         <>
-          <polygon
-            points="32,58 7,12 57,12"
-            fill={`url(#pc-rim-${uid})`}
-            stroke={pal.rimDark}
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points="32,49 14,17 50,17"
-            fill={`url(#pc-in-${uid})`}
-            stroke={pal.rim}
-            strokeWidth="1"
-            strokeOpacity="0.65"
-          />
-          <text
-            x="32"
-            y="30"
-            textAnchor="middle"
-            fill="#f8fafc"
-            fontSize="11"
-            fontWeight="800"
-            fontFamily="var(--mono)"
-          >
-            {String(year).slice(2)}
-          </text>
-          <text
-            x="32"
-            y="40"
-            textAnchor="middle"
-            fill={pal.rim}
-            fontSize="8"
-            fontWeight="700"
-            fontFamily="var(--mono)"
-          >
-            {pal.label}
-          </text>
+          <rect x="2" y="2" width="12" height="2" fill={pal.rim} />
+          <rect x="3" y="4" width="10" height="2" fill={pal.rim} />
+          <rect x="4" y="6" width="8" height="2" fill={pal.rimDark} />
+          <rect x="5" y="8" width="6" height="2" fill={pal.rimDark} />
+          <rect x="6" y="10" width="4" height="2" fill={pal.rimDark} />
+          <rect x="7" y="12" width="2" height="2" fill={pal.rimDark} />
+          <rect x="4" y="3" width="8" height="2" fill={pal.inner} />
+          <rect x="5" y="5" width="6" height="2" fill={accent} opacity="0.85" />
+          <rect x="6" y="7" width="4" height="2" fill={pal.inner} />
+          <rect x="7" y="9" width="2" height="1" fill={pal.hi} />
+          <rect x="3" y="2" width="5" height="1" fill={pal.hi} />
         </>
       ) : (
         <>
-          <circle cx="32" cy="32" r="28" fill={`url(#pc-rim-${uid})`} stroke={pal.rimDark} strokeWidth="2" />
-          <circle cx="32" cy="32" r="22" fill={`url(#pc-in-${uid})`} stroke={pal.rim} strokeWidth="1.2" strokeOpacity="0.7" />
-          <circle cx="32" cy="32" r="17" fill="none" stroke={accent} strokeWidth="1" strokeDasharray="3 2" strokeOpacity="0.75" />
-          <text
-            x="32"
-            y="30"
-            textAnchor="middle"
-            fill="#f8fafc"
-            fontSize="11.5"
-            fontWeight="800"
-            fontFamily="var(--mono)"
-          >
-            {String(year).slice(2)}
-          </text>
-          <text
-            x="32"
-            y="42"
-            textAnchor="middle"
-            fill={pal.rim}
-            fontSize="8.5"
-            fontWeight="700"
-            fontFamily="var(--mono)"
-          >
-            {key.slice(0, 3).toUpperCase()}
-          </text>
+          <rect x="5" y="1" width="6" height="1" fill={pal.rim} />
+          <rect x="3" y="2" width="10" height="1" fill={pal.rim} />
+          <rect x="2" y="3" width="12" height="2" fill={pal.rim} />
+          <rect x="1" y="5" width="14" height="6" fill={pal.rimDark} />
+          <rect x="2" y="11" width="12" height="2" fill={pal.rimDark} />
+          <rect x="3" y="13" width="10" height="1" fill={pal.rimDark} />
+          <rect x="5" y="14" width="6" height="1" fill={pal.rimDark} />
+          <rect x="4" y="3" width="8" height="10" fill={pal.inner} />
+          <rect x="3" y="4" width="10" height="8" fill={pal.inner} />
+          <rect x="5" y="5" width="6" height="6" fill={accent} opacity="0.8" />
+          <rect x="6" y="6" width="4" height="4" fill={pal.hi} opacity="0.85" />
+          <rect x="7" y="7" width="2" height="2" fill={pal.inner} />
+          <rect x="5" y="2" width="4" height="1" fill={pal.hi} />
         </>
       )}
     </svg>
