@@ -961,9 +961,14 @@ describe("QA Red-Team Regression Guards", () => {
     expect(isProNicknameTaken("donk")).toBe(true);
     expect(isProNicknameTaken("KQLY")).toBe(true);
     expect(isProNicknameTaken("f0rsaken")).toBe(true);
+    expect(isProNicknameTaken("f0rs@ken")).toBe(true);
+    expect(isProNicknameTaken("d\u043enk")).toBe(true); // Cyrillic о
+    expect(isProNicknameTaken("Z\u0443wOo")).toBe(true); // Cyrillic у
     expect(isProNicknameTaken("Kovax")).toBe(false);
     const created = createNewCareer({ name: "Zyw0o", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
     expect(created.name).toBe("Rookie");
+    localStorage.setItem("cs2_life_sim_slot_1", JSON.stringify({ name: "ZywOo", money: 100 }));
+    expect(loadFromSlot(1)?.name).toBe("Rookie");
   });
 
   it("enforces verified Active Duty map pools by date (incl. mid-2026 Cache return) & MR15/MR12 rules", () => {

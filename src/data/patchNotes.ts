@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r19";
+export const PATCH_REVISION = "2026-12-23-r20";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -61,7 +61,8 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "Hero Spotlight dynamique Butterfly Effect (StartScreen) : sur tout slot contenant une sauvegarde vivante, les 3 équipes affichées (ex. Falcons, Furia & Vitality) et le podium #1/#2/#3 reflètent automatiquement le worldState live (transferts IA + joueur s'il atteint le Top 3), même si le joueur est encore Solo Queue / Amateur." },
       { type: "fix", text: "Correctifs QA Re-Audit (NEW-01 à NEW-06) : persistance round-par-round du Toggle Cheat (anti-skip F5 mid-match + deltas dans pendingResultRef), désactivation de Simuler la fin après activation du Toggle, écran BANNI forcé sur state.ended (y compris après F5 ou achat Marché Noir à 100%), anti-collision pseudo dans le Hero Spotlight, mémoïsation loadFromSlot, anti double-clic playRound, et contraste Light Mode sur StartScreen." },
       { type: "new", text: "Mur de la Honte permanent (recordBannedCareerInShame) : toute carrière bannie définitivement (VAC BAN, ESIC 322 ou ADMIN LAN BAN) est archivée une seule fois dans le Hall of Fame local et y reste définitivement même si le slot de sauvegarde est supprimé." },
-      { type: "new", text: "Pack Master Spec (v0.0.1 r19) : Objectifs de carrière narratifs avec barres de progression, récompenses et Fibre Optique dynamique (mineur : convaincre ses parents / déménager vs majeur : installation autonome), Archétype de carrière HoF, blocage strict des pseudos de joueurs pro toutes ères & leetspeak (StartScreen + createNewCareer), double identité Pseudo • @Compte sur les 3 onglets HoF (permanent même après suppression de slot), Map Pool Active Duty officiel par date 2013–2027+ (dont le retour de Cache mi-2026 remplaçant Overpass) + règles MR15 (CS:GO) / MR12 (CS2 sept. 2023+), 48 scénarios interactifs Rôle × Map (dont Cache & Cobblestone) en plein match et suivi mapStats." }
+      { type: "new", text: "Pack Master Spec (v0.0.1 r19) : Objectifs de carrière narratifs avec barres de progression, récompenses et Fibre Optique dynamique (mineur : convaincre ses parents / déménager vs majeur : installation autonome), Archétype de carrière HoF, blocage strict des pseudos de joueurs pro toutes ères & leetspeak (StartScreen + createNewCareer), double identité Pseudo • @Compte sur les 3 onglets HoF (permanent même après suppression de slot), Map Pool Active Duty officiel par date 2013–2027+ (dont le retour de Cache mi-2026 remplaçant Overpass) + règles MR15 (CS:GO) / MR12 (CS2 sept. 2023+), 48 scénarios interactifs Rôle × Map (dont Cache & Cobblestone) en plein match et suivi mapStats." },
+      { type: "fix", text: "Correctifs QA Red-Team r20 (R19-01 à R19-07) : application complète de mentalDelta/repDelta/fanDelta/hackDelta des scénarios tactiques (avec lock anti double-clic scenarioResolvedRef), account_username inclus dans la requête Top 100 Supabase (avec fallback), translittération des homoglyphes cyrilliques/symboles + contrôle saveManager sur nicknameGuard, quickSim aligné sur MR15 (16 rounds) / MR12 (13 rounds), et rétention HoF harmonisée à 100 entrées pour préserver tous les bans permanents." }
     ]
   }
 ];
