@@ -226,17 +226,30 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
       notify(`Prérequis incomplets pour collaborer avec ${st.name}.`);
       return;
     }
+    if (state.ap < 1) {
+      notify("AP insuffisant (-1 AP requis pour une collab).");
+      return;
+    }
+    if (state.stats.energy < 12) {
+      notify("Énergie insuffisante (-12 ⚡ requis pour une collab).");
+      return;
+    }
     const alreadyDone = doneCollabs.includes(st.id);
-    const cashGain = alreadyDone ? Math.round(st.cash * 0.5) : st.cash;
-    const fansGain = alreadyDone ? Math.round(st.fansGain * 0.45) : st.fansGain;
-    const ytGain = Math.round(fansGain * 0.18);
-    const twitchGain = Math.max(5, Math.round(fansGain * 0.008));
+    if (alreadyDone) {
+      notify(`Collab déjà réalisée avec ${st.name} (non spammable).`);
+      return;
+    }
+    const cashGain = st.cash;
+    const fansGain = st.fansGain;
+    const ytGain = Math.round(fansGain * 0.14);
+    const twitchGain = Math.max(3, Math.round(fansGain * 0.006));
 
-    const nextDoneCollabs = alreadyDone ? doneCollabs : [...doneCollabs, st.id];
+    const nextDoneCollabs = [...doneCollabs, st.id];
 
     onUpdate(
       {
         ...state,
+        ap: state.ap - 1,
         doneCollabs: nextDoneCollabs,
         money: Math.round((state.money + cashGain) * 100) / 100,
         totalEarned: state.totalEarned + cashGain,
@@ -245,10 +258,11 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
         twitchSubs: state.twitchSubs + twitchGain,
         stats: {
           ...state.stats,
+          energy: clamp(state.stats.energy - 12),
           rep: clamp(state.stats.rep + 3)
         }
       },
-      `🔥 Collab avec ${st.name} (${st.region}) (+${formatMoney(cashGain)}, +${fansGain.toLocaleString("fr-FR")} fans)`
+      `🔥 Collab avec ${st.name} (${st.region}) (+${formatMoney(cashGain)}, +${fansGain.toLocaleString("fr-FR")} fans, -1 AP)`
     );
     notify(`🔥 Collab énorme avec ${st.name} !`);
   };

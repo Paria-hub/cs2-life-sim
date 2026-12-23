@@ -845,13 +845,18 @@ export function App() {
           year={state.year}
           onClose={() => setShowPickem(false)}
           onResult={(medal) => {
+            const alreadyDone = (state.pickemMedals ?? []).some((m) => m.year === state.year);
+            if (alreadyDone) {
+              notify(`Pick'Em ${state.year} déjà validé pour cette saison.`);
+              return;
+            }
             commit(
               {
                 ...state,
                 fans: state.fans + 500,
-                pickemMedals: [...(state.pickemMedals ?? []).filter((m) => m.year !== state.year), { year: state.year, medal }]
+                pickemMedals: [...(state.pickemMedals ?? []), { year: state.year, medal }]
               },
-              { text: `🏆 Pick'Em ${state.year} : Médaille ${medal}`, kind: "major" }
+              { text: `🏆 Pick'Em ${state.year} : Médaille ${medal} (+500 fans)`, kind: "major" }
             );
             notify(`Médaille Pick'Em obtenue : ${medal} !`);
           }}
@@ -887,7 +892,7 @@ export function App() {
       )}
       {showAwards && (
         <AwardsModal
-          state={state}
+          state={{ ...state, year: state.month === 0 ? state.year - 1 : state.year }}
           onRecord={(entry) => {
             const exists = (state.awardsHistory ?? []).some((a) => a.year === entry.year);
             if (exists) return;

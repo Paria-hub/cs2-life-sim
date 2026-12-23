@@ -194,7 +194,7 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 14 }}>
           <div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.14em", color: "var(--gold)", fontWeight: 700 }}>
-              BELGRADE • CÉRÉMONIE ANNUELLE • SCÈNE {scene}/4
+              {state.year >= 2025 ? "BELGRADE • CÉRÉMONIE ANNUELLE" : "HLTV.ORG • BILAN ANNUEL"} • SCÈNE {scene}/4
             </div>
             <h2 style={{ margin: "2px 0 0" }}>HLTV Awards {state.year}</h2>
           </div>

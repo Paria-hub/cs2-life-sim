@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getEraTeams, MAPS, PRO_PLAYERS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, resolvePlayerEraState } from "../../data/teamHistory";
@@ -122,36 +122,10 @@ function getTeamRoster(team: TeamDef, year: number): DetailedPlayer[] {
     });
   }
 
-  const realPros = PRO_PLAYERS.filter((p) => p.team === team.name).map(buildDetailedPlayer);
-  if (realPros.length >= 5) return realPros;
-
-  const fallbackRoles: ProPlayerDef["role"][] = ["Entry", "AWPer", "IGL", "Lurker", "Support"];
-  const usedRoles = new Set(realPros.map((p) => p.role));
-  const fillerBase = team.tier === 1 ? 1.07 : team.tier === 2 ? 1.01 : 0.95;
-
-  const fillers: DetailedPlayer[] = [];
-  for (let i = realPros.length; i < 5; i++) {
-    const role = fallbackRoles.find((r) => !usedRoles.has(r)) ?? fallbackRoles[i % fallbackRoles.length] ?? "Support";
-    usedRoles.add(role);
-    const seed = (team.rank * 7 + i * 13) % 11;
-    const rating = Number((fillerBase + (seed - 5) * 0.02).toFixed(2));
-    const stars = getPlayerStars(rating);
-    fillers.push({
-      id: `${team.short.toLowerCase()}-p${i + 1}`,
-      name: `${team.short}_${role.slice(0, 3)}${i + 1}`,
-      team: team.name,
-      flag: team.country,
-      role,
-      rating,
-      adr: clamp(Math.round(rating * 66), 54, 92),
-      kast: Number(clamp(63 + (rating - 0.85) * 24, 60, 79).toFixed(1)),
-      kd: Number(Math.max(0.78, rating + (role === "AWPer" ? 0.08 : -0.02)).toFixed(2)),
-      stars,
-      marketValue: getMarketValueByStars(stars)
-    });
-  }
-
-  return [...realPros, ...fillers];
+  const realPros = PRO_PLAYERS.filter(
+    (p) => p.team === team.name && year >= p.eraStart && year <= p.eraEnd
+  ).map(buildDetailedPlayer);
+  return realPros;
 }
 
 function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: number): SimulatedMatch {
@@ -280,6 +254,11 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
   const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches(state.year));
   const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year));
+
+  useEffect(() => {
+    setMatches(getInitialMatches(state.year));
+    setMercato(getInitialMercato(state.year));
+  }, [state.year]);
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(false);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
   const [betHistory, setBetHistory] = useState<Array<{ id: string; team: string; odds: number; won: boolean; delta: number }>>([]);
@@ -695,7 +674,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                     style={{ borderColor: m.isLiveBet ? "rgba(229, 155, 44, 0.45)" : "var(--border)" }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 180 }}>
-                      <TeamLogo teamName={m.teamA} size={20} />
+                      <TeamLogo teamName={m.teamA} size={20} year={state.year} />
                       <span style={{ fontWeight: aWon ? 800 : 600, fontSize: 12.5 }}>{m.teamA}</span>
                       <span className="pill" style={{ padding: "2px 7px", fontSize: 11.5 }}>
                         <span style={{ color: aWon ? "var(--green)" : "var(--muted)" }}>{m.scoreA}</span>
@@ -703,7 +682,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                         <span style={{ color: !aWon ? "var(--green)" : "var(--muted)" }}>{m.scoreB}</span>
                       </span>
                       <span style={{ fontWeight: !aWon ? 800 : 600, fontSize: 12.5 }}>{m.teamB}</span>
-                      <TeamLogo teamName={m.teamB} size={20} />
+                      <TeamLogo teamName={m.teamB} size={20} year={state.year} />
                     </div>
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <span className="tag">{m.map}</span>

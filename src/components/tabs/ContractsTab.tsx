@@ -499,21 +499,22 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
                 </div>
                 <button
                   className="btn btn-sm"
-                  disabled={state.stats.energy < 8 || mastery >= 100}
+                  disabled={state.ap < 1 || state.stats.energy < 8 || mastery >= 100}
                   onClick={() => {
                     const nextMastery = clamp(mastery + 8);
                     onUpdate(
                       {
                         ...state,
+                        ap: state.ap - 1,
                         mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
                         stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
                       },
-                      `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%)`
+                      `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%, -1 AP)`
                     );
                     notify(`Maîtrise ${m} : ${nextMastery}% (+1 Sense) !`);
                   }}
                 >
-                  {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-8 ⚡)"}
+                  {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-1 AP, -8 ⚡)"}
                 </button>
               </div>
             );

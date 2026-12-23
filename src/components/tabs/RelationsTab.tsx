@@ -8,6 +8,7 @@ import {
   getProUnlockHint
 } from "../../engine/socialEngine";
 import { ProPortrait } from "../ProPortrait";
+import { resolvePlayerEraState } from "../../data/teamHistory";
 import { clamp, formatMoney, formatStars, getMarketValueByStars, getPlayerStars } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
 
@@ -167,6 +168,7 @@ export function RelationsTab({ state, onUpdate, notify }: Props) {
         <div className="grid-auto">
           {PRO_PLAYERS.filter((p) => state.year >= p.eraStart && state.year <= p.eraEnd).map((p) => {
             const ps = getPlayerStars(p.baseRating, false);
+            const eraState = resolvePlayerEraState(p.name, p.team, state.year, (state.startYear ?? state.year) < 2027);
             const met = metPros[p.id];
             const isLocked = !met;
             const onCooldown = met?.lastActionMonthKey === monthKey;
@@ -175,7 +177,7 @@ export function RelationsTab({ state, onUpdate, notify }: Props) {
               <div key={p.id} className="schedule-box" style={{ marginBottom: 0, opacity: isLocked ? 0.65 : 1 }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <div style={{ filter: isLocked ? "grayscale(1) brightness(0.45)" : undefined }}>
-                    <ProPortrait name={p.name} flag={p.flag} rating={p.baseRating} size={46} teamName={p.team} />
+                    <ProPortrait name={p.name} flag={p.flag} rating={p.baseRating} size={46} teamName={eraState.displayTeam} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
@@ -189,7 +191,7 @@ export function RelationsTab({ state, onUpdate, notify }: Props) {
                     ) : (
                       <>
                         <div className="muted" style={{ fontSize: 11.5 }}>
-                          {p.team} • {p.role} • {formatMoney(getMarketValueByStars(ps))} • Affinité : <strong>{affinities[p.id] ?? 0}</strong>
+                          {eraState.displayTeam} • {p.role} • {formatMoney(getMarketValueByStars(ps))} • Affinité : <strong>{affinities[p.id] ?? 0}</strong>
                         </div>
                         <div className="muted" style={{ fontSize: 10.5 }}>
                           Rencontré via {met.source.toUpperCase()} ({met.metAt})
