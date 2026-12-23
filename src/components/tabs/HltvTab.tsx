@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
+import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
 import {
   clamp,
   formatMoney,
@@ -246,7 +246,8 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
     return base;
   }, [onlyCurrentEra, state.year]);
 
-  const top4Teams = useMemo(() => TEAMS.slice(0, 4), []);
+  const eraTeams = useMemo(() => getEraTeams(state.year), [state.year]);
+  const top4Teams = useMemo(() => eraTeams.slice(0, 4), [eraTeams]);
 
   const handleSimulateMatch = () => {
     const nextMatch = createSimulatedMatch(matches.length);
@@ -268,7 +269,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
     const delta = won ? profit : -stake;
     const nextMoney = Math.round((state.money + delta) * 100) / 100;
 
-    const opponentPool = TEAMS.filter((t) => t.name !== team.name).slice(0, 8);
+    const opponentPool = eraTeams.filter((t) => t.name !== team.name).slice(0, 8);
     const opp = opponentPool[rand(0, opponentPool.length - 1)]!;
     const map = MAPS[rand(0, MAPS.length - 1)] ?? "Mirage";
     const winScore = 13;
@@ -345,12 +346,12 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
         {/* Left: Top 20 World Ranking */}
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <h3>Top 32 Mondial</h3>
-            <span className="tag">HLTV Ranking</span>
+            <h3>Top 32 Mondial ({state.year})</h3>
+            <span className="tag">T1: #1–15 • T2: #16–26 • T3: #27–32</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 540, overflowY: "auto", paddingRight: 2 }}>
-            {[...TEAMS].sort((a, b) => b.elo - a.elo).map((team, idx) => {
-              const displayRank = idx + 1;
+            {eraTeams.map((team) => {
+              const displayRank = team.rank;
               const tierClass = team.tier === 1 ? "tag-gold" : team.tier === 2 ? "tag-ok" : "";
               return (
                 <button

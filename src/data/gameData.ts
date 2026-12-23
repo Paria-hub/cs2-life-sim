@@ -162,3 +162,87 @@ export const SUPABASE_CONFIG = {
   url: "https://eyyhuhueidqkcpnlhukj.supabase.co",
   anonKey: "sb_publishable_RCpTqdZ6WMFpU9wXJqI2SA_BAglrcWH"
 } as const;
+
+/**
+ * Era-accurate HLTV Top 32 team ordering & tiering (2013 -> 2025+).
+ * HLTV convention: Top 1-15 = Tier 1 (S-Tier / Big Events), Top 16-26 = Tier 2 (Challengers / A-B Tier),
+ * Top 27-32 = Tier 3 (Regional / Open Qualifiers).
+ */
+const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[] }> = [
+  {
+    maxYear: 2014,
+    order: [
+      "Ninjas in Pyjamas", "FNATIC", "Virtus.pro", "NAVI", "Cloud9", "Team Liquid",
+      "Astralis", "G2 Esports", "MOUZ", "MIBR", "BIG", "Complexity",
+      "3DMAX", "Team Vitality", "FaZe Clan"
+    ]
+  },
+  {
+    maxYear: 2016,
+    order: [
+      "FNATIC", "Virtus.pro", "NAVI", "Astralis", "Ninjas in Pyjamas", "Team Liquid",
+      "G2 Esports", "Cloud9", "MIBR", "FaZe Clan", "MOUZ", "Complexity",
+      "Team Vitality", "BIG", "HEROIC"
+    ]
+  },
+  {
+    maxYear: 2018,
+    order: [
+      "Astralis", "FaZe Clan", "NAVI", "Team Liquid", "MIBR", "Cloud9",
+      "MOUZ", "FNATIC", "G2 Esports", "Ninjas in Pyjamas", "BIG", "Virtus.pro",
+      "Complexity", "ENCE", "Team Vitality"
+    ]
+  },
+  {
+    maxYear: 2020,
+    order: [
+      "Astralis", "Team Liquid", "Team Vitality", "NAVI", "G2 Esports", "FaZe Clan",
+      "MOUZ", "ENCE", "FURIA", "BIG", "HEROIC", "FNATIC",
+      "Virtus.pro", "Complexity", "Ninjas in Pyjamas"
+    ]
+  },
+  {
+    maxYear: 2022,
+    order: [
+      "NAVI", "FaZe Clan", "G2 Esports", "Team Vitality", "HEROIC", "Cloud9",
+      "Virtus.pro", "FURIA", "Astralis", "Team Liquid", "ENCE", "MOUZ",
+      "Ninjas in Pyjamas", "BIG", "Complexity"
+    ]
+  },
+  {
+    maxYear: 2024,
+    order: [
+      "Team Vitality", "Team Spirit", "FaZe Clan", "MOUZ", "G2 Esports", "NAVI",
+      "Virtus.pro", "Eternal Fire", "HEROIC", "Falcons", "Astralis", "FURIA",
+      "MongolZ", "Team Liquid", "Complexity"
+    ]
+  },
+  {
+    maxYear: 9999,
+    order: [
+      "Team Spirit", "Team Vitality", "G2 Esports", "NAVI", "FaZe Clan", "MOUZ",
+      "Falcons", "MongolZ", "Astralis", "Team Liquid", "FURIA", "Eternal Fire",
+      "Virtus.pro", "3DMAX", "HEROIC"
+    ]
+  }
+];
+
+export function getEraTeams(year: number): TeamDef[] {
+  const era = ERA_TOP_PRIORITY.find((e) => year <= e.maxYear) ?? ERA_TOP_PRIORITY[ERA_TOP_PRIORITY.length - 1]!;
+  const prioIndex = new Map<string, number>();
+  era.order.forEach((name, idx) => prioIndex.set(name, idx));
+
+  const sorted = [...TEAMS].sort((a, b) => {
+    const ia = prioIndex.get(a.name) ?? 999;
+    const ib = prioIndex.get(b.name) ?? 999;
+    if (ia !== ib) return ia - ib;
+    return b.elo - a.elo;
+  });
+
+  return sorted.map((team, idx) => {
+    const rank = idx + 1;
+    const tier: 1 | 2 | 3 = rank <= 15 ? 1 : rank <= 26 ? 2 : 3;
+    const baseElo = rank <= 15 ? 3620 - idx * 34 : rank <= 26 ? 2980 - (idx - 15) * 42 : 2440 - (idx - 26) * 48;
+    return { ...team, rank, tier, elo: Math.max(2050, baseElo) };
+  });
+}

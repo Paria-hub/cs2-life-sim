@@ -11,7 +11,7 @@ import {
 } from "./utils";
 import { loadFromSlot } from "./saveManager";
 import { createNewCareer, generateTeammates } from "./gameLogic";
-import { ESEA_OFFICIAL_RANKS, TIER_CONTRACT_RULES } from "../data/gameData";
+import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -184,5 +184,21 @@ describe("Anti-Exploit & Career Creation Invariants", () => {
       expect(calcTeamChemistry(mates)).toBeGreaterThanOrEqual(0);
       expect(calcTeamChemistry(mates)).toBeLessThanOrEqual(100);
     }
+  });
+
+  it("produces era-accurate HLTV Top 32 tiers (15 T1 / 11 T2 / 6 T3) for every era", () => {
+    const years = [2013, 2015, 2017, 2019, 2021, 2023, 2025];
+    for (const y of years) {
+      const list = getEraTeams(y);
+      expect(list).toHaveLength(32);
+      expect(list.filter((t) => t.tier === 1)).toHaveLength(15);
+      expect(list.filter((t) => t.tier === 2)).toHaveLength(11);
+      expect(list.filter((t) => t.tier === 3)).toHaveLength(6);
+    }
+    expect(getEraTeams(2013)[0]?.name).toBe("Ninjas in Pyjamas");
+    expect(getEraTeams(2015)[0]?.name).toBe("FNATIC");
+    expect(getEraTeams(2019)[0]?.name).toBe("Astralis");
+    expect(getEraTeams(2021)[0]?.name).toBe("NAVI");
+    expect(getEraTeams(2025)[0]?.name).toBe("Team Spirit");
   });
 });
