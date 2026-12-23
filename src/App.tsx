@@ -30,6 +30,7 @@ import { EventModal } from "./components/modals/EventModal";
 import { PickemModal } from "./components/modals/PickemModal";
 import { FeedbackModal } from "./components/modals/FeedbackModal";
 import { APP_VERSION, getPatchItemText, getPatchSummary, PATCH_NOTES, PATCH_REVISION } from "./data/patchNotes";
+import { fetchLiveRevision } from "./engine/supabaseStats";
 import { getEraHistoricalEvents } from "./data/teamHistory";
 import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
 import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
@@ -73,20 +74,17 @@ export function App() {
     }
   });
 
-  // Live update detection without requiring F5: poll public/version.json every 30s & on tab focus
+  // Live update detection without requiring F5: poll Supabase live_revision (+ version.json fallback) every 30s & on tab focus
   useEffect(() => {
     let alive = true;
     const checkVersion = async () => {
-      try {
-        const res = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { revision?: string };
-        if (alive && data?.revision && data.revision !== PATCH_REVISION) {
-          setRemoteRevision(data.revision);
-          setShowUpdateBanner(true);
-        }
-      } catch { /* offline / dev ignore */ }
+      const rev = await fetchLiveRevision();
+      if (alive && rev && rev !== PATCH_REVISION) {
+        setRemoteRevision(rev);
+        setShowUpdateBanner(true);
+      }
     };
+    void checkVersion();
     const onVisible = () => { if (document.visibilityState === "visible") void checkVersion(); };
     const id = window.setInterval(() => { void checkVersion(); }, 30_000);
     window.addEventListener("focus", checkVersion);
