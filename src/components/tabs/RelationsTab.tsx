@@ -85,7 +85,7 @@ export function RelationsTab({ state, onUpdate, notify }: Props) {
             return (
               <div key={p.id} className="schedule-box" style={{ marginBottom: 0 }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <ProPortrait name={p.name} flag={p.flag} rating={p.baseRating} size={46} />
+                  <ProPortrait name={p.name} flag={p.flag} rating={p.baseRating} size={46} teamName={p.team} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <strong>{p.flag} {p.name}</strong>

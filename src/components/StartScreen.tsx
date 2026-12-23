@@ -180,7 +180,7 @@ export function StartScreen({
                       style={{ animationDelay: `${idx * 65}ms` }}
                       title={`${p.name} • ${p.team} • ${p.role} • ${p.rating.toFixed(2)} R`}
                     >
-                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isFirst ? 34 : 28} />
+                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isFirst ? 34 : 28} teamName={p.team} />
                       <div style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.15 }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <span className="hero-podium-rank">#{p.rank}</span>

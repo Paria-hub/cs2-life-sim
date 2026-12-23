@@ -23,6 +23,7 @@ import { EventModal } from "./components/modals/EventModal";
 import { PickemModal } from "./components/modals/PickemModal";
 import { FeedbackModal } from "./components/modals/FeedbackModal";
 import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
+import { getEraHistoricalEvents } from "./data/teamHistory";
 import { EndScreen } from "./components/EndScreen";
 import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
 import { ShopTab } from "./components/tabs/ShopTab";
@@ -303,12 +304,22 @@ export function App() {
     };
     setCaffeine(0);
     if (newMonth === 0) setShowAwards(true);
-    if (next.suspicion >= 100) {
+    const historicalLogs: PlayerState["logs"] =
+      newMonth === 0
+        ? getEraHistoricalEvents(newYear).map((ev) => ({
+            date: `1/01/${newYear}`,
+            text: `🏛️ ${ev}`,
+            kind: "major" as const
+          }))
+        : [];
+    const nextWithHistory: PlayerState =
+      historicalLogs.length > 0 ? { ...next, logs: [...historicalLogs, ...next.logs].slice(0, 60) } : next;
+    if (nextWithHistory.suspicion >= 100) {
       setEndInfo({ badge: "Banni AC (100% Suspicion)", summary: "L'anti-cheat a détecté tes équipements suspects. Fin de carrière définitive." });
     } else if (!activeEvent && Math.random() < 0.45) {
-      setActiveEvent(pickRandomEvent(next));
+      setActiveEvent(pickRandomEvent(nextWithHistory));
     }
-    commit(next, { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" });
+    commit(nextWithHistory, { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" });
     notify(`📅 ${t.months[newMonth]} ${newYear} ! (+${totalPay} $)`);
   };
 

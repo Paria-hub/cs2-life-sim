@@ -180,15 +180,29 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
       resolved: false
     };
 
+    const otherTeams = getEraTeams(state.year).filter((t) => t.name !== team.name);
+    const relocatedTo = replacedTeamPro
+      ? (otherTeams[rand(0, Math.min(11, otherTeams.length - 1))]?.name ?? "Free Agent")
+      : null;
+    const nextDisplacedPros: Record<string, string> = { ...(state.displacedPros ?? {}) };
+    if (replacedTeamPro && relocatedTo) {
+      nextDisplacedPros[replacedTeamPro.name] = relocatedTo;
+    }
+
     onUpdate(
       {
         ...state,
         academy: null,
         contract: newContract,
+        displacedPros: nextDisplacedPros,
         rivalDMs: [newDM, ...state.rivalDMs]
       },
       `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
-        isReplacing5Star ? ` — Tu remplaces la légende ${rivalName} (${formatStars(rivalStars)}) !` : ""
+        replacedTeamPro && relocatedTo
+          ? ` — Effet papillon : ${replacedTeamPro.name} rejoint ${relocatedTo} !`
+          : isReplacing5Star
+            ? ` — Tu remplaces la légende ${rivalName} (${formatStars(rivalStars)}) !`
+            : ""
       }`
     );
     notify(

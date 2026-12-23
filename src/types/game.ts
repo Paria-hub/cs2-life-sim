@@ -111,6 +111,8 @@ export interface PlayerState {
   day: number;
   month: number;
   year: number;
+  startYear?: number;
+  displacedPros?: Record<string, string>;
   difficulty: Difficulty;
   elo: number;
   money: number;

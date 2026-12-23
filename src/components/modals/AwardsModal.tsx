@@ -319,7 +319,7 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
                       #{p.rank} {isNo1 ? "PLAYER OF THE YEAR" : "HLTV"}
                     </div>
                     <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
-                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isNo1 ? 66 : 50} />
+                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isNo1 ? 66 : 50} teamName={p.team} />
                     </div>
                     <strong style={{ display: "block", fontSize: isNo1 ? 16 : 13.5 }}>{p.flag} {p.name}</strong>
                     <div className="muted" style={{ fontSize: 11 }}>{p.team}</div>
