@@ -27,12 +27,42 @@ export const ESEA_OFFICIAL_RANKS = [
   "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+", "Rank G", "Rank S"
 ] as const;
 
-export const PART_TIME_JOBS = [
-  { id: "carwash", title: "Lavage voiture", pay: 90, energyCost: 8, minElo: 0 },
-  { id: "delivery", title: "Livreur / Fast-food", pay: 180, energyCost: 14, minElo: 0 },
-  { id: "editor", title: "Monteur / CM", pay: 320, energyCost: 12, minElo: 1400 },
-  { id: "coaching", title: "Coaching Faceit", pay: 520, energyCost: 11, minElo: 1800 }
-] as const;
+export type JobMode = "minor" | "part" | "full";
+
+export interface JobDef {
+  id: string;
+  title: string;
+  pay: number;
+  energyCost: number;
+  minElo: number;
+  minSense?: number;
+  mode: JobMode;
+}
+
+export const CAREER_JOBS: readonly JobDef[] = [
+  // < 18 ans (Mineur — petits boulots réalistes, énergie modérée)
+  { id: "m_tutor", title: "Aide devoirs / Baby-sitting", pay: 75, energyCost: 8, minElo: 0, mode: "minor" },
+  { id: "m_carwash", title: "Lavage voiture / Voisinage", pay: 95, energyCost: 10, minElo: 0, mode: "minor" },
+  { id: "m_clips", title: "Monteur clips TikTok / YT", pay: 180, energyCost: 11, minElo: 1200, mode: "minor" },
+  { id: "m_coach_jr", title: "Coaching Faceit Junior", pay: 260, energyCost: 10, minElo: 1650, mode: "minor" },
+  // >= 18 ans — Part-Time (plus d'énergie pour grind CS)
+  { id: "p_delivery", title: "Livreur / Fast-food (mi-temps)", pay: 180, energyCost: 12, minElo: 0, mode: "part" },
+  { id: "p_retail", title: "Employé polyvalent (mi-temps)", pay: 230, energyCost: 14, minElo: 0, mode: "part" },
+  { id: "p_editor", title: "Monteur / CM (mi-temps)", pay: 340, energyCost: 12, minElo: 1400, mode: "part" },
+  { id: "p_coaching", title: "Coaching Faceit (mi-temps)", pay: 480, energyCost: 11, minElo: 1800, mode: "part" },
+  // >= 18 ans — Full-Time 35h (gros salaire, grosse fatigue)
+  { id: "f_warehouse", title: "Magasinier / Restauration (35h)", pay: 460, energyCost: 22, minElo: 0, mode: "full" },
+  { id: "f_it", title: "Technicien IT (35h)", pay: 620, energyCost: 20, minElo: 0, minSense: 45, mode: "full" },
+  { id: "f_cm", title: "Community Manager (35h)", pay: 740, energyCost: 21, minElo: 1500, mode: "full" },
+  { id: "f_coach_pro", title: "Coach Esport Freelance (35h)", pay: 920, energyCost: 24, minElo: 1900, mode: "full" }
+];
+
+export const PART_TIME_JOBS = CAREER_JOBS.filter((j) => j.mode === "part");
+
+export function getAvailableJobs(age: number, mode: "part" | "full"): readonly JobDef[] {
+  if (age < 18) return CAREER_JOBS.filter((j) => j.mode === "minor");
+  return CAREER_JOBS.filter((j) => j.mode === mode);
+}
 
 export const TEAMS: TeamDef[] = [
   { name: "Team Spirit", short: "TS", tier: 1, country: "🇷🇺", elo: 3600, rank: 1, activeFrom: 2016, logo: { bg: "#0f172a", fg: "#22d3ee", txt: "TS", shape: "diamond" } },

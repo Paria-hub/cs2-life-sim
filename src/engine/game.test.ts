@@ -24,7 +24,7 @@ import { FAMILY_ORIGINS, rollFamilyOrigin, rollStartingTrait, STARTING_TRAITS, t
 import { resolveTeamLogoFile, TEAM_ERA_LOGOS } from "../data/teamEraLogoManifest";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
-import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
+import { ESEA_OFFICIAL_RANKS, getAvailableJobs, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
 import { applyYearlyAgeDecline, calcMaxBetStake, checkHofObjectives, clampStatsToAgeCaps, getAgeStatCaps, getMonthlyLivingCost } from "./balanceEngine";
 import { getStoredSession, parseAuthError, saveStoredSession } from "./auth";
@@ -796,5 +796,21 @@ describe("QA Red-Team Regression Guards", () => {
     expect(getStoredSession()).toBeNull();
     expect(parseAuthError("Invalid login credentials")).toContain("incorrect");
     expect(parseAuthError("User already registered")).toContain("existe déjà");
+  });
+
+  it("gates jobs strictly by age (minor < 18, Part-Time / Full-Time >= 18) and locks Hard difficulty", () => {
+    const minorJobs = getAvailableJobs(16, "full");
+    expect(minorJobs.every((j) => j.mode === "minor")).toBe(true);
+    expect(minorJobs.some((j) => j.title.includes("35h"))).toBe(false);
+
+    const partJobs = getAvailableJobs(20, "part");
+    const fullJobs = getAvailableJobs(20, "full");
+    expect(partJobs.every((j) => j.mode === "part")).toBe(true);
+    expect(fullJobs.every((j) => j.mode === "full")).toBe(true);
+    expect(fullJobs[0]!.pay).toBeGreaterThan(partJobs[0]!.pay);
+    expect(fullJobs[0]!.energyCost).toBeGreaterThan(partJobs[0]!.energyCost);
+
+    const hardAttempt = createNewCareer({ name: "HardQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "hard" });
+    expect(hardAttempt.difficulty).toBe("normal");
   });
 });

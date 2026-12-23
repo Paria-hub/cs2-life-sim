@@ -85,7 +85,7 @@ export function createNewCareer(opts: {
       duo_fr: { metAt: `1/01/${opts.startYear}`, source: "faceit" }
     },
     friendPool: [],
-    difficulty: opts.difficulty,
+    difficulty: "normal", // Mode Difficile verrouillé jusqu'à une prochaine MAJ
     elo: 1000,
     money: startMoney,
     totalEarned: startMoney,
