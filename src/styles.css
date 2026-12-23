@@ -618,6 +618,9 @@ body::before {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(8, 11, 16, 0.35), rgba(8, 11, 16, 0.72)),
+    url("/cs2-life-sim/bg-arena.jpg?v=r7") center center / cover fixed no-repeat;
 }
 .aaa-start-topbar {
   display: flex;
