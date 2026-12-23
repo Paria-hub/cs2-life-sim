@@ -345,7 +345,13 @@ describe("Unified Team Pixel Palettes, Org History & Alt-History Snapshots", () 
     expect(zywoo2019.majors).toHaveLength(0);
     expect(zywoo2019.top20).toHaveLength(1);
     const zywoo2025 = getPlayerSnapshotForYear("ZywOo", 2025, false);
-    expect(zywoo2025.majors).toHaveLength(2);
+    expect(zywoo2025.majors).toHaveLength(3);
+    expect(getPlayerSnapshotForYear("apEX", 2026, false).majors).toHaveLength(4);
+    expect(getPlayerSnapshotForYear("ropz", 2026, false).majors).toHaveLength(3);
+    expect(getPlayerSnapshotForYear("m0NESY", 2026, false).majors).toHaveLength(1);
+    expect(getPlayerSnapshotForYear("NiKo", 2026, false).majors).toHaveLength(1);
+    expect(getPlayerSnapshotForYear("FalleN", 2026, false).majors).toHaveLength(3);
+    expect(getPlayerSnapshotForYear("molodoy", 2026, false).majors).toHaveLength(1);
     expect(getPlayerSnapshotForYear("kennyS", 2024, false).retired).toBe(true);
     expect(getPlayerSnapshotForYear("kennyS", 2024, true).retired).toBe(false);
   });
