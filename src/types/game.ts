@@ -158,6 +158,7 @@ export interface PlayerState {
   bmOwned: string[];
   suspicion: number;
   ended: boolean;
+  countedInGlobalStats?: boolean;
   activeCoachId?: string | null;
   doneCollabs?: string[];
   affinities?: Record<string, number>;
