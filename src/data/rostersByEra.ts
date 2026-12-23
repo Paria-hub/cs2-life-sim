@@ -94,7 +94,7 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
       { name: "Hiko", flag: "🇺🇸", role: "Lurker", rating: 1.08 },
       { name: "jdm64", flag: "🇺🇸", role: "Support", rating: 1.02 }
     ],
-    "MIBR": [
+    "SK Gaming": [
       { name: "coldzera", flag: "🇧🇷", role: "Lurker", rating: 1.28 },
       { name: "FalleN", flag: "🇧🇷", role: "AWPer", rating: 1.20 },
       { name: "fer", flag: "🇧🇷", role: "Entry", rating: 1.14 },
@@ -138,7 +138,7 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
       { name: "Skadoodle", flag: "🇺🇸", role: "AWPer", rating: 1.07 },
       { name: "RUSH", flag: "🇺🇸", role: "Support", rating: 1.03 }
     ],
-    "MIBR": [
+    "SK Gaming": [
       { name: "coldzera", flag: "🇧🇷", role: "Lurker", rating: 1.19 },
       { name: "FalleN", flag: "🇧🇷", role: "AWPer", rating: 1.11 },
       { name: "fer", flag: "🇧🇷", role: "Entry", rating: 1.10 },
@@ -444,7 +444,7 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
  */
 export function getTeamRosterForYear(teamName: string, year: number): readonly EraRosterPlayer[] | null {
   const eraKey = getEraKey(year);
-  return REAL_ROSTERS_BY_ERA[eraKey]?.[teamName] ?? REAL_ROSTERS_BY_ERA["2026"][teamName] ?? REAL_ROSTERS_BY_ERA["2025"][teamName] ?? null;
+  return REAL_ROSTERS_BY_ERA[eraKey]?.[teamName] ?? null;
 }
 
 /**

@@ -84,7 +84,7 @@ function buildInitialStandings(playerTeamName: string, playerFlag: string): Stan
 
 function formatDate(state: PlayerState): string {
   const d = String(state.day).padStart(2, "0");
-  const m = String(state.month).padStart(2, "0");
+  const m = String(state.month + 1).padStart(2, "0");
   return `${d}/${m}/${state.year}`;
 }
 

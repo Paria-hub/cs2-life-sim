@@ -343,14 +343,11 @@ export function CasesTab({ state, onUpdate, notify }: Props) {
         .slice(0, 5)
         .map((s) => s.id)
     );
-    const consumedSum = state.skins
-      .filter((s) => consumedIds.has(s.id))
-      .reduce((acc, s) => acc + s.value, 0);
     const upgradedRarity = NEXT_RARITY[tradeUpRarity];
     const pool = TRADE_UP_POOL[upgradedRarity];
     const name = pool.names[rand(0, pool.names.length - 1)] ?? "Trade-Up Skin";
     const rolled = rollFloat(pool.value[0], pool.value[1]);
-    const value = Math.round(Math.max(rolled, consumedSum * 1.15) * 100) / 100;
+    const value = Math.round(rolled * 100) / 100;
     const item = {
       id: `sk_${Date.now()}_${rand(1, 999)}`,
       name,

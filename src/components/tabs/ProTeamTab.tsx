@@ -67,6 +67,7 @@ export function ProTeamTab({ state, onUpdate, notify }: Props) {
   const handleLocalLan = () => {
     if (!ownTeam) return;
     if (state.ap < 1) { notify("AP insuffisant (-1 AP requis) !"); return; }
+    if (state.stats.energy < 14) { notify("Énergie insuffisante (-14 ⚡ requis) !"); return; }
     const opp = generateAmateurOpponent();
     const avgElo = ownTeam.members.length > 0
       ? (state.elo + ownTeam.members.reduce((s, m) => s + m.elo, 0)) / (ownTeam.members.length + 1)
@@ -142,6 +143,7 @@ export function ProTeamTab({ state, onUpdate, notify }: Props) {
   const handlePlayEseaTeamMatch = () => {
     if (!ownTeam || !ownTeam.org) return;
     if (state.ap < 1) { notify("AP insuffisant (-1 AP requis) !"); return; }
+    if (state.stats.energy < 14) { notify("Énergie insuffisante (-14 ⚡ requis) !"); return; }
     const winProb = clamp(0.45 + (state.elo - 1200) / 2600 + (ownTeam.coach ? 0.08 : 0), 0.32, 0.85);
     const won = Math.random() < winProb;
     const grossPrize = won ? rand(450, 1200) : 0;

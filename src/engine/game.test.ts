@@ -651,3 +651,47 @@ describe("Era-Adaptive 32x32 Pixel Team Logos", () => {
     expect(resolveTeamLogoFile("EnVyUs", 2016)).toBe("team-envyus__2015-2021.png");
   });
 });
+
+describe("QA Red-Team Regression Guards", () => {
+  beforeEach(() => {
+    Object.defineProperty(globalThis, "localStorage", { value: makeMemoryStorage(), configurable: true });
+  });
+
+  it("preserves all V20 fields across saveToSlot / loadFromSlot (no F5 wipe)", () => {
+    const career = createNewCareer({
+      name: "PersistQA",
+      originId: "FR",
+      role: "AWPer",
+      startYear: 2027,
+      birthYear: 2011,
+      difficulty: "normal"
+    });
+    const rich = {
+      ...career,
+      loyaltyScore: 80,
+      mediaQuota: { monthKey: "2027-01", videos: 2, streams: 1 },
+      pickemMedals: [{ year: 2027, medal: "Or" }],
+      awardsHistory: [{ year: 2026, rank: 4, awper: true, igl: false, rookie: false }],
+      displacedPros: { ropz: "FaZe Clan" },
+      betrayedTeams: [{ name: "Q5", tag: "Q5", tier: 3 as const, rage: 55, betrayedAt: "1/01/2027", members: ["Kairo"] }]
+    };
+    saveToSlot(3, rich);
+    const loaded = loadFromSlot(3);
+    expect(loaded?.loyaltyScore).toBe(80);
+    expect(loaded?.mediaQuota).toEqual({ monthKey: "2027-01", videos: 2, streams: 1 });
+    expect(loaded?.pickemMedals).toEqual([{ year: 2027, medal: "Or" }]);
+    expect(loaded?.awardsHistory).toHaveLength(1);
+    expect(loaded?.displacedPros).toEqual({ ropz: "FaZe Clan" });
+    expect(loaded?.betrayedTeams).toHaveLength(1);
+    expect(loaded?.worldState?.teams).toBeDefined();
+    expect(loaded?.metPros).toBeDefined();
+  });
+
+  it("never leaks 2025/2026 rosters into 2014 era teams", () => {
+    expect(getTeamRosterForYear("Team Vitality", 2014)).toBeNull();
+    expect(getTeamRosterForYear("Falcons", 2016)).toBeNull();
+    expect(getTeamRosterForYear("Team Spirit", 2014)).toBeNull();
+    expect(getTeamRosterForYear("MIBR", 2016)).toBeNull();
+    expect(getTeamRosterForYear("SK Gaming", 2016)?.some((p) => p.name === "coldzera")).toBe(true);
+  });
+});
