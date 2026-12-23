@@ -64,6 +64,7 @@ export function App() {
   const [tab, setTab] = useState<TabId>("play");
   const [toast, setToast] = useState<string | null>(null);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
+  const [remoteRevision, setRemoteRevision] = useState<string | null>(null);
   const [showUpdateBanner, setShowUpdateBanner] = useState(() => {
     try {
       return localStorage.getItem("cs2_life_sim_seen_revision") !== PATCH_REVISION;
@@ -72,16 +73,44 @@ export function App() {
     }
   });
 
+  // Live update detection without requiring F5: poll public/version.json every 30s & on tab focus
+  useEffect(() => {
+    let alive = true;
+    const checkVersion = async () => {
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { revision?: string };
+        if (alive && data?.revision && data.revision !== PATCH_REVISION) {
+          setRemoteRevision(data.revision);
+          setShowUpdateBanner(true);
+        }
+      } catch { /* offline / dev ignore */ }
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") void checkVersion(); };
+    const id = window.setInterval(() => { void checkVersion(); }, 30_000);
+    window.addEventListener("focus", checkVersion);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+      window.removeEventListener("focus", checkVersion);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
+  const activeRevision = remoteRevision ?? PATCH_REVISION;
+
   const dismissUpdateBanner = () => {
     setShowUpdateBanner(false);
     try {
-      localStorage.setItem("cs2_life_sim_seen_revision", PATCH_REVISION);
+      localStorage.setItem("cs2_life_sim_seen_revision", activeRevision);
     } catch { /* ignore */ }
   };
 
   const applyUpdateRefresh = () => {
     try {
-      localStorage.setItem("cs2_life_sim_seen_revision", PATCH_REVISION);
+      localStorage.setItem("cs2_life_sim_seen_revision", activeRevision);
     } catch { /* ignore */ }
     window.location.reload();
   };
@@ -103,11 +132,11 @@ export function App() {
         </span>
         <span className="update-banner-msg">
           {pickLang(lang, {
-            fr: `Nouvelle mise à jour prête (${PATCH_REVISION}) — Actualise pour appliquer.`,
-            en: `New update ready (${PATCH_REVISION}) — Refresh to apply.`,
-            es: `Nueva actualización lista (${PATCH_REVISION}) — Actualiza para aplicar.`,
-            pt: `Nova atualização pronta (${PATCH_REVISION}) — Atualiza para aplicar.`,
-            ru: `Доступно обновление (${PATCH_REVISION}) — Обнови страницу.`
+            fr: `Nouvelle mise à jour prête (${activeRevision}) — Actualise pour appliquer.`,
+            en: `New update ready (${activeRevision}) — Refresh to apply.`,
+            es: `Nueva actualización lista (${activeRevision}) — Actualiza para aplicar.`,
+            pt: `Nova atualização pronta (${activeRevision}) — Atualiza para aplicar.`,
+            ru: `Доступно обновление (${activeRevision}) — Обнови страницу.`
           })}
         </span>
       </div>

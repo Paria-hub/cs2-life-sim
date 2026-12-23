@@ -17,7 +17,8 @@ import { getActiveMapPoolForDate, getMatchRulesForDate } from "../data/mapPoolsB
 import { getCareerObjectives } from "../data/objectivesData";
 import { getTranslations } from "../i18n";
 import { SUPPORTED_LANGS, UI_PHRASES } from "../i18n/uiText";
-import { getPatchItemText, getPatchSummary, PATCH_NOTES } from "../data/patchNotes";
+import { APP_VERSION, getPatchItemText, getPatchSummary, PATCH_NOTES, PATCH_REVISION } from "../data/patchNotes";
+import versionManifest from "../../public/version.json";
 import { MAP_SCENARIOS, pickMatchScenario, ROLE_SCENARIOS } from "../data/roleScenarios";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
@@ -1047,5 +1048,7 @@ describe("QA Red-Team Regression Guards", () => {
         }
       }
     }
+    expect(versionManifest.version).toBe(APP_VERSION);
+    expect(versionManifest.revision).toBe(PATCH_REVISION);
   });
 });
