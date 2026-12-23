@@ -27,6 +27,7 @@ import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
 import { applyYearlyAgeDecline, calcMaxBetStake, checkHofObjectives, clampStatsToAgeCaps, getAgeStatCaps, getMonthlyLivingCost } from "./balanceEngine";
+import { getStoredSession, parseAuthError, saveStoredSession } from "./auth";
 import { countUniqueOnlineDevices, getOrCreateDeviceId, isTelemetryEnabled } from "./telemetry";
 import type { PlayerState, RoleId } from "../types/game";
 
@@ -771,5 +772,29 @@ describe("QA Red-Team Regression Guards", () => {
     expect(resolvePlayerEraState("apEX", "Team Vitality", 2015, true).displayTeam).not.toBe("Team Vitality");
     expect(resolvePlayerEraState("karrigan", "Falcons", 2015, true).displayTeam).toBe("Astralis");
     expect(isTelemetryEnabled()).toBe(false);
+  });
+
+  it("handles auth session storage, expiration & friendly error parsing safely", () => {
+    const mem = makeMemoryStorage();
+    Object.defineProperty(globalThis, "localStorage", { value: mem, configurable: true });
+    expect(getStoredSession()).toBeNull();
+    saveStoredSession({
+      accessToken: "tok_test",
+      refreshToken: "ref_test",
+      userId: "u-1",
+      email: "test@example.com",
+      expiresAt: Date.now() + 60_000
+    });
+    expect(getStoredSession()?.userId).toBe("u-1");
+    saveStoredSession({
+      accessToken: "tok_exp",
+      refreshToken: "",
+      userId: "u-2",
+      email: "exp@example.com",
+      expiresAt: Date.now() - 1000
+    });
+    expect(getStoredSession()).toBeNull();
+    expect(parseAuthError("Invalid login credentials")).toContain("incorrect");
+    expect(parseAuthError("User already registered")).toContain("existe déjà");
   });
 });
