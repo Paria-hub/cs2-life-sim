@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { checkHofObjectives, unlockCoachRole } from "../engine/balanceEngine";
 import { formatMoney, formatStars, getCareerRating, getPlayerStars } from "../engine/utils";
 import type { LogEntry, PlayerState } from "../types/game";
 
@@ -87,6 +88,15 @@ export function EndScreen({ state, badge, summary, onReplay }: EndScreenProps) {
 
   const selectedReconversion =
     RECONVERSIONS.find((r) => r.id === selectedId) ?? null;
+
+  const hofCheck = useMemo(() => checkHofObjectives(state), [state]);
+  const isRetired = !badge.toLowerCase().includes("banni");
+
+  useEffect(() => {
+    if (isRetired && hofCheck.allDone) {
+      unlockCoachRole();
+    }
+  }, [isRetired, hofCheck.allDone]);
 
   return (
     <div className="app-shell">
@@ -265,6 +275,33 @@ export function EndScreen({ state, badge, summary, onReplay }: EndScreenProps) {
               </div>
             </div>
           )}
+        </div>
+
+        {/* HoF Objectives & Coach Role Unlock */}
+        <div className="schedule-box" style={{ marginBottom: 20, borderColor: isRetired && hofCheck.allDone ? "var(--gold)" : undefined }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+            <strong style={{ fontSize: 13 }}>
+              {isRetired && hofCheck.allDone
+                ? "🔓 Hall of Fame complété — Rôle Coach débloqué !"
+                : "🏆 Progression Hall of Fame (Rôle Coach)"}
+            </strong>
+            <span className={`tag ${isRetired && hofCheck.allDone ? "tag-gold" : ""}`}>
+              {hofCheck.doneCount} / {hofCheck.total}
+            </span>
+          </div>
+          <div className="grid-auto" style={{ marginBottom: 8 }}>
+            {hofCheck.objectives.map((obj) => (
+              <div key={obj.id} className="row" style={{ padding: "6px 10px" }}>
+                <span style={{ fontSize: 12 }}>{obj.done ? "✅" : "⏳"} {obj.label}</span>
+                <span className={`tag ${obj.done ? "tag-ok" : ""}`}>{obj.current} / {obj.target}</span>
+              </div>
+            ))}
+          </div>
+          <div className="muted" style={{ fontSize: 11.5 }}>
+            {isRetired && hofCheck.allDone
+              ? "Félicitations ! Le rôle principal Coach est débloqué sur ton profil — son gameplay dédié arrivera dans une future mise à jour."
+              : "Termine une carrière en retraite en validant 100 % des objectifs HoF pour débloquer le rôle principal Coach (bientôt disponible)."}
+          </div>
         </div>
 
         {/* Career Highlights Log */}

@@ -167,6 +167,8 @@ export interface PlayerState {
   faceitPremiumMonthKey?: string;
   coachProposals?: CoachProposal[];
   orgLedger?: OrgLedgerEntry[];
+  recentProMatches?: Array<{ id: string; teamA: string; teamB: string; scoreA: number; scoreB: number; map: string; event: string; mvp: string; isLiveBet?: boolean }>;
+  injuryMonthsLeft?: number;
   ownTeam?: OwnTeamState | null;
   betrayedTeams?: BetrayedTeamEntry[];
   loyaltyScore?: number;
