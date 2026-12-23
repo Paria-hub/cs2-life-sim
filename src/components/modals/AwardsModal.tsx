@@ -5,6 +5,7 @@ import type { PlayerState, ProPlayerDef } from "../../types/game";
 
 interface Props {
   state: PlayerState;
+  onRecord?: (entry: { year: number; rank: number | null; awper: boolean; igl: boolean; rookie: boolean }) => void;
   onClose: () => void;
 }
 
@@ -37,7 +38,7 @@ function pickBestPro(
   return filtered.reduce((best, curr) => (curr.baseRating > best.baseRating ? curr : best));
 }
 
-export function AwardsModal({ state, onClose }: Props) {
+export function AwardsModal({ state, onRecord, onClose }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -101,15 +102,26 @@ export function AwardsModal({ state, onClose }: Props) {
       }
     ];
 
-    return { rating, rank, stars: getPlayerStars(rating), bestTeam, highlights };
+    return { rating, rank, stars: getPlayerStars(rating), bestTeam, highlights, playerWinsAwper, playerWinsIgl, playerWinsRookie };
   }, [state]);
 
+  const handleClose = () => {
+    onRecord?.({
+      year: state.year,
+      rank: ceremony.rank,
+      awper: ceremony.playerWinsAwper,
+      igl: ceremony.playerWinsIgl,
+      rookie: ceremony.playerWinsRookie
+    });
+    onClose();
+  };
+
   return (
-    <div className="modal-bg" onClick={onClose}>
+    <div className="modal-bg" onClick={handleClose}>
       <div className="card modal-box" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h2>🏆 HLTV Awards {state.year}</h2>
-          <button className="btn btn-sm" onClick={onClose}>✕</button>
+          <button className="btn btn-sm" onClick={handleClose}>✕</button>
         </div>
 
         <div
@@ -168,7 +180,7 @@ export function AwardsModal({ state, onClose }: Props) {
         </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <button className="btn btn-primary" onClick={onClose}>Fermer</button>
+          <button className="btn btn-primary" onClick={handleClose}>Fermer</button>
         </div>
       </div>
     </div>

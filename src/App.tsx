@@ -581,7 +581,14 @@ export function App() {
           year={state.year}
           onClose={() => setShowPickem(false)}
           onResult={(medal) => {
-            commit({ ...state, fans: state.fans + 500 }, { text: `🏆 Pick'Em ${state.year} : Médaille ${medal}`, kind: "major" });
+            commit(
+              {
+                ...state,
+                fans: state.fans + 500,
+                pickemMedals: [...(state.pickemMedals ?? []).filter((m) => m.year !== state.year), { year: state.year, medal }]
+              },
+              { text: `🏆 Pick'Em ${state.year} : Médaille ${medal}`, kind: "major" }
+            );
             notify(`Médaille Pick'Em obtenue : ${medal} !`);
           }}
         />
@@ -614,7 +621,20 @@ export function App() {
           }}
         />
       )}
-      {showAwards && <AwardsModal state={state} onClose={() => setShowAwards(false)} />}
+      {showAwards && (
+        <AwardsModal
+          state={state}
+          onRecord={(entry) => {
+            const exists = (state.awardsHistory ?? []).some((a) => a.year === entry.year);
+            if (exists) return;
+            commit(
+              { ...state, awardsHistory: [entry, ...(state.awardsHistory ?? [])] },
+              { text: `🏆 HLTV Awards ${entry.year} archivés (${entry.rank !== null ? `#${entry.rank}` : "Hors Top 20"})`, kind: "major" }
+            );
+          }}
+          onClose={() => setShowAwards(false)}
+        />
+      )}
       {showAdmin && (
         <AdminModal
           state={state}
