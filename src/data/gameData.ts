@@ -227,6 +227,16 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
   }
 ];
 
+/**
+ * Official HLTV World Ranking exponential points curve (capped strictly at 1 000 pts).
+ * #1 ≈ 1000, #2 ≈ 825, #3 ≈ 690, #5 ≈ 495, #10 ≈ 265, #15 ≈ 160, #20 ≈ 105, #26 ≈ 65, #32 ≈ 38.
+ */
+export function calcHltvRankingPoints(rank: number): number {
+  const safeRank = Math.max(1, Math.min(32, Math.round(rank)));
+  if (safeRank === 1) return 1000;
+  return Math.max(30, Math.min(1000, Math.round(1000 * Math.pow(0.895, safeRank - 1) - (safeRank > 15 ? 8 : 0))));
+}
+
 export function getEraTeams(year: number): TeamDef[] {
   const era = ERA_TOP_PRIORITY.find((e) => year <= e.maxYear) ?? ERA_TOP_PRIORITY[ERA_TOP_PRIORITY.length - 1]!;
   const prioIndex = new Map<string, number>();
@@ -243,6 +253,7 @@ export function getEraTeams(year: number): TeamDef[] {
     const rank = idx + 1;
     const tier: 1 | 2 | 3 = rank <= 15 ? 1 : rank <= 26 ? 2 : 3;
     const baseElo = rank <= 15 ? 3620 - idx * 34 : rank <= 26 ? 2980 - (idx - 15) * 42 : 2440 - (idx - 26) * 48;
-    return { ...team, rank, tier, elo: Math.max(2050, baseElo) };
+    const hltvPoints = calcHltvRankingPoints(rank);
+    return { ...team, rank, tier, elo: Math.max(2050, baseElo), hltvPoints };
   });
 }

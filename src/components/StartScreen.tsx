@@ -158,7 +158,9 @@ export function StartScreen({
             style={{ ["--era-glow" as string]: spotlight.glowColor }}
           >
             <div className="hero-spotlight-top">
-              <span className="hero-era-badge">{spotlight.badge} • {startYear}</span>
+              <span className="hero-era-badge">
+                {startYear >= 2026 ? (isFr ? "SAISON 2026+ • EN COURS" : "2026+ SEASON • ONGOING") : `${spotlight.badge} • ${startYear}`}
+              </span>
               <span className="hero-era-sub">{spotlight.subtitle}</span>
             </div>
 

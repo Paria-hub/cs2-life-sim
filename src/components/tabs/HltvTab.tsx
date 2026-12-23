@@ -480,7 +480,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                         {team.country} {team.name}
                       </div>
                       <div className="muted" style={{ fontSize: 11 }}>
-                        {team.short} • {team.elo} pts
+                        {team.short} • <strong style={{ color: "var(--text)" }}>{team.hltvPoints ?? 0} pts</strong>
                       </div>
                     </div>
                   </div>
@@ -712,7 +712,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <span className="tag tag-gold">#{selectedTeam.rank} HLTV</span>
                     <span className={`tag ${selectedTeam.tier === 1 ? "tag-ok" : ""}`}>Tier {selectedTeam.tier}</span>
-                    <span className="tag">{selectedTeam.elo} pts</span>
+                    <span className="tag">{selectedTeam.hltvPoints ?? 0} pts HLTV</span>
                   </div>
                   <h2 style={{ marginTop: 4 }}>
                     {selectedTeam.country} {selectedTeam.name}
