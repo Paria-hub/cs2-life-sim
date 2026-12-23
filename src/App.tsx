@@ -160,6 +160,7 @@ export function App() {
   const [showAwards, setShowAwards] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
+  const [statsRefreshKey, setStatsRefreshKey] = useState(0);
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredSession());
   const [authProfile, setAuthProfile] = useState<UserProfile | null>(null);
   const [activeEvent, setActiveEvent] = useState<NarrativeEventDef | null>(null);
@@ -238,9 +239,12 @@ export function App() {
 
   const handleDeleteSlot = (n: number) => {
     if (!window.confirm(`Supprimer le Slot ${n} ?`)) return;
-    deleteSlot(n);
+    const rpcPromise = deleteSlot(n);
     setSlots(listSaveSlots());
     notify(`Slot ${n} supprimé (compteur carrières mis à jour).`);
+    void rpcPromise.then(() => {
+      setStatsRefreshKey((k) => k + 1);
+    });
   };
 
   const startFaceitMatch = () => {
@@ -488,6 +492,7 @@ export function App() {
           onSelectSlot={(n) => { setActiveSlot(n); setSlot(n); }}
           onLoadSlot={handleLoadSlot}
           onDeleteSlot={handleDeleteSlot}
+          statsRefreshKey={statsRefreshKey}
           onShowPatchNotes={() => setShowPatchNotes(true)}
           authLabel={authProfile?.username}
           isAdmin={authProfile?.isAdmin}
