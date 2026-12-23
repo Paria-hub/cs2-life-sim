@@ -30,6 +30,7 @@ interface LocalHofEntry {
 
 interface Props {
   state: PlayerState;
+  onRetire?: () => void;
 }
 
 type HofSubtab = "global" | "local" | "shame";
@@ -77,12 +78,12 @@ function calcLegacyScore(state: PlayerState, rating: number): number {
   );
 }
 
-export function HofTab({ state }: Props) {
+export function HofTab({ state, onRetire }: Props) {
   const [subtab, setSubtab] = useState<HofSubtab>("global");
   const [globalRows, setGlobalRows] = useState<HofRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [localRows, setLocalRows] = useState<LocalHofEntry[]>(() => loadLocalHof());
-  const [prestige, setPrestige] = useState<number>(() => loadPrestige());
+  const [localRows] = useState<LocalHofEntry[]>(() => loadLocalHof());
+  const [prestige] = useState<number>(() => loadPrestige());
   const [retiredMsg, setRetiredMsg] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<HofSort>("score");
 
@@ -157,43 +158,23 @@ export function HofTab({ state }: Props) {
   }
 
   const retireCareer = () => {
+    if (state.ended) {
+      setRetiredMsg("Cette carrière est déjà retraitée.");
+      return;
+    }
     const prestigeAwarded = Math.max(10, Math.round(legacyScore / 50));
     const ok = window.confirm(
-      `Prendre la retraite de ${state.name} ?\n` +
+      `Prendre la retraite DÉFINITIVE de ${state.name} ?\n` +
       `Legacy Score : ${legacyScore} pts\n` +
       `Points de Prestige gagnés : +${prestigeAwarded}`
     );
     if (!ok) return;
 
-    const entry: LocalHofEntry = {
-      id: `hof_${Date.now()}`,
-      name: state.name,
-      legacy_score: legacyScore,
-      majors: state.majorsWon,
-      mvps: state.mvps,
-      rating,
-      elo: state.elo,
-      fans: state.fans,
-      totalEarned: state.totalEarned,
-      year: state.year,
-      prestigeAwarded,
-      suspicion: state.suspicion,
-      banned: state.suspicion >= 90,
-      retiredAt: new Date().toLocaleDateString("fr-FR")
-    };
-
-    const nextRows = [entry, ...localRows].sort((a, b) => b.legacy_score - a.legacy_score);
-    const nextPrestige = prestige + prestigeAwarded;
-    setLocalRows(nextRows);
-    setPrestige(nextPrestige);
-    try {
-      window.localStorage.setItem(LOCAL_HOF_KEY, JSON.stringify(nextRows));
-      window.localStorage.setItem(PRESTIGE_KEY, String(nextPrestige));
-    } catch {
-      /* ignore storage error */
+    if (onRetire) {
+      onRetire();
+      return;
     }
-    setSubtab("local");
-    setRetiredMsg(`Carrière sauvegardée dans le HoF local (+${prestigeAwarded} Prestige • total ${nextPrestige}).`);
+    setRetiredMsg("Retraite indisponible hors carrière active.");
   };
 
   return (

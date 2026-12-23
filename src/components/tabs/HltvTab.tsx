@@ -733,7 +733,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                       {badge.short}
                     </span>
                     <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
-                      <div style={{ fontWeight: 800, fontSize: 12.5, display: "flex", alignItems: "center", gap: 5 }}>
+                      <div style={{ fontWeight: 800, fontSize: 12.5, display: "flex", alignItems: "center", gap: 5, color: "var(--text)" }}>
                         <span>{ev.name}</span>
                         {ev.category === "major" && <span className="tag tag-gold" style={{ fontSize: 9 }}>MAJOR</span>}
                       </div>
