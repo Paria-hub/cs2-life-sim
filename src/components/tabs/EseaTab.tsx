@@ -341,6 +341,26 @@ export function EseaTab({ state, onUpdate, notify }: Props) {
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span className="tag tag-gold">Rang actuel : {currentRank}</span>
             <span className="tag">{rankIdx + 1} / {ESEA_OFFICIAL_RANKS.length}</span>
+            <span className="tag">
+              RWS : {(state.matchesPlayed > 0 ? clamp(8.5 + (state.ratingSum / state.matchesPlayed - 0.9) * 9, 6, 17.5) : 10.2).toFixed(2)}
+            </span>
+            <button
+              className="btn btn-sm"
+              disabled={state.money < 8}
+              onClick={() => {
+                onUpdate(
+                  {
+                    ...state,
+                    money: Math.round((state.money - 8) * 100) / 100,
+                    stats: { ...state.stats, rep: clamp(state.stats.rep + 1) }
+                  },
+                  "⚡ FACEIT Premium activé (8 $/mois, +1 Rep, priorité files)"
+                );
+                notify("FACEIT Premium activé (-8 $) !");
+              }}
+            >
+              ⚡ Faceit Premium (8 $)
+            </button>
             {passActive ? (
               <span className="tag tag-ok">
                 ✅ Pass actif ({passPlan === "season" ? "Saison 3 mois" : "1 mois"} • {passMonthsLeft}m restants)
