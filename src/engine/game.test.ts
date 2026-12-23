@@ -1084,5 +1084,12 @@ describe("QA Red-Team Regression Guards", () => {
     expect(getEraTeams(2022)[0]?.name).toBe("HEROIC");
     expect(getEraTeams(2023)[0]?.name).toBe("Team Vitality");
     expect(getEraTeams(2024)[0]?.name).toBe("Team Spirit");
+
+    // Jan 2027 starts from the exact Dec 2026 baseline, then evolves dynamically via matches
+    const w2027 = initWorldState(2027, 0);
+    const dec2026 = getEraTeams(2026);
+    expect(w2027.teams[dec2026[0]!.name]?.rank).toBe(1);
+    expect(w2027.teams[dec2026[1]!.name]?.rank).toBe(2);
+    expect(w2027.teams[dec2026[2]!.name]?.rank).toBe(3);
   });
 });
