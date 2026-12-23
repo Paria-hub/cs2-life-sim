@@ -9,6 +9,7 @@ import { formatMoney } from "../engine/utils";
 import type { Translations } from "../i18n";
 import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/game";
 import { DropsModal } from "./modals/DropsModal";
+import { APP_VERSION } from "../data/patchNotes";
 
 const RARITY_BORDER: Record<Rarity, string> = {
   common: "var(--rarity-common)",
@@ -107,7 +108,7 @@ export function StartScreen({
       <div className="card start-wrap">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <button className="badge" onClick={onShowPatchNotes} style={{ cursor: "pointer" }}>
-            <span className="dot" /> CS2 LIFE SIM v0.0.1 • PRE-ALPHA TS
+            <span className="dot" /> CS2 LIFE SIM v{APP_VERSION} • PRE-ALPHA
           </button>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <select className="select" value={lang} onChange={(e) => onChangeLang(e.target.value as LangCode)}>
@@ -130,7 +131,7 @@ export function StartScreen({
           </div>
         </div>
 
-        <h1 className="title">CS2 <span>LIFE</span> SIM <small style={{ fontSize: 16, color: "var(--ct)" }}>V20 TS</small></h1>
+        <h1 className="title">CS2 <span>LIFE</span> SIM <small style={{ fontSize: 16, color: "var(--ct)" }}>v{APP_VERSION}</small></h1>
         {globalStats && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
             <span className="tag tag-ok">● En ligne</span>
