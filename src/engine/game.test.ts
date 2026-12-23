@@ -12,6 +12,7 @@ import {
 import { loadFromSlot } from "./saveManager";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
+import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
 import { countUniqueOnlineDevices, getOrCreateDeviceId, isTelemetryEnabled } from "./telemetry";
 import type { PlayerState, RoleId } from "../types/game";
 
@@ -238,5 +239,28 @@ describe("Telemetry Isolation & Device Deduplication", () => {
         { deviceId: "phone-b" }
       ])
     ).toBe(2);
+  });
+});
+
+describe("Real HLTV Rosters by Era & Official Awards Categories", () => {
+  it("provides 5 unique real players without fillers for every mapped era roster", () => {
+    for (const eraTeams of Object.values(REAL_ROSTERS_BY_ERA)) {
+      for (const [, players] of Object.entries(eraTeams)) {
+        expect(players).toHaveLength(5);
+        const names = new Set(players.map((p) => p.name));
+        expect(names.size).toBe(5);
+        for (const p of players) {
+          expect(p.name).not.toMatch(/_(IGL|Sup|AWP|Ent|Lur)/i);
+        }
+      }
+    }
+    expect(getTeamRosterForYear("Ninjas in Pyjamas", 2014)?.some((p) => p.name === "GeT_RiGhT")).toBe(true);
+    expect(getTeamRosterForYear("Astralis", 2018)?.some((p) => p.name === "gla1ve")).toBe(true);
+    expect(getTeamRosterForYear("Team Vitality", 2025)?.some((p) => p.name === "ropz")).toBe(true);
+  });
+
+  it("switches HLTV backbone award from Anchor (<=2025) to Support (>=2026)", () => {
+    expect(getHltvBackboneAwardTitle(2025)).toBe("Anchor of the Year");
+    expect(getHltvBackboneAwardTitle(2026)).toBe("Support of the Year");
   });
 });

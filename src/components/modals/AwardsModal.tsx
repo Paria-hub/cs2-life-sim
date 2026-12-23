@@ -1,7 +1,10 @@
-import { useEffect, useMemo } from "react";
-import { PRO_PLAYERS, TEAMS } from "../../data/gameData";
-import { formatStars, getCareerRating, getPlayerStars } from "../../engine/utils";
-import type { PlayerState, ProPlayerDef } from "../../types/game";
+import { useMemo, useState } from "react";
+import { getEraTeams, PRO_PLAYERS } from "../../data/gameData";
+import { getHltvBackboneAwardTitle, getTeamRosterForYear } from "../../data/rostersByEra";
+import { formatMoney, formatStars, getCareerRating, getPlayerStars } from "../../engine/utils";
+import { PickemCoin } from "../PickemCoin";
+import { ProPortrait } from "../ProPortrait";
+import type { PlayerState } from "../../types/game";
 
 interface Props {
   state: PlayerState;
@@ -9,106 +12,151 @@ interface Props {
   onClose: () => void;
 }
 
-interface HighlightItem {
-  category: string;
+interface Top20Entry {
+  rank: number;
   name: string;
   team: string;
   flag: string;
-  detail: string;
-  isPlayer: boolean;
+  rating: number;
+  isPlayer?: boolean;
 }
 
 function estimateTop20Rank(rating: number, majors: number, mvps: number, sTierWins: number): number | null {
-  const score =
-    (rating - 1.0) * 100 +
-    majors * 12 +
-    mvps * 7 +
-    sTierWins * 3;
+  const score = (rating - 1.0) * 100 + majors * 12 + mvps * 7 + sTierWins * 3;
   if (score < 8) return null;
-  const raw = Math.round(21 - score / 2.2);
-  return Math.max(1, Math.min(20, raw));
+  return Math.max(1, Math.min(20, Math.round(21 - score / 2.2)));
 }
 
-function pickBestPro(
-  pool: ProPlayerDef[],
-  predicate: (p: ProPlayerDef) => boolean
-): ProPlayerDef | null {
-  const filtered = pool.filter(predicate);
-  if (!filtered.length) return null;
-  return filtered.reduce((best, curr) => (curr.baseRating > best.baseRating ? curr : best));
-}
+const OFFICIAL_TOP3_2025: readonly Omit<Top20Entry, "rank">[] = [
+  { name: "ZywOo", team: "Team Vitality", flag: "🇫🇷", rating: 1.34 },
+  { name: "donk", team: "Team Spirit", flag: "🇷🇺", rating: 1.35 },
+  { name: "ropz", team: "Team Vitality", flag: "🇪🇪", rating: 1.20 }
+];
 
 export function AwardsModal({ state, onRecord, onClose }: Props) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // Unskippable annual ceremony: player progresses through all 4 gala scenes
+  const [scene, setScene] = useState<1 | 2 | 3 | 4>(1);
+  const [predictedNo1, setPredictedNo1] = useState<string | null>(null);
 
   const ceremony = useMemo(() => {
     const rating = getCareerRating(state);
-    const rank = estimateTop20Rank(rating, state.majorsWon, state.mvps, state.sTierWins);
-    const activePros = PRO_PLAYERS.filter((p) => state.year >= p.eraStart && state.year <= p.eraEnd);
-    const pool = activePros.length >= 3 ? activePros : PRO_PLAYERS;
+    const playerRank = estimateTop20Rank(rating, state.majorsWon, state.mvps, state.sTierWins);
+    const eraTeams = getEraTeams(state.year);
 
-    const bestTeam = state.majorsWon >= 2 && state.contract?.tier === 1
-      ? { name: state.contract.teamName, country: state.contract.country, note: "Domination Major & régularité Tier 1" }
-      : {
-          name: TEAMS[0]?.name ?? "Team Vitality",
-          country: TEAMS[0]?.country ?? "🇫🇷",
-          note: "Régularité au sommet du classement mondial"
-        };
+    // Gather unique real players from era rosters to form an authentic Top 20
+    const seen = new Set<string>();
+    const rosterPool: Array<{ name: string; team: string; flag: string; role: string; rating: number }> = [];
+    for (const tm of eraTeams) {
+      const r = getTeamRosterForYear(tm.name, state.year);
+      if (!r) continue;
+      for (const p of r) {
+        if (seen.has(p.name)) continue;
+        seen.add(p.name);
+        rosterPool.push({ name: p.name, team: tm.name, flag: p.flag, role: p.role, rating: p.rating });
+      }
+    }
+    if (rosterPool.length < 20) {
+      for (const p of PRO_PLAYERS) {
+        if (seen.has(p.name)) continue;
+        seen.add(p.name);
+        rosterPool.push({ name: p.name, team: p.team, flag: p.flag, role: p.role, rating: p.baseRating });
+      }
+    }
+    rosterPool.sort((a, b) => b.rating - a.rating);
 
-    const topAwper = pickBestPro(pool, (p) => p.role === "AWPer");
-    const topIgl = pickBestPro(pool, (p) => p.role === "IGL");
-    const topRookie = [...pool].sort((a, b) => b.eraStart - a.eraStart || b.baseRating - a.baseRating)[0];
+    const top20: Top20Entry[] = [];
+    if (state.year === 2025) {
+      OFFICIAL_TOP3_2025.forEach((p, idx) => top20.push({ rank: idx + 1, ...p }));
+      const rest = rosterPool.filter((p) => !OFFICIAL_TOP3_2025.some((o) => o.name === p.name));
+      for (let i = 0; top20.length < 20 && i < rest.length; i++) {
+        const p = rest[i]!;
+        top20.push({ rank: top20.length + 1, name: p.name, team: p.team, flag: p.flag, rating: p.rating });
+      }
+    } else {
+      for (let i = 0; i < 20 && i < rosterPool.length; i++) {
+        const p = rosterPool[i]!;
+        top20.push({ rank: i + 1, name: p.name, team: p.team, flag: p.flag, rating: p.rating });
+      }
+    }
 
-    const playerWinsAwper = state.role === "AWPer" && rating >= (topAwper?.baseRating ?? 1.25);
+    if (playerRank !== null) {
+      const idx = playerRank - 1;
+      top20.splice(idx, 1, {
+        rank: playerRank,
+        name: state.name,
+        team: state.contract?.teamName ?? state.academy?.name ?? "Free Agent",
+        flag: state.originFlag,
+        rating,
+        isPlayer: true
+      });
+    }
+
+    const bestTeam =
+      state.majorsWon >= 2 && state.contract?.tier === 1
+        ? { name: state.contract.teamName, country: state.contract.country, note: "Domination Major & régularité Tier 1" }
+        : { name: eraTeams[0]?.name ?? "Team Vitality", country: eraTeams[0]?.country ?? "🇫🇷", note: "N°1 mondial HLTV sur la saison" };
+
+    const pickByRole = (role: string) => rosterPool.find((p) => p.role === role) ?? rosterPool[0]!;
+    const backboneLabel = getHltvBackboneAwardTitle(state.year);
+
+    const playerWinsAwper = state.role === "AWPer" && rating >= (pickByRole("AWPer")?.rating ?? 1.25);
     const playerWinsIgl = state.role === "IGL" && state.majorsWon >= 1 && rating >= 1.05;
     const playerWinsRookie = state.age <= 20 && rating >= 1.12;
 
-    const highlights: HighlightItem[] = [
+    const panelAwards = [
+      { category: "Opener of the Year", winner: pickByRole("Entry"), isPlayer: false },
+      { category: "Closer of the Year", winner: pickByRole("Lurker"), isPlayer: false },
       {
-        category: "Rookie de l'année",
-        name: playerWinsRookie ? state.name : (topRookie?.name ?? "N/A"),
-        team: playerWinsRookie ? (state.contract?.teamName ?? "Free Agent") : (topRookie?.team ?? ""),
-        flag: playerWinsRookie ? state.originFlag : (topRookie?.flag ?? "🌍"),
-        detail: playerWinsRookie
-          ? `Rating ${rating.toFixed(2)} à ${state.age} ans`
-          : `Révélation ${topRookie?.eraStart ?? state.year} • Rating ${(topRookie?.baseRating ?? 1.2).toFixed(2)}`,
-        isPlayer: playerWinsRookie
-      },
-      {
-        category: "AWPer de l'année",
-        name: playerWinsAwper ? state.name : (topAwper?.name ?? "N/A"),
-        team: playerWinsAwper ? (state.contract?.teamName ?? "Free Agent") : (topAwper?.team ?? ""),
-        flag: playerWinsAwper ? state.originFlag : (topAwper?.flag ?? "🌍"),
-        detail: playerWinsAwper
-          ? `Rating ${rating.toFixed(2)} • ${state.mvps} MVP`
-          : `Impact décisif • Rating ${(topAwper?.baseRating ?? 1.28).toFixed(2)}`,
+        category: "AWPer of the Year",
+        winner: playerWinsAwper
+          ? { name: state.name, team: state.contract?.teamName ?? "Free Agent", flag: state.originFlag, rating }
+          : pickByRole("AWPer"),
         isPlayer: playerWinsAwper
       },
       {
-        category: "IGL de l'année",
-        name: playerWinsIgl ? state.name : (topIgl?.name ?? "N/A"),
-        team: playerWinsIgl ? (state.contract?.teamName ?? "Free Agent") : (topIgl?.team ?? ""),
-        flag: playerWinsIgl ? state.originFlag : (topIgl?.flag ?? "🌍"),
-        detail: playerWinsIgl
-          ? `${state.majorsWon} Major(s) • Rating ${rating.toFixed(2)}`
-          : `Leadership & titres • Rating ${(topIgl?.baseRating ?? 0.98).toFixed(2)}`,
+        category: "IGL of the Year",
+        winner: playerWinsIgl
+          ? { name: state.name, team: state.contract?.teamName ?? "Free Agent", flag: state.originFlag, rating }
+          : pickByRole("IGL"),
         isPlayer: playerWinsIgl
+      },
+      { category: backboneLabel, winner: pickByRole("Support"), isPlayer: false },
+      { category: "Coach of the Year", winner: { name: bestTeam.name, team: "Staff", flag: bestTeam.country, rating: 0 }, isPlayer: false },
+      { category: "Highlight of the Year", winner: top20[0]!, isPlayer: Boolean(top20[0]?.isPlayer) },
+      {
+        category: "Rookie of the Year",
+        winner: playerWinsRookie
+          ? { name: state.name, team: state.contract?.teamName ?? "Free Agent", flag: state.originFlag, rating }
+          : (() => {
+              const preferred = state.year >= 2024 ? ["donk", "Jimpphat", "Senzu", "m0NESY"] : state.year >= 2021 ? ["m0NESY", "b1t", "broky"] : state.year >= 2018 ? ["ZywOo", "ropz", "electronic"] : ["s1mple", "NiKo", "coldzera", "Snax"];
+              for (const nm of preferred) {
+                const hit = rosterPool.find((p) => p.name === nm);
+                if (hit) return hit;
+              }
+              return top20[6] ?? top20[0]!;
+            })(),
+        isPlayer: playerWinsRookie
       }
     ];
 
-    return { rating, rank, stars: getPlayerStars(rating), bestTeam, highlights, playerWinsAwper, playerWinsIgl, playerWinsRookie };
+    return {
+      rating,
+      playerRank,
+      stars: getPlayerStars(rating),
+      bestTeam,
+      top20,
+      podium: [top20[2]!, top20[1]!, top20[0]!],
+      panelAwards,
+      playerWinsAwper,
+      playerWinsIgl,
+      playerWinsRookie
+    };
   }, [state]);
 
-  const handleClose = () => {
+  const finishGala = () => {
     onRecord?.({
       year: state.year,
-      rank: ceremony.rank,
+      rank: ceremony.playerRank,
       awper: ceremony.playerWinsAwper,
       igl: ceremony.playerWinsIgl,
       rookie: ceremony.playerWinsRookie
@@ -116,71 +164,200 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
     onClose();
   };
 
+  const seasonCoin = (state.pickemMedals ?? []).find((m) => m.year === state.year);
+  const predictionHit = predictedNo1 !== null && predictedNo1 === ceremony.top20[0]?.name;
+
   return (
-    <div className="modal-bg" onClick={handleClose}>
-      <div className="card modal-box" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <h2>🏆 HLTV Awards {state.year}</h2>
-          <button className="btn btn-sm" onClick={handleClose}>✕</button>
-        </div>
-
-        <div
-          className="row"
-          style={{
-            marginBottom: 14,
-            borderLeft: "3px solid #fde047",
-            alignItems: "center"
-          }}
-        >
+    <div className="modal-bg">
+      <div
+        className="card modal-box gala-shell"
+        style={{ maxWidth: 760 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 14 }}>
           <div>
-            <div style={{ fontSize: 12, textTransform: "uppercase", color: "var(--accent)", fontWeight: 700 }}>
-              Classement Top 20 estimé
+            <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.14em", color: "var(--gold)", fontWeight: 700 }}>
+              BELGRADE • CÉRÉMONIE ANNUELLE • SCÈNE {scene}/4
             </div>
-            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>
-              {ceremony.rank !== null ? `#${ceremony.rank} Mondial` : "Hors Top 20"}
-            </div>
-            <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-              {state.originFlag} {state.name} • Rating {ceremony.rating.toFixed(2)} • {state.majorsWon} Major(s) • {state.mvps} MVP • {state.sTierWins} S-Tier
-            </div>
+            <h2 style={{ margin: "2px 0 0" }}>HLTV Awards {state.year}</h2>
           </div>
-          <span className="tag" style={{ color: "#fde047" }}>{formatStars(ceremony.stars)}</span>
+          <span className="tag tag-gold">En direct (non skippable)</span>
         </div>
 
-        <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
-          Équipe de l'année
-        </strong>
-        <div className="row" style={{ margin: "8px 0 14px", borderLeft: "3px solid #38bdf8" }}>
-          <div>
-            <strong>{ceremony.bestTeam.country} {ceremony.bestTeam.name}</strong>
-            <div className="muted">{ceremony.bestTeam.note}</div>
-          </div>
-          <span className="tag">Team of the Year</span>
-        </div>
-
-        <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
-          Distinctions individuelles
-        </strong>
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, margin: "8px 0 14px" }}>
-          {ceremony.highlights.map((h) => (
-            <div
-              key={h.category}
-              className="row"
-              style={{ borderLeft: `3px solid ${h.isPlayer ? "#fde047" : "#94a3b8"}` }}
-            >
-              <div>
-                <strong>{h.flag} {h.name}</strong>{" "}
-                <span className="muted">{h.team ? `(${h.team})` : ""}</span>
-                <div className="muted">{h.detail}</div>
-              </div>
-              <span className="tag" style={h.isPlayer ? { color: "#fde047" } : undefined}>
-                {h.category}
-              </span>
-            </div>
+        {/* Scene progress bar */}
+        <div className="gala-progress" aria-hidden="true">
+          {[1, 2, 3, 4].map((s) => (
+            <span key={s} className={scene >= s ? "on" : ""} />
           ))}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <button className="btn btn-primary" onClick={handleClose}>Fermer</button>
+        {/* SCENE 1: Opening & Team of the Year + Season Recap */}
+        {scene === 1 && (
+          <div key="gala-1" className="gala-scene">
+            <div className="dash-label">Ouverture du Gala &amp; Bilan de saison</div>
+            <div className="dash-kpi-strip" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", marginTop: 0 }}>
+              <div className="dash-kpi-item">
+                <span>Winrate</span>
+                <strong>{state.matchesPlayed > 0 ? Math.round((state.wins / state.matchesPlayed) * 100) : 0}%</strong>
+              </div>
+              <div className="dash-kpi-item">
+                <span>Elo FACEIT</span>
+                <strong>{state.elo}</strong>
+              </div>
+              <div className="dash-kpi-item">
+                <span>Gains</span>
+                <strong>{formatMoney(state.totalEarned)}</strong>
+              </div>
+              <div className="dash-kpi-item">
+                <span>Pick&apos;Em</span>
+                <strong style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  {seasonCoin ? <PickemCoin year={state.year} medal={seasonCoin.medal} size={22} /> : "—"}
+                </strong>
+              </div>
+            </div>
+
+            <div className="schedule-box" style={{ textAlign: "center", padding: "24px 16px", borderColor: "var(--gold)" }}>
+              <div style={{ fontFamily: "var(--mono)", fontSize: 10.5, letterSpacing: "0.14em", color: "var(--gold)", fontWeight: 700, marginBottom: 6 }}>
+                TEAM OF THE YEAR {state.year}
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900 }}>
+                {ceremony.bestTeam.country} {ceremony.bestTeam.name}
+              </div>
+              <div className="muted" style={{ marginTop: 4 }}>{ceremony.bestTeam.note}</div>
+            </div>
+          </div>
+        )}
+
+        {/* SCENE 2: Official HLTV Panel Awards */}
+        {scene === 2 && (
+          <div key="gala-2" className="gala-scene">
+            <div className="dash-label">Panel Awards officiels HLTV ({state.year})</div>
+            <div className="grid-2" style={{ gap: 8 }}>
+              {ceremony.panelAwards.map((aw) => (
+                <div
+                  key={aw.category}
+                  className="row"
+                  style={{
+                    borderColor: aw.isPlayer ? "var(--gold)" : "var(--border)",
+                    background: aw.isPlayer ? "var(--accent-soft)" : "var(--surface-2)"
+                  }}
+                >
+                  <div>
+                    <div style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                      {aw.category}
+                    </div>
+                    <strong style={{ fontSize: 13 }}>{aw.winner.flag} {aw.winner.name}</strong>
+                    <div className="muted" style={{ fontSize: 11 }}>{aw.winner.team}</div>
+                  </div>
+                  {aw.isPlayer && <span className="tag tag-gold">TOI</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* SCENE 3: Top 20 Countdown (#20 -> #4) + No.1 Prediction */}
+        {scene === 3 && (
+          <div key="gala-3" className="gala-scene">
+            <div className="dash-label">Top 20 HLTV {state.year} — Positions #20 à #4</div>
+            <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4, marginBottom: 14 }}>
+              {[...ceremony.top20].slice(3).reverse().map((p) => (
+                <div
+                  key={p.rank}
+                  className="row"
+                  style={{
+                    padding: "6px 10px",
+                    borderColor: p.isPlayer ? "var(--gold)" : "var(--border)"
+                  }}
+                >
+                  <span>
+                    <strong style={{ fontFamily: "var(--mono)", color: "var(--accent)", marginRight: 8 }}>#{p.rank}</strong>
+                    {p.flag} <strong>{p.name}</strong> <span className="muted">({p.team})</span>
+                  </span>
+                  <span className="tag">{p.rating.toFixed(2)} R</span>
+                </div>
+              ))}
+            </div>
+            <div className="schedule-box" style={{ marginBottom: 0 }}>
+              <div className="dash-label" style={{ marginBottom: 6 }}>Prédiction Top 1 avant la révélation finale</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {ceremony.podium.map((cand) => (
+                  <button
+                    key={cand.name}
+                    type="button"
+                    className={`btn btn-sm ${predictedNo1 === cand.name ? "btn-primary" : ""}`}
+                    onClick={() => setPredictedNo1(cand.name)}
+                  >
+                    {cand.flag} {cand.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SCENE 4: Grand Podium (#3 -> #2 -> #1 Player of the Year) */}
+        {scene === 4 && (
+          <div key="gala-4" className="gala-scene">
+            <div className="dash-label">Révélation Finale — Player of the Year {state.year}</div>
+            <div className="grid-3" style={{ alignItems: "end", gap: 10, marginBottom: 14 }}>
+              {ceremony.podium.map((p) => {
+                const isNo1 = p.rank === 1;
+                return (
+                  <div
+                    key={p.rank}
+                    className="schedule-box"
+                    style={{
+                      marginBottom: 0,
+                      textAlign: "center",
+                      padding: isNo1 ? "20px 10px" : "14px 10px",
+                      borderColor: isNo1 ? "var(--gold)" : "var(--border-strong)",
+                      background: isNo1 ? "var(--accent-soft)" : "var(--surface-2)"
+                    }}
+                  >
+                    <div style={{ fontFamily: "var(--mono)", fontSize: 11, fontWeight: 800, color: isNo1 ? "var(--gold)" : "var(--text-secondary)", marginBottom: 8 }}>
+                      #{p.rank} {isNo1 ? "PLAYER OF THE YEAR" : "HLTV"}
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isNo1 ? 66 : 50} />
+                    </div>
+                    <strong style={{ display: "block", fontSize: isNo1 ? 16 : 13.5 }}>{p.flag} {p.name}</strong>
+                    <div className="muted" style={{ fontSize: 11 }}>{p.team}</div>
+                    <span className={`tag ${isNo1 ? "tag-gold" : ""}`} style={{ marginTop: 6 }}>{p.rating.toFixed(2)} R</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="row" style={{ marginBottom: 6 }}>
+              <span>
+                Ton classement estimé :{" "}
+                <strong>{ceremony.playerRank !== null ? `#${ceremony.playerRank} Mondial` : "Hors Top 20"}</strong>
+                <span className="muted"> ({ceremony.rating.toFixed(2)} R {formatStars(ceremony.stars)})</span>
+              </span>
+              {predictedNo1 && (
+                <span className={`tag ${predictionHit ? "tag-ok" : "tag-ko"}`}>
+                  {predictionHit ? `Pronostic #1 réussi (${predictedNo1}) !` : `Pronostic #1 : ${predictedNo1}`}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+          {scene < 4 ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setScene((s) => (s + 1) as 1 | 2 | 3 | 4)}
+            >
+              {scene === 1 ? "Révéler les Panel Awards →" : scene === 2 ? "Révéler le Top 20 →" : "Révéler le Podium #3 → #1 →"}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary" onClick={finishGala}>
+              Terminer la cérémonie
+            </button>
+          )}
         </div>
       </div>
     </div>

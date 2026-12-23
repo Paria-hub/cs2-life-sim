@@ -60,12 +60,14 @@ export function createNewCareer(opts: {
 
   void pingGlobalStatRpc("increment_total_careers");
   const normalizedRole: RoleId = opts.role === "Coach" ? "IGL" : opts.role;
+  const isCoach = opts.role === "Coach";
   return {
     version: "20.0",
     name: opts.name.trim() || "Kovax",
     origin: origin.id,
     originFlag: origin.flag,
     role: normalizedRole,
+    isCoach,
     familyName: opts.family?.name,
     traits: (opts.traits ?? []).map((tr) => ({ id: tr.id, name: tr.name, rarity: tr.rarity })),
     birthDay: opts.birthDay ?? 14,
@@ -81,7 +83,7 @@ export function createNewCareer(opts: {
     fans: 120,
     ytSubs: 80,
     twitchSubs: 5,
-    pracLevel: 0,
+    pracLevel: isCoach ? 20 : 0,
     ap: 6,
     apMax: 6,
     workedToday: 0,

@@ -646,6 +646,7 @@ export function App() {
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)}
           notify={notify}
           onOpenPickem={() => setShowPickem(true)}
+          onOpenAwards={() => setShowAwards(true)}
         />
       )}
 
