@@ -15,6 +15,7 @@ import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTe
 import { getTeamPixelLogo } from "../data/teamPixelLogos";
 import { getTrophyMatrix, type TrophyKind } from "../components/TrophySprite";
 import { applyMatchResultToWorld, applyMercatoTransfer, applyMonthlyWorldDecay, applyRosterDisbandPenalty, initWorldState } from "./worldSim";
+import { BANNED_PROS, getActiveScandalsForMonth, getArchivedBansForYear, getProBanStatus } from "../data/bannedPros";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -443,5 +444,31 @@ describe("Live HLTV World Simulation & 2026 Rosters", () => {
     expect(swapped.swappedOut).not.toBeNull();
     expect(swapped.world.rosters["Team Vitality"]).toHaveLength(5);
     expect(swapped.world.rosters["NAVI"]).toHaveLength(5);
+  });
+});
+
+describe("Banned Pros Temporal Lifecycle & Zero-Spoiler Archives", () => {
+  it("transitions KQLY cleanly across active -> scandal_now -> banned", () => {
+    const kqly = BANNED_PROS.find((p) => p.id === "kqly")!;
+    expect(getProBanStatus(kqly, 2014, 9)).toBe("active");
+    expect(getProBanStatus(kqly, 2014, 10)).toBe("scandal_now");
+    expect(getProBanStatus(kqly, 2015, 0)).toBe("banned");
+    expect(getActiveScandalsForMonth(2014, 10).some((p) => p.id === "kqly")).toBe(true);
+  });
+
+  it("hides all future bans in 2013 and lists full historical records in 2026", () => {
+    expect(getArchivedBansForYear(2013)).toHaveLength(0);
+    const archive2026 = getArchivedBansForYear(2026);
+    const ids = new Set(archive2026.map((p) => p.id));
+    expect(ids.has("kqly")).toBe(true);
+    expect(ids.has("sf")).toBe(true);
+    expect(ids.has("emilio")).toBe(true);
+    expect(ids.has("dazed")).toBe(true);
+    expect(ids.has("forsaken")).toBe(true);
+    expect(ids.has("jamppi")).toBe(true);
+    expect(ids.has("hunden")).toBe(true);
+
+    const jamppi = BANNED_PROS.find((p) => p.id === "jamppi")!;
+    expect(getProBanStatus(jamppi, 2026, 0)).toBe("rehabilitated");
   });
 });

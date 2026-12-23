@@ -24,6 +24,7 @@ import { PickemModal } from "./components/modals/PickemModal";
 import { FeedbackModal } from "./components/modals/FeedbackModal";
 import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
 import { getEraHistoricalEvents } from "./data/teamHistory";
+import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
 import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
 import { EndScreen } from "./components/EndScreen";
 import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
@@ -322,9 +323,21 @@ export function App() {
             kind: "major" as const
           }))
         : [];
+    const scandalLogs: PlayerState["logs"] = [
+      ...getActiveScandalsForMonth(newYear, newMonth).map((s) => ({
+        date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+        text: `🚨 BREAKING [${getBanTypeLabel(s.banType)}] : ${s.name} (${s.team}) — ${s.summary}`,
+        kind: "bad" as const
+      })),
+      ...getIntegrityRuleEventsForMonth(newYear, newMonth).map((msg) => ({
+        date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+        text: `⚖️ ${msg}`,
+        kind: "major" as const
+      }))
+    ];
     const nextWithHistory: PlayerState =
-      historicalLogs.length > 0 || worldLogs.length > 0
-        ? { ...next, logs: [...worldLogs, ...historicalLogs, ...next.logs].slice(0, 60) }
+      historicalLogs.length > 0 || worldLogs.length > 0 || scandalLogs.length > 0
+        ? { ...next, logs: [...scandalLogs, ...worldLogs, ...historicalLogs, ...next.logs].slice(0, 60) }
         : next;
     if (nextWithHistory.suspicion >= 100) {
       setEndInfo({ badge: "Banni AC (100% Suspicion)", summary: "L'anti-cheat a détecté tes équipements suspects. Fin de carrière définitive." });
