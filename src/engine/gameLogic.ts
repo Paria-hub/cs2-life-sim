@@ -2,6 +2,7 @@ import { ORIGINS, PRO_PLAYERS } from "../data/gameData";
 import { CREATOR_ROLES, type FamilyOriginDef, type TraitDef } from "../data/creatorData";
 import type { Difficulty, PlayerState, RoleId, Teammate } from "../types/game";
 import { clamp, getFaceitLvl, pingGlobalStatRpc, rand } from "./utils";
+import { isTelemetryEnabled } from "./telemetry";
 import { initWorldState } from "./worldSim";
 
 export function generateTeammates(isAcademy: boolean): Teammate[] {
@@ -127,7 +128,8 @@ export function createNewCareer(opts: {
     customTeam: { name: "Mon Stack", tag: "MIX", members: [] },
     bmOwned: [],
     suspicion: 0,
-    ended: false
+    ended: false,
+    countedInGlobalStats: isTelemetryEnabled()
   };
 }
 
