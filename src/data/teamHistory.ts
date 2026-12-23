@@ -150,7 +150,8 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     iconicTeam: "Team Vitality",
     majors: [
       { year: 2023, event: "BLAST.tv Paris Major", mvp: true },
-      { year: 2025, event: "Austin Major 2025", mvp: true }
+      { year: 2025, event: "BLAST.tv Austin Major 2025", mvp: true },
+      { year: 2025, event: "StarLadder Budapest Major 2025", mvp: true }
     ],
     bigEvents: [
       { year: 2019, event: "ECS Season 7", mvp: true },
@@ -194,7 +195,8 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     iconicTeam: "Team Vitality",
     majors: [
       { year: 2022, event: "PGL Antwerp Major" },
-      { year: 2025, event: "Austin Major 2025" }
+      { year: 2025, event: "BLAST.tv Austin Major 2025" },
+      { year: 2025, event: "StarLadder Budapest Major 2025" }
     ],
     bigEvents: [
       { year: 2019, event: "ESL Pro League S10", mvp: true },
@@ -217,7 +219,10 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
   },
   mezii: {
     iconicTeam: "Team Vitality",
-    majors: [{ year: 2025, event: "Austin Major 2025" }],
+    majors: [
+      { year: 2025, event: "BLAST.tv Austin Major 2025" },
+      { year: 2025, event: "StarLadder Budapest Major 2025" }
+    ],
     bigEvents: [
       { year: 2023, event: "BLAST World Final 2023" },
       { year: 2024, event: "IEM Cologne 2024" },
@@ -232,7 +237,10 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
   },
   flameZ: {
     iconicTeam: "Team Vitality",
-    majors: [{ year: 2025, event: "Austin Major 2025" }],
+    majors: [
+      { year: 2025, event: "BLAST.tv Austin Major 2025" },
+      { year: 2025, event: "StarLadder Budapest Major 2025" }
+    ],
     bigEvents: [
       { year: 2023, event: "BLAST World Final 2023" },
       { year: 2024, event: "IEM Cologne 2024" },
@@ -246,11 +254,11 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
   },
   molodoy: {
     iconicTeam: "FURIA",
-    majors: [],
+    majors: [{ year: 2026, event: "PGL Major Singapore 2026", mvp: true }],
     bigEvents: [],
     top20Years: [],
     hltvAwards: [{ year: 2025, label: "Rookie of the Year" }],
-    timeline: [{ years: "2025–2026", team: "FURIA" }]
+    timeline: [{ years: "2025–2027", team: "FURIA" }]
   },
   s1mple: {
     iconicTeam: "NAVI",
@@ -280,7 +288,8 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     majors: [
       { year: 2015, event: "DreamHack Cluj-Napoca" },
       { year: 2023, event: "BLAST.tv Paris Major" },
-      { year: 2025, event: "Austin Major 2025" }
+      { year: 2025, event: "BLAST.tv Austin Major 2025" },
+      { year: 2025, event: "StarLadder Budapest Major 2025" }
     ],
     bigEvents: [
       { year: 2015, event: "IEM Gamescom 2015" },
@@ -298,8 +307,11 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   karrigan: {
-    iconicTeam: "FaZe Clan",
-    majors: [{ year: 2022, event: "PGL Antwerp Major" }],
+    iconicTeam: "Falcons",
+    majors: [
+      { year: 2022, event: "PGL Antwerp Major" },
+      { year: 2026, event: "IEM Cologne Major 2026" }
+    ],
     bigEvents: [
       { year: 2017, event: "SL i-League S3" },
       { year: 2017, event: "ESL One New York 2017" },
@@ -336,7 +348,8 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     iconicTeam: "SK Gaming",
     majors: [
       { year: 2016, event: "MLG Columbus 2016" },
-      { year: 2016, event: "ESL One Cologne 2016" }
+      { year: 2016, event: "ESL One Cologne 2016" },
+      { year: 2026, event: "PGL Major Singapore 2026" }
     ],
     bigEvents: [
       { year: 2016, event: "DreamHack Austin 2016", mvp: true },
@@ -527,7 +540,7 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
   },
   NiKo: {
     iconicTeam: "Falcons",
-    majors: [],
+    majors: [{ year: 2026, event: "IEM Cologne Major 2026" }],
     bigEvents: [
       { year: 2017, event: "ESL One New York 2017", mvp: true },
       { year: 2018, event: "ESL One Belo Horizonte", mvp: true },
@@ -549,8 +562,8 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   m0NESY: {
-    iconicTeam: "G2 Esports",
-    majors: [],
+    iconicTeam: "Falcons",
+    majors: [{ year: 2026, event: "IEM Cologne Major 2026", mvp: true }],
     bigEvents: [
       { year: 2022, event: "BLAST World Final 2022", mvp: true },
       { year: 2023, event: "IEM Katowice 2023" },
