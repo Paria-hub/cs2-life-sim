@@ -398,12 +398,15 @@ export function StartScreen({
               <select
                 id="cs2-diff"
                 className="aaa-underline-select"
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value as Difficulty)}
+                value="normal"
+                onChange={() => setDifficulty("normal")}
               >
                 <option value="normal">{isFr ? "Normal" : "Normal"}</option>
-                <option value="hard">{isFr ? "Difficile" : "Hard"}</option>
+                <option value="hard" disabled>{isFr ? "🔒 Difficile (Bientôt disponible)" : "🔒 Hard (Coming soon)"}</option>
               </select>
+              <div className="muted" style={{ fontSize: 10.5, marginTop: 4 }}>
+                {isFr ? "Le mode Difficile arrivera dans une future mise à jour." : "Hard mode will arrive in a future update."}
+              </div>
             </div>
           </div>
 
@@ -416,6 +419,24 @@ export function StartScreen({
               </select>
               <input className="aaa-underline-input" style={{ width: 88 }} type="number" min={1988} max={2011} value={birthYear} onChange={(e) => setBirthYear(Number(e.target.value))} aria-label="Année" />
             </div>
+            {(() => {
+              const startAge = Math.max(14, Math.min(30, startYear - birthYear));
+              const isMinor = startAge < 18;
+              return (
+                <div style={{ marginTop: 6, fontSize: 11.2, lineHeight: 1.35, color: isMinor ? "var(--gold)" : "var(--muted)" }}>
+                  <span className={`tag ${isMinor ? "tag-gold" : ""}`} style={{ marginRight: 6, fontSize: 9.5 }}>
+                    {isMinor ? `🎓 Mineur (${startAge} ans)` : `💼 Majeur (${startAge} ans)`}
+                  </span>
+                  {isMinor
+                    ? (isFr
+                        ? "Commence jeune talent : le passage par une Académie est le chemin le plus simple (progression rapide + indemnité, petits jobs uniquement)."
+                        : "Start as a youth talent: joining an Academy is the easiest path (fast growth + stipend, minor jobs only).")
+                    : (isFr
+                        ? "Accès direct aux jobs Part-Time / Full-Time et aux contrats pro sans contrainte d'âge."
+                        : "Direct access to Part-Time / Full-Time jobs and pro contracts.")}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="aaa-field-group">
