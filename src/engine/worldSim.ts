@@ -193,7 +193,7 @@ export function applyMonthlyWorldDecay(
   world: WorldRankingState,
   year: number,
   month: number
-): { world: WorldRankingState; highlights: string[] } {
+): { world: WorldRankingState; highlights: string[]; displacedDelta: Record<string, string> } {
   let nextWorld: WorldRankingState = {
     teams: cloneTeams(world.teams),
     rosters: cloneRosters(world.rosters),
@@ -202,6 +202,7 @@ export function applyMonthlyWorldDecay(
     lastUpdatedYear: year
   };
   const highlights: string[] = [];
+  const displacedDelta: Record<string, string> = {};
   const prevNo1 = Object.entries(nextWorld.teams).find(([, s]) => s.rank === 1)?.[0];
 
   // Subtle monthly exponential decay (preserves hierarchy while preventing stagnation)
@@ -268,6 +269,8 @@ export function applyMonthlyWorldDecay(
       const res = applyMercatoTransfer(nextWorld, candidate.name, tFrom, tTo);
       nextWorld = res.world;
       if (res.swappedOut) {
+        displacedDelta[candidate.name] = tTo;
+        displacedDelta[res.swappedOut] = tFrom;
         highlights.push(`🔁 Mercato IA : ${candidate.name} (${tFrom}) ↔ ${res.swappedOut} (${tTo}).`);
       }
     }
@@ -278,7 +281,7 @@ export function applyMonthlyWorldDecay(
     highlights.push(`👑 Nouveau N°1 mondial HLTV : ${newNo1} détrône ${prevNo1} !`);
   }
 
-  return { world: nextWorld, highlights };
+  return { world: nextWorld, highlights, displacedDelta };
 }
 
 /**

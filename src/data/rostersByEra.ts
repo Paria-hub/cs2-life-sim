@@ -1,4 +1,5 @@
 import type { RoleId } from "../types/game";
+import { EXTRA_ROSTERS_BY_ERA } from "./rostersByEraExtra";
 
 export interface EraRosterPlayer {
   name: string;
@@ -444,7 +445,7 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
  */
 export function getTeamRosterForYear(teamName: string, year: number): readonly EraRosterPlayer[] | null {
   const eraKey = getEraKey(year);
-  return REAL_ROSTERS_BY_ERA[eraKey]?.[teamName] ?? null;
+  return REAL_ROSTERS_BY_ERA[eraKey]?.[teamName] ?? EXTRA_ROSTERS_BY_ERA[eraKey]?.[teamName] ?? null;
 }
 
 /**

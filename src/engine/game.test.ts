@@ -694,4 +694,21 @@ describe("QA Red-Team Regression Guards", () => {
     expect(getTeamRosterForYear("MIBR", 2016)).toBeNull();
     expect(getTeamRosterForYear("SK Gaming", 2016)?.some((p) => p.name === "coldzera")).toBe(true);
   });
+
+  it("QA Gate: 100% real 5-player unique rosters for all 15 eras x 32 teams (480 combinations)", () => {
+    const years = [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027];
+    let checked = 0;
+    for (const year of years) {
+      const teams = getEraTeams(year);
+      expect(teams.length, `Expected 32 teams in ${year}`).toBe(32);
+      for (const team of teams) {
+        const roster = getTeamRosterForYear(team.name, year);
+        expect(roster, `Missing roster for ${team.name} in ${year}`).not.toBeNull();
+        expect(roster!.length, `Expected 5 players for ${team.name} in ${year}`).toBe(5);
+        expect(new Set(roster!.map((p) => p.name)).size, `Duplicate player in ${team.name} (${year})`).toBe(5);
+        checked += 1;
+      }
+    }
+    expect(checked).toBe(480);
+  });
 });

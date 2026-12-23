@@ -656,3 +656,118 @@ export function resolvePlayerEraState(
     snapshot
   };
 }
+
+export interface TeamEraTrophy {
+  year: number;
+  event: string;
+  kind: "major" | "lan";
+}
+
+/**
+ * Canonical Majors & flagship Big Events won by each organization.
+ * Displayed era-bounded (<= state.year) in HltvTab team modals alongside simulatedTrophies.
+ */
+export const TEAM_ERA_TROPHIES: Record<string, readonly TeamEraTrophy[]> = {
+  "FNATIC": [
+    { year: 2013, event: "DreamHack Winter 2013", kind: "major" },
+    { year: 2015, event: "ESL One Katowice 2015", kind: "major" },
+    { year: 2015, event: "ESL One Cologne 2015", kind: "major" },
+    { year: 2016, event: "IEM Katowice 2016", kind: "lan" },
+    { year: 2018, event: "IEM Katowice 2018", kind: "lan" }
+  ],
+  "Ninjas in Pyjamas": [
+    { year: 2014, event: "ESL One Cologne 2014", kind: "major" },
+    { year: 2016, event: "DreamHack Masters Malmö 2016", kind: "lan" },
+    { year: 2016, event: "IEM Oakland 2016", kind: "lan" }
+  ],
+  "Virtus.pro": [
+    { year: 2014, event: "EMS One Katowice 2014", kind: "major" },
+    { year: 2017, event: "DreamHack Masters Las Vegas 2017", kind: "lan" },
+    { year: 2022, event: "IEM Rio Major 2022 (Outsiders)", kind: "major" }
+  ],
+  "LDLC": [
+    { year: 2014, event: "DreamHack Winter 2014", kind: "major" }
+  ],
+  "EnVyUs": [
+    { year: 2015, event: "DreamHack Open Cluj-Napoca 2015", kind: "major" },
+    { year: 2015, event: "IEM Gamescom 2015", kind: "lan" }
+  ],
+  "Luminosity": [
+    { year: 2016, event: "MLG Columbus 2016", kind: "major" }
+  ],
+  "SK Gaming": [
+    { year: 2016, event: "ESL One Cologne 2016", kind: "major" },
+    { year: 2017, event: "IEM Sydney 2017", kind: "lan" },
+    { year: 2017, event: "ESL One Cologne 2017", kind: "lan" }
+  ],
+  "Gambit": [
+    { year: 2017, event: "PGL Major Kraków 2017", kind: "major" },
+    { year: 2021, event: "IEM Katowice 2021", kind: "lan" }
+  ],
+  "Cloud9": [
+    { year: 2018, event: "ELEAGUE Major Boston 2018", kind: "major" },
+    { year: 2022, event: "IEM Dallas 2022", kind: "lan" }
+  ],
+  "Astralis": [
+    { year: 2017, event: "ELEAGUE Major Atlanta 2017", kind: "major" },
+    { year: 2018, event: "FACEIT Major London 2018", kind: "major" },
+    { year: 2019, event: "IEM Katowice Major 2019", kind: "major" },
+    { year: 2019, event: "StarLadder Berlin Major 2019", kind: "major" }
+  ],
+  "Team Liquid": [
+    { year: 2019, event: "IEM Sydney 2019", kind: "lan" },
+    { year: 2019, event: "ESL One Cologne 2019", kind: "lan" },
+    { year: 2019, event: "Intel Grand Slam S2", kind: "lan" }
+  ],
+  "NAVI": [
+    { year: 2020, event: "IEM Katowice 2020", kind: "lan" },
+    { year: 2021, event: "IEM Cologne 2021", kind: "lan" },
+    { year: 2021, event: "PGL Major Stockholm 2021", kind: "major" },
+    { year: 2024, event: "PGL Major Copenhagen 2024", kind: "major" }
+  ],
+  "FaZe Clan": [
+    { year: 2022, event: "IEM Katowice 2022", kind: "lan" },
+    { year: 2022, event: "PGL Major Antwerp 2022", kind: "major" },
+    { year: 2022, event: "IEM Cologne 2022", kind: "lan" },
+    { year: 2023, event: "Intel Grand Slam S4", kind: "lan" }
+  ],
+  "G2 Esports": [
+    { year: 2023, event: "IEM Katowice 2023", kind: "lan" },
+    { year: 2023, event: "IEM Cologne 2023", kind: "lan" },
+    { year: 2024, event: "IEM Dallas 2024", kind: "lan" }
+  ],
+  "Team Vitality": [
+    { year: 2023, event: "BLAST.tv Paris Major 2023", kind: "major" },
+    { year: 2024, event: "IEM Cologne 2024", kind: "lan" },
+    { year: 2025, event: "IEM Katowice 2025", kind: "lan" },
+    { year: 2025, event: "BLAST.tv Austin Major 2025", kind: "major" },
+    { year: 2025, event: "StarLadder Budapest Major 2025", kind: "major" }
+  ],
+  "Team Spirit": [
+    { year: 2024, event: "IEM Katowice 2024", kind: "lan" },
+    { year: 2024, event: "Perfect World Shanghai Major 2024", kind: "major" },
+    { year: 2025, event: "BLAST Bounty 2025", kind: "lan" }
+  ],
+  "MOUZ": [
+    { year: 2019, event: "ESL Pro League S10", kind: "lan" },
+    { year: 2023, event: "ESL Pro League S18", kind: "lan" },
+    { year: 2024, event: "ESL Pro League S19", kind: "lan" }
+  ],
+  "Falcons": [
+    { year: 2026, event: "IEM Cologne Major 2026", kind: "major" }
+  ],
+  "FURIA": [
+    { year: 2026, event: "PGL Major Singapore 2026", kind: "major" }
+  ],
+  "VeryGames": [
+    { year: 2013, event: "SLTV StarSeries VII", kind: "lan" }
+  ],
+  "Titan": [
+    { year: 2014, event: "DreamHack Stockholm Invitational", kind: "lan" }
+  ]
+};
+
+export function getTeamTrophiesForYear(teamName: string, currentYear: number): TeamEraTrophy[] {
+  const list = TEAM_ERA_TROPHIES[teamName] ?? [];
+  return list.filter((t) => t.year <= currentYear);
+}

@@ -3,7 +3,7 @@ export type Difficulty = "normal" | "hard";
 export type RoleId = "AWPer" | "Entry" | "IGL" | "Lurker" | "Support";
 export type TabId =
   | "play" | "faceit" | "esea" | "comps" | "academy" | "contracts"
-  | "seek" | "proteam" | "hltv" | "youtube" | "relations"
+  | "seek" | "proteam" | "structure" | "hltv" | "youtube" | "relations"
   | "shop" | "cases" | "dark" | "hof";
 
 export interface Stats {
@@ -162,6 +162,11 @@ export interface PlayerState {
   doneCollabs?: string[];
   affinities?: Record<string, number>;
   mediaQuota?: { monthKey: string; videos: number; streams: number };
+  hltvQuota?: { monthKey: string; bets: number; sims: number };
+  resolvedBets?: Array<{ id: string; teamA: string; teamB: string; pick: string; odds: number; stake: number; won: boolean; delta: number; score: string }>;
+  faceitPremiumMonthKey?: string;
+  coachProposals?: CoachProposal[];
+  orgLedger?: OrgLedgerEntry[];
   ownTeam?: OwnTeamState | null;
   betrayedTeams?: BetrayedTeamEntry[];
   loyaltyScore?: number;
@@ -341,4 +346,29 @@ export interface ProPlayerDef {
   baseRating: number;
   eraStart: number;
   eraEnd: number;
+}
+
+export interface CoachProposal {
+  id: string;
+  eventName: string;
+  location: string;
+  country: string;
+  format: "ONLINE" | "LAN";
+  tier: "AMATEUR" | "T3" | "T2" | "T1" | "MAJOR_QUAL" | "MAJOR";
+  minReqLabel: string;
+  entryFee: number;
+  travelCost: number;
+  prize: number;
+  fans: number;
+  winBonus: number;
+  status: "pending" | "accepted" | "declined" | "won" | "lost";
+  createdAt: string;
+}
+
+export interface OrgLedgerEntry {
+  id: string;
+  date: string;
+  label: string;
+  amount: number;
+  kind: "prize" | "travel" | "salary" | "entry" | "sponsor";
 }

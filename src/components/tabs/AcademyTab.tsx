@@ -198,7 +198,7 @@ export function AcademyTab({ state, onUpdate, notify }: Props) {
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <TeamLogo teamName={a.parentTeam} size={30} />
+                    <TeamLogo teamName={a.parentTeam} size={30} year={state.year} />
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 14 }}>
                         {a.country} {a.name}
@@ -277,6 +277,10 @@ export function AcademyTab({ state, onUpdate, notify }: Props) {
 
   const handleSupportMate = (mateId: string) => {
     const cost = 25;
+    if (state.ap < 1) {
+      notify("Pas assez d'AP (1 AP requis).");
+      return;
+    }
     if (state.money < cost) {
       notify("Pas assez d'argent (25 $ requis).");
       return;
@@ -294,6 +298,7 @@ export function AcademyTab({ state, onUpdate, notify }: Props) {
     onUpdate(
       {
         ...state,
+        ap: Math.max(0, state.ap - 1),
         money: Math.round((state.money - cost) * 100) / 100,
         academy: {
           ...acad,
@@ -543,7 +548,7 @@ export function AcademyTab({ state, onUpdate, notify }: Props) {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <TeamLogo teamName={acad.parentTeam} size={36} />
+            <TeamLogo teamName={acad.parentTeam} size={36} year={state.year} />
             <div>
               <h2 style={{ margin: 0 }}>
                 {acad.country} {acad.name}

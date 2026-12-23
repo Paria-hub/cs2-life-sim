@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { getEraTeams } from "../../data/gameData";
+import { ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
 import { TeamLogo } from "../TeamLogo";
 import { PickemCoin } from "../PickemCoin";
 import { clamp } from "../../engine/utils";
-import type { TeamDef } from "../../types/game";
+import type { TeamDef, WorldRankingState } from "../../types/game";
 
 interface Props {
   year: number;
+  worldState?: WorldRankingState;
   onClose: () => void;
   onResult: (medal: string) => void;
 }
@@ -73,8 +75,14 @@ function simulateSwiss(teams: TeamDef[]): Omit<SimResult, "hits" | "medal"> {
   return { threeZero, advanced, zeroThree };
 }
 
-export function PickemModal({ year, onClose, onResult }: Props) {
-  const pool = useMemo(() => getEraTeams(year).slice(0, 16), [year]);
+export function PickemModal({ year, worldState, onClose, onResult }: Props) {
+  const pool = useMemo(() => {
+    if (worldState) {
+      const live = getSortedWorldTeams(ensureWorldState(worldState, year), year);
+      if (live.length >= 16) return live.slice(0, 16);
+    }
+    return getEraTeams(year).slice(0, 16);
+  }, [year, worldState]);
 
   const [picks, setPicks] = useState<Record<BucketId, string[]>>({
     "3-0": [],
@@ -264,7 +272,7 @@ export function PickemModal({ year, onClose, onResult }: Props) {
                   else if (selectedTeam) placeTeam(selectedTeam, bucket);
                 }}
               >
-                {teamName ? <TeamLogo teamName={teamName} size={26} /> : <span className="muted" style={{ fontSize: 12 }}>+</span>}
+                {teamName ? <TeamLogo teamName={teamName} size={26} year={year} /> : <span className="muted" style={{ fontSize: 12 }}>+</span>}
               </button>
             );
           })}
@@ -341,7 +349,7 @@ export function PickemModal({ year, onClose, onResult }: Props) {
                           style={{ justifyContent: "space-between", borderColor: isWinner ? "var(--green)" : undefined }}
                         >
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                            <TeamLogo teamName={tm.name} size={18} />
+                            <TeamLogo teamName={tm.name} size={18} year={year} />
                             {tm.name}
                           </span>
                           <span style={{ fontFamily: "var(--mono)", fontSize: 10 }}>#{tm.rank}{isWinner ? " ✓" : ""}</span>
@@ -369,7 +377,7 @@ export function PickemModal({ year, onClose, onResult }: Props) {
                           style={{ justifyContent: "space-between", borderColor: nm && playoffSim?.sf[sfIdx] === nm ? "var(--green)" : undefined }}
                         >
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                            {nm && <TeamLogo teamName={nm} size={18} />}
+                            {nm && <TeamLogo teamName={nm} size={18} year={year} />}
                             {nm ?? "À choisir"}
                           </span>
                           {nm && playoffSim?.sf[sfIdx] === nm && <span>✓</span>}
@@ -393,7 +401,7 @@ export function PickemModal({ year, onClose, onResult }: Props) {
                       style={{ justifyContent: "space-between", borderColor: nm && playoffSim?.champ === nm ? "var(--green)" : undefined }}
                     >
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                        {nm && <TeamLogo teamName={nm} size={18} />}
+                        {nm && <TeamLogo teamName={nm} size={18} year={year} />}
                         {nm ?? "Finaliste"}
                       </span>
                       {nm && playoffSim?.champ === nm && <span>Champion</span>}
@@ -444,7 +452,7 @@ export function PickemModal({ year, onClose, onResult }: Props) {
                     className={`swiss-team-tile ${used ? "used" : ""} ${active ? "active" : ""}`}
                     title={`${team.name} (#${team.rank})`}
                   >
-                    <TeamLogo teamName={team.name} size={28} />
+                    <TeamLogo teamName={team.name} size={28} year={year} />
                     <span>{team.short}</span>
                   </button>
                 );
