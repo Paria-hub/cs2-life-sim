@@ -386,9 +386,13 @@ export function StartScreen({
             />
             {isProNicknameTaken(name) && (
               <div style={{ fontSize: 11.5, color: "var(--red)", marginTop: 4 }}>
-                {isFr
-                  ? "⛔ Pseudo réservé à un joueur pro (toutes ères confondues). Choisis un autre pseudo."
-                  : "⛔ Nickname reserved for a pro player (all eras). Pick another nickname."}
+                {pickLang(lang, {
+              fr: "⛔ Pseudo réservé à un joueur pro (toutes ères confondues). Choisis un autre pseudo.",
+              en: "⛔ Nickname reserved for a pro player (all eras). Pick another nickname.",
+              es: "⛔ Apodo reservado a un jugador pro. Elige otro.",
+              pt: "⛔ Apelido reservado a um jogador pro. Escolhe outro.",
+              ru: "⛔ Никнейм зарезервирован за про-игроком. Выбери другой."
+            })}
               </div>
             )}
           </div>
@@ -522,9 +526,13 @@ export function StartScreen({
               {getRoleDesc(activeRole.id, lang, activeRole.desc)} <span style={{ color: "var(--accent)", fontFamily: "var(--mono)" }}>• {activeRole.bonusText}</span>
               {hofUnlocked && (
                 <span style={{ display: "block", color: "var(--gold)", marginTop: 3 }}>
-                  {isFr
-                    ? "🔓 Rôle Coach débloqué (100% HoF) — gameplay Coach dédié bientôt disponible dans une prochaine MAJ."
-                    : "🔓 Coach role unlocked (100% HoF) — dedicated Coach gameplay coming in a future update."}
+                  {pickLang(lang, {
+                    fr: "🔓 Rôle Coach débloqué (100% HoF) — gameplay Coach dédié bientôt disponible dans une prochaine MAJ.",
+                    en: "🔓 Coach role unlocked (100% HoF) — dedicated Coach gameplay coming in a future update.",
+                    es: "🔓 Rol Coach desbloqueado (100% HoF) — gameplay dedicado próximamente.",
+                    pt: "🔓 Função Coach desbloqueada (100% HoF) — gameplay dedicado em breve.",
+                    ru: "🔓 Роль Тренера открыта (100% HoF) — геймплей тренера скоро появится."
+                  })}
                 </span>
               )}
             </div>

@@ -17,6 +17,7 @@ import { getActiveMapPoolForDate, getMatchRulesForDate } from "../data/mapPoolsB
 import { getCareerObjectives } from "../data/objectivesData";
 import { getTranslations } from "../i18n";
 import { SUPPORTED_LANGS, UI_PHRASES } from "../i18n/uiText";
+import { getPatchItemText, getPatchSummary, PATCH_NOTES } from "../data/patchNotes";
 import { MAP_SCENARIOS, pickMatchScenario, ROLE_SCENARIOS } from "../data/roleScenarios";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
@@ -1036,6 +1037,14 @@ describe("QA Red-Team Regression Guards", () => {
       for (const lang of SUPPORTED_LANGS) {
         const val = lang === "fr" ? frKey : pack[lang];
         expect(val.trim().length, `Empty UI_PHRASES[${frKey}][${lang}]`).toBeGreaterThan(0);
+      }
+    }
+    for (const entry of PATCH_NOTES) {
+      for (const lang of SUPPORTED_LANGS) {
+        expect(getPatchSummary(entry, lang).trim().length, `Empty PatchNote summary for ${lang}`).toBeGreaterThan(10);
+        for (const it of entry.items) {
+          expect(getPatchItemText(it, lang).trim().length, `Empty PatchItem for ${lang}`).toBeGreaterThan(10);
+        }
       }
     }
   });

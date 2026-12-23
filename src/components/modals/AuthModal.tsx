@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 import { signInAccount, signOutAccount, signUpAccount, type AuthSession, type UserProfile } from "../../engine/auth";
+import { pickLang } from "../../i18n/uiText";
+import type { LangCode } from "../../types/game";
 
 interface Props {
   session: AuthSession | null;
   profile: UserProfile | null;
   onAuthChange: (session: AuthSession | null, profile: UserProfile | null) => void;
   onClose: () => void;
+  lang?: LangCode;
 }
 
-export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
+export function AuthModal({ session, profile, onAuthChange, onClose, lang = "fr" }: Props) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,16 +35,16 @@ export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
     setBusy(false);
 
     if (!res.ok) {
-      setMsg({ kind: "error", text: res.error ?? "Erreur inconnue." });
+      setMsg({ kind: "error", text: res.error ?? pickLang(lang, { fr: "Erreur inconnue.", en: "Unknown error.", es: "Error desconocido.", pt: "Erro desconhecido.", ru: "Неизвестная ошибка." }) });
       return;
     }
     if (res.needsEmailConfirmation) {
-      setMsg({ kind: "ok", text: "Compte créé ! Vérifie ta boîte email pour confirmer ton compte, puis connecte-toi." });
+      setMsg({ kind: "ok", text: pickLang(lang, { fr: "Compte créé ! Vérifie ta boîte email pour confirmer, puis connecte-toi.", en: "Account created! Check your email to confirm, then sign in.", es: "¡Cuenta creada! Revisa tu correo para confirmar e inicia sesión.", pt: "Conta criada! Verifica o teu email para confirmar e faz login.", ru: "Аккаунт создан! Подтверди email и войди." }) });
       setMode("login");
       return;
     }
     onAuthChange(res.session ?? null, res.profile ?? null);
-    setMsg({ kind: "ok", text: mode === "login" ? "Connexion réussie !" : "Compte créé et connecté !" });
+    setMsg({ kind: "ok", text: mode === "login" ? pickLang(lang, { fr: "Connexion réussie !", en: "Signed in!", es: "¡Sesión iniciada!", pt: "Sessão iniciada!", ru: "Вход выполнен!" }) : pickLang(lang, { fr: "Compte créé et connecté !", en: "Account created & signed in!", es: "¡Cuenta creada!", pt: "Conta criada!", ru: "Аккаунт создан!" }) });
   };
 
   const handleLogout = async () => {
@@ -49,14 +52,14 @@ export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
     await signOutAccount();
     setBusy(false);
     onAuthChange(null, null);
-    setMsg({ kind: "ok", text: "Déconnecté." });
+    setMsg({ kind: "ok", text: pickLang(lang, { fr: "Déconnecté.", en: "Signed out.", es: "Sesión cerrada.", pt: "Sessão terminada.", ru: "Вы вышли." }) });
   };
 
   return (
-    <div className="modal-bg" onClick={onClose} role="dialog" aria-modal="true" aria-label="Compte joueur">
+    <div className="modal-bg" onClick={onClose} role="dialog" aria-modal="true" aria-label={pickLang(lang, { fr: "Compte joueur", en: "Player account", es: "Cuenta de jugador", pt: "Conta de jogador", ru: "Аккаунт игрока" })}>
       <div className="card modal-box" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <h2 style={{ margin: 0 }}>👤 Compte CS2 Life Sim</h2>
+          <h2 style={{ margin: 0 }}>👤 {pickLang(lang, { fr: "Compte CS2 Life Sim", en: "CS2 Life Sim Account", es: "Cuenta CS2 Life Sim", pt: "Conta CS2 Life Sim", ru: "Аккаунт CS2 Life Sim" })}</h2>
           <button className="btn btn-sm" onClick={onClose}>✕</button>
         </div>
 
@@ -64,18 +67,18 @@ export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div className="schedule-box" style={{ marginBottom: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <strong style={{ fontSize: 16 }}>{profile?.username ?? session.username ?? "Joueur"}</strong>
+                <strong style={{ fontSize: 16 }}>{profile?.username ?? session.username ?? "Player"}</strong>
                 {profile?.isAdmin && <span className="tag tag-gold">🛡️ ADMIN</span>}
               </div>
-              <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Connecté</div>
+              <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{pickLang(lang, { fr: "Connecté", en: "Signed in", es: "Conectado", pt: "Conectado", ru: "В сети" })}</div>
               {profile?.isAdmin && (
                 <div style={{ fontSize: 11.5, color: "var(--gold)", marginTop: 6 }}>
-                  Accès Admin Panel actif dans la barre du jeu.
+                  {pickLang(lang, { fr: "Accès Admin Panel actif dans la barre du jeu.", en: "Admin Panel access active in topbar.", es: "Acceso Admin activo.", pt: "Acesso Admin ativo.", ru: "Доступ к Админ-панели активен." })}
                 </div>
               )}
             </div>
             <button className="btn btn-danger btn-sm" disabled={busy} onClick={handleLogout}>
-              Se déconnecter
+              {pickLang(lang, { fr: "Se déconnecter", en: "Sign out", es: "Cerrar sesión", pt: "Sair", ru: "Выйти" })}
             </button>
           </div>
         ) : (
@@ -87,7 +90,7 @@ export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
                 style={{ flex: 1 }}
                 onClick={() => { setMode("login"); setMsg(null); }}
               >
-                Connexion
+                {pickLang(lang, { fr: "Connexion", en: "Sign in", es: "Iniciar sesión", pt: "Entrar", ru: "Вход" })}
               </button>
               <button
                 type="button"
@@ -95,13 +98,13 @@ export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
                 style={{ flex: 1 }}
                 onClick={() => { setMode("signup"); setMsg(null); }}
               >
-                Créer un compte
+                {pickLang(lang, { fr: "Créer un compte", en: "Sign up", es: "Registrarse", pt: "Criar conta", ru: "Регистрация" })}
               </button>
             </div>
 
             {mode === "signup" && (
               <div>
-                <label className="muted" style={{ fontSize: 11.5 }}>Pseudo</label>
+                <label className="muted" style={{ fontSize: 11.5 }}>{pickLang(lang, { fr: "Pseudo", en: "Nickname", es: "Apodo", pt: "Apelido", ru: "Никнейм" })}</label>
                 <input
                   className="input"
                   style={{ width: "100%", marginTop: 3 }}
@@ -128,7 +131,7 @@ export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
             </div>
 
             <div>
-              <label className="muted" style={{ fontSize: 11.5 }}>Mot de passe (min. 6 caractères)</label>
+              <label className="muted" style={{ fontSize: 11.5 }}>{pickLang(lang, { fr: "Mot de passe (min. 6 caractères)", en: "Password (min. 6 chars)", es: "Contraseña (mín. 6 car.)", pt: "Palavra-passe (mín. 6 car.)", ru: "Пароль (мин. 6 символов)" })}</label>
               <input
                 className="input"
                 style={{ width: "100%", marginTop: 3 }}
@@ -148,10 +151,10 @@ export function AuthModal({ session, profile, onAuthChange, onClose }: Props) {
             )}
 
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? "Chargement..." : mode === "login" ? "Se connecter" : "Créer mon compte"}
+              {busy ? pickLang(lang, { fr: "Chargement...", en: "Loading...", es: "Cargando...", pt: "A carregar...", ru: "Загрузка..." }) : mode === "login" ? pickLang(lang, { fr: "Se connecter", en: "Sign in", es: "Iniciar sesión", pt: "Entrar", ru: "Войти" }) : pickLang(lang, { fr: "Créer mon compte", en: "Create account", es: "Crear cuenta", pt: "Criar conta", ru: "Создать аккаунт" })}
             </button>
             <div className="muted" style={{ fontSize: 11, textAlign: "center" }}>
-              Optionnel : tu peux jouer hors-ligne sans compte avec les 4 slots locaux.
+              {pickLang(lang, { fr: "Optionnel : tu peux jouer hors-ligne sans compte avec les 4 slots locaux.", en: "Optional: play offline without an account using the 4 local save slots.", es: "Opcional: puedes jugar sin cuenta con las 4 ranuras locales.", pt: "Opcional: podes jogar offline sem conta com os 4 slots locais.", ru: "Необязательно: можно играть оффлайн без аккаунта в 4 локальных слотах." })}
             </div>
           </form>
         )}
