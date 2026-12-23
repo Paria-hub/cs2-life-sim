@@ -365,7 +365,7 @@ export function App() {
           >
             {state.ap > 0 ? `${t.spendApFirst} (${state.ap})` : state.workedToday < 1 ? t.workFirst : t.nextMonth}
           </button>
-          <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>⏭ Skip ({state.skipAp.month}/1)</button>
+          <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>Skip ({state.skipAp.month}/1)</button>
           <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
           <div className="topbar-utils">
             <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)} aria-label="Langue">
@@ -416,11 +416,11 @@ export function App() {
           disabled={state.drinks <= 0 || caffeine >= 2}
           onClick={() => {
             setCaffeine((c) => c + 1);
-            commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: "🥤 Canette bue (+20 Énergie)", kind: "good" });
+            commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: "Canette bue (+20 Énergie)", kind: "good" });
             playBeep(660, 0.05);
           }}
         >
-          🥤 Boire canette ({state.drinks})
+          Canette +20 Énergie ({state.drinks})
         </button>
       </div>
 
@@ -443,9 +443,9 @@ export function App() {
         <div className="grid-2">
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong>Planning 6 AP</strong>
-              <span>
-                🎯 {state.ap}/{state.apMax}
+              <strong>Planning quotidien</strong>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 12.5 }}>
+                {state.ap}/{state.apMax} AP
                 <span className="ap-dots">{Array.from({ length: state.apMax }).map((_, i) => <span key={i} className={`ap-dot ${i < state.ap ? "on" : ""}`} />)}</span>
               </span>
             </div>
@@ -486,7 +486,10 @@ export function App() {
             )}
 
             <div className={`schedule-box ${state.workedToday < 1 ? "priority" : ""}`}>
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌅 1. Matinée — Repos &amp; Travail obligatoire ({state.workedToday >= 1 ? "✅ fait" : "⏳ requis"})</div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)" }}>01. Matinée — Repos &amp; Travail</span>
+                <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? "Validé" : "Requis"}</span>
+              </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>Sieste ({state.dailyQ.nap}/1 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>Sport ({state.weeklySportLeft}/3 sem)</button>
@@ -501,7 +504,7 @@ export function App() {
             </div>
 
             <div className="schedule-box pm">
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>☀️ 2. Après-midi — Entraînement</div>
+              <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)", marginBottom: 8 }}>02. Après-midi — Entraînement</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 j)</button>
@@ -510,9 +513,9 @@ export function App() {
             </div>
 
             <div className="schedule-box ev">
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌙 3. Soirée — Compétition &amp; Stream</div>
+              <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)", marginBottom: 8 }}>03. Soirée — Compétition &amp; Stream</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>▶ Match FACEIT (-1 AP)</button>
+                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>Lancer Match FACEIT (-1 AP)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 j)</button>
               </div>
             </div>
@@ -547,15 +550,15 @@ export function App() {
                 );
               })}
             </div>
-            {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8 }}>😤 TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
-            <div className="row" style={{ marginBottom: 8 }}>
-              <span>🕵️ Hackusations : <strong>{state.hackusations ?? 0}%</strong></span>
-              <button className="btn btn-sm" disabled={(state.hackusations ?? 0) <= 0} onClick={() => { commit({ ...state, hackusations: Math.max(0, (state.hackusations ?? 0) - 18) }, { text: "📷 POV / Handcam postée (-18% hackusations)", kind: "good" }); notify("📷 POV / Handcam postée (-18% hackusations) !"); playBeep(520, 0.06); }}>
-                📷 Poster POV / Handcam
+            {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
+            <div className="row" style={{ marginBottom: 10 }}>
+              <span>Hackusations : <strong style={{ fontFamily: "var(--mono)" }}>{state.hackusations ?? 0}%</strong></span>
+              <button className="btn btn-sm" disabled={(state.hackusations ?? 0) <= 0} onClick={() => { commit({ ...state, hackusations: Math.max(0, (state.hackusations ?? 0) - 18) }, { text: "POV / Handcam postée (-18% hackusations)", kind: "good" }); notify("POV / Handcam postée (-18% hackusations)"); playBeep(520, 0.06); }}>
+                Poster POV / Handcam
               </button>
             </div>
             <div className="log-list">
-              {state.logs.map((l, i) => <div key={i} className={`log-item ${l.kind}`}><strong>{l.date}</strong> — {l.text}</div>)}
+              {state.logs.map((l, i) => <div key={i} className={`log-item ${l.kind}`}><span style={{ color: "var(--muted)", fontFamily: "var(--mono)", fontSize: 11, flexShrink: 0 }}>{l.date}</span><span>{l.text}</span></div>)}
             </div>
           </div>
         </div>
