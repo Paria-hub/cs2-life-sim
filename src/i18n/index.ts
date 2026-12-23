@@ -24,7 +24,7 @@ const DICT: Record<LangCode, Translations> = {
     tabs: {
       play: "Accueil", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Cups", academy: "Académies",
       contracts: "Contrats", seek: "Seek Team", proteam: "Team Pro", structure: "Structure", hltv: "HLTV",
-      youtube: "YT / Twitch", relations: "Relations", shop: "Setup PC", cases: "Caisses", dark: "Marché Noir", hof: "HoF"
+      youtube: "YT / Twitch", social: "X / Pulse", relations: "Relations", shop: "Setup PC", cases: "Caisses", dark: "Marché Noir", hof: "HoF"
     },
     patchNotes: "Patch Notes"
   },
@@ -38,7 +38,7 @@ const DICT: Record<LangCode, Translations> = {
     tabs: {
       play: "Home", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Cups", academy: "Academies",
       contracts: "Contracts", seek: "Seek Team", proteam: "Pro Team", structure: "Structure", hltv: "HLTV",
-      youtube: "YT / Twitch", relations: "Contacts", shop: "PC Setup", cases: "Cases", dark: "Black Market", hof: "HoF"
+      youtube: "YT / Twitch", social: "X / Pulse", relations: "Contacts", shop: "PC Setup", cases: "Cases", dark: "Black Market", hof: "HoF"
     },
     patchNotes: "Patch Notes"
   },
@@ -52,7 +52,7 @@ const DICT: Record<LangCode, Translations> = {
     tabs: {
       play: "Inicio", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Copas", academy: "Academias",
       contracts: "Contratos", seek: "Seek Team", proteam: "Equipo Pro", structure: "Estructura", hltv: "HLTV",
-      youtube: "YT / Twitch", relations: "Contactos", shop: "PC Setup", cases: "Cajas", dark: "Mercado Negro", hof: "HoF"
+      youtube: "YT / Twitch", social: "X / Pulse", relations: "Contactos", shop: "PC Setup", cases: "Cajas", dark: "Mercado Negro", hof: "HoF"
     },
     patchNotes: "Notas"
   },
@@ -66,7 +66,7 @@ const DICT: Record<LangCode, Translations> = {
     tabs: {
       play: "Início", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Copas", academy: "Academias",
       contracts: "Contratos", seek: "Seek Team", proteam: "Time Pro", structure: "Estrutura", hltv: "HLTV",
-      youtube: "YT / Twitch", relations: "Contatos", shop: "PC Setup", cases: "Caixas", dark: "Mercado Negro", hof: "HoF"
+      youtube: "YT / Twitch", social: "X / Pulse", relations: "Contatos", shop: "PC Setup", cases: "Caixas", dark: "Mercado Negro", hof: "HoF"
     },
     patchNotes: "Patch Notes"
   },
@@ -80,7 +80,7 @@ const DICT: Record<LangCode, Translations> = {
     tabs: {
       play: "Главная", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Турниры", academy: "Академии",
       contracts: "Контракты", seek: "Seek Team", proteam: "Про-команда", structure: "Структура", hltv: "HLTV",
-      youtube: "YT / Twitch", relations: "Контакты", shop: "ПК", cases: "Кейсы", dark: "Тёмный рынок", hof: "HoF"
+      youtube: "YT / Twitch", social: "X / Pulse", relations: "Контакты", shop: "ПК", cases: "Кейсы", dark: "Тёмный рынок", hof: "HoF"
     },
     patchNotes: "Обновления"
   }
