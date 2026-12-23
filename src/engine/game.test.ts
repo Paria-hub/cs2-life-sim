@@ -16,6 +16,7 @@ import { getTeamPixelLogo } from "../data/teamPixelLogos";
 import { getTrophyMatrix, type TrophyKind } from "../components/TrophySprite";
 import { applyMatchResultToWorld, applyMercatoTransfer, applyMonthlyWorldDecay, applyRosterDisbandPenalty, initWorldState } from "./worldSim";
 import { BANNED_PROS, getActiveScandalsForMonth, getArchivedBansForYear, getProBanStatus } from "../data/bannedPros";
+import { getFullYearEvents, getUpcomingEvents } from "../data/eventCalendar";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -470,5 +471,21 @@ describe("Banned Pros Temporal Lifecycle & Zero-Spoiler Archives", () => {
 
     const jamppi = BANNED_PROS.find((p) => p.id === "jamppi")!;
     expect(getProBanStatus(jamppi, 2026, 0)).toBe("rehabilitated");
+  });
+});
+
+describe("HLTV Era-Adaptive Event Calendar", () => {
+  it("computes sorted exact-day countdowns across eras", () => {
+    const up2026 = getUpcomingEvents(2026, 0, 1, 5);
+    expect(up2026).toHaveLength(5);
+    expect(up2026[0]?.name).toBe("HLTV Awards");
+    expect(up2026[0]?.daysUntil).toBe(9);
+    for (let i = 0; i < up2026.length - 1; i++) {
+      expect(up2026[i]!.daysUntil).toBeLessThanOrEqual(up2026[i + 1]!.daysUntil);
+    }
+
+    expect(getFullYearEvents(2014).some((e) => e.name.includes("DreamHack Winter"))).toBe(true);
+    expect(getFullYearEvents(2016).some((e) => e.name.includes("MLG Columbus"))).toBe(true);
+    expect(getFullYearEvents(2026).some((e) => e.name.includes("IEM Kraków"))).toBe(true);
   });
 });

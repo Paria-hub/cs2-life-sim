@@ -3,6 +3,7 @@ import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, resolvePlayerEraState } from "../../data/teamHistory";
 import { getArchivedBansForYear, getBanTypeLabel, getProBanStatus } from "../../data/bannedPros";
+import { getFullYearEvents, getUpcomingEvents, ORGANIZER_BADGE } from "../../data/eventCalendar";
 import { applyMatchResultToWorld, ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
 import { TrophySprite } from "../TrophySprite";
 import {
@@ -274,6 +275,7 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
   const [matches, setMatches] = useState<SimulatedMatch[]>(() => getInitialMatches());
   const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year));
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(false);
+  const [showFullCalendar, setShowFullCalendar] = useState(false);
   const [betHistory, setBetHistory] = useState<Array<{ id: string; team: string; odds: number; won: boolean; delta: number }>>([]);
 
   const simulateMercatoTick = () => {
@@ -338,6 +340,12 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
     [state.year, state.month]
   );
   const isAltHistory = (state.startYear ?? state.year) < 2026;
+  const upcomingEvents = useMemo(
+    () => getUpcomingEvents(state.year, state.month, state.day, 5),
+    [state.year, state.month, state.day]
+  );
+  const fullYearEvents = useMemo(() => getFullYearEvents(state.year), [state.year]);
+  const MONTH_SHORT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."] as const;
 
   const liveWorld = useMemo(
     () => ensureWorldState(state.worldState, state.year, state.month),
@@ -536,8 +544,81 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
           </div>
         </div>
 
-        {/* Right column: Betting + Simulated Matches + Mercato */}
+        {/* Right column: HLTV Events Countdown + Betting + Simulated Matches + Mercato */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {/* HLTV-style EVENTS countdown widget */}
+          <div className="card" style={{ padding: "12px 14px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, fontWeight: 800, letterSpacing: "0.08em", color: "var(--muted)" }}>
+                EVENTS • {state.year}
+              </span>
+              <span className="muted" style={{ fontSize: 10.5 }}>
+                MAJ {state.day} {MONTH_SHORT[state.month]}
+              </span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, borderRadius: 6, overflow: "hidden", border: "1px solid var(--border)" }}>
+              {upcomingEvents.map((ev) => {
+                const badge = ORGANIZER_BADGE[ev.organizer];
+                return (
+                  <div
+                    key={`${ev.id}-${ev.year}`}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: "8px 10px",
+                      background: ev.isOngoing ? "rgba(250, 204, 21, 0.08)" : "var(--surface-2)",
+                      borderBottom: "1px solid var(--border)"
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 4,
+                        background: badge.bg,
+                        color: badge.fg,
+                        fontFamily: "var(--mono)",
+                        fontSize: 9.5,
+                        fontWeight: 900,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        border: "1px solid rgba(255,255,255,0.08)"
+                      }}
+                    >
+                      {badge.short}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+                      <div style={{ fontWeight: 800, fontSize: 12.5, display: "flex", alignItems: "center", gap: 5 }}>
+                        <span>{ev.name}</span>
+                        {ev.category === "major" && <span className="tag tag-gold" style={{ fontSize: 9 }}>MAJOR</span>}
+                      </div>
+                      <div className="muted" style={{ fontSize: 11.5 }}>
+                        {ev.isOngoing
+                          ? "EN COURS"
+                          : ev.daysUntil === 0
+                            ? "Aujourd'hui"
+                            : ev.daysUntil === 1
+                              ? "1 jour"
+                              : `${ev.daysUntil} jours`}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ width: "100%", marginTop: 8, justifyContent: "center" }}
+              onClick={() => setShowFullCalendar(true)}
+            >
+              Event calendar ({state.year})
+            </button>
+          </div>
+
           {/* Quick Match Betting */}
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
@@ -776,6 +857,68 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Full Year Event Calendar Modal */}
+      {showFullCalendar && (
+        <div
+          className="modal-bg"
+          onClick={() => setShowFullCalendar(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Calendrier HLTV ${state.year}`}
+        >
+          <div className="card modal-box" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <div>
+                <h2 style={{ margin: 0 }}>📅 Calendrier HLTV {state.year}</h2>
+                <div className="muted" style={{ fontSize: 12 }}>Tournois adaptés à l&apos;ère courante.</div>
+              </div>
+              <button className="btn btn-sm" onClick={() => setShowFullCalendar(false)}>✕</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 420, overflowY: "auto" }}>
+              {fullYearEvents.map((ev) => {
+                const badge = ORGANIZER_BADGE[ev.organizer];
+                return (
+                  <div key={ev.id} className="row" style={{ padding: "8px 10px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <span
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 4,
+                          background: badge.bg,
+                          color: badge.fg,
+                          fontFamily: "var(--mono)",
+                          fontSize: 9,
+                          fontWeight: 900,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0
+                        }}
+                      >
+                        {badge.short}
+                      </span>
+                      <div>
+                        <strong style={{ fontSize: 13 }}>{ev.name}</strong>
+                        <div className="muted" style={{ fontSize: 11 }}>
+                          {ev.day} {MONTH_SHORT[ev.month]} {state.year} • {ev.durationDays} j
+                        </div>
+                      </div>
+                    </div>
+                    <span className={`tag ${ev.category === "major" ? "tag-gold" : ev.category === "awards" ? "tag-ok" : ""}`}>
+                      {ev.category.toUpperCase()}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+              <button className="btn btn-primary btn-sm" onClick={() => setShowFullCalendar(false)}>Fermer</button>
+            </div>
           </div>
         </div>
       )}
