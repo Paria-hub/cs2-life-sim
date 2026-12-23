@@ -483,6 +483,15 @@ export function StartScreen({
                 </button>
               ))}
             </div>
+            <div style={{ marginTop: 6, fontSize: 11.2, lineHeight: 1.35, color: "var(--gold)" }}>
+              {pickLang(lang, {
+                fr: "🌍 Nationalité de ton joueur (pas la langue du jeu — pour changer la langue, utilise le menu en haut à droite).",
+                en: "🌍 Your player's nationality (not the game language — use the top-right selector to change UI language).",
+                es: "🌍 Nacionalidad de tu jugador (no el idioma del juego — usa el menú arriba a la derecha para cambiar el idioma).",
+                pt: "🌍 Nacionalidade do teu jogador (não o idioma do jogo — usa o menu no canto superior direito para mudar o idioma).",
+                ru: "🌍 Национальность твоего игрока (не язык интерфейса — язык игры меняется в меню вверху справа)."
+              })}
+            </div>
           </div>
 
           <div className="aaa-field-group">
