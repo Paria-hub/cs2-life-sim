@@ -166,26 +166,9 @@ export function StartScreen({
               CS2 <span>LIFE SIM</span>
             </h1>
 
-            {/* Lit Trophy + Dynamic Era Top 3 Crossfade Podium */}
+            {/* Arena Key Art shows the illuminated golden trophy; Top 3 crossfade sits cleanly over the crowd */}
             <div key={spotlight.key} className="hero-stage-crossfade">
-              <div className="hero-trophy-wrap" aria-hidden="true">
-                <svg width="76" height="72" viewBox="0 0 80 76" className="hero-trophy-svg">
-                  <defs>
-                    <linearGradient id="ht-gold" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#fde68a" />
-                      <stop offset="50%" stopColor="#e89a2c" />
-                      <stop offset="100%" stopColor="#92400e" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M22 10 H58 V28 C58 41 49 48 40 48 C31 48 22 41 22 28 Z" fill="url(#ht-gold)" />
-                  <path d="M22 16 H11 C11 29 16 35 24 35" fill="none" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" />
-                  <path d="M58 16 H69 C69 29 64 35 56 35" fill="none" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" />
-                  <rect x="36" y="48" width="8" height="10" fill="#b45309" />
-                  <rect x="26" y="58" width="28" height="6" rx="2" fill="url(#ht-gold)" />
-                  <rect x="21" y="64" width="38" height="5" rx="2" fill="#1e2431" stroke="#e89a2c" strokeWidth="1" />
-                  <polygon points="40,18 45,28 40,34 35,28" fill="#12161f" opacity="0.55" />
-                </svg>
-              </div>
+              <div className="hero-arena-spacer" aria-hidden="true" />
 
               <div className="hero-podium-row">
                 {podiumOrder.map((p, idx) => {
