@@ -203,6 +203,7 @@ export interface TeamDef {
   tier: 1 | 2 | 3;
   country: string;
   elo: number;
+  hltvPoints?: number;
   rank: number;
   logo: { bg: string; fg: string; txt: string; shape: "hex" | "diamond" | "circle" | "slash" | "shield" };
 }

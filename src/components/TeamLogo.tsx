@@ -37,8 +37,11 @@ export function TeamLogo({ teamName, size = 22 }: Props) {
           verticalAlign: "middle",
           flexShrink: 0,
           imageRendering: "pixelated",
-          borderRadius: Math.max(3, Math.round(size * 0.14)),
-          background: sprite.bg
+          display: "block",
+          background: sprite.bg,
+          outline: "1px solid rgba(255,255,255,0.08)",
+          outlineOffset: -1,
+          borderRadius: size >= 32 ? 4 : 2
         }}
       >
         <rect x="0" y="0" width="16" height="16" fill={sprite.bg} />

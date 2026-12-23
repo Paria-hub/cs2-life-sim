@@ -207,6 +207,12 @@ describe("Anti-Exploit & Career Creation Invariants", () => {
     expect(getEraTeams(2019)[0]?.name).toBe("Astralis");
     expect(getEraTeams(2021)[0]?.name).toBe("NAVI");
     expect(getEraTeams(2025)[0]?.name).toBe("Team Spirit");
+    expect(getEraTeams(2026)[0]?.hltvPoints).toBe(1000);
+    expect(getEraTeams(2026)[1]?.hltvPoints ?? 0).toBeLessThan(1000);
+    expect(getEraTeams(2026)[31]?.hltvPoints ?? 999).toBeLessThanOrEqual(60);
+    for (let i = 0; i < 31; i++) {
+      expect(getEraTeams(2026)[i]?.hltvPoints ?? 0).toBeGreaterThanOrEqual(getEraTeams(2026)[i + 1]?.hltvPoints ?? 0);
+    }
   });
 });
 
