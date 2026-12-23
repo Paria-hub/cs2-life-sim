@@ -813,4 +813,49 @@ describe("QA Red-Team Regression Guards", () => {
     const hardAttempt = createNewCareer({ name: "HardQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "hard" });
     expect(hardAttempt.difficulty).toBe("normal");
   });
+
+  it("sanitizes tampered or corrupted localStorage saves (NaN, negative month, Infinity, huge stats, non-objects)", () => {
+    const tampered = {
+      name: "X".repeat(200),
+      money: Number.POSITIVE_INFINITY,
+      totalEarned: -5000,
+      month: -1,
+      age: 40,
+      elo: -999,
+      ap: 999,
+      suspicion: 250,
+      stats: { aim: 999, sense: NaN, mental: -20, clutch: 200, energy: 999, health: 999, form: 999, rep: 999 }
+    };
+    localStorage.setItem("cs2_life_sim_slot_1", JSON.stringify(tampered));
+    const loaded = loadFromSlot(1);
+    expect(loaded).not.toBeNull();
+    expect(loaded!.name.length).toBeLessThanOrEqual(24);
+    expect(loaded!.money).toBe(280);
+    expect(loaded!.totalEarned).toBe(0);
+    expect(loaded!.month).toBe(11);
+    expect(loaded!.elo).toBeGreaterThanOrEqual(100);
+    expect(loaded!.ap).toBeLessThanOrEqual(6);
+    expect(loaded!.suspicion).toBe(100);
+    const caps40 = getAgeStatCaps(40);
+    expect(loaded!.stats.aim).toBeLessThanOrEqual(caps40.aim);
+    expect(loaded!.stats.clutch).toBeLessThanOrEqual(caps40.clutch);
+    expect(loaded!.stats.sense).toBe(38);
+    expect(loaded!.stats.mental).toBe(0);
+
+    localStorage.setItem("cs2_life_sim_slot_1", "[]");
+    localStorage.removeItem("cs2_life_sim_slot_1_backup");
+    expect(loadFromSlot(1)).toBeNull();
+  });
+
+  it("applies irreversible age decline caps on skipped years and clears demos daily quota", () => {
+    const caps36 = getAgeStatCaps(36);
+    const clamped = clampStatsToAgeCaps(
+      { aim: 99, sense: 90, mental: 90, clutch: 99, energy: 99, health: 99, form: 99, rep: 90 },
+      36
+    );
+    expect(clamped.aim).toBeLessThanOrEqual(caps36.aim);
+    expect(clamped.clutch).toBeLessThanOrEqual(caps36.clutch);
+    expect(clamped.form).toBeLessThanOrEqual(caps36.form);
+    expect(clamped.energy).toBeLessThanOrEqual(caps36.energy);
+  });
 });

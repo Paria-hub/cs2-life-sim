@@ -125,7 +125,7 @@ export interface PlayerState {
   ap: number;
   apMax: number;
   workedToday: number;
-  dailyQ: { kovaak: number; dm: number; stream: number; nap: number };
+  dailyQ: { kovaak: number; dm: number; stream: number; nap: number; demos?: number };
   weeklySportLeft: number;
   skipAp: { week: number; month: number; year: number };
   lastFaceitLvlForSkipAp: number;
@@ -167,6 +167,11 @@ export interface PlayerState {
   resolvedBets?: Array<{ id: string; teamA: string; teamB: string; pick: string; odds: number; stake: number; won: boolean; delta: number; score: string }>;
   faceitPremiumMonthKey?: string;
   coachProposals?: CoachProposal[];
+  coachProposalMonthKey?: string;
+  coachDueThisMonth?: number;
+  pendingEventId?: string;
+  proStaffMonthKey?: string;
+  negotiationResults?: Record<string, "won" | "lost">;
   orgLedger?: OrgLedgerEntry[];
   recentProMatches?: Array<{ id: string; teamA: string; teamB: string; scoreA: number; scoreB: number; map: string; event: string; mvp: string; isLiveBet?: boolean }>;
   injuryMonthsLeft?: number;

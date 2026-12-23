@@ -42,6 +42,7 @@ export function FeedbackModal({ defaultName, onClose, onSent }: Props) {
         <textarea
           className="input"
           style={{ width: "100%", minHeight: 90, marginBottom: 10 }}
+          maxLength={500}
           value={msg}
           onChange={(e) => setMsg(e.target.value)}
           placeholder="Un bug, une idée ou un avis ?"

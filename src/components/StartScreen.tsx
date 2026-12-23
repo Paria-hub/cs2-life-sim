@@ -369,6 +369,7 @@ export function StartScreen({
             <input
               id="cs2-nickname"
               className="aaa-underline-input"
+              maxLength={24}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Kovax"
