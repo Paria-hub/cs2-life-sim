@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r17";
+export const PATCH_REVISION = "2026-12-23-r18";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -59,7 +59,8 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "new", text: "Système d'intégrité complet & Toggle Cheat (Pré-Match / Mid-Match dans MatchRoom, visible uniquement si équipement Marché Noir possédé) : risque contextuel Online 1.0× / ESEA 1.35× / LAN Offline 2.2×, ban live instantané (VAC BAN / ADMIN LAN BAN / ESIC 322), machine à états Hackusations (Clean → Clips → Sous enquête → Avertissement final → Banni), POV/Handcam 1×/mois (-1 AP, plus efficace si legit), et écran FIN DE PARTIE — BANNI écrit (trophées vacated, Coach HoF verrouillé)." },
       { type: "new", text: "Nouvel onglet 𝕏 Pulse Esport (procédural, zéro API, adapté à chaque ère 2013–2027+) : rumeurs mercato, HLTV Awards, équipe du moment, débats GOAT sans spoiler d'ère, drama/trahisons/hackusations, sondages communautaires, likes, réponses (Humble / Pro / Trash-talk) et ring buffer persisté à 60 posts max." },
       { type: "new", text: "Hero Spotlight dynamique Butterfly Effect (StartScreen) : sur tout slot contenant une sauvegarde vivante, les 3 équipes affichées (ex. Falcons, Furia & Vitality) et le podium #1/#2/#3 reflètent automatiquement le worldState live (transferts IA + joueur s'il atteint le Top 3), même si le joueur est encore Solo Queue / Amateur." },
-      { type: "fix", text: "Correctifs QA Re-Audit (NEW-01 à NEW-06) : persistance round-par-round du Toggle Cheat (anti-skip F5 mid-match + deltas dans pendingResultRef), désactivation de Simuler la fin après activation du Toggle, écran BANNI forcé sur state.ended (y compris après F5 ou achat Marché Noir à 100%), anti-collision pseudo dans le Hero Spotlight, mémoïsation loadFromSlot, anti double-clic playRound, et contraste Light Mode sur StartScreen." }
+      { type: "fix", text: "Correctifs QA Re-Audit (NEW-01 à NEW-06) : persistance round-par-round du Toggle Cheat (anti-skip F5 mid-match + deltas dans pendingResultRef), désactivation de Simuler la fin après activation du Toggle, écran BANNI forcé sur state.ended (y compris après F5 ou achat Marché Noir à 100%), anti-collision pseudo dans le Hero Spotlight, mémoïsation loadFromSlot, anti double-clic playRound, et contraste Light Mode sur StartScreen." },
+      { type: "new", text: "Mur de la Honte permanent (recordBannedCareerInShame) : toute carrière bannie définitivement (VAC BAN, ESIC 322 ou ADMIN LAN BAN) est archivée une seule fois dans le Hall of Fame local et y reste définitivement même si le slot de sauvegarde est supprimé." }
     ]
   }
 ];

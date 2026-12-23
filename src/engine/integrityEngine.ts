@@ -109,3 +109,51 @@ export function getPovCleanupDelta(state: PlayerState): number {
   const isLegit = !canUseCheatToggle(state);
   return isLegit ? 26 : 12;
 }
+
+const HOF_STORAGE_KEY = "cs2_life_sim_hof";
+
+/**
+ * Permanently archives a banned career into the local Wall of Shame (cs2_life_sim_hof).
+ * Survives slot deletion (deleteSlot never clears cs2_life_sim_hof).
+ * Deduplicates by (name, year, banType) so a ban is recorded exactly once.
+ */
+export function recordBannedCareerInShame(state: PlayerState, banType: BanReasonType): void {
+  try {
+    const raw = localStorage.getItem(HOF_STORAGE_KEY);
+    const list = raw ? (JSON.parse(raw) as Array<Record<string, unknown>>) : [];
+    const safeList = Array.isArray(list) ? list : [];
+    const alreadyExists = safeList.some(
+      (row) =>
+        row &&
+        row.banned === true &&
+        row.name === state.name &&
+        row.year === state.year &&
+        row.banType === banType
+    );
+    if (alreadyExists) return;
+
+    const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
+    const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
+    safeList.unshift({
+      id: `ban_${Date.now()}_${state.year}`,
+      name: state.name,
+      legacy_score: legacy,
+      legacyScore: legacy,
+      majors: state.majorsWon,
+      mvps: state.mvps,
+      rating,
+      elo: state.elo,
+      fans: state.fans,
+      totalEarned: state.totalEarned,
+      year: state.year,
+      prestigeAwarded: 0,
+      suspicion: 100,
+      banned: true,
+      banType,
+      retiredAt: new Date().toLocaleDateString("fr-FR")
+    });
+    localStorage.setItem(HOF_STORAGE_KEY, JSON.stringify(safeList.slice(0, 100)));
+  } catch {
+    /* ignore storage error */
+  }
+}
