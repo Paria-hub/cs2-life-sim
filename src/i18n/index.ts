@@ -102,6 +102,12 @@ export function detectSystemLang(): LangCode {
 
 export function getInitialLang(): LangCode {
   try {
+    const params = new URLSearchParams(window.location.search);
+    const urlLang = (params.get("lang") ?? "").slice(0, 2).toLowerCase() as LangCode;
+    if (DICT[urlLang]) {
+      persistLang(urlLang);
+      return urlLang;
+    }
     const saved = localStorage.getItem(I18N_KEY) as LangCode | null;
     if (saved && DICT[saved]) return saved;
   } catch { /* ignore */ }

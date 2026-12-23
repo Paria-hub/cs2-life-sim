@@ -852,7 +852,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" }}>
               <h3>Matchs Pro Simulés</h3>
               <button className="btn btn-sm" disabled={hltvQuota.sims >= MAX_MONTHLY_SIMS} onClick={handleSimulateMatch}>
-                🎲 Simuler ({hltvQuota.sims}/{MAX_MONTHLY_SIMS})
+                🎲 {isFr ? "Simuler" : "Simulate"} ({hltvQuota.sims}/{MAX_MONTHLY_SIMS})
               </button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 240, overflowY: "auto" }}>
@@ -893,7 +893,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                 <div className="muted" style={{ fontSize: 11 }}>Flux dynamique IA : rumeurs pouvant passer en officiel ou capoter.</div>
               </div>
               <button type="button" className="btn btn-sm" onClick={simulateMercatoTick}>
-                Actualiser Mercato
+                {isFr ? "Actualiser Mercato" : "Refresh Mercato"}
               </button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 340, overflowY: "auto" }}>
@@ -1085,7 +1085,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
             <div>
-              <h3 style={{ margin: 0 }}>🏛️ Musée des Équipes Disparues ({state.year})</h3>
+              <h3 style={{ margin: 0 }}>{isFr ? `🏛️ Musée des Équipes Disparues (${state.year})` : `🏛️ Defunct Orgs Museum (${state.year})`}</h3>
               <div className="muted" style={{ fontSize: 12 }}>Organisations historiques fermées ou rebrandées avant {state.year}.</div>
             </div>
             <span className="tag">{defunctOrgs.length} archives</span>
