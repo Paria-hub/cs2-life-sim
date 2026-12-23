@@ -36,6 +36,9 @@ interface Props {
   onLoadSlot: (n: number) => void;
   onDeleteSlot: (n: number) => void;
   onShowPatchNotes: () => void;
+  authLabel?: string;
+  isAdmin?: boolean;
+  onOpenAuth?: () => void;
   onStart: (opts: {
     name: string;
     originId: string;
@@ -51,7 +54,7 @@ interface Props {
 }
 
 export function StartScreen({
-  lang, t, slot, slots, darkMode, onToggleTheme, onChangeLang, onSelectSlot, onLoadSlot, onDeleteSlot, onShowPatchNotes, onStart
+  lang, t, slot, slots, darkMode, onToggleTheme, onChangeLang, onSelectSlot, onLoadSlot, onDeleteSlot, onShowPatchNotes, authLabel, isAdmin, onOpenAuth, onStart
 }: Props) {
   const [name, setName] = useState("Kovax");
   const [originId, setOriginId] = useState("FR");
@@ -131,6 +134,15 @@ export function StartScreen({
           )}
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          {onOpenAuth && (
+            <button
+              type="button"
+              className={`btn btn-sm ${isAdmin ? "btn-primary" : ""}`}
+              onClick={onOpenAuth}
+            >
+              {isAdmin ? "🛡️ " : "👤 "}{authLabel || (isFr ? "Compte" : "Account")}
+            </button>
+          )}
           <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => onChangeLang(e.target.value as LangCode)} aria-label="Langue">
             <option value="fr">FR</option>
             <option value="en">EN</option>

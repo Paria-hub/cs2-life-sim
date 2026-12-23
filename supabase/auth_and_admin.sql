@@ -1,0 +1,115 @@
+-- ============================================================================
+-- CS2 Life Sim v0.0.1 — Auth Comptes Joueurs, Profils RBAC & Admin Panel
+-- À exécuter EN UNE SEULE FOIS dans : Supabase Dashboard -> SQL Editor -> Run
+-- ============================================================================
+
+-- 1. Table profiles liée à auth.users (RBAC strict : is_admin = false par défaut)
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  username text UNIQUE NOT NULL,
+  is_admin boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 2. Activer Row Level Security (RLS)
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+-- Lecture de son propre profil uniquement
+DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
+CREATE POLICY "profiles_select_own"
+  ON public.profiles FOR SELECT
+  USING (auth.uid() = id);
+
+-- Mise à jour de son pseudo uniquement (INTERDICTION de modifier is_admin côté client)
+DROP POLICY IF EXISTS "profiles_update_own_username" ON public.profiles;
+CREATE POLICY "profiles_update_own_username"
+  ON public.profiles FOR UPDATE
+  USING (auth.uid() = id)
+  WITH CHECK (
+    auth.uid() = id
+    AND is_admin = (SELECT p.is_admin FROM public.profiles p WHERE p.id = auth.uid())
+  );
+
+-- 3. Trigger auto-création de profil lors de l'inscription Supabase Auth
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  raw_name text;
+  safe_name text;
+BEGIN
+  raw_name := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'username'), ''), split_part(NEW.email, '@', 1), 'Player');
+  safe_name := LEFT(REGEXP_REPLACE(raw_name, '[^a-zA-Z0-9_-]', '', 'g'), 24);
+  IF safe_name = '' THEN
+    safe_name := 'Player';
+  END IF;
+
+  INSERT INTO public.profiles (id, username, is_admin)
+  VALUES (NEW.id, safe_name || '_' || LEFT(NEW.id::text, 4), false)
+  ON CONFLICT (id) DO NOTHING;
+
+  -- Si le pseudo exact est libre, on l'utilise directement
+  BEGIN
+    UPDATE public.profiles SET username = safe_name WHERE id = NEW.id;
+  EXCEPTION WHEN unique_violation THEN
+    -- Garde le suffixe unique
+    NULL;
+  END;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- 4. Sécurisation decrement_total_careers (jamais négatif)
+CREATE OR REPLACE FUNCTION public.decrement_total_careers()
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+AS $$
+  UPDATE public.game_stats
+  SET total_careers = GREATEST(0, total_careers - 1)
+  WHERE id = 1;
+$$;
+
+-- 5. RPC Admin sécurisée (vérifie is_admin côté serveur avant tout reset)
+CREATE OR REPLACE FUNCTION public.admin_reset_stats()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND is_admin = true
+  ) THEN
+    RAISE EXCEPTION 'Forbidden: admin role required';
+  END IF;
+
+  UPDATE public.game_stats
+  SET total_players = 0, total_careers = 0
+  WHERE id = 1;
+
+  RETURN true;
+END;
+$$;
+
+-- 6. Reset immédiat des anciennes stats de test (QA / localhost)
+UPDATE public.game_stats
+SET total_players = 0, total_careers = 0
+WHERE id = 1;
+
+-- ============================================================================
+-- 7. POUR TE PASSER ADMIN APRÈS AVOIR CRÉÉ TON COMPTE DANS LE JEU :
+-- Décommente la ligne ci-dessous, remplace ton pseudo (ou email) et exécute :
+--
+-- UPDATE public.profiles SET is_admin = true WHERE username = 'Paria';
+-- ============================================================================
