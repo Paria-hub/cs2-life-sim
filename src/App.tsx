@@ -601,12 +601,16 @@ export function App() {
 
   const myStars = getPlayerStars(state.elo, true);
 
-  if (endInfo) {
+  if (endInfo || state.ended) {
+    const fallbackBadge = state.banType ? `Banni (${state.banType})` : "FIN DE CARRIÈRE";
+    const fallbackSummary = state.banType
+      ? `Carrière terminée définitivement suite à une sanction ${state.banType}.`
+      : `Carrière terminée à ${state.age} ans après ${state.matchesPlayed} matchs.`;
     return (
       <EndScreen
         state={state}
-        badge={endInfo.badge}
-        summary={endInfo.summary}
+        badge={endInfo?.badge ?? fallbackBadge}
+        summary={endInfo?.summary ?? fallbackSummary}
         onReplay={() => {
           setEndInfo(null);
           setActiveEvent(null);
@@ -718,6 +722,14 @@ export function App() {
                 state={state}
                 context={state.contract ? "esea" : "online"}
                 onCancel={() => setMatchOpen(false)}
+                onCheatTick={(suspDelta, hackDelta, mentalDelta) => {
+                  commit({
+                    ...state,
+                    suspicion: clamp(state.suspicion + suspDelta, 0, 100),
+                    hackusations: clamp((state.hackusations ?? 0) + hackDelta, 0, 100),
+                    stats: { ...state.stats, mental: clamp(state.stats.mental + mentalDelta) }
+                  });
+                }}
                 onBanned={(banType, summary) => {
                   setMatchOpen(false);
                   commit(
@@ -1141,7 +1153,17 @@ export function App() {
       {tab === "seek" && <SeekTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
-      {tab === "dark" && <DarkMarketTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)} notify={notify} />}
+      {tab === "dark" && (
+        <DarkMarketTab
+          state={state}
+          onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)}
+          onBanned={(banType, summary) => {
+            commit({ ...state, ended: true, banType, suspicion: 100, pendingEventId: undefined }, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
+            setEndInfo({ badge: `Banni (${banType})`, summary });
+          }}
+          notify={notify}
+        />
+      )}
       {tab === "hof" && <HofTab state={state} onRetire={() => handleRetireCareer()} />}
         </main>
       </div>

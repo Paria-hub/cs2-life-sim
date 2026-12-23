@@ -5,10 +5,11 @@ import type { PlayerState } from "../../types/game";
 interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
+  onBanned?: (banType: "VAC BAN", summary: string) => void;
   notify: (msg: string) => void;
 }
 
-export function DarkMarketTab({ state, onUpdate, notify }: Props) {
+export function DarkMarketTab({ state, onUpdate, onBanned, notify }: Props) {
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
@@ -32,11 +33,16 @@ export function DarkMarketTab({ state, onUpdate, notify }: Props) {
                 onClick={() => {
                   const nextSusp = clamp(state.suspicion + item.suspicion);
                   const bannedNow = nextSusp >= 100;
+                  if (bannedNow && onBanned) {
+                    onBanned("VAC BAN", `L'anti-cheat a détecté l'achat clandestin (${item.name}). Fin de carrière définitive.`);
+                    return;
+                  }
                   onUpdate({
                     ...state,
                     money: Math.round((state.money - item.price) * 100) / 100,
                     bmOwned: [...state.bmOwned, item.id],
                     suspicion: nextSusp,
+                    banType: bannedNow ? "VAC BAN" : state.banType,
                     ended: bannedNow ? true : state.ended
                   }, bannedNow ? `⛔ Ban AC immédiat (100% suspicion) après achat de ${item.name} !` : `☠️ Achat clandestin : ${item.name} (suspicion ${nextSusp}%)`);
                   notify(bannedNow ? "🚨 Ban AC immédiat (100% suspicion) !" : `Suspicion : ${nextSusp}%`);
