@@ -35,6 +35,7 @@ interface Props {
   onSelectSlot: (n: number) => void;
   onLoadSlot: (n: number) => void;
   onDeleteSlot: (n: number) => void;
+  statsRefreshKey?: number;
   onShowPatchNotes: () => void;
   authLabel?: string;
   isAdmin?: boolean;
@@ -97,7 +98,7 @@ function loadOrCreateDraft(): CreatorDraft {
 }
 
 export function StartScreen({
-  lang, t, slot, slots, darkMode, onToggleTheme, onChangeLang, onSelectSlot, onLoadSlot, onDeleteSlot, onShowPatchNotes, authLabel, isAdmin, onOpenAuth, onStart
+  lang, t, slot, slots, darkMode, onToggleTheme, onChangeLang, onSelectSlot, onLoadSlot, onDeleteSlot, statsRefreshKey, onShowPatchNotes, authLabel, isAdmin, onOpenAuth, onStart
 }: Props) {
   const [name, setName] = useState("Kovax");
   const [originId, setOriginId] = useState("FR");
@@ -165,7 +166,7 @@ export function StartScreen({
       });
     }, 30_000);
     return () => { alive = false; window.clearInterval(id); };
-  }, [telemetryOn]);
+  }, [telemetryOn, statsRefreshKey]);
 
   const handleRerollFamily = () => {
     if (familySpins <= 0) return;

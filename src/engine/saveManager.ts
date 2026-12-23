@@ -175,12 +175,13 @@ export function listSaveSlots(): Array<SaveSlotSummary | null> {
   return out;
 }
 
-export function deleteSlot(slot: number): void {
+export function deleteSlot(slot: number): Promise<void> {
   const key = `${SLOT_PREFIX}${slot}`;
   const existing = loadFromSlot(slot);
   const shouldDecrement = Boolean(existing?.countedInGlobalStats);
   localStorage.removeItem(key);
   localStorage.removeItem(`${key}_backup`);
   if (slot === 1) localStorage.removeItem(LEGACY_SAVE_KEY);
-  if (shouldDecrement) void pingGlobalStatRpc("decrement_total_careers");
+  if (shouldDecrement) return pingGlobalStatRpc("decrement_total_careers");
+  return Promise.resolve();
 }
