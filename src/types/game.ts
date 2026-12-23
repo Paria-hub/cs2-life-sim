@@ -161,6 +161,7 @@ export interface PlayerState {
   activeCoachId?: string | null;
   doneCollabs?: string[];
   affinities?: Record<string, number>;
+  mediaQuota?: { monthKey: string; videos: number; streams: number };
   ownTeam?: OwnTeamState | null;
   betrayedTeams?: BetrayedTeamEntry[];
   loyaltyScore?: number;

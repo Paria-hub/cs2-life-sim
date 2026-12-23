@@ -1,4 +1,5 @@
 import { CS_SPONSORS, STREAMERS } from "../../data/gameData";
+import { getMonthKey } from "../../engine/socialEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
@@ -20,15 +21,18 @@ interface VideoType {
   desc: string;
 }
 
+const MAX_VIDEOS_PER_MONTH = 2;
+const MAX_STREAMS_PER_MONTH = 2;
+
 const VIDEO_TYPES: ReadonlyArray<VideoType> = [
   {
     id: "highlights",
     label: "Highlights",
     icon: "🎬",
-    energyCost: 10,
-    baseSubs: [80, 220],
-    baseFans: [120, 340],
-    baseCash: [18, 48],
+    energyCost: 12,
+    baseSubs: [20, 55],
+    baseFans: [35, 90],
+    baseCash: [10, 26],
     repGain: 1,
     desc: "Montage fragmovie & clutches Faceit."
   },
@@ -36,21 +40,21 @@ const VIDEO_TYPES: ReadonlyArray<VideoType> = [
     id: "demo_analysis",
     label: "Démo Analyse",
     icon: "🧠",
-    energyCost: 12,
-    baseSubs: [120, 300],
-    baseFans: [160, 420],
-    baseCash: [25, 60],
-    repGain: 2,
+    energyCost: 14,
+    baseSubs: [28, 70],
+    baseFans: [45, 110],
+    baseCash: [14, 34],
+    repGain: 1,
     desc: "Décryptage tactique de rounds pros."
   },
   {
     id: "case_opening",
     label: "Opening Caisses",
     icon: "📦",
-    energyCost: 8,
-    baseSubs: [150, 420],
-    baseFans: [260, 720],
-    baseCash: [35, 95],
+    energyCost: 10,
+    baseSubs: [35, 90],
+    baseFans: [60, 150],
+    baseCash: [18, 45],
     repGain: 1,
     desc: "Gros buzz viral & réactions chat."
   },
@@ -58,10 +62,10 @@ const VIDEO_TYPES: ReadonlyArray<VideoType> = [
     id: "vlog_lan",
     label: "Vlog LAN",
     icon: "🎥",
-    energyCost: 14,
-    baseSubs: [180, 480],
-    baseFans: [320, 820],
-    baseCash: [45, 110],
+    energyCost: 16,
+    baseSubs: [40, 105],
+    baseFans: [70, 165],
+    baseCash: [22, 52],
     repGain: 2,
     desc: "Coulisses d'un événement CS2."
   }
@@ -101,6 +105,12 @@ function getStreamerChecklist(state: PlayerState, st: StreamerDef) {
 
 export function YoutubeTab({ state, onUpdate, notify }: Props) {
   const doneCollabs = state.doneCollabs ?? [];
+  const monthKey = getMonthKey(state.year, state.month);
+  const curQuota = state.mediaQuota?.monthKey === monthKey
+    ? state.mediaQuota
+    : { monthKey, videos: 0, streams: 0 };
+  const videosLeft = Math.max(0, MAX_VIDEOS_PER_MONTH - curQuota.videos);
+  const streamsLeft = Math.max(0, MAX_STREAMS_PER_MONTH - curQuota.streams);
 
   const monthlyTwitchRevenue = Math.round(state.twitchSubs * 2.5);
   const completedSponsorCount = CS_SPONSORS.filter((s) =>
@@ -109,6 +119,10 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
   const allSponsorsDone = completedSponsorCount === CS_SPONSORS.length;
 
   const publishVideo = (v: VideoType) => {
+    if (videosLeft <= 0) {
+      notify(`Quota mensuel atteint (${MAX_VIDEOS_PER_MONTH} vidéos/mois). Passe au mois suivant !`);
+      return;
+    }
     if (state.ap <= 0) {
       notify("Plus d'AP disponible aujourd'hui.");
       return;
@@ -117,7 +131,7 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
       notify(`Énergie insuffisante (${v.energyCost} requis).`);
       return;
     }
-    const mult = 1 + Math.min(2.5, state.fans / 40000) + state.stats.rep * 0.01;
+    const mult = 1 + Math.min(1.6, state.fans / 60000) + state.stats.rep * 0.005;
     const subsGain = Math.round(rand(v.baseSubs[0], v.baseSubs[1]) * mult);
     const fansGain = Math.round(rand(v.baseFans[0], v.baseFans[1]) * mult);
     const cashGain = Math.round(rand(v.baseCash[0], v.baseCash[1]) * mult);
@@ -126,6 +140,7 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
       {
         ...state,
         ap: state.ap - 1,
+        mediaQuota: { ...curQuota, videos: curQuota.videos + 1 },
         ytSubs: state.ytSubs + subsGain,
         fans: state.fans + fansGain,
         money: Math.round((state.money + cashGain) * 100) / 100,
@@ -136,30 +151,35 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
           rep: clamp(state.stats.rep + v.repGain)
         }
       },
-      `${v.icon} Vidéo YouTube « ${v.label} » (+${subsGain} YT, +${fansGain} fans, +${formatMoney(cashGain)})`
+      `${v.icon} Vidéo YouTube « ${v.label} » (+${subsGain} YT, +${fansGain} fans, +${formatMoney(cashGain)}) — ${videosLeft - 1}/${MAX_VIDEOS_PER_MONTH} restantes ce mois`
     );
     notify(`${v.icon} ${v.label} publiée : +${subsGain.toLocaleString("fr-FR")} abonnés YT !`);
   };
 
   const launchTwitchLive = () => {
+    if (streamsLeft <= 0) {
+      notify(`Quota mensuel atteint (${MAX_STREAMS_PER_MONTH} lives/mois). Passe au mois suivant !`);
+      return;
+    }
     if (state.ap <= 0) {
       notify("Plus d'AP disponible aujourd'hui.");
       return;
     }
-    if (state.stats.energy < 10) {
-      notify("Énergie insuffisante (10 requis).");
+    if (state.stats.energy < 12) {
+      notify("Énergie insuffisante (12 requis).");
       return;
     }
-    const mult = 1 + Math.min(2.2, state.fans / 45000) + state.stats.rep * 0.008;
-    const twitchGain = Math.max(1, Math.round(rand(4, 14) * mult));
-    const fansGain = Math.round(rand(90, 260) * mult);
-    const cashGain = Math.round(rand(15, 45) * mult + twitchGain * 2.5);
-    const repGain = rand(1, 2);
+    const mult = 1 + Math.min(1.5, state.fans / 65000) + state.stats.rep * 0.004;
+    const twitchGain = Math.max(1, Math.round(rand(2, 6) * mult));
+    const fansGain = Math.round(rand(35, 95) * mult);
+    const cashGain = Math.round(rand(10, 28) * mult + twitchGain * 2.5);
+    const repGain = 1;
 
     onUpdate(
       {
         ...state,
         ap: state.ap - 1,
+        mediaQuota: { ...curQuota, streams: curQuota.streams + 1 },
         twitchSubs: state.twitchSubs + twitchGain,
         fans: state.fans + fansGain,
         money: Math.round((state.money + cashGain) * 100) / 100,
@@ -167,11 +187,11 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
         dailyQ: { ...state.dailyQ, stream: Math.max(0, state.dailyQ.stream - 1) },
         stats: {
           ...state.stats,
-          energy: clamp(state.stats.energy - 10),
+          energy: clamp(state.stats.energy - 12),
           rep: clamp(state.stats.rep + repGain)
         }
       },
-      `🟣 Live Twitch (+${twitchGain} subs, +${fansGain} fans, +${formatMoney(cashGain)}, +${repGain} Rép)`
+      `🟣 Live Twitch (+${twitchGain} subs, +${fansGain} fans, +${formatMoney(cashGain)}, +${repGain} Rép) — ${streamsLeft - 1}/${MAX_STREAMS_PER_MONTH} restants ce mois`
     );
     notify(`🟣 Live Twitch terminé : +${twitchGain} subs Twitch !`);
   };
@@ -234,7 +254,7 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0, maxWidth: "100%" }}>
       {/* KPIs */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
@@ -249,10 +269,10 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
               borderColor: "#a78bfa",
               color: "#ede9fe"
             }}
-            disabled={state.ap <= 0 || state.stats.energy < 10}
+            disabled={streamsLeft <= 0 || state.ap <= 0 || state.stats.energy < 12}
             onClick={launchTwitchLive}
           >
-            🟣 Lancer un Live Twitch (-1 AP)
+            {streamsLeft <= 0 ? `⏳ Quota lives (0/${MAX_STREAMS_PER_MONTH})` : `🟣 Lancer un Live Twitch (${streamsLeft}/${MAX_STREAMS_PER_MONTH})`}
           </button>
         </div>
 
@@ -288,12 +308,14 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <h3>Publier une vidéo YouTube</h3>
-          <span className="tag">Coût : 1 AP / vidéo</span>
+          <span className={`tag ${videosLeft > 0 ? "" : "tag-ko"}`}>
+            Quota : {videosLeft}/{MAX_VIDEOS_PER_MONTH} ce mois • 1 AP
+          </span>
         </div>
 
         <div className="grid-auto">
           {VIDEO_TYPES.map((v) => {
-            const disabled = state.ap <= 0 || state.stats.energy < v.energyCost;
+            const disabled = videosLeft <= 0 || state.ap <= 0 || state.stats.energy < v.energyCost;
             return (
               <div key={v.id} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--red)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
@@ -306,7 +328,7 @@ export function YoutubeTab({ state, onUpdate, notify }: Props) {
                   disabled={disabled}
                   onClick={() => publishVideo(v)}
                 >
-                  Publier (-1 AP)
+                  {videosLeft <= 0 ? "⏳ Quota atteint" : "Publier (-1 AP)"}
                 </button>
               </div>
             );
