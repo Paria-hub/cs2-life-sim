@@ -244,10 +244,11 @@ export function App() {
         year: state.year,
         prestigeAwarded,
         suspicion: state.suspicion,
-        banned: state.suspicion >= 90,
+        banned: Boolean(state.banType),
+        banType: state.banType,
         retiredAt: new Date().toLocaleDateString("fr-FR")
       });
-      localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 50)));
+      localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 100)));
       const prevPrestige = Number(localStorage.getItem("cs2_life_sim_prestige_pts") ?? "0");
       localStorage.setItem("cs2_life_sim_prestige_pts", String((Number.isFinite(prevPrestige) ? prevPrestige : 0) + prestigeAwarded));
     } catch { /* ignore */ }
@@ -750,7 +751,7 @@ export function App() {
                   commit(bannedState, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
-                onComplete={({ record, eloDelta, won, rating, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, interviewFx }) => {
+                onComplete={({ record, eloDelta, won, rating, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, interviewFx }) => {
                   const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
@@ -803,9 +804,10 @@ export function App() {
                       ...state.stats,
                       energy: clamp(state.stats.energy - 16),
                       mental: clamp(state.stats.mental + (won ? 2 : -6) + (interviewFx.mental ?? 0) + cheatMentalDelta),
-                      rep: clamp(state.stats.rep + (interviewFx.rep ?? 0)),
+                      rep: clamp(state.stats.rep + (interviewFx.rep ?? 0) + scenarioRepDelta),
                       form: clamp(state.stats.form + (interviewFx.form ?? 0))
                     },
+                    fans: state.fans + scenarioFanDelta,
                     recentMatches: [record, ...state.recentMatches].slice(0, 14)
                   }, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}`, kind: won ? "good" : "bad" });
                   notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}`);

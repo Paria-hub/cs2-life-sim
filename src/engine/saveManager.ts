@@ -1,5 +1,6 @@
 import type { PlayerState, SaveSlotSummary } from "../types/game";
 import { clampStatsToAgeCaps } from "./balanceEngine";
+import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
@@ -76,9 +77,10 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     },
     age
   );
+  const rawSafeName = safeStr(raw.name, "Kovax", 24);
   return {
     version: "20.0",
-    name: safeStr(raw.name, "Kovax", 24),
+    name: isProNicknameTaken(rawSafeName) ? "Rookie" : rawSafeName,
     origin: safeStr(raw.origin, "FR", 16),
     originFlag: safeStr(raw.originFlag, "🇫🇷", 12),
     role,

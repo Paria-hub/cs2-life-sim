@@ -29,6 +29,8 @@ interface Props {
     cheatSuspicionDelta?: number;
     cheatHackDelta?: number;
     cheatMentalDelta?: number;
+    scenarioRepDelta?: number;
+    scenarioFanDelta?: number;
     interviewFx: { mental?: number; rep?: number; form?: number };
   }) => void;
 }
@@ -48,7 +50,10 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
   const [accumSusp, setAccumSusp] = useState(0);
   const [accumHack, setAccumHack] = useState(0);
   const [accumMental, setAccumMental] = useState(0);
+  const [accumRep, setAccumRep] = useState(0);
+  const [accumFans, setAccumFans] = useState(0);
   const roundLockRef = useRef(false);
+  const scenarioResolvedRef = useRef(false);
   const eraRules = getMatchRulesForDate(state.year, state.month);
   const eraPool = getActiveMapPoolForDate(state.year, state.month);
   const [remainingMaps, setRemainingMaps] = useState<string[]>(() => [...eraPool]);
@@ -154,6 +159,8 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
       cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
       cheatHackDelta: onCheatTick ? 0 : accumHack,
       cheatMentalDelta: onCheatTick ? 0 : accumMental,
+      scenarioRepDelta: accumRep,
+      scenarioFanDelta: accumFans,
       interviewFx: {},
       record: {
         date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
@@ -247,9 +254,17 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
   };
 
   const resolveScenarioChoice = (choice: ScenarioChoice) => {
+    if (scenarioResolvedRef.current) return;
+    scenarioResolvedRef.current = true;
     setActiveScenario(null);
-    if (choice.hackDelta && onCheatTick) {
-      onCheatTick(0, choice.hackDelta, 0);
+    if (choice.mentalDelta) setAccumMental((v) => v + choice.mentalDelta!);
+    if (choice.repDelta) setAccumRep((v) => v + choice.repDelta!);
+    if (choice.fanDelta) setAccumFans((v) => v + choice.fanDelta!);
+    if (choice.hackDelta) {
+      setAccumHack((v) => v + choice.hackDelta!);
+      if (onCheatTick) onCheatTick(0, choice.hackDelta, choice.mentalDelta ?? 0);
+    } else if (choice.mentalDelta && onCheatTick) {
+      onCheatTick(0, 0, choice.mentalDelta);
     }
     playRound(choice.winBonus, `🎭 ${choice.summary}`);
   };
@@ -261,8 +276,9 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
 
   const quickSim = () => {
     if (cheatActive || accumSusp > 0) return;
+    const rWin = eraRules.roundsToWin;
     const won = Math.random() * 100 < clamp(50 + (state.stats.aim + state.stats.sense - 90) * 0.4 - state.tiltLevel * 0.2, 20, 85);
-    finishMatch(won ? 13 : rand(5, 11), won ? rand(5, 11) : 13);
+    finishMatch(won ? rWin : rand(5, rWin - 2), won ? rand(5, rWin - 2) : rWin);
   };
 
   const completeWithInterview = (tone: "humble" | "confident" | "trash") => {
@@ -280,6 +296,8 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
       cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
       cheatHackDelta: onCheatTick ? 0 : accumHack,
       cheatMentalDelta: onCheatTick ? 0 : accumMental,
+      scenarioRepDelta: accumRep,
+      scenarioFanDelta: accumFans,
       interviewFx: fx,
       record: {
         date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
