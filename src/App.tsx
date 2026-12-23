@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ESEA_OFFICIAL_RANKS, PART_TIME_JOBS } from "./data/gameData";
+import { CAREER_JOBS, ESEA_OFFICIAL_RANKS, getAvailableJobs } from "./data/gameData";
 import type { FamilyOriginDef, TraitDef } from "./data/creatorData";
 import { createNewCareer } from "./engine/gameLogic";
 import { deleteSlot, getActiveSlot, listSaveSlots, loadFromSlot, saveToSlot, setActiveSlot } from "./engine/saveManager";
@@ -166,6 +166,7 @@ export function App() {
   const [endInfo, setEndInfo] = useState<{ badge: string; summary: string } | null>(null);
   const [caffeine, setCaffeine] = useState(0);
   const [autoFocus, setAutoFocus] = useState<"balanced" | "aim" | "sense" | "stream" | "rest">("balanced");
+  const [workMode, setWorkMode] = useState<"part" | "full">("part");
   // Strict RBAC: ?admin=1 works ONLY on local DEV server, never in production!
   const isDevAdminShortcut = Boolean(import.meta.env.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("admin") === "1";
   const canOpenAdmin = Boolean(authProfile?.isAdmin) || isDevAdminShortcut;
@@ -290,9 +291,10 @@ export function App() {
     }
     const roleBonus = getRoleTrainingBonus(state.role);
     const isTraining = kind === "dm" || kind === "kovaak" || kind === "demos";
+    const youthBonus = (state.age >= 14 && state.age <= 17 && (kind === "dm" || kind === "kovaak") && Math.random() < 0.45) ? 1 : 0;
     const rawStats = {
       ...state.stats,
-      aim: clamp(state.stats.aim + (kind === "kovaak" ? 2 : kind === "dm" ? 1 : 0)),
+      aim: clamp(state.stats.aim + (kind === "kovaak" ? 2 : kind === "dm" ? 1 : 0) + youthBonus),
       sense: clamp(state.stats.sense + (kind === "demos" ? 2 : 0)),
       energy: clamp(state.stats.energy + (kind === "nap" ? 20 : kind === "rest" ? 32 : kind === "kovaak" ? -20 : -12)),
       health: clamp(state.stats.health + (kind === "rest" ? 10 : kind === "kovaak" ? -4 : 0)),
@@ -326,12 +328,12 @@ export function App() {
 
   const doJob = (jobId: string) => {
     if (!state) return;
-    if ((state.contract?.salary ?? 0) >= 1400) {
-      notify("Tu es sous contrat pro T2/T1 : les jobs à mi-temps sont désactivés.");
+    if (state.contract) {
+      notify(`Contrat T${state.contract.tier} actif — focus 100% esport !`);
       return;
     }
-    const job = PART_TIME_JOBS.find((j) => j.id === jobId);
-    if (!job || state.elo < job.minElo) return;
+    const job = CAREER_JOBS.find((j) => j.id === jobId);
+    if (!job || state.elo < job.minElo || (job.minSense && state.stats.sense < job.minSense)) return;
     const mandatoryFree = state.ap <= 0 && state.workedToday < 1;
     if (!mandatoryFree && state.ap <= 0) return;
     const badDay = Math.random() < 1 / 3;
@@ -356,7 +358,7 @@ export function App() {
   const nextMonth = () => {
     if (!state) return;
     if (state.ap > 0) { notify(`Dépense d'abord tes ${state.ap} AP !`); return; }
-    if (state.workedToday < 1) { notify("🌅 Fais 1 travail le matin avant de passer au mois suivant !"); return; }
+    if (state.workedToday < 1 && !state.contract) { notify("🌅 Fais 1 travail le matin avant de passer au mois suivant !"); return; }
     const newMonth = (state.month + 1) % 12;
     const newYear = newMonth === 0 ? state.year + 1 : state.year;
     const newAge = newMonth === 0 ? state.age + 1 : state.age;
@@ -546,11 +548,11 @@ export function App() {
           <span className="pill" style={{ color: "var(--ct)" }}>LVL {getFaceitLvl(state.elo)} • {state.elo} Elo</span>
           <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
           <button
-            className={`btn btn-sm ${state.ap === 0 && state.workedToday >= 1 ? "btn-primary btn-ready" : ""}`}
-            disabled={state.ap > 0 || state.workedToday < 1}
+            className={`btn btn-sm ${state.ap === 0 && (state.workedToday >= 1 || state.contract) ? "btn-primary btn-ready" : ""}`}
+            disabled={state.ap > 0 || (state.workedToday < 1 && !state.contract)}
             onClick={nextMonth}
           >
-            {state.ap > 0 ? `${t.spendApFirst} (${state.ap})` : state.workedToday < 1 ? t.workFirst : t.nextMonth}
+            {state.ap > 0 ? `${t.spendApFirst} (${state.ap})` : (state.workedToday < 1 && !state.contract) ? t.workFirst : t.nextMonth}
           </button>
           <div className="topbar-utils">
             <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)} aria-label="Langue">
@@ -676,19 +678,50 @@ export function App() {
             <div className={`dash-section ${state.workedToday < 1 ? "priority" : ""}`}>
               <div className="dash-label">
                 <span>01. Matinée — Repos &amp; Travail</span>
-                <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? "Validé" : "Requis"}</span>
+                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                  <span className="muted" style={{ fontSize: 10.5 }}>Charges : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/mois</span>
+                  <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? "Validé" : "Requis"}</span>
+                </div>
               </div>
               <div className="fm-action-grid" style={{ marginBottom: 8 }}>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>Sieste ({state.dailyQ.nap}/1 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>Sport ({state.weeklySportLeft}/3 sem)</button>
               </div>
-              <div className="fm-action-grid">
-                {PART_TIME_JOBS.map((j) => (
-                  <button key={j.id} className="btn btn-sm" disabled={state.elo < j.minElo || (state.ap <= 0 && state.workedToday >= 1)} onClick={() => doJob(j.id)}>
-                    {j.title} (+{j.pay} $)
-                  </button>
-                ))}
-              </div>
+              {state.contract ? (
+                <div className="tag tag-ok" style={{ display: "inline-block", padding: "6px 10px" }}>
+                  ✅ Contrat T{state.contract.tier} actif ({state.contract.teamName}) — focus 100% esport
+                </div>
+              ) : (
+                <>
+                  {state.age >= 18 ? (
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
+                      <button type="button" className={`btn btn-sm ${workMode === "part" ? "btn-primary" : ""}`} onClick={() => setWorkMode("part")}>
+                        Part-Time (éco ⚡)
+                      </button>
+                      <button type="button" className={`btn btn-sm ${workMode === "full" ? "btn-primary" : ""}`} onClick={() => setWorkMode("full")}>
+                        Full-Time 35h (+$ / -⚡)
+                      </button>
+                      {workMode === "full" && state.stats.energy < 45 && (
+                        <span className="tag tag-ko" style={{ fontSize: 10 }}>⚠️ Forte fatigue</span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>
+                      🎓 Mineur ({state.age} ans) : petits boulots adaptés • Passe par une <strong>Académie</strong> pour percer plus vite !
+                    </div>
+                  )}
+                  <div className="fm-action-grid">
+                    {getAvailableJobs(state.age, workMode).map((j) => {
+                      const locked = state.elo < j.minElo || (j.minSense ? state.stats.sense < j.minSense : false) || (state.ap <= 0 && state.workedToday >= 1);
+                      return (
+                        <button key={j.id} className="btn btn-sm" disabled={locked} onClick={() => doJob(j.id)} title={`-${j.energyCost} Énergie`}>
+                          {j.title} (+{j.pay} $ • -{j.energyCost}⚡)
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="dash-section">

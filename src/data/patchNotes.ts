@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r10";
+export const PATCH_REVISION = "2026-12-23-r11";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -50,7 +50,9 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "ui", text: "Interface HLTV/FACEIT sobre (Mode Nuit / Jour), barre Loyauté, KPI trophées Pixel Art, langue auto FR/EN/ES/PT/RU et disclaimer fan-game non officiel." },
       { type: "ui", text: "Nouveau visuel d'arène d'accueil (hero-arena.jpg) : 6 silhouettes rétro-éclairées or derrière le trophée (5 joueurs avec casque + 1 coach en costume) et tribunes remplies de fans dans la même DA." },
       { type: "ui", text: "Nouveau fond plein écran Arena Panorama (bg-arena.jpg) : prolonge les gradins, charpentes LED et faisceaux or sur toute la largeur sans gêner la lisibilité du créateur." },
-      { type: "ui", text: "Titres des 8 ères harmonisés façon documentaire HLTV (2013 L'Aube de CS:GO → 2015 Âge d'Or → 2017 Duel des Titans → 2019 Dynastie → 2021 Règne de s1mple → 2023 Naissance CS2 → 2025 Back-to-Back → 2027 Nouvelle Ère)." }
+      { type: "ui", text: "Titres des 8 ères harmonisés façon documentaire HLTV (2013 L'Aube de CS:GO → 2015 Âge d'Or → 2017 Duel des Titans → 2019 Dynastie → 2021 Règne de s1mple → 2023 Naissance CS2 → 2025 Back-to-Back → 2027 Nouvelle Ère)." },
+      { type: "new", text: "Métiers adaptés à l'âge (< 18 ans : jobs mineur, Académie conseillée sur l'accueil ; ≥ 18 ans : choix Part-Time / Full-Time 35h avec alerte fatigue & charges mensuelles). Travail alimentaire désactivé dès la signature en Tier 3+." },
+      { type: "balance", text: "Mode Difficile verrouillé (Bientôt disponible — prochaine MAJ) + bonus d'apprentissage jeune Aim (14–17 ans)." }
     ]
   }
 ];
