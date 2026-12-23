@@ -102,6 +102,7 @@ export interface PlayerState {
   origin: string;
   originFlag: string;
   role: RoleId;
+  isCoach?: boolean;
   familyName?: string;
   traits?: Array<{ id: string; name: string; rarity: string }>;
   birthDay?: number;
