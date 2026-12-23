@@ -1,6 +1,7 @@
 import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
+import { buildBetrayalDM, syncBetrayedTeamsProgression } from "../../engine/betrayalEngine";
 import {
   calcPlayerHype,
   calcTeamChemistry,
@@ -189,15 +190,43 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
       nextDisplacedPros[replacedTeamPro.name] = relocatedTo;
     }
 
+    const isBetrayal = Boolean(state.ownTeam && state.ownTeam.name !== team.name);
+    if (isBetrayal && !window.confirm(`Trahir ton équipe [${state.ownTeam!.tag}] ${state.ownTeam!.name} pour signer chez ${team.name} ? (-20 Loyauté, rivalité Nemesis)`)) {
+      return;
+    }
+    const nextBetrayedTeams = syncBetrayedTeamsProgression(
+      isBetrayal
+        ? [
+            ...(state.betrayedTeams ?? []),
+            {
+              name: state.ownTeam!.name,
+              tag: state.ownTeam!.tag,
+              tier: (state.ownTeam!.tier > 0 ? state.ownTeam!.tier : 3) as 3 | 2 | 1,
+              rage: 55,
+              betrayedAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
+              members: state.ownTeam!.members.map((m) => m.name)
+            }
+          ]
+        : (state.betrayedTeams ?? []),
+      team.tier,
+      state.majorsWon
+    );
+    const betrayalDm = isBetrayal ? buildBetrayalDM(state.ownTeam!, team.name) : null;
+
     onUpdate(
       {
         ...state,
         academy: null,
+        ownTeam: isBetrayal ? null : state.ownTeam,
         contract: newContract,
         displacedPros: nextDisplacedPros,
-        rivalDMs: [newDM, ...state.rivalDMs]
+        betrayedTeams: nextBetrayedTeams,
+        loyaltyScore: isBetrayal ? clamp((state.loyaltyScore ?? 100) - 20, 0, 100) : (state.loyaltyScore ?? 100),
+        rivalDMs: betrayalDm ? [betrayalDm, newDM, ...state.rivalDMs] : [newDM, ...state.rivalDMs]
       },
       `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
+        isBetrayal ? ` — TRAHISON de ${state.ownTeam!.name} (-20 Loyauté, rivalité Nemesis activée !)` : ""
+      }${
         replacedTeamPro && relocatedTo
           ? ` — Effet papillon : ${replacedTeamPro.name} rejoint ${relocatedTo} !`
           : isReplacing5Star
@@ -417,13 +446,29 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
                   Objectif : Rating ≥ {isTop5 ? "1.16" : rules.minRating.toFixed(2)} • Chimie ≥ {isTop5 ? 70 : rules.minChemistry}%
                   {!canSign && !isCurrent && <><br />Requis : {reqElo} Elo{reqRating > 0 ? ` & ${reqRating.toFixed(2)} R` : ""}</>}
                 </div>
-                <button
-                  className={`btn btn-sm ${isCurrent ? "" : canSign ? "btn-primary" : ""}`}
-                  disabled={isCurrent || !canSign}
-                  onClick={() => handleSign(team)}
-                >
-                  {isCurrent ? "✅ Équipe actuelle" : canSign ? "Signer" : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
-                </button>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button
+                    className={`btn btn-sm ${isCurrent ? "" : canSign ? "btn-primary" : ""}`}
+                    disabled={isCurrent || !canSign}
+                    onClick={() => handleSign(team)}
+                  >
+                    {isCurrent ? "✅ Équipe actuelle" : canSign ? (state.ownTeam ? "Trahir & Signer" : "Signer") : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
+                  </button>
+                  {canSign && !isCurrent && state.ownTeam && (
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => {
+                        onUpdate(
+                          { ...state, loyaltyScore: clamp((state.loyaltyScore ?? 100) + 4, 0, 100) },
+                          `🤝 Offre de ${team.name} refusée par fidélité envers ${state.ownTeam!.name} (+4 Loyauté).`
+                        );
+                        notify(`Offre refusée (+4 Loyauté) !`);
+                      }}
+                    >
+                      Refuser
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}

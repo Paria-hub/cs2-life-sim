@@ -19,6 +19,7 @@ import { BANNED_PROS, getActiveScandalsForMonth, getArchivedBansForYear, getProB
 import { getFullYearEvents, getUpcomingEvents } from "../data/eventCalendar";
 import { computeBuchholzPairs, computeMajorInvites, getMajorFormatForYear, getPlayerMajorEntryPool } from "./majorQualification";
 import { calcAffinityGain, calcDuoSynergyBonus, canInteractWithPro, getMonthKey } from "./socialEngine";
+import { generateAmateurOpponent, getEseaPromotion, getNemesisRageBonus, syncBetrayedTeamsProgression } from "./betrayalEngine";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -570,5 +571,35 @@ describe("Anti-Spam Social Engine & Encounter-Gated Pros", () => {
       friendPool: [{ id: "f1", name: "Kairo", flag: "🇫🇷", role: "Support" as const, elo: 1200, source: "faceit" as const, affinity: 75, added: true }]
     };
     expect(calcDuoSynergyBonus(withFriend)).toBe(3);
+  });
+});
+
+describe("Grassroots Own Team & Betrayal Nemesis AI", () => {
+  it("generates strictly amateur local LAN opponents (zero pros)", () => {
+    for (let i = 0; i < 20; i++) {
+      const opp = generateAmateurOpponent();
+      expect(opp.elo).toBeLessThanOrEqual(1550);
+      expect(opp.lanName.length).toBeGreaterThan(3);
+    }
+  });
+
+  it("promotes indie team through ESEA Open -> Premier (T3 -> T2 -> T1)", () => {
+    expect(getEseaPromotion("Open", 0)).toEqual({ nextDiv: "Open", nextTier: 0 });
+    expect(getEseaPromotion("Open", 2)).toEqual({ nextDiv: "Intermediate", nextTier: 3 });
+    expect(getEseaPromotion("Main", 6)).toEqual({ nextDiv: "Advanced", nextTier: 2 });
+    expect(getEseaPromotion("Advanced", 8)).toEqual({ nextDiv: "Premier", nextTier: 1 });
+  });
+
+  it("mirrors betrayed team progression (T2->T3, T1->T2, Major->T1) and applies Nemesis rage buff", () => {
+    const base = [{ name: "Quartier Five", tag: "Q5", tier: 3 as const, rage: 55, betrayedAt: "1/01/2026", members: ["Kairo"] }];
+    expect(syncBetrayedTeamsProgression(base, 2, 0)[0]?.tier).toBe(3);
+    expect(syncBetrayedTeamsProgression(base, 1, 0)[0]?.tier).toBe(2);
+    expect(syncBetrayedTeamsProgression(base, 1, 1)[0]?.tier).toBe(1);
+
+    const rage = getNemesisRageBonus(base, "Quartier Five");
+    expect(rage.isNemesis).toBe(true);
+    expect(rage.formBonus).toBeGreaterThan(0);
+    expect(rage.clutchBonus).toBeGreaterThan(0);
+    expect(getNemesisRageBonus(base, "Team Vitality").isNemesis).toBe(false);
   });
 });
