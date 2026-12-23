@@ -3,6 +3,7 @@ export type PatchItemType = "new" | "fix" | "balance" | "ui";
 export interface PatchItem {
   type: PatchItemType;
   text: string;
+  en?: string;
 }
 
 export interface PatchNoteEntry {
@@ -10,6 +11,7 @@ export interface PatchNoteEntry {
   date: string;
   tag: string;
   summary: string;
+  summaryEn?: string;
   items: PatchItem[];
 }
 
@@ -23,6 +25,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-23",
     tag: "PRE-ALPHA TS",
     summary: "CS2 Life Sim — simulation de carrière esport CS:GO → CS2 (2013–2027+) en React 18 + TypeScript strict.",
+    summaryEn: "CS2 Life Sim — CS:GO → CS2 esports career simulator (2013–2027+) built in React 18 + strict TypeScript.",
     items: [
       { type: "new", text: "Architecture modulaire Vite + React 18 + TypeScript strict avec ErrorBoundary, accessibilité, PWA installable, code-splitting propre (0 warning Vite) et 50 tests Vitest." },
       { type: "new", text: "Écran d'accueil & Créateur : saison par défaut 2027+, podium Top 3 HLTV avec transition crossfade, 10 spins famille, 5 spins traits indépendants, rareté SECRET, Prestige, rerolls explicites (Origine / Trait 1 / Trait 2), anniversaire complet et table % Drop." },
@@ -65,7 +68,11 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "fix", text: "Correctifs QA Red-Team r20 (R19-01 à R19-07) : application complète de mentalDelta/repDelta/fanDelta/hackDelta des scénarios tactiques (avec lock anti double-clic scenarioResolvedRef), account_username inclus dans la requête Top 100 Supabase (avec fallback), translittération des homoglyphes cyrilliques/symboles + contrôle saveManager sur nicknameGuard, quickSim aligné sur MR15 (16 rounds) / MR12 (13 rounds), et rétention HoF harmonisée à 100 entrées pour préserver tous les bans permanents." },
       { type: "fix", text: "Traduction anglaise complète (?lang=en / EN) sur le tableau de bord Accueil (Planning quotidien, Matinée/Après-midi/Soirée, Attributs, POV/Handcam), MatchRoom (Veto, Knife, Timing, Interview), HLTV (titres & paris), Objectifs de carrière (dont Fiber Internet mineur/majeur) et Hall of Fame." },
       { type: "fix", text: "Priorité stricte du paramètre URL ?lang=en/fr/es/pt/ru sur localStorage dans getInitialLang() + traduction des derniers libellés Accueil (y/o, Loyalty, FACEIT/ESEA Friends, Caffeine, bannière UPDATE) et HLTV." },
-      { type: "fix", text: "Localisation intégrale 5 langues (FR / EN / ES / PT / RU) : dictionnaire uiText.ts, StartScreen, EndScreen, Objectifs de carrière, Tableau de bord, et les 16 onglets du jeu (FACEIT, ESEA, Tournois, Académies, Contrats, Mon Équipe, Structure, Seek Team, YouTube, X Pulse, Shop, Caisses, Marché Noir, Relations, HLTV, Hall of Fame) + QA Gate Vitest i18n." }
+      {
+        type: "fix",
+        text: "Localisation intégrale 5 langues (FR / EN / ES / PT / RU) : dictionnaire uiText.ts, StartScreen, EndScreen, Objectifs de carrière, Tableau de bord, et les 16 onglets du jeu (FACEIT, ESEA, Tournois, Académies, Contrats, Mon Équipe, Structure, Seek Team, YouTube, X Pulse, Shop, Caisses, Marché Noir, Relations, HLTV, Hall of Fame) + QA Gate Vitest i18n.",
+        en: "Full 5-language localization (FR / EN / ES / PT / RU): uiText.ts & creatorText.ts dictionaries, StartScreen, EndScreen, DropsModal, PatchNotes, Career Objectives, Home Dashboard, and all 16 game tabs + Vitest i18n QA Gate."
+      }
     ]
   }
 ];
