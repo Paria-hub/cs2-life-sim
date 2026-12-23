@@ -317,6 +317,29 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem }: HltvTabProps)
         </div>
       </div>
 
+      {/* Calendrier S-Tier / Major & Médailles Pick'Em */}
+      <div className="card" style={{ padding: "12px 16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <strong style={{ fontSize: 12, color: "var(--accent)", textTransform: "uppercase" }}>📅 S-Tier {state.year}</strong>
+            <span className="tag">Févr. IEM Katowice</span>
+            <span className="tag tag-gold">Mai Major Printemps</span>
+            <span className="tag">Août IEM Cologne</span>
+            <span className="tag tag-gold">Nov. Major Hiver</span>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <strong style={{ fontSize: 12, color: "var(--gold)", textTransform: "uppercase" }}>🏅 Pick&apos;Em</strong>
+            {(state.pickemMedals ?? []).length === 0 ? (
+              <span className="muted" style={{ fontSize: 12 }}>Aucune médaille</span>
+            ) : (
+              (state.pickemMedals ?? []).map((pm) => (
+                <span key={pm.year} className="tag tag-gold">{pm.year} : {pm.medal}</span>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Main 2-column grid */}
       <div className="grid-2" style={{ alignItems: "start" }}>
         {/* Left: Top 20 World Ranking */}
