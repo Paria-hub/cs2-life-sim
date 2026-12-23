@@ -24,6 +24,7 @@ import { PickemModal } from "./components/modals/PickemModal";
 import { FeedbackModal } from "./components/modals/FeedbackModal";
 import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
 import { getEraHistoricalEvents } from "./data/teamHistory";
+import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
 import { EndScreen } from "./components/EndScreen";
 import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
 import { ShopTab } from "./components/tabs/ShopTab";
@@ -275,6 +276,14 @@ export function App() {
       if (v > 1) nextCooldowns[k] = v - 1;
     });
 
+    const currentWorld = ensureWorldState(state.worldState, state.year, state.month);
+    const { world: nextWorld, highlights: worldHighlights } = applyMonthlyWorldDecay(currentWorld, newYear, newMonth);
+    const worldLogs: PlayerState["logs"] = worldHighlights.map((text) => ({
+      date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+      text,
+      kind: text.startsWith("🏆") || text.startsWith("👑") ? ("major" as const) : ("normal" as const)
+    }));
+
     const next: PlayerState = {
       ...state,
       day: 1,
@@ -287,6 +296,7 @@ export function App() {
       weeklySportLeft: 3,
       scrimMainDoneMonth: false,
       academyCooldowns: nextCooldowns,
+      worldState: nextWorld,
       money: Math.round((state.money + totalPay) * 100) / 100,
       totalEarned: Math.round((state.totalEarned + totalPay) * 100) / 100,
       pracLevel: state.academy ? clamp(state.pracLevel + 6) : state.pracLevel,
@@ -313,7 +323,9 @@ export function App() {
           }))
         : [];
     const nextWithHistory: PlayerState =
-      historicalLogs.length > 0 ? { ...next, logs: [...historicalLogs, ...next.logs].slice(0, 60) } : next;
+      historicalLogs.length > 0 || worldLogs.length > 0
+        ? { ...next, logs: [...worldLogs, ...historicalLogs, ...next.logs].slice(0, 60) }
+        : next;
     if (nextWithHistory.suspicion >= 100) {
       setEndInfo({ badge: "Banni AC (100% Suspicion)", summary: "L'anti-cheat a détecté tes équipements suspects. Fin de carrière définitive." });
     } else if (!activeEvent && Math.random() < 0.45) {

@@ -113,6 +113,7 @@ export interface PlayerState {
   year: number;
   startYear?: number;
   displacedPros?: Record<string, string>;
+  worldState?: WorldRankingState;
   difficulty: Difficulty;
   elo: number;
   money: number;
@@ -260,6 +261,30 @@ export interface StreamerDef {
   cash: number;
   fansGain: number;
   desc: string;
+}
+
+export interface WorldTeamState {
+  points: number;
+  prevRank: number;
+  rank: number;
+  form: Array<"W" | "L">;
+  streak: number;
+}
+
+export interface SimulatedTrophy {
+  year: number;
+  event: string;
+  winnerTeam: string;
+  mvpName: string;
+  kind: "major" | "lan";
+}
+
+export interface WorldRankingState {
+  teams: Record<string, WorldTeamState>;
+  rosters: Record<string, Array<{ name: string; flag: string; role: RoleId; rating: number }>>;
+  simulatedTrophies: SimulatedTrophy[];
+  lastUpdatedMonth: number;
+  lastUpdatedYear: number;
 }
 
 export interface ProPlayerDef {

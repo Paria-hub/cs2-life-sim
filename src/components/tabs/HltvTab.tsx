@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, resolvePlayerEraState } from "../../data/teamHistory";
+import { applyMatchResultToWorld, ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
 import { TrophySprite } from "../TrophySprite";
 import {
   clamp,
@@ -333,12 +334,26 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
   const defunctOrgs = useMemo(() => getDefunctOrgs(state.year), [state.year]);
   const isAltHistory = (state.startYear ?? state.year) < 2026;
 
-  const eraTeams = useMemo(() => getEraTeams(state.year), [state.year]);
+  const liveWorld = useMemo(
+    () => ensureWorldState(state.worldState, state.year, state.month),
+    [state.worldState, state.year, state.month]
+  );
+
+  const eraTeams = useMemo(
+    () => getSortedWorldTeams(liveWorld, state.year),
+    [liveWorld, state.year]
+  );
   const top4Teams = useMemo(() => eraTeams.slice(0, 4), [eraTeams]);
 
   const handleSimulateMatch = () => {
     const nextMatch = createSimulatedMatch(matches.length);
+    const winner = nextMatch.scoreA > nextMatch.scoreB ? nextMatch.teamA : nextMatch.teamB;
+    const nextWorld = applyMatchResultToWorld(liveWorld, nextMatch.teamA, nextMatch.teamB, winner, "lan");
     setMatches((prev) => [nextMatch, ...prev].slice(0, 10));
+    onUpdate(
+      { ...state, worldState: nextWorld },
+      `📊 Match HLTV : ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (classement mis à jour)`
+    );
     notify(`Match simulé : ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB}`);
   };
 
@@ -381,7 +396,8 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
       ? `🎰 Pari HLTV gagné sur ${team.name} (x${odds.toFixed(2)}) : +${formatMoney(profit)}`
       : `🎰 Pari HLTV perdu sur ${team.name} (x${odds.toFixed(2)}) : -${formatMoney(stake)}`;
 
-    onUpdate({ ...state, money: nextMoney }, logMsg);
+    const nextWorld = applyMatchResultToWorld(liveWorld, team.name, opp.name, won ? team.name : opp.name, "lan");
+    onUpdate({ ...state, money: nextMoney, worldState: nextWorld }, logMsg);
     notify(won ? `Pari gagné ! +${formatMoney(profit)}` : `Pari perdu (-${formatMoney(stake)})`);
   };
 
@@ -477,10 +493,32 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
                     <TeamLogo teamName={team.name} size={24} />
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 13 }}>
-                        {team.country} {team.name}
+                        {team.country} {team.name}{" "}
+                        {team.streak >= 4 && <span title={`Série de ${team.streak} victoires`}>🔥</span>}
                       </div>
-                      <div className="muted" style={{ fontSize: 11 }}>
-                        {team.short} • <strong style={{ color: "var(--text)" }}>{team.hltvPoints ?? 0} pts</strong>
+                      <div className="muted" style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                        <span>{team.short} • <strong style={{ color: "var(--text)" }}>{team.hltvPoints ?? 0} pts</strong></span>
+                        {team.rankDelta !== 0 && (
+                          <span style={{ color: team.rankDelta > 0 ? "var(--green)" : "var(--red)", fontFamily: "var(--mono)", fontWeight: 700, fontSize: 10 }}>
+                            {team.rankDelta > 0 ? `▲+${team.rankDelta}` : `▼${team.rankDelta}`}
+                          </span>
+                        )}
+                        {team.form.length > 0 && (
+                          <span style={{ display: "inline-flex", gap: 2 }}>
+                            {team.form.slice(0, 5).map((r, fi) => (
+                              <span
+                                key={fi}
+                                style={{
+                                  width: 6,
+                                  height: 6,
+                                  borderRadius: 2,
+                                  background: r === "W" ? "var(--green)" : "var(--red)"
+                                }}
+                                title={r === "W" ? "Victoire" : "Défaite"}
+                              />
+                            ))}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -722,9 +760,32 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
               <button className="btn btn-sm" onClick={() => setSelectedTeam(null)}>✕</button>
             </div>
 
-            <h3 style={{ marginBottom: 8 }}>Roster actuel</h3>
+            <h3 style={{ marginBottom: 8 }}>Roster actif ({state.year})</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {getTeamRoster(selectedTeam, state.year).map((rp) => (
+              {(() => {
+                const liveRoster = liveWorld.rosters[selectedTeam.name];
+                const players: DetailedPlayer[] =
+                  liveRoster && liveRoster.length >= 5
+                    ? liveRoster.map((p, idx) => {
+                        const rating = Number(p.rating.toFixed(2));
+                        const stars = getPlayerStars(rating);
+                        return {
+                          id: `${selectedTeam.short.toLowerCase()}-live-${idx}-${p.name.toLowerCase()}`,
+                          name: p.name,
+                          team: selectedTeam.name,
+                          flag: p.flag,
+                          role: p.role,
+                          rating,
+                          adr: clamp(Math.round(rating * 66), 56, 96),
+                          kast: Number(clamp(64 + (rating - 0.85) * 24, 61, 80).toFixed(1)),
+                          kd: Number(Math.max(0.8, rating + (p.role === "AWPer" ? 0.08 : -0.02)).toFixed(2)),
+                          stars,
+                          marketValue: getMarketValueByStars(stars)
+                        };
+                      })
+                    : getTeamRoster(selectedTeam, state.year);
+                return players;
+              })().map((rp) => (
                 <button
                   key={rp.id}
                   type="button"

@@ -14,6 +14,7 @@ import { getEraSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
 import { getTeamPixelLogo } from "../data/teamPixelLogos";
 import { getTrophyMatrix, type TrophyKind } from "../components/TrophySprite";
+import { applyMatchResultToWorld, applyMercatoTransfer, applyMonthlyWorldDecay, applyRosterDisbandPenalty, initWorldState } from "./worldSim";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
@@ -394,5 +395,53 @@ describe("Unified Team Pixel Palettes, Org History & Alt-History Snapshots", () 
       expect(mat.rows).toHaveLength(16);
       for (const row of mat.rows) expect(row).toHaveLength(16);
     }
+  });
+});
+
+describe("Live HLTV World Simulation & 2026 Rosters", () => {
+  it("seeds 2026 worldState with real 2026 HLTV rosters and 1000-pt cap", () => {
+    const world = initWorldState(2026, 0);
+    expect(Object.keys(world.teams)).toHaveLength(32);
+    const no1 = Object.values(world.teams).find((t) => t.rank === 1);
+    expect(no1?.points).toBe(1000);
+    expect(world.rosters["Team Spirit"]?.some((p) => p.name === "tN1R")).toBe(true);
+    expect(world.rosters["Falcons"]?.some((p) => p.name === "m0NESY")).toBe(true);
+    expect(world.rosters["Falcons"]?.some((p) => p.name === "karrigan")).toBe(true);
+    expect(world.rosters["FURIA"]?.some((p) => p.name === "molodoy")).toBe(true);
+  });
+
+  it("rewards upsets more, caps points <= 1000, and bounds form strip to 5", () => {
+    let world = initWorldState(2026, 0);
+    const beforeLow = world.teams["HEROIC"]!.points;
+    world = applyMatchResultToWorld(world, "Team Spirit", "HEROIC", "HEROIC", "major");
+    const upsetGain = world.teams["HEROIC"]!.points - beforeLow;
+    expect(upsetGain).toBeGreaterThan(25);
+    expect(Object.values(world.teams).every((t) => t.points <= 1000 && Number.isFinite(t.points))).toBe(true);
+
+    for (let i = 0; i < 8; i++) {
+      world = applyMatchResultToWorld(world, "Team Vitality", "G2 Esports", "Team Vitality", "lan");
+    }
+    expect(world.teams["Team Vitality"]!.form).toHaveLength(5);
+    expect(world.teams["Team Vitality"]!.streak).toBe(8);
+  });
+
+  it("applies monthly decay with unique ranks 1..32, 3/5 retention penalty, and safe mercato swaps", () => {
+    let world = initWorldState(2026, 0);
+    const { world: decayed } = applyMonthlyWorldDecay(world, 2026, 4);
+    const ranks = Object.values(decayed.teams).map((t) => t.rank).sort((a, b) => a - b);
+    expect(ranks).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
+    expect(decayed.simulatedTrophies.length).toBeGreaterThanOrEqual(1);
+
+    const beforePts = world.teams["Team Vitality"]!.points;
+    const penalized = applyRosterDisbandPenalty(world, "Team Vitality", 2);
+    expect(penalized.teams["Team Vitality"]!.points).toBeLessThan(beforePts);
+
+    const kept = applyRosterDisbandPenalty(world, "Team Vitality", 3);
+    expect(kept.teams["Team Vitality"]!.points).toBe(beforePts);
+
+    const swapped = applyMercatoTransfer(world, "flameZ", "Team Vitality", "NAVI");
+    expect(swapped.swappedOut).not.toBeNull();
+    expect(swapped.world.rosters["Team Vitality"]).toHaveLength(5);
+    expect(swapped.world.rosters["NAVI"]).toHaveLength(5);
   });
 });
