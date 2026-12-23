@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { getEraTeams, MAPS, PRO_PLAYERS, TEAMS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, resolvePlayerEraState } from "../../data/teamHistory";
+import { getArchivedBansForYear, getBanTypeLabel, getProBanStatus } from "../../data/bannedPros";
 import { applyMatchResultToWorld, ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
 import { TrophySprite } from "../TrophySprite";
 import {
@@ -332,6 +333,10 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
   }, [onlyCurrentEra, state.year, state.startYear, state.displacedPros]);
 
   const defunctOrgs = useMemo(() => getDefunctOrgs(state.year), [state.year]);
+  const archivedBans = useMemo(
+    () => getArchivedBansForYear(state.year, state.month),
+    [state.year, state.month]
+  );
   const isAltHistory = (state.startYear ?? state.year) < 2026;
 
   const liveWorld = useMemo(
@@ -704,6 +709,48 @@ export function HltvTab({ state, onUpdate, notify, onOpenPickem, onOpenAwards }:
           ))}
         </div>
       </div>
+
+      {/* Archives des Bans & Scandales (Zero-Spoiler Temporal Bounding) */}
+      {archivedBans.length > 0 && (
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>🚨 Archives des Bans &amp; Scandales (≤ {state.year})</h3>
+              <div className="muted" style={{ fontSize: 12 }}>Sanctions historiques VAC, Match-Fixing, LAN Cheat &amp; Coach Bug (zéro spoiler avant la date du ban).</div>
+            </div>
+            <span className="tag tag-ko">{archivedBans.length} sanctions</span>
+          </div>
+          <div className="grid-auto">
+            {archivedBans.map((bp) => {
+              const status = getProBanStatus(bp, state.year, state.month);
+              const isRehab = status === "rehabilitated";
+              return (
+                <div
+                  key={bp.id}
+                  className="schedule-box"
+                  style={{ marginBottom: 0, display: "flex", gap: 10, alignItems: "flex-start" }}
+                >
+                  <ProPortrait name={bp.name} flag={bp.flag} rating={1.0} size={42} teamName={bp.team} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                      <strong>{bp.flag} {bp.name}</strong>
+                      <span className="tag tag-ko" style={{ fontSize: 9.5 }}>{getBanTypeLabel(bp.banType)}</span>
+                      <span className={`tag ${isRehab ? "tag-ok" : "tag-gold"}`} style={{ fontSize: 9.5 }}>
+                        {status === "scandal_now" ? "BREAKING" : isRehab ? "ÉLIGIBLE" : "BANNI"}
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 2, fontSize: 11.5 }}>
+                      <TeamLogo teamName={bp.team} size={14} />
+                      <span className="muted">{bp.team} • {bp.banMonth + 1}/{bp.banYear} • {bp.duration}</span>
+                    </div>
+                    <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>{bp.summary}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Musée des Équipes Disparues / Rebrandées */}
       {defunctOrgs.length > 0 && (
