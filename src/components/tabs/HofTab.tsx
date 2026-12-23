@@ -33,6 +33,7 @@ interface Props {
 }
 
 type HofSubtab = "global" | "local" | "shame";
+type HofSort = "score" | "majors" | "rating" | "fans";
 
 const LOCAL_HOF_KEY = "cs2_life_sim_hof";
 const PRESTIGE_KEY = "cs2_life_sim_prestige_pts";
@@ -83,10 +84,35 @@ export function HofTab({ state }: Props) {
   const [localRows, setLocalRows] = useState<LocalHofEntry[]>(() => loadLocalHof());
   const [prestige, setPrestige] = useState<number>(() => loadPrestige());
   const [retiredMsg, setRetiredMsg] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<HofSort>("score");
 
   const rating = getCareerRating(state);
   const faceitLvl = getFaceitLvl(state.elo);
   const legacyScore = calcLegacyScore(state, rating);
+
+  const sortedGlobal = [...globalRows].sort((a, b) => {
+    if (sortBy === "majors") return b.majors - a.majors || b.legacy_score - a.legacy_score;
+    if (sortBy === "rating") return Number(b.rating) - Number(a.rating) || b.legacy_score - a.legacy_score;
+    if (sortBy === "fans") return b.fans - a.fans || b.legacy_score - a.legacy_score;
+    return b.legacy_score - a.legacy_score;
+  });
+
+  const sortedLocal = [...localRows].sort((a, b) => {
+    if (sortBy === "majors") return b.majors - a.majors || b.legacy_score - a.legacy_score;
+    if (sortBy === "rating") return Number(b.rating) - Number(a.rating) || b.legacy_score - a.legacy_score;
+    if (sortBy === "fans") return b.fans - a.fans || b.legacy_score - a.legacy_score;
+    return b.legacy_score - a.legacy_score;
+  });
+
+  const shareCareer = async () => {
+    const txt = `🏆 CS2 Life Sim — ${state.name} (${state.year})\nLegacy: ${legacyScore} pts | Rating: ${rating.toFixed(2)} | Elo: ${state.elo} | Majors: ${state.majorsWon} | MVPs: ${state.mvps} | Gains: ${formatMoney(state.totalEarned)}`;
+    try {
+      await navigator.clipboard.writeText(txt);
+      setRetiredMsg("📋 Résumé de carrière copié dans le presse-papiers !");
+    } catch {
+      setRetiredMsg(`📋 Copie manuelle : ${txt.replace(/\n/g, " — ")}`);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -176,6 +202,9 @@ export function HofTab({ state }: Props) {
         <h2>Hall of Fame &amp; Top Mondial Supabase</h2>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span className="pill">✨ Prestige : {prestige}</span>
+          <button className="btn btn-sm" onClick={() => void shareCareer()}>
+            📋 Partager
+          </button>
           <button className="btn btn-sm" onClick={retireCareer}>
             Prendre ma retraite
           </button>
@@ -211,16 +240,26 @@ export function HofTab({ state }: Props) {
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-        <button className={`btn btn-sm ${subtab === "global" ? "btn-primary" : ""}`} onClick={() => setSubtab("global")}>
-          🌍 Top 100 Mondial
-        </button>
-        <button className={`btn btn-sm ${subtab === "local" ? "btn-primary" : ""}`} onClick={() => setSubtab("local")}>
-          💻 Mes carrières locales ({localRows.length})
-        </button>
-        <button className={`btn btn-sm ${subtab === "shame" ? "btn-primary" : ""}`} onClick={() => setSubtab("shame")}>
-          ☠️ Mur de la Honte ({shameEntries.length})
-        </button>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <button className={`btn btn-sm ${subtab === "global" ? "btn-primary" : ""}`} onClick={() => setSubtab("global")}>
+            🌍 Top 100 Mondial
+          </button>
+          <button className={`btn btn-sm ${subtab === "local" ? "btn-primary" : ""}`} onClick={() => setSubtab("local")}>
+            💻 Mes carrières locales ({localRows.length})
+          </button>
+          <button className={`btn btn-sm ${subtab === "shame" ? "btn-primary" : ""}`} onClick={() => setSubtab("shame")}>
+            ☠️ Mur de la Honte ({shameEntries.length})
+          </button>
+        </div>
+        {subtab !== "shame" && (
+          <select className="select" value={sortBy} onChange={(e) => setSortBy(e.target.value as HofSort)} aria-label="Trier le classement">
+            <option value="score">Tri : Legacy Score</option>
+            <option value="majors">Tri : Majors</option>
+            <option value="rating">Tri : Rating</option>
+            <option value="fans">Tri : Fans</option>
+          </select>
+        )}
       </div>
 
       {subtab === "global" && (
@@ -228,7 +267,7 @@ export function HofTab({ state }: Props) {
           <strong style={{ display: "block", marginBottom: 8 }}>🌍 Top 100 Mondial (Supabase en direct)</strong>
           {loading ? <div className="muted">Chargement...</div> : (
             <div className="log-list">
-              {globalRows.length === 0 ? <div className="muted">Aucun score en ligne disponible.</div> : globalRows.map((r, i) => (
+              {sortedGlobal.length === 0 ? <div className="muted">Aucun score en ligne disponible.</div> : sortedGlobal.map((r, i) => (
                 <div key={`${r.name}_${i}`} className="row">
                   <span><strong>#{i + 1}</strong> {r.name}</span>
                   <span className="tag tag-gold">{r.legacy_score} pts • {r.majors}M • {Number(r.rating).toFixed(2)} R</span>
@@ -243,9 +282,9 @@ export function HofTab({ state }: Props) {
         <div>
           <strong style={{ display: "block", marginBottom: 8 }}>💻 Mes carrières locales</strong>
           <div className="log-list">
-            {localRows.length === 0 ? (
+            {sortedLocal.length === 0 ? (
               <div className="muted">Aucune carrière locale enregistrée. Clique sur « Prendre ma retraite » pour archiver {state.name} ({legacyScore} pts).</div>
-            ) : localRows.map((r, i) => (
+            ) : sortedLocal.map((r, i) => (
               <div key={r.id} className="row">
                 <span>
                   <strong>#{i + 1}</strong> {r.name} <span className="muted">({r.year} • {r.retiredAt})</span>

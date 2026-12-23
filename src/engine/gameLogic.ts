@@ -10,7 +10,7 @@ export function generateTeammates(isAcademy: boolean): Teammate[] {
   return roles.map((role, i) => ({
     id: `tm_${Date.now()}_${i}`,
     name: `${names[(rand(0, names.length - 1) + i) % names.length]}${rand(10, 99)}`,
-    flag: flags[rand(0, flags.length - 1)],
+    flag: flags[rand(0, flags.length - 1)] ?? "🇫🇷",
     role,
     age: isAcademy ? rand(15, 18) : rand(19, 27),
     affinity: rand(52, 74),
@@ -30,8 +30,8 @@ export function createNewCareer(opts: {
   family?: FamilyOriginDef;
   traits?: TraitDef[];
 }): PlayerState {
-  const origin = ORIGINS.find((o) => o.id === opts.originId) ?? ORIGINS[0];
-  const roleDef = CREATOR_ROLES.find((r) => r.id === opts.role) ?? CREATOR_ROLES[0];
+  const origin = ORIGINS.find((o) => o.id === opts.originId) ?? ORIGINS[0]!;
+  const roleDef = CREATOR_ROLES.find((r) => r.id === opts.role) ?? CREATOR_ROLES[0]!;
   const age = Math.max(14, Math.min(30, opts.startYear - opts.birthYear));
   const stats = {
     aim: 42,
@@ -109,7 +109,7 @@ export function createNewCareer(opts: {
     academy: null,
     rivalDMs: [],
     recentMatches: [],
-    logs: [{ date: `1/01/${opts.startYear}`, text: `Début de carrière V20.0 (React + TypeScript) !`, kind: "major" }],
+    logs: [{ date: `1/01/${opts.startYear}`, text: `Début de carrière v0.0.1 !`, kind: "major" }],
     drinks: 2,
     internetTier: 0,
     pcBuild: {},

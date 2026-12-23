@@ -114,7 +114,7 @@ export function FaceitTab({ state, onStartMatch, notify }: Props) {
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
 
   const lvl = getFaceitLvl(state.elo);
-  const levelBound = LEVEL_BOUNDS[lvl - 1] ?? LEVEL_BOUNDS[0];
+  const levelBound = LEVEL_BOUNDS[lvl - 1] ?? LEVEL_BOUNDS[0]!;
   const isMaxLevel = lvl >= 10;
   const isMaxElo = state.elo >= MAX_FACEIT_ELO;
   const lvlColor = getLevelColor(lvl);
@@ -133,7 +133,7 @@ export function FaceitTab({ state, onStartMatch, notify }: Props) {
     ? `MAX ${MAX_FACEIT_ELO}`
     : `LVL ${lvl + 1} (${levelBound.max + 1} Elo)`;
 
-  const activeQueue = QUEUE_OPTIONS.find((q) => q.id === queueMode) ?? QUEUE_OPTIONS[0];
+  const activeQueue = QUEUE_OPTIONS.find((q) => q.id === queueMode) ?? QUEUE_OPTIONS[0]!;
   const playDisabled = state.ap <= 0 || state.stats.energy < 16;
   const currentLadder = getCurrentLadderStep(state.elo);
 

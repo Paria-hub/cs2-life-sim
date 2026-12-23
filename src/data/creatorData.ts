@@ -68,7 +68,7 @@ function weightedPick<T extends { chance: number }>(items: readonly T[]): T {
     r -= item.chance;
     if (r <= 0) return item;
   }
-  return items[items.length - 1];
+  return items[items.length - 1]!;
 }
 
 export function rollFamilyOrigin(): FamilyOriginDef {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ESEA_OFFICIAL_RANKS, PART_TIME_JOBS } from "./data/gameData";
 import type { FamilyOriginDef, TraitDef } from "./data/creatorData";
 import { createNewCareer } from "./engine/gameLogic";
@@ -9,14 +9,14 @@ import { getInitialLang, getTranslations, persistLang } from "./i18n";
 import { TeamLogo } from "./components/TeamLogo";
 import { StartScreen } from "./components/StartScreen";
 import { MatchRoom } from "./components/MatchRoom";
-import { AcademyTab } from "./components/tabs/AcademyTab";
-import { ContractsTab } from "./components/tabs/ContractsTab";
 import { FaceitTab } from "./components/tabs/FaceitTab";
 import { RelationsTab } from "./components/tabs/RelationsTab";
 import { CompsTab } from "./components/tabs/CompsTab";
-import { EseaTab } from "./components/tabs/EseaTab";
-import { HltvTab } from "./components/tabs/HltvTab";
-import { YoutubeTab } from "./components/tabs/YoutubeTab";
+const AcademyTab = lazy(() => import("./components/tabs/AcademyTab").then((m) => ({ default: m.AcademyTab })));
+const ContractsTab = lazy(() => import("./components/tabs/ContractsTab").then((m) => ({ default: m.ContractsTab })));
+const EseaTab = lazy(() => import("./components/tabs/EseaTab").then((m) => ({ default: m.EseaTab })));
+const HltvTab = lazy(() => import("./components/tabs/HltvTab").then((m) => ({ default: m.HltvTab })));
+const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) => ({ default: m.YoutubeTab })));
 import { AdminModal } from "./components/modals/AdminModal";
 import { AwardsModal } from "./components/modals/AwardsModal";
 import { EventModal } from "./components/modals/EventModal";
@@ -26,7 +26,7 @@ import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
 import { EndScreen } from "./components/EndScreen";
 import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
 import { ShopTab } from "./components/tabs/ShopTab";
-import { CasesTab } from "./components/tabs/CasesTab";
+const CasesTab = lazy(() => import("./components/tabs/CasesTab").then((m) => ({ default: m.CasesTab })));
 import { ProTeamTab } from "./components/tabs/ProTeamTab";
 import { DarkMarketTab } from "./components/tabs/DarkMarketTab";
 import { SeekTeamTab } from "./components/tabs/SeekTeamTab";
@@ -43,6 +43,44 @@ export function App() {
   const [tab, setTab] = useState<TabId>("play");
   const [toast, setToast] = useState<string | null>(null);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
+  const [showUpdateBanner, setShowUpdateBanner] = useState(() => {
+    try {
+      return localStorage.getItem("cs2_life_sim_seen_version") !== APP_VERSION;
+    } catch {
+      return true;
+    }
+  });
+
+  const dismissUpdateBanner = () => {
+    setShowUpdateBanner(false);
+    try {
+      localStorage.setItem("cs2_life_sim_seen_version", APP_VERSION);
+    } catch { /* ignore */ }
+  };
+
+  const openPatchNotesFromBanner = () => {
+    dismissUpdateBanner();
+    setShowPatchNotes(true);
+  };
+
+  const updateBannerNode = showUpdateBanner ? (
+    <div className="update-banner" role="status" aria-live="polite">
+      <div className="update-banner-text">
+        <span className="tag tag-gold">MAJ v{APP_VERSION}</span>
+        <span>
+          Nouvelle mise à jour disponible — {PATCH_NOTES[0]?.summary ?? "Consulte les nouveautés dans les Patch Notes."} (F5 si besoin)
+        </span>
+      </div>
+      <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
+        <button type="button" className="btn btn-primary btn-sm" onClick={openPatchNotesFromBanner}>
+          Voir Patch Notes
+        </button>
+        <button type="button" className="btn btn-sm" onClick={dismissUpdateBanner} aria-label="Fermer la bannière">
+          ×
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   // Active Match Room & Modals
   const [matchOpen, setMatchOpen] = useState(false);
@@ -56,7 +94,6 @@ export function App() {
   const [autoFocus, setAutoFocus] = useState<"balanced" | "aim" | "sense" | "stream" | "rest">("balanced");
   const isAdminUrl = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("admin") === "1";
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
-  const [hackusations, setHackusations] = useState(0);
   const [darkMode, setDarkMode] = useState(() => {
     try { return localStorage.getItem("cs2_life_sim_theme") !== "light"; } catch { return true; }
   });
@@ -255,7 +292,14 @@ export function App() {
       tiltLevel: Math.max(0, state.tiltLevel - 20),
       stats: { ...state.stats, form: clamp(state.stats.form + 2), mental: clamp(state.stats.mental + 1) },
       academy: state.academy ? { ...state.academy, monthsPlayed: state.academy.monthsPlayed + 1, monthsLeft: Math.max(0, state.academy.monthsLeft - 1) } : null,
-      contract: state.contract ? { ...state.contract, monthsPlayed: state.contract.monthsPlayed + 1, monthsLeft: Math.max(0, state.contract.monthsLeft - 1) } : null
+      contract: state.contract ? { ...state.contract, monthsPlayed: state.contract.monthsPlayed + 1, monthsLeft: Math.max(0, state.contract.monthsLeft - 1) } : null,
+      eseaState: state.eseaState
+        ? {
+            ...state.eseaState,
+            passMonthsLeft: Math.max(0, state.eseaState.passMonthsLeft - 1),
+            passPlan: Math.max(0, state.eseaState.passMonthsLeft - 1) === 0 ? "none" : state.eseaState.passPlan
+          }
+        : undefined
     };
     setCaffeine(0);
     if (newMonth === 0) setShowAwards(true);
@@ -271,11 +315,14 @@ export function App() {
   if (!state) {
     return (
       <>
+        {updateBannerNode}
         <StartScreen
           lang={lang}
           t={t}
           slot={slot}
           slots={slots}
+          darkMode={darkMode}
+          onToggleTheme={() => setDarkMode((d) => !d)}
           onChangeLang={changeLang}
           onSelectSlot={(n) => { setActiveSlot(n); setSlot(n); }}
           onLoadSlot={handleLoadSlot}
@@ -335,100 +382,95 @@ export function App() {
     );
   }
 
+  const SIDEBAR_GROUPS: ReadonlyArray<{ label: string; ids: readonly TabId[] }> = [
+    { label: lang === "fr" ? "CARRIÈRE" : "CAREER", ids: ["play", "relations"] },
+    { label: lang === "fr" ? "COMPÉTITION" : "COMPETE", ids: ["faceit", "esea", "comps", "academy"] },
+    { label: lang === "fr" ? "SCÈNE" : "SCENE", ids: ["hltv", "contracts", "proteam", "seek"] },
+    { label: lang === "fr" ? "MÉDIA & MATOS" : "MEDIA & GEAR", ids: ["youtube", "shop", "cases", "dark", "hof"] }
+  ];
+
   return (
     <div className="app-shell">
+      {updateBannerNode}
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <TeamLogo teamName={state.contract?.teamName ?? state.academy?.parentTeam ?? state.name} size={30} />
           <div>
             <strong>{state.originFlag} {state.name}</strong> <span className="tag">{state.role}</span>{" "}
             <span style={{ color: "var(--gold)", fontSize: 12 }}>{formatStars(myStars)}</span>
-            <div className="muted">{state.age} ans • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
+            <div className="muted" style={{ fontSize: 11.5 }}>{state.age} ans • {state.contract?.teamName ?? state.academy?.name ?? "Solo Queue"} • Slot {slot}/4</div>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="topbar-actions">
           <span className="pill">{state.day} {t.months[state.month]} {state.year}</span>
           <span className="pill" style={{ color: "var(--ct)" }}>LVL {getFaceitLvl(state.elo)} • {state.elo} Elo</span>
           <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
           <button
-            className={`btn btn-sm ${state.ap === 0 && state.workedToday >= 1 ? "btn-primary" : ""}`}
+            className={`btn btn-sm ${state.ap === 0 && state.workedToday >= 1 ? "btn-primary btn-ready" : ""}`}
             disabled={state.ap > 0 || state.workedToday < 1}
             onClick={nextMonth}
           >
             {state.ap > 0 ? `${t.spendApFirst} (${state.ap})` : state.workedToday < 1 ? t.workFirst : t.nextMonth}
           </button>
-          <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
-          <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>⏭ Skip ({state.skipAp.month}/1)</button>
-          <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)}>
-            <option value="fr">🇫🇷 FR</option>
-            <option value="en">🇬🇧 EN</option>
-            <option value="es">🇪🇸 ES</option>
-            <option value="pt">🇧🇷 PT</option>
-            <option value="ru">🇷🇺 RU</option>
-          </select>
-          <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
-          <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son">{soundOn ? "🔊" : "🔇"}</button>
-          <button className="btn btn-sm" onClick={() => setShowFeedback(true)}>💬</button>
-          {isAdminUrl && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Debug">🛠️</button>}
-          <button className="btn btn-sm" onClick={() => {
-            if (window.confirm("Prendre ta retraite et terminer cette carrière ?")) {
-              try {
-                const raw = localStorage.getItem("cs2_life_sim_hof");
-                const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-                const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
-                const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
-                list.unshift({ name: state.name, legacyScore: legacy, majors: state.majorsWon, rating, fans: state.fans, year: state.year, banned: false });
-                localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 50)));
-              } catch { /* ignore */ }
-              setEndInfo({ badge: "FIN DE CARRIÈRE", summary: `Retraite volontaire à ${state.age} ans après ${state.matchesPlayed} matchs.` });
-            }
-          }} title="Retraite">🏁</button>
-          <button className="btn btn-sm" onClick={() => setState(null)}>↺</button>
+          <div className="topbar-utils">
+            <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)} aria-label="Langue">
+              <option value="fr">FR</option>
+              <option value="en">EN</option>
+              <option value="es">ES</option>
+              <option value="pt">PT</option>
+              <option value="ru">RU</option>
+            </select>
+            <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour" aria-label="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
+            <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son" aria-label="Son">{soundOn ? "🔊" : "🔇"}</button>
+            <button className="btn btn-sm" onClick={() => setShowFeedback(true)} title="Feedback" aria-label="Feedback">💬</button>
+            {isAdminUrl && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Debug" aria-label="Admin Debug">🛠️</button>}
+            <button className="btn btn-sm" onClick={() => {
+              if (window.confirm("Prendre ta retraite et terminer cette carrière ?")) {
+                try {
+                  const raw = localStorage.getItem("cs2_life_sim_hof");
+                  const list = raw ? (JSON.parse(raw) as unknown[]) : [];
+                  const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
+                  const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
+                  list.unshift({ name: state.name, legacyScore: legacy, majors: state.majorsWon, rating, fans: state.fans, year: state.year, banned: false });
+                  localStorage.setItem("cs2_life_sim_hof", JSON.stringify(list.slice(0, 50)));
+                } catch { /* ignore */ }
+                setEndInfo({ badge: "FIN DE CARRIÈRE", summary: `Retraite volontaire à ${state.age} ans après ${state.matchesPlayed} matchs.` });
+              }
+            }} title="Retraite" aria-label="Retraite">🏁</button>
+            <button className="btn btn-sm" onClick={() => setState(null)} title="Menu principal" aria-label="Menu principal">↺</button>
+          </div>
         </div>
       </header>
 
-      <div className="row" style={{ marginBottom: 10, padding: "7px 12px" }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <span className="muted">Focus skip :</span>
-          <select className="select" style={{ padding: "4px 8px", fontSize: 12 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)}>
-            <option value="balanced">Équilibré</option>
-            <option value="aim">Full Aim / DM</option>
-            <option value="sense">Démos &amp; Map Pool</option>
-            <option value="stream">Stream &amp; Rep</option>
-            <option value="rest">Récup &amp; Mental</option>
-          </select>
-          <span className="tag tag-gold">Caféine : {caffeine}/2</span>
-          <span className="tag">Grand Slam : {state.sTierWins}/4</span>
-          <span className="tag">Stickers : {state.majorsWon}</span>
-        </div>
-        <button
-          className="btn btn-sm"
-          disabled={state.drinks <= 0 || caffeine >= 2}
-          onClick={() => {
-            setCaffeine((c) => c + 1);
-            commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: "🥤 Canette bue (+20 Énergie)", kind: "good" });
-            playBeep(660, 0.05);
-          }}
-        >
-          🥤 Boire canette ({state.drinks})
-        </button>
-      </div>
-
-      <nav className="tabs">
-        {(Object.keys(t.tabs) as TabId[]).map((id) => (
-          <button key={id} className={`tab-btn ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>
-            {t.tabs[id]}
-          </button>
-        ))}
-      </nav>
+      <div className="fm-workspace">
+        <aside className="fm-sidebar" role="tablist" aria-label="Navigation principale">
+          {SIDEBAR_GROUPS.map((group) => (
+            <div key={group.label} className="fm-nav-group">
+              <div className="fm-nav-label">{group.label}</div>
+              {group.ids.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  className={`fm-nav-btn ${tab === id ? "active" : ""}`}
+                  onClick={() => setTab(id)}
+                >
+                  {t.tabs[id]}
+                </button>
+              ))}
+            </div>
+          ))}
+        </aside>
+        <main className="fm-main">
 
       {tab === "play" && (
-        <div className="grid-2">
-          <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong>Planning 6 AP</strong>
-              <span>
-                🎯 {state.ap}/{state.apMax}
+        <div className="dash-columns">
+          <div className="dash-panel">
+            <div className="dash-panel-head">
+              <strong>Planning quotidien</strong>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 12 }}>
+                {state.ap}/{state.apMax} AP
                 <span className="ap-dots">{Array.from({ length: state.apMax }).map((_, i) => <span key={i} className={`ap-dot ${i < state.ap ? "on" : ""}`} />)}</span>
               </span>
             </div>
@@ -468,13 +510,16 @@ export function App() {
               />
             )}
 
-            <div className="schedule-box">
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌅 Matinée — Repos &amp; Travail obligatoire ({state.workedToday >= 1 ? "✅ fait" : "⏳ requis"})</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+            <div className={`dash-section ${state.workedToday < 1 ? "priority" : ""}`}>
+              <div className="dash-label">
+                <span>01. Matinée — Repos &amp; Travail</span>
+                <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? "Validé" : "Requis"}</span>
+              </div>
+              <div className="fm-action-grid" style={{ marginBottom: 8 }}>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.nap <= 0} onClick={() => doDaily("nap")}>Sieste ({state.dailyQ.nap}/1 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.weeklySportLeft <= 0} onClick={() => doDaily("rest")}>Sport ({state.weeklySportLeft}/3 sem)</button>
               </div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <div className="fm-action-grid">
                 {PART_TIME_JOBS.map((j) => (
                   <button key={j.id} className="btn btn-sm" disabled={state.elo < j.minElo || (state.ap <= 0 && state.workedToday >= 1)} onClick={() => doJob(j.id)}>
                     {j.title} (+{j.pay} $)
@@ -483,46 +528,98 @@ export function App() {
               </div>
             </div>
 
-            <div className="schedule-box pm">
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>☀️ Après-midi — Entraînement</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className="dash-section">
+              <div className="dash-label"><span>02. Après-midi — Entraînement</span></div>
+              <div className="fm-action-grid">
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2 j)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1 j)</button>
-                <button className="btn btn-sm" disabled={state.ap <= 0} onClick={() => doDaily("demos")}>Démos &amp; Map Pool</button>
+                <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0} onClick={() => doDaily("demos")}>Démos &amp; Map Pool</button>
               </div>
             </div>
 
-            <div className="schedule-box ev">
-              <div className="muted" style={{ fontWeight: 800, marginBottom: 6 }}>🌙 Soirée — Compétition &amp; Stream</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>▶ Match FACEIT (-1 AP)</button>
+            <div className="dash-section">
+              <div className="dash-label"><span>03. Soirée — Compétition &amp; Stream</span></div>
+              <div className="fm-action-grid">
+                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>Lancer Match FACEIT (-1 AP)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1 j)</button>
+              </div>
+            </div>
+
+            <div className="dash-section">
+              <div className="dash-label"><span>Actions rapides &amp; Skip</span></div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <select className="select" style={{ padding: "6px 10px", fontSize: 12, flex: 1 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)} aria-label="Focus skip">
+                  <option value="balanced">Focus : Équilibré</option>
+                  <option value="aim">Focus : Aim / DM</option>
+                  <option value="sense">Focus : Démos &amp; Maps</option>
+                  <option value="stream">Focus : Stream &amp; Rep</option>
+                  <option value="rest">Focus : Récup &amp; Mental</option>
+                </select>
+                <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>Skip ({state.skipAp.month}/1)</button>
+                <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>+1 An ({state.skipAp.year}/1)</button>
+                <button
+                  className="btn btn-sm"
+                  disabled={state.drinks <= 0 || caffeine >= 2}
+                  onClick={() => {
+                    setCaffeine((c) => c + 1);
+                    commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: "Canette bue (+20 Énergie)", kind: "good" });
+                    playBeep(660, 0.05);
+                  }}
+                >
+                  Canette +20 ({state.drinks})
+                </button>
               </div>
             </div>
           </div>
 
-          <div className="card">
-            <strong style={{ display: "block", marginBottom: 10 }}>Attributs &amp; Journal</strong>
-            <div className="grid-2" style={{ marginBottom: 12 }}>
-              {(Object.entries(state.stats) as [keyof PlayerState["stats"], number][]).map(([k, v]) => (
-                <div key={k}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                    <span style={{ textTransform: "uppercase", color: "var(--muted)" }}>{k}</span>
-                    <strong>{v}</strong>
-                  </div>
-                  <div className="stat-bar"><div className="stat-fill" style={{ width: `${v}%`, background: k === "health" ? "var(--green)" : k === "form" ? "var(--gold)" : "var(--ct)" }} /></div>
-                </div>
-              ))}
+          <div className="dash-panel">
+            <div className="dash-panel-head">
+              <strong>Attributs &amp; Journal</strong>
+              <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>{state.matchesPlayed} matchs</span>
             </div>
-            {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8 }}>😤 TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
-            <div className="row" style={{ marginBottom: 8 }}>
-              <span>🕵️ Hackusations : <strong>{hackusations}%</strong></span>
-              <button className="btn btn-sm" disabled={hackusations <= 0} onClick={() => { setHackusations((h) => Math.max(0, h - 18)); notify("📷 POV / Handcam postée (-18% hackusations) !"); playBeep(520, 0.06); }}>
-                📷 Poster POV / Handcam
+            <div className="grid-2" style={{ gap: "14px 22px", marginBottom: 6 }}>
+              {([
+                ["aim", "Aim / Précision"],
+                ["sense", "Game Sense"],
+                ["mental", "Mental"],
+                ["clutch", "Clutch"],
+                ["energy", "Énergie"],
+                ["health", "Santé"],
+                ["form", "Forme"],
+                ["rep", "Réputation"]
+              ] as Array<[keyof PlayerState["stats"], string]>).map(([k, label]) => {
+                const v = state.stats[k];
+                const barColor =
+                  k === "health" || k === "energy" || k === "mental" || k === "form"
+                    ? v >= 75 ? "var(--green)" : v >= 40 ? "var(--accent)" : "var(--red)"
+                    : k === "rep" ? "var(--gold)" : "var(--ct)";
+                return (
+                  <div key={k}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+                      <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{label}</span>
+                      <strong style={{ fontFamily: "var(--mono)" }}>{v}</strong>
+                    </div>
+                    <div className="stat-bar"><div className="stat-fill" style={{ width: `${v}%`, background: barColor }} /></div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="dash-kpi-strip">
+              <div className="dash-kpi-item"><span>Caféine</span><strong>{caffeine}/2</strong></div>
+              <div className="dash-kpi-item"><span>Grand Slam</span><strong>{state.sTierWins}/4</strong></div>
+              <div className="dash-kpi-item"><span>Stickers</span><strong>{state.majorsWon}</strong></div>
+            </div>
+
+            {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 10 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--border)", marginBottom: 10 }}>
+              <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>Hackusations : <strong style={{ fontFamily: "var(--mono)", color: "var(--text)" }}>{state.hackusations ?? 0}%</strong></span>
+              <button className="btn btn-sm" disabled={(state.hackusations ?? 0) <= 0} onClick={() => { commit({ ...state, hackusations: Math.max(0, (state.hackusations ?? 0) - 18) }, { text: "POV / Handcam postée (-18% hackusations)", kind: "good" }); notify("POV / Handcam postée (-18% hackusations)"); playBeep(520, 0.06); }}>
+                Poster POV / Handcam
               </button>
             </div>
             <div className="log-list">
-              {state.logs.map((l, i) => <div key={i} className={`log-item ${l.kind}`}><strong>{l.date}</strong> — {l.text}</div>)}
+              {state.logs.map((l, i) => <div key={i} className={`log-item ${l.kind}`}><span style={{ color: "var(--muted)", fontFamily: "var(--mono)", fontSize: 11, flexShrink: 0 }}>{l.date}</span><span>{l.text}</span></div>)}
             </div>
           </div>
         </div>
@@ -536,6 +633,7 @@ export function App() {
         />
       )}
 
+      <Suspense fallback={<div className="card muted">Chargement du module...</div>}>
       {tab === "esea" && <EseaTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
 
       {tab === "academy" && <AcademyTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
@@ -559,21 +657,32 @@ export function App() {
         />
       )}
 
+      {tab === "cases" && <CasesTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      </Suspense>
+
       {tab === "comps" && <CompsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "relations" && <RelationsTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
       {tab === "seek" && <SeekTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "proteam" && <ProTeamTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "shop" && <ShopTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
-      {tab === "cases" && <CasesTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "dark" && <DarkMarketTab state={state} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "bad" } : undefined)} notify={notify} />}
       {tab === "hof" && <HofTab state={state} />}
+        </main>
+      </div>
 
       {showPickem && (
         <PickemModal
           year={state.year}
           onClose={() => setShowPickem(false)}
           onResult={(medal) => {
-            commit({ ...state, fans: state.fans + 500 }, { text: `🏆 Pick'Em ${state.year} : Médaille ${medal}`, kind: "major" });
+            commit(
+              {
+                ...state,
+                fans: state.fans + 500,
+                pickemMedals: [...(state.pickemMedals ?? []).filter((m) => m.year !== state.year), { year: state.year, medal }]
+              },
+              { text: `🏆 Pick'Em ${state.year} : Médaille ${medal}`, kind: "major" }
+            );
             notify(`Médaille Pick'Em obtenue : ${medal} !`);
           }}
         />
@@ -606,7 +715,20 @@ export function App() {
           }}
         />
       )}
-      {showAwards && <AwardsModal state={state} onClose={() => setShowAwards(false)} />}
+      {showAwards && (
+        <AwardsModal
+          state={state}
+          onRecord={(entry) => {
+            const exists = (state.awardsHistory ?? []).some((a) => a.year === entry.year);
+            if (exists) return;
+            commit(
+              { ...state, awardsHistory: [entry, ...(state.awardsHistory ?? [])] },
+              { text: `🏆 HLTV Awards ${entry.year} archivés (${entry.rank !== null ? `#${entry.rank}` : "Hors Top 20"})`, kind: "major" }
+            );
+          }}
+          onClose={() => setShowAwards(false)}
+        />
+      )}
       {showAdmin && (
         <AdminModal
           state={state}
