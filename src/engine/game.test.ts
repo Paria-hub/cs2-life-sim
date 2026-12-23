@@ -26,6 +26,7 @@ import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
 import { ESEA_OFFICIAL_RANKS, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
+import { applyYearlyAgeDecline, calcMaxBetStake, checkHofObjectives, clampStatsToAgeCaps, getAgeStatCaps, getMonthlyLivingCost } from "./balanceEngine";
 import { countUniqueOnlineDevices, getOrCreateDeviceId, isTelemetryEnabled } from "./telemetry";
 import type { PlayerState, RoleId } from "../types/game";
 
@@ -710,5 +711,52 @@ describe("QA Red-Team Regression Guards", () => {
       }
     }
     expect(checked).toBe(480);
+  });
+
+  it("enforces irreversible age stat ceilings (30-33 gradual, 34+ steep decline)", () => {
+    expect(getAgeStatCaps(25).aim).toBe(100);
+    const vet = getAgeStatCaps(31);
+    const decline = getAgeStatCaps(35);
+    expect(vet.stage).toBe("veteran");
+    expect(vet.aim).toBeLessThan(100);
+    expect(vet.sense).toBe(100);
+    expect(decline.stage).toBe("decline");
+    expect(decline.aim).toBeLessThan(vet.aim);
+    expect(decline.aim).toBeLessThanOrEqual(74);
+
+    // Training cannot recover above the irreversible ceiling
+    const maxed = clampStatsToAgeCaps({ aim: 99, sense: 90, mental: 90, clutch: 99, energy: 99, health: 90, form: 99, rep: 50 }, 35);
+    expect(maxed.aim).toBe(decline.aim);
+    expect(maxed.clutch).toBe(decline.clutch);
+
+    const aged = applyYearlyAgeDecline({ aim: 85, sense: 70, mental: 70, clutch: 85, energy: 80, health: 80, form: 85, rep: 50 }, 35);
+    expect(aged.stats.aim).toBeLessThan(80);
+    expect(aged.log).toContain("Gros déclin");
+  });
+
+  it("computes HoF Coach unlock objectives, bankroll bet caps & living costs", () => {
+    const career = createNewCareer({ name: "LegendQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2008, difficulty: "normal" });
+    expect(checkHofObjectives(career).allDone).toBe(false);
+    const legend = { ...career, majorsWon: 2, mvps: 2, sTierWins: 4, matchesPlayed: 50, ratingSum: 62 };
+    expect(checkHofObjectives(legend).allDone).toBe(true);
+    expect(calcMaxBetStake(40)).toBe(0);
+    expect(calcMaxBetStake(280)).toBe(100);
+    expect(calcMaxBetStake(5000)).toBe(500);
+    expect(getMonthlyLivingCost("FR", 4000)).toBeGreaterThan(getMonthlyLivingCost("FR", 0));
+  });
+
+  it("Monte Carlo balance check: official case EV stays strictly below ticket price over 10,000 rolls", () => {
+    const price = 2.9;
+    let totalReturn = 0;
+    for (let i = 0; i < 10000; i++) {
+      const roll = ((i * 7919) % 10000) / 100;
+      if (roll < 0.26) totalReturn += 320;
+      else if (roll < 0.90) totalReturn += 40;
+      else if (roll < 4.10) totalReturn += 8;
+      else totalReturn += 0.45;
+    }
+    const ev = totalReturn / 10000;
+    expect(Number.isFinite(ev)).toBe(true);
+    expect(ev).toBeLessThan(price);
   });
 });

@@ -7,6 +7,7 @@ import {
   rollStartingTrait, spendPrestigePoints, type FamilyOriginDef, type Rarity, type TraitDef
 } from "../data/creatorData";
 import { formatMoney } from "../engine/utils";
+import { isCoachRoleUnlocked } from "../engine/balanceEngine";
 import type { Translations } from "../i18n";
 import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/game";
 import { DropsModal } from "./modals/DropsModal";
@@ -74,7 +75,7 @@ export function StartScreen({
   const [globalStats, setGlobalStats] = useState<GlobalStats | null>(null);
   const theme = darkMode ? "dark" : "light";
   const isFr = lang === "fr";
-  const hofUnlocked = hasHoFCompletion();
+  const hofUnlocked = isCoachRoleUnlocked() || hasHoFCompletion();
 
   const telemetryOn = isTelemetryEnabled();
 
@@ -339,8 +340,12 @@ export function StartScreen({
             <span className="aaa-field-label">{isFr ? "RÔLE PRINCIPAL" : "ROLE"}</span>
             <div className="aaa-role-segment">
               {CREATOR_ROLES.map((r) => {
-                const locked = !!r.requiresHoF && !hofUnlocked;
+                const isCoachRole = r.id === "Coach";
+                const locked = isCoachRole; // Gameplay Coach dédié prévu dans une prochaine MAJ
                 const active = role === r.id;
+                const coachTitle = hofUnlocked
+                  ? (isFr ? "Débloqué (Retraite + 100% HoF) — Gameplay Coach en préparation (prochaine MAJ)" : "Unlocked (Retired + 100% HoF) — Coach gameplay coming soon")
+                  : (isFr ? "Requis : Retraite + 100% objectifs Hall of Fame (gameplay en préparation)" : "Requires: Retirement + 100% HoF objectives (coming soon)");
                 return (
                   <button
                     key={r.id}
@@ -348,15 +353,22 @@ export function StartScreen({
                     disabled={locked}
                     onClick={() => setRole(r.id)}
                     className={`aaa-role-btn ${active ? "active" : ""} ${locked ? "locked" : ""}`}
-                    title={r.desc}
+                    title={isCoachRole ? coachTitle : r.desc}
                   >
-                    {r.id === "Entry" ? "Entry" : r.id === "Coach" ? (locked ? "Coach*" : "Coach") : r.id}
+                    {isCoachRole ? (hofUnlocked ? "🔓 Coach*" : "🔒 Coach") : r.id}
                   </button>
                 );
               })}
             </div>
             <div className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>
               {activeRole.desc} <span style={{ color: "var(--accent)", fontFamily: "var(--mono)" }}>• {activeRole.bonusText}</span>
+              {hofUnlocked && (
+                <span style={{ display: "block", color: "var(--gold)", marginTop: 3 }}>
+                  {isFr
+                    ? "🔓 Rôle Coach débloqué (100% HoF) — gameplay Coach dédié bientôt disponible dans une prochaine MAJ."
+                    : "🔓 Coach role unlocked (100% HoF) — dedicated Coach gameplay coming in a future update."}
+                </span>
+              )}
             </div>
           </div>
 

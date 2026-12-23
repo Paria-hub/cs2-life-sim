@@ -116,6 +116,8 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     faceitPremiumMonthKey: typeof raw.faceitPremiumMonthKey === "string" ? raw.faceitPremiumMonthKey : undefined,
     coachProposals: Array.isArray(raw.coachProposals) ? (raw.coachProposals as PlayerState["coachProposals"]) : undefined,
     orgLedger: Array.isArray(raw.orgLedger) ? (raw.orgLedger as PlayerState["orgLedger"]) : undefined,
+    recentProMatches: Array.isArray(raw.recentProMatches) ? (raw.recentProMatches as PlayerState["recentProMatches"]) : undefined,
+    injuryMonthsLeft: typeof raw.injuryMonthsLeft === "number" ? raw.injuryMonthsLeft : undefined,
     ownTeam: (raw.ownTeam && typeof raw.ownTeam === "object") ? (raw.ownTeam as PlayerState["ownTeam"]) : null,
     betrayedTeams: Array.isArray(raw.betrayedTeams) ? (raw.betrayedTeams as PlayerState["betrayedTeams"]) : undefined,
     loyaltyScore: typeof raw.loyaltyScore === "number" ? raw.loyaltyScore : undefined,

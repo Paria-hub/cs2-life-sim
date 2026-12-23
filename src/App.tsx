@@ -27,6 +27,13 @@ import { APP_VERSION, PATCH_NOTES } from "./data/patchNotes";
 import { getEraHistoricalEvents } from "./data/teamHistory";
 import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
 import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
+import {
+  applyYearlyAgeDecline,
+  clampStatsToAgeCaps,
+  getAgeStatCaps,
+  getMonthlyLivingCost,
+  getRoleTrainingBonus
+} from "./engine/balanceEngine";
 import { rollPostMatchEncounter } from "./engine/socialEngine";
 import { EndScreen } from "./components/EndScreen";
 import { pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
@@ -210,6 +217,22 @@ export function App() {
       notify("Quota Sport (3×/sem) atteint !");
       return;
     }
+    const roleBonus = getRoleTrainingBonus(state.role);
+    const isTraining = kind === "dm" || kind === "kovaak" || kind === "demos";
+    const rawStats = {
+      ...state.stats,
+      aim: clamp(state.stats.aim + (kind === "kovaak" ? 2 : kind === "dm" ? 1 : 0)),
+      sense: clamp(state.stats.sense + (kind === "demos" ? 2 : 0)),
+      energy: clamp(state.stats.energy + (kind === "nap" ? 20 : kind === "rest" ? 32 : kind === "kovaak" ? -20 : -12)),
+      health: clamp(state.stats.health + (kind === "rest" ? 10 : kind === "kovaak" ? -4 : 0)),
+      mental: clamp(state.stats.mental + (kind === "rest" ? 5 : kind === "nap" ? 2 : 0)),
+      form: clamp(state.stats.form + (kind === "kovaak" ? 3 : kind === "stream" ? 2 : 0)),
+      rep: clamp(state.stats.rep + (kind === "stream" ? 2 : 0))
+    };
+    if (isTraining) {
+      rawStats[roleBonus.stat] = clamp(rawStats[roleBonus.stat] + 1);
+    }
+    const cappedStats = clampStatsToAgeCaps(rawStats, state.age);
     const next: PlayerState = {
       ...state,
       ap: state.ap - 1,
@@ -225,22 +248,17 @@ export function App() {
       ytSubs: kind === "stream" ? state.ytSubs + rand(20, 70) : state.ytSubs,
       twitchSubs: kind === "stream" ? state.twitchSubs + rand(2, 6) : state.twitchSubs,
       tiltLevel: kind === "nap" ? Math.max(0, state.tiltLevel - 15) : kind === "rest" ? Math.max(0, state.tiltLevel - 22) : state.tiltLevel,
-      stats: {
-        ...state.stats,
-        aim: clamp(state.stats.aim + (kind === "kovaak" ? 2 : kind === "dm" ? 1 : 0)),
-        sense: clamp(state.stats.sense + (kind === "demos" ? 2 : 0)),
-        energy: clamp(state.stats.energy + (kind === "nap" ? 20 : kind === "rest" ? 32 : kind === "kovaak" ? -20 : -12)),
-        health: clamp(state.stats.health + (kind === "rest" ? 10 : kind === "kovaak" ? -4 : 0)),
-        mental: clamp(state.stats.mental + (kind === "rest" ? 5 : kind === "nap" ? 2 : 0)),
-        form: clamp(state.stats.form + (kind === "kovaak" ? 3 : kind === "stream" ? 2 : 0)),
-        rep: clamp(state.stats.rep + (kind === "stream" ? 2 : 0))
-      }
+      stats: cappedStats
     };
-    commit(next, { text: `Action effectuée : ${kind.toUpperCase()}`, kind: "good" });
+    commit(next, { text: `Action effectuée : ${kind.toUpperCase()}${isTraining ? ` (${roleBonus.label})` : ""}`, kind: "good" });
   };
 
   const doJob = (jobId: string) => {
     if (!state) return;
+    if ((state.contract?.salary ?? 0) >= 1400) {
+      notify("Tu es sous contrat pro T2/T1 : les jobs à mi-temps sont désactivés.");
+      return;
+    }
     const job = PART_TIME_JOBS.find((j) => j.id === jobId);
     if (!job || state.elo < job.minElo) return;
     const mandatoryFree = state.ap <= 0 && state.workedToday < 1;
@@ -277,7 +295,8 @@ export function App() {
     const richPay = state.traits?.some((tr) => tr.id === "rich_family") ? 300 : 0;
     const activeCoach = getActiveCoachDef(state.activeCoachId);
     const coachCost = activeCoach ? activeCoach.monthlyCost : 0;
-    const totalPay = twitchPay + acPay + proPay + richPay - coachCost;
+    const livingCost = getMonthlyLivingCost(state.origin, proPay);
+    const totalPay = twitchPay + acPay + proPay + richPay - coachCost - livingCost;
     const nextLedger = coachCost > 0
       ? [{ id: `coach-${newYear}-${newMonth}`, date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, label: `Salaire ${activeCoach!.name}`, amount: -coachCost, kind: "salary" as const }, ...(state.orgLedger ?? [])].slice(0, 30)
       : state.orgLedger;
@@ -297,13 +316,32 @@ export function App() {
       kind: text.startsWith("🏆") || text.startsWith("👑") ? ("major" as const) : ("normal" as const)
     }));
 
+    // Irreversible age decline at birthday (>= 30 gradual, >= 34 steep)
+    const agedStatsBase = clampStatsToAgeCaps(
+      { ...state.stats, form: clamp(state.stats.form + 2), mental: clamp(state.stats.mental + 1) },
+      newAge
+    );
+    const ageDecline = newMonth === 0 ? applyYearlyAgeDecline(agedStatsBase, newAge) : { stats: agedStatsBase, log: null };
+    if (ageDecline.log) {
+      worldLogs.unshift({ date: `1/01/${newYear}`, text: ageDecline.log, kind: "bad" });
+    }
+
+    // Burnout / wrist injury risk when playing exhausted
+    const prevInjury = state.injuryMonthsLeft ?? 0;
+    const triggerInjury = prevInjury === 0 && (state.stats.energy < 20 || state.stats.health < 35) && Math.random() < 0.25;
+    const nextInjury = triggerInjury ? 1 : Math.max(0, prevInjury - 1);
+    if (triggerInjury) {
+      worldLogs.unshift({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: "🩹 Tendinite / burnout : -1 AP ce mois (repose-toi & récupère).", kind: "bad" });
+    }
+
     const next: PlayerState = {
       ...state,
       day: 1,
       month: newMonth,
       year: newYear,
       age: newAge,
-      ap: state.apMax,
+      ap: Math.max(3, state.apMax - (nextInjury > 0 ? 1 : 0)),
+      injuryMonthsLeft: nextInjury,
       workedToday: 0,
       dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1 },
       weeklySportLeft: 3,
@@ -316,7 +354,7 @@ export function App() {
       totalEarned: Math.round((state.totalEarned + Math.max(0, totalPay)) * 100) / 100,
       pracLevel: state.academy ? clamp(state.pracLevel + 6) : state.pracLevel,
       tiltLevel: Math.max(0, state.tiltLevel - 20),
-      stats: { ...state.stats, form: clamp(state.stats.form + 2), mental: clamp(state.stats.mental + 1) },
+      stats: ageDecline.stats,
       academy: state.academy ? { ...state.academy, monthsPlayed: state.academy.monthsPlayed + 1, monthsLeft: Math.max(0, state.academy.monthsLeft - 1) } : null,
       contract: state.contract ? { ...state.contract, monthsPlayed: state.contract.monthsPlayed + 1, monthsLeft: Math.max(0, state.contract.monthsLeft - 1) } : null,
       eseaState: state.eseaState
@@ -792,6 +830,23 @@ export function App() {
               </div>
             )}
 
+            {(() => {
+              const ageCaps = getAgeStatCaps(state.age);
+              return (
+                <>
+                  {ageCaps.stage !== "prime" && (
+                    <div className={`tag ${ageCaps.stage === "decline" ? "tag-ko" : "tag-gold"}`} style={{ display: "inline-block", marginBottom: 8, marginRight: 6 }}>
+                      {ageCaps.stage === "decline" ? `⏳ Déclin rapide (${state.age} ans)` : `🕰️ Vétéran (${state.age} ans)`} • Plafond Aim {ageCaps.aim} / Clutch {ageCaps.clutch}
+                    </div>
+                  )}
+                  {(state.injuryMonthsLeft ?? 0) > 0 && (
+                    <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8, marginRight: 6 }}>
+                      🩹 Tendinite / Burnout (-1 AP)
+                    </div>
+                  )}
+                </>
+              );
+            })()}
             {state.tiltLevel > 0 && <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 10 }}>TILT : {state.tiltLevel}% (-{Math.round(state.tiltLevel * 0.2)}% rounds)</div>}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--border)", marginBottom: 10 }}>
               <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>Hackusations : <strong style={{ fontFamily: "var(--mono)", color: "var(--text)" }}>{state.hackusations ?? 0}%</strong></span>
