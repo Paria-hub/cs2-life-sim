@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { SUPABASE_CONFIG } from "../../data/gameData";
-import { formatMoney, getCareerRating, getFaceitLvl } from "../../engine/utils";
+import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
+import { formatMoney, getCareerRating } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
 
 interface HofRow {
   name: string;
+  account_username?: string | null;
   legacy_score: number;
   majors: number;
   rating: number;
@@ -14,6 +16,7 @@ interface HofRow {
 interface LocalHofEntry {
   id: string;
   name: string;
+  accountUsername?: string;
   legacy_score: number;
   majors: number;
   mvps: number;
@@ -89,7 +92,6 @@ export function HofTab({ state, onRetire }: Props) {
   const [sortBy, setSortBy] = useState<HofSort>("score");
 
   const rating = getCareerRating(state);
-  const faceitLvl = getFaceitLvl(state.elo);
   const legacyScore = calcLegacyScore(state, rating);
 
   const sortedGlobal = [...globalRows].sort((a, b) => {
@@ -127,20 +129,16 @@ export function HofTab({ state, onRetire }: Props) {
     return () => { active = false; };
   }, []);
 
-  const milestones = [
-    { id: "lvl10", label: "Faceit Lvl 10", detail: `LVL ${faceitLvl} (${state.elo} Elo)`, done: faceitLvl >= 10 },
-    { id: "fiber", label: "Fibre Optique", detail: state.internetTier >= 2 ? "Installée" : "Non installée", done: state.internetTier >= 2 },
-    { id: "fans", label: "50k+ Fans", detail: `${state.fans.toLocaleString("fr-FR")} / 50 000`, done: state.fans >= 50000 },
-    { id: "major", label: "Major Winner", detail: `${state.majorsWon} Major(s)`, done: state.majorsWon >= 1 },
-    { id: "money", label: "100k $ earned", detail: `${formatMoney(state.totalEarned)} / 100 000 $`, done: state.totalEarned >= 100000 }
-  ];
+  const milestones = getCareerObjectives(state);
   const doneCount = milestones.filter((m) => m.done).length;
+  const archetype = getCareerArchetype(state);
 
-  const shameEntries: Array<{ id: string; name: string; suspicion: number; reason: string; badge: string }> = [];
+  const shameEntries: Array<{ id: string; name: string; accountTag: string; suspicion: number; reason: string; badge: string }> = [];
   if (state.suspicion >= 50 || state.bmOwned.length > 0) {
     shameEntries.push({
       id: "current_player",
       name: `${state.name} (actuel)`,
+      accountTag: state.accountUsername ? `@${state.accountUsername}` : "@Invité",
       suspicion: state.suspicion,
       reason: state.suspicion >= 80 ? "Suspicion critique Anti-Cheat / Risque ban LAN" : "Objets suspects détectés / Surveillance AC",
       badge: state.suspicion >= 80 ? "BAN IMMINENT" : "SUSPECT"
@@ -151,6 +149,7 @@ export function HofTab({ state, onRetire }: Props) {
       shameEntries.push({
         id: entry.id,
         name: entry.name,
+        accountTag: entry.accountUsername ? `@${entry.accountUsername}` : "@Invité",
         suspicion: entry.suspicion,
         reason: entry.banned
           ? `Banni définitivement (${entry.banType ?? "AC / ESIC"})`
@@ -211,14 +210,27 @@ export function HofTab({ state, onRetire }: Props) {
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <strong style={{ display: "block", marginBottom: 8 }}>
-          Objectifs de carrière ({doneCount}/{milestones.length})
-        </strong>
-        <div className="grid-auto">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <strong>Objectifs de carrière ({doneCount}/{milestones.length})</strong>
+          <span className="tag" style={{ borderColor: archetype.color, color: archetype.color }}>
+            Archétype : {archetype.label}
+          </span>
+        </div>
+        <div className="grid-auto" style={{ gap: 10 }}>
           {milestones.map((m) => (
-            <div key={m.id} className="row">
-              <span>{m.done ? "✅" : "⬜"} <strong>{m.label}</strong></span>
-              <span className={`tag ${m.done ? "tag-ok" : ""}`}>{m.detail}</span>
+            <div key={m.id} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: m.done ? "var(--green)" : m.optional ? "var(--gold)" : "var(--border-strong)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                <span>{m.done ? "✅" : m.optional ? "⭐" : "⬜"} <strong>{m.label}</strong></span>
+                <span className={`tag ${m.done ? "tag-ok" : ""}`} style={{ fontSize: 10.5 }}>{m.detail}</span>
+              </div>
+              <div className="muted" style={{ fontSize: 11.8, lineHeight: 1.4, marginBottom: 4 }}>{m.description}</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)", marginBottom: 6 }}>
+                <strong>Comment :</strong> {m.howTo}
+              </div>
+              <div className="stat-bar" style={{ marginBottom: 6, height: 5 }}>
+                <div className="stat-fill" style={{ width: `${m.progressPct}%`, background: m.done ? "var(--green)" : "var(--accent)" }} />
+              </div>
+              <span className="tag tag-gold" style={{ fontSize: 9.5 }}>🎁 {m.reward}</span>
             </div>
           ))}
         </div>
@@ -253,7 +265,10 @@ export function HofTab({ state, onRetire }: Props) {
             <div className="log-list">
               {sortedGlobal.length === 0 ? <div className="muted">Aucun score en ligne disponible.</div> : sortedGlobal.map((r, i) => (
                 <div key={`${r.name}_${i}`} className="row">
-                  <span><strong>#{i + 1}</strong> {r.name}</span>
+                  <span>
+                    <strong>#{i + 1}</strong> <strong>{r.name}</strong>{" "}
+                    <span className="muted" style={{ fontSize: 11.5 }}>• {r.account_username ? `@${r.account_username}` : "@Invité"}</span>
+                  </span>
                   <span className="tag tag-gold">{r.legacy_score} pts • {r.majors}M • {Number(r.rating).toFixed(2)} R</span>
                 </div>
               ))}
@@ -271,7 +286,9 @@ export function HofTab({ state, onRetire }: Props) {
             ) : sortedLocal.map((r, i) => (
               <div key={r.id} className="row">
                 <span>
-                  <strong>#{i + 1}</strong> {r.name} <span className="muted">({r.year} • {r.retiredAt})</span>
+                  <strong>#{i + 1}</strong> <strong>{r.name}</strong>{" "}
+                  <span className="muted" style={{ fontSize: 11.5 }}>• {r.accountUsername ? `@${r.accountUsername}` : "@Invité"}</span>{" "}
+                  <span className="muted">({r.year} • {r.retiredAt})</span>
                 </span>
                 <span className="tag tag-gold">
                   {r.legacy_score} pts • {r.majors}M • {Number(r.rating).toFixed(2)} R • +{r.prestigeAwarded} ✨
@@ -291,9 +308,11 @@ export function HofTab({ state, onRetire }: Props) {
             ) : shameEntries.map((entry) => (
               <div key={entry.id} className="row">
                 <span>
-                  <strong>{entry.name}</strong> — <span className="muted">{entry.reason}</span>
+                  <strong>{entry.name}</strong>{" "}
+                  <span className="muted" style={{ fontSize: 11.5 }}>• {entry.accountTag}</span>{" "}
+                  — <span className="muted">{entry.reason}</span>
                 </span>
-                <span className="tag">{entry.badge} • {entry.suspicion}% AC</span>
+                <span className="tag tag-ko">{entry.badge} • {entry.suspicion}% AC</span>
               </div>
             ))}
           </div>

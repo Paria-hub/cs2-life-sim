@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { MAPS, MAP_SIDE_BIAS } from "../data/gameData";
+import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
+import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
 import { canUseCheatToggle, computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
 import { calcOfficialFaceitElo, clamp, rand } from "../engine/utils";
 import type { MatchRecord, PlayerState } from "../types/game";
@@ -48,8 +49,12 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
   const [accumHack, setAccumHack] = useState(0);
   const [accumMental, setAccumMental] = useState(0);
   const roundLockRef = useRef(false);
-  const [remainingMaps, setRemainingMaps] = useState<string[]>([...MAPS]);
-  const [pickedMap, setPickedMap] = useState<string>("Mirage");
+  const eraRules = getMatchRulesForDate(state.year, state.month);
+  const eraPool = getActiveMapPoolForDate(state.year, state.month);
+  const [remainingMaps, setRemainingMaps] = useState<string[]>(() => [...eraPool]);
+  const [pickedMap, setPickedMap] = useState<string>(() => eraPool[0] ?? "Mirage");
+  const [activeScenario, setActiveScenario] = useState<MatchScenarioDef | null>(null);
+  const [scenarioShown, setScenarioShown] = useState(false);
   const [side, setSide] = useState<"CT" | "T">("CT");
   const [serverId, setServerId] = useState<typeof SERVERS[number]["id"]>("paris");
   const [ipToast, setIpToast] = useState<string | null>(null);
@@ -204,7 +209,7 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
       // Persist immediately so F5 mid-match cannot erase cheat suspicion
       if (onCheatTick) onCheatTick(cheatRes.suspicionDelta, cheatRes.hackusationDelta, cheatRes.mentalDelta);
     }
-    const bias = MAP_SIDE_BIAS[pickedMap];
+    const bias = MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced";
     const sideBonus = bias === side ? 4 : bias === "Balanced" ? 0 : -2;
     const timeoutBonus = timeoutRounds > 0 ? 6 : 0;
     const cheatBonus = cheatRes?.winBoost ?? 0;
@@ -222,11 +227,31 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
     const nUs = wonR ? us + gain : us + Math.max(0, gain - 2);
     const nThem = wonR ? them + Math.max(0, gain - 2) : them + gain;
     setLog((prev) => [`${wonR ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${pct}%) → ${nUs}-${nThem}`, ...prev].slice(0, 6));
-    if (nUs >= 13 && nUs > nThem) { finishMatch(13, Math.min(11, nThem)); return; }
-    if (nThem >= 13 && nThem > nUs) { finishMatch(Math.min(11, nUs), 13); return; }
-    if (nUs >= 12 && nThem >= 12) { finishMatch(wonR ? 16 : 14, wonR ? 14 : 16); return; }
+    const rWin = eraRules.roundsToWin;
+    const otStart = eraRules.otStart;
+    if (nUs >= rWin && nUs > nThem) { finishMatch(rWin, Math.min(rWin - 2, nThem)); return; }
+    if (nThem >= rWin && nThem > nUs) { finishMatch(Math.min(rWin - 2, nUs), rWin); return; }
+    if (nUs >= otStart && nThem >= otStart) {
+      const otWin = otStart + 4;
+      const otLose = otStart + 2;
+      finishMatch(wonR ? otWin : otLose, wonR ? otLose : otWin);
+      return;
+    }
     setUs(nUs);
     setThem(nThem);
+    // Trigger 1 dynamic Role x Map tactical scenario mid-match
+    if (!scenarioShown && !activeScenario && (nUs + nThem) >= 4) {
+      setScenarioShown(true);
+      setActiveScenario(pickMatchScenario(state.role, pickedMap));
+    }
+  };
+
+  const resolveScenarioChoice = (choice: ScenarioChoice) => {
+    setActiveScenario(null);
+    if (choice.hackDelta && onCheatTick) {
+      onCheatTick(0, choice.hackDelta, 0);
+    }
+    playRound(choice.winBonus, `🎭 ${choice.summary}`);
   };
 
   const shootTiming = () => {
@@ -272,7 +297,7 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
   return (
     <div className="schedule-box" style={{ borderColor: "var(--accent)", marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-        <strong>🎮 MATCH ROOM 5v5 — {pickedMap} ({side}) • {us} : {them}</strong>
+        <strong>🎮 MATCH ROOM 5v5 [{eraRules.engineLabel} {eraRules.format}] — {pickedMap} ({side}) • {us} : {them}</strong>
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           <select
             className="select"
@@ -349,7 +374,7 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
       {phase === "knife" && (
         <div>
           <div className="muted" style={{ marginBottom: 6 }}>
-            🔪 <strong>Knife Round gagné sur {pickedMap}</strong> (tendance officielle : <strong>{MAP_SIDE_BIAS[pickedMap]}</strong>) — choisis ton side :
+            🔪 <strong>Knife Round gagné sur {pickedMap}</strong> (tendance officielle : <strong>{MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}</strong>) — choisis ton side :
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn btn-primary btn-sm" onClick={() => { setSide("CT"); setPhase("play"); }}>🛡️ CT (!stay)</button>
@@ -360,6 +385,29 @@ export function MatchRoom({ state, context = "online", onCancel, onCheatTick, on
 
       {phase === "play" && (
         <div>
+          {activeScenario && (
+            <div className="schedule-box" style={{ borderLeftColor: "var(--gold)", marginBottom: 10, background: "rgba(250, 204, 21, 0.08)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                <strong style={{ color: "var(--gold)" }}>🎭 {activeScenario.title}</strong>
+                <span className="tag tag-gold" style={{ fontSize: 9.5 }}>
+                  {activeScenario.scope === "map" ? `MAP • ${activeScenario.map}` : `RÔLE • ${activeScenario.role}`}
+                </span>
+              </div>
+              <div style={{ fontSize: 12.5, marginBottom: 8 }}>{activeScenario.prompt}</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {activeScenario.choices.map((ch) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => resolveScenarioChoice(ch)}
+                  >
+                    {ch.label} (+{ch.winBonus}%)
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="muted" style={{ marginBottom: 6 }}>🎯 Mini-jeu de timing (zone dorée : <strong>{zoneWidth}%</strong> {state.tiltLevel > 0 ? `• rétrécie par Tilt ${state.tiltLevel}%` : ""})</div>
           <div style={{ position: "relative", height: 22, background: "#0b0e14", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
             <div style={{ position: "absolute", left: `${zoneLeft}%`, width: `${zoneWidth}%`, top: 0, bottom: 0, background: "rgba(250,204,21,0.45)", borderLeft: "2px solid var(--gold)", borderRight: "2px solid var(--gold)" }} />
