@@ -83,9 +83,67 @@ export function PickemModal({ year, onClose, onResult }: Props) {
   });
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
   const [draggedTeam, setDraggedTeam] = useState<string | null>(null);
-  const [stage, setStage] = useState<1 | 2 | 3>(1);
+  const [stage, setStage] = useState<1 | 2 | 3 | "playoffs">(1);
   const [stagePassed, setStagePassed] = useState<Record<1 | 2 | 3, boolean | null>>({ 1: null, 2: null, 3: null });
+  const [playoffPicks, setPlayoffPicks] = useState<{ qf: Array<string | null>; sf: Array<string | null>; champ: string | null }>({
+    qf: [null, null, null, null],
+    sf: [null, null],
+    champ: null
+  });
+  const [playoffSim, setPlayoffSim] = useState<{ qf: string[]; sf: string[]; champ: string; hits: number } | null>(null);
   const [sim, setSim] = useState<SimResult | null>(null);
+
+  const playoffTeams = useMemo(() => pool.slice(0, 8), [pool]);
+  const qfPairs: Array<[TeamDef, TeamDef]> = useMemo(() => [
+    [playoffTeams[0]!, playoffTeams[7]!],
+    [playoffTeams[3]!, playoffTeams[4]!],
+    [playoffTeams[1]!, playoffTeams[6]!],
+    [playoffTeams[2]!, playoffTeams[5]!]
+  ], [playoffTeams]);
+
+  const pickQfWinner = (idx: number, name: string) => {
+    if (playoffSim) return;
+    setPlayoffPicks((prev) => {
+      const qf = [...prev.qf];
+      qf[idx] = name;
+      const sfIdx = idx < 2 ? 0 : 1;
+      const sf = [...prev.sf];
+      if (sf[sfIdx] && sf[sfIdx] !== qf[sfIdx * 2] && sf[sfIdx] !== qf[sfIdx * 2 + 1]) sf[sfIdx] = null;
+      const champ = prev.champ && prev.champ !== sf[0] && prev.champ !== sf[1] ? null : prev.champ;
+      return { qf, sf, champ };
+    });
+  };
+
+  const pickSfWinner = (idx: number, name: string) => {
+    if (playoffSim) return;
+    setPlayoffPicks((prev) => {
+      const sf = [...prev.sf];
+      sf[idx] = name;
+      const champ = prev.champ && prev.champ !== sf[0] && prev.champ !== sf[1] ? null : prev.champ;
+      return { ...prev, sf, champ };
+    });
+  };
+
+  const simulatePlayoffs = () => {
+    if (!playoffPicks.champ) return;
+    const winByElo = (aName: string, bName: string) => {
+      const a = pool.find((t) => t.name === aName);
+      const b = pool.find((t) => t.name === bName);
+      const pA = clamp(0.5 + ((a?.elo ?? 3000) - (b?.elo ?? 3000)) / 700, 0.25, 0.75);
+      return Math.random() < pA ? aName : bName;
+    };
+    const qf = qfPairs.map(([a, b]) => winByElo(a.name, b.name));
+    const sf = [winByElo(qf[0]!, qf[1]!), winByElo(qf[2]!, qf[3]!)];
+    const champ = winByElo(sf[0]!, sf[1]!);
+    let hits = 0;
+    qf.forEach((w, i) => { if (playoffPicks.qf[i] === w) hits += 1; });
+    sf.forEach((w, i) => { if (playoffPicks.sf[i] === w) hits += 1; });
+    if (playoffPicks.champ === champ) hits += 1;
+    setPlayoffSim({ qf, sf, champ, hits });
+    const passed = Object.values(stagePassed).filter((v) => v === true).length + (hits >= 4 ? 1 : 0);
+    const medal = passed >= 4 ? "Diamant" : passed >= 2 ? "Or" : passed === 1 ? "Argent" : "Bronze";
+    onResult(medal);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -163,11 +221,13 @@ export function PickemModal({ year, onClose, onResult }: Props) {
     return sim.zeroThree.includes(name);
   };
 
-  const switchStage = (next: 1 | 2 | 3) => {
+  const switchStage = (next: 1 | 2 | 3 | "playoffs") => {
     setStage(next);
-    setPicks({ "3-0": [], adv: [], "0-3": [] });
-    setSelectedTeam(null);
-    setSim(null);
+    if (next !== "playoffs") {
+      setPicks({ "3-0": [], adv: [], "0-3": [] });
+      setSelectedTeam(null);
+      setSim(null);
+    }
   };
 
   const renderSlotRow = (bucket: BucketId, count: number, label: string, subLabel: string, tone: "win" | "loss") => {
@@ -231,8 +291,8 @@ export function PickemModal({ year, onClose, onResult }: Props) {
       <div className="card modal-box" style={{ maxWidth: 980, width: "100%" }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <h2 style={{ margin: 0 }}>Pick&apos;Em Major {year} — Stage {stage === 1 ? "I" : stage === 2 ? "II" : "III"}</h2>
-            <div style={{ display: "flex", gap: 4 }}>
+            <h2 style={{ margin: 0 }}>Pick&apos;Em Major {year} — {stage === "playoffs" ? "Playoffs" : `Stage ${stage === 1 ? "I" : stage === 2 ? "II" : "III"}`}</h2>
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
               {([1, 2, 3] as const).map((s) => (
                 <button
                   key={s}
@@ -244,6 +304,13 @@ export function PickemModal({ year, onClose, onResult }: Props) {
                   {stagePassed[s] === true ? " ✓" : stagePassed[s] === false ? " ×" : ""}
                 </button>
               ))}
+              <button
+                type="button"
+                className={`btn btn-sm ${stage === "playoffs" ? "btn-primary" : ""}`}
+                onClick={() => switchStage("playoffs")}
+              >
+                Playoffs{playoffSim ? (playoffSim.hits >= 4 ? " ✓" : " ×") : ""}
+              </button>
             </div>
           </div>
           <button className="btn btn-sm" onClick={onClose} aria-label="Fermer">×</button>
@@ -252,6 +319,105 @@ export function PickemModal({ year, onClose, onResult }: Props) {
           Règles officielles Valve : <strong>5/10 bons pronostics minimum</strong> pour valider chaque Stage. Correspondance exacte requise (un <code>3:0</code> placé en <code>3:1/3:2</code> vaut 0 pt, et inversement).
         </div>
 
+        {stage === "playoffs" ? (
+          <div style={{ padding: "8px 0" }}>
+            <div className="muted" style={{ fontSize: 11.5, marginBottom: 12 }}>
+              Bracket élimination directe BO3 (Quarts → Demis → Grande Finale). Clique le vainqueur de chaque duel.
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, alignItems: "center" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div className="dash-label" style={{ marginBottom: 2 }}>Quarts de finale</div>
+                {qfPairs.map(([a, b], idx) => (
+                  <div key={idx} className="schedule-box" style={{ marginBottom: 0, padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
+                    {[a, b].map((tm) => {
+                      const picked = playoffPicks.qf[idx] === tm.name;
+                      const isWinner = playoffSim?.qf[idx] === tm.name;
+                      return (
+                        <button
+                          key={tm.name}
+                          type="button"
+                          onClick={() => pickQfWinner(idx, tm.name)}
+                          className={`btn btn-sm ${picked ? "btn-primary" : ""}`}
+                          style={{ justifyContent: "space-between", borderColor: isWinner ? "var(--green)" : undefined }}
+                        >
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                            <TeamLogo teamName={tm.name} size={18} />
+                            {tm.name}
+                          </span>
+                          <span style={{ fontFamily: "var(--mono)", fontSize: 10 }}>#{tm.rank}{isWinner ? " ✓" : ""}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div className="dash-label" style={{ marginBottom: 2 }}>Demi-finales</div>
+                {[0, 1].map((sfIdx) => {
+                  const t1 = playoffPicks.qf[sfIdx * 2];
+                  const t2 = playoffPicks.qf[sfIdx * 2 + 1];
+                  return (
+                    <div key={sfIdx} className="schedule-box" style={{ marginBottom: 0, padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
+                      {[t1, t2].map((nm, j) => (
+                        <button
+                          key={`${sfIdx}-${j}`}
+                          type="button"
+                          disabled={!nm}
+                          onClick={() => nm && pickSfWinner(sfIdx, nm)}
+                          className={`btn btn-sm ${nm && playoffPicks.sf[sfIdx] === nm ? "btn-primary" : ""}`}
+                          style={{ justifyContent: "space-between", borderColor: nm && playoffSim?.sf[sfIdx] === nm ? "var(--green)" : undefined }}
+                        >
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                            {nm && <TeamLogo teamName={nm} size={18} />}
+                            {nm ?? "À choisir"}
+                          </span>
+                          {nm && playoffSim?.sf[sfIdx] === nm && <span>✓</span>}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div className="dash-label" style={{ marginBottom: 2 }}>Grande Finale BO3</div>
+                <div className="schedule-box" style={{ marginBottom: 0, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+                  {playoffPicks.sf.map((nm, j) => (
+                    <button
+                      key={j}
+                      type="button"
+                      disabled={!nm}
+                      onClick={() => nm && !playoffSim && setPlayoffPicks((p) => ({ ...p, champ: nm }))}
+                      className={`btn btn-sm ${nm && playoffPicks.champ === nm ? "btn-primary" : ""}`}
+                      style={{ justifyContent: "space-between", borderColor: nm && playoffSim?.champ === nm ? "var(--green)" : undefined }}
+                    >
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        {nm && <TeamLogo teamName={nm} size={18} />}
+                        {nm ?? "Finaliste"}
+                      </span>
+                      {nm && playoffSim?.champ === nm && <span>Champion</span>}
+                    </button>
+                  ))}
+                </div>
+                {playoffSim ? (
+                  <div className="tag tag-gold" style={{ justifyContent: "center", padding: "8px 10px" }}>
+                    {playoffSim.hits}/7 — Champion : {playoffSim.champ}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!playoffPicks.champ}
+                    onClick={simulatePlayoffs}
+                  >
+                    Simuler les Playoffs
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="swiss-layout">
           {/* Left: 16-team pool */}
           <div className="swiss-pool">
@@ -316,7 +482,9 @@ export function PickemModal({ year, onClose, onResult }: Props) {
             </div>
           </div>
         </div>
+        )}
 
+        {stage !== "playoffs" && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
           {sim ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -346,6 +514,7 @@ export function PickemModal({ year, onClose, onResult }: Props) {
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );
