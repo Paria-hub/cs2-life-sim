@@ -90,7 +90,7 @@ export function EndScreen({ state, badge, summary, onReplay }: EndScreenProps) {
     RECONVERSIONS.find((r) => r.id === selectedId) ?? null;
 
   const hofCheck = useMemo(() => checkHofObjectives(state), [state]);
-  const isRetired = !badge.toLowerCase().includes("banni");
+  const isRetired = !state.banType && !badge.toLowerCase().includes("banni");
 
   useEffect(() => {
     if (isRetired && hofCheck.allDone) {

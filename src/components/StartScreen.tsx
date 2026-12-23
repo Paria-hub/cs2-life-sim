@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ORIGINS } from "../data/gameData";
 import { fetchGlobalStats, pingOnlinePresence, type GlobalStats } from "../engine/supabaseStats";
 import { getOrCreateDeviceId, isTelemetryEnabled, shouldCountPlayerOnce } from "../engine/telemetry";
@@ -194,7 +194,8 @@ export function StartScreen({
   };
 
   const activeRole = CREATOR_ROLES.find((r) => r.id === role) ?? CREATOR_ROLES[0]!;
-  const selectedSave = slots[slot - 1] ? loadFromSlot(slot) : null;
+  const hasSlotSave = Boolean(slots[slot - 1]);
+  const selectedSave = useMemo(() => (hasSlotSave ? loadFromSlot(slot) : null), [hasSlotSave, slot]);
   const spotlight = resolveHeroSpotlight(startYear, selectedSave);
   const podiumOrder = [spotlight.top3[1], spotlight.top3[0], spotlight.top3[2]];
   const usedSlotsCount = slots.filter(Boolean).length;
