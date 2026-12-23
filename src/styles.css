@@ -970,7 +970,7 @@ body::before {
   will-change: opacity, transform;
 }
 .fm-bg-layer.active {
-  opacity: 0.42;
+  opacity: 1;
   transform: scale(1);
 }
 .fm-bg-career { background-image: url("/cs2-life-sim/bg-career.jpg?v=r12"); }
@@ -980,9 +980,7 @@ body::before {
 .fm-bg-scrim {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 80% 70% at 62% 35%, rgba(11, 16, 25, 0.25) 0%, rgba(11, 16, 25, 0.78) 78%),
-    linear-gradient(180deg, rgba(11, 16, 25, 0.55) 0%, rgba(11, 16, 25, 0.35) 50%, rgba(11, 16, 25, 0.72) 100%);
+  background: radial-gradient(ellipse at 55% 45%, rgba(8, 11, 16, 0.28) 0%, rgba(8, 11, 16, 0.68) 100%);
 }
 :root[data-theme="light"] .fm-bg-stack {
   display: none;
@@ -996,7 +994,7 @@ body::before {
 .fm-sidebar {
   position: relative;
   z-index: 1;
-  background: rgba(11, 16, 25, 0.82);
+  background: rgba(11, 16, 25, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border-right: 1px solid var(--border);

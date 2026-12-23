@@ -15,7 +15,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-23-r12";
+export const PATCH_REVISION = "2026-12-23-r13";
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
@@ -53,7 +53,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { type: "ui", text: "Titres des 8 ères harmonisés façon documentaire HLTV (2013 L'Aube de CS:GO → 2015 Âge d'Or → 2017 Duel des Titans → 2019 Dynastie → 2021 Règne de s1mple → 2023 Naissance CS2 → 2025 Back-to-Back → 2027 Nouvelle Ère)." },
       { type: "new", text: "Métiers adaptés à l'âge (< 18 ans : jobs mineur, Académie conseillée sur l'accueil ; ≥ 18 ans : choix Part-Time / Full-Time 35h avec alerte fatigue & charges mensuelles). Travail alimentaire désactivé dès la signature en Tier 3+." },
       { type: "balance", text: "Mode Difficile verrouillé (Bientôt disponible — prochaine MAJ) + bonus d'apprentissage jeune Aim (14–17 ans)." },
-      { type: "ui", text: "Fonds d'écran dynamiques par catégorie (Contextual Backdrops) : Carrière (Pro Setup), Compétition (Esports Arena), Scène (Wireframe tactique CS2) et Média & Matos (Hall of Champions), avec crossfade GPU doux, léger zoom Ken Burns, scrim de lisibilité, glassmorphism sur la sidebar, respect prefers-reduced-motion et cache-buster ?v=r12." }
+      { type: "ui", text: "Fonds d'écran dynamiques par catégorie (Contextual Backdrops) : Carrière (Pro Setup), Compétition (Esports Arena), Scène (Wireframe tactique CS2) et Média & Matos (Hall of Champions), rendus à pleine netteté (opacity 1 + scrim radial calibré comme l'écran d'accueil), crossfade GPU doux, léger zoom Ken Burns, glassmorphism sidebar, prefers-reduced-motion et cache-buster." }
     ]
   }
 ];
