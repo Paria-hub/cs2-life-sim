@@ -71,6 +71,19 @@ export function MatchRoom({ state, onCancel, onComplete }: Props) {
   ]);
 
   const [finalScoreboard, setFinalScoreboard] = useState<LobbyPlayer[]>([]);
+  const submittedRef = useRef(false);
+  const pendingResultRef = useRef<Parameters<Props["onComplete"]>[0] | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    return () => {
+      if (!submittedRef.current && pendingResultRef.current) {
+        submittedRef.current = true;
+        onCompleteRef.current(pendingResultRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (phase !== "play") return;
@@ -115,6 +128,23 @@ export function MatchRoom({ state, onCancel, onComplete }: Props) {
         rating: p.isYou ? rating : Number((0.76 + Math.random() * 0.56).toFixed(2))
       })).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
     );
+    const delta = calcOfficialFaceitElo(state.elo, oppElo, won);
+    pendingResultRef.current = {
+      won,
+      eloDelta: delta,
+      rating,
+      interviewFx: {},
+      record: {
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
+        enemy: `Mix ${oppElo}`,
+        map: pickedMap,
+        score: `${finalUs}-${finalThem}`,
+        won,
+        rating,
+        eloDelta: delta,
+        side
+      }
+    };
     setUs(finalUs);
     setThem(finalThem);
     setPhase("interview");
@@ -172,6 +202,8 @@ export function MatchRoom({ state, onCancel, onComplete }: Props) {
   };
 
   const completeWithInterview = (tone: "humble" | "confident" | "trash") => {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
     const won = us > them;
     const delta = calcOfficialFaceitElo(state.elo, oppElo, won);
     const yourRow = finalScoreboard.find((r) => r.isYou);
