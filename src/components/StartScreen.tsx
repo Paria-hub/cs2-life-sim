@@ -12,7 +12,7 @@ import type { Translations } from "../i18n";
 import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/game";
 import { DropsModal } from "./modals/DropsModal";
 import { ProPortrait } from "./ProPortrait";
-import { resolveHeroSpotlight } from "../data/eraSpotlight";
+import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { isProNicknameTaken } from "../engine/nicknameGuard";
 import { loadFromSlot } from "../engine/saveManager";
 import { APP_VERSION } from "../data/patchNotes";
@@ -199,7 +199,8 @@ export function StartScreen({
   const activeRole = CREATOR_ROLES.find((r) => r.id === role) ?? CREATOR_ROLES[0]!;
   const hasSlotSave = Boolean(slots[slot - 1]);
   const selectedSave = useMemo(() => (hasSlotSave ? loadFromSlot(slot) : null), [hasSlotSave, slot]);
-  const spotlight = resolveHeroSpotlight(startYear, selectedSave);
+  const sameEraSave = selectedSave && getEraSpotlight(selectedSave.year).key === getEraSpotlight(startYear).key ? selectedSave : null;
+  const spotlight = resolveHeroSpotlight(startYear, sameEraSave);
   const podiumOrder = [spotlight.top3[1], spotlight.top3[0], spotlight.top3[2]];
   const usedSlotsCount = slots.filter(Boolean).length;
 
