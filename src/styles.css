@@ -24,6 +24,7 @@
   --rarity-epic: #c4b5fd;
   --rarity-legendary: #fde047;
   --rarity-mythic: #ff77e9;
+  --rarity-secret: #22d3ee;
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 12px;
@@ -57,10 +58,15 @@
   --rarity-epic: #6d28d9;
   --rarity-legendary: #a16207;
   --rarity-mythic: #be185d;
+  --rarity-secret: #0e7490;
   --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+img, .pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
 button {
   color: inherit;
   font-family: inherit;
@@ -1255,4 +1261,41 @@ body::before {
   font-family: var(--mono);
   font-size: 11px;
   color: var(--muted);
+}
+
+/* Explicit reroll rows (Origine / Trait 1 / Trait 2) */
+.reroll-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.reroll-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.reroll-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.reroll-kind {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.reroll-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
 }

@@ -10,7 +10,8 @@ const RARITY_COLOR: Record<Rarity, string> = {
   rare: "var(--rarity-rare)",
   epic: "var(--rarity-epic)",
   legendary: "var(--rarity-legendary)",
-  mythic: "var(--rarity-mythic)"
+  mythic: "var(--rarity-mythic)",
+  secret: "var(--rarity-secret)"
 };
 
 export function DropsModal({ onClose }: Props) {
@@ -30,28 +31,38 @@ export function DropsModal({ onClose }: Props) {
 
         <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>Origines Familiales (10 spins)</strong>
         <div style={{ display: "flex", flexDirection: "column", gap: 6, margin: "8px 0 14px" }}>
-          {FAMILY_ORIGINS.map((f) => (
-            <div key={f.id} className="row" style={{ borderLeft: `3px solid ${RARITY_COLOR[f.rarity]}` }}>
-              <div>
-                <strong>{f.name}</strong>
-                <div className="muted">{f.desc}</div>
+          {(() => {
+            const total = FAMILY_ORIGINS.reduce((acc, x) => acc + x.chance, 0);
+            return FAMILY_ORIGINS.map((f) => (
+              <div key={f.id} className="row" style={{ borderLeft: `3px solid ${RARITY_COLOR[f.rarity]}` }}>
+                <div>
+                  <strong>{f.name}</strong>
+                  <div className="muted">{f.desc}</div>
+                </div>
+                <span className="tag" style={{ color: RARITY_COLOR[f.rarity] }}>
+                  {f.rarity.toUpperCase()} • {((f.chance / total) * 100).toFixed(1)}%
+                </span>
               </div>
-              <span className="tag" style={{ color: RARITY_COLOR[f.rarity] }}>{f.rarity.toUpperCase()} • {f.chance}%</span>
-            </div>
-          ))}
+            ));
+          })()}
         </div>
 
         <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>Traits de départ (5 spins indépendants)</strong>
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
-          {STARTING_TRAITS.map((tr) => (
-            <div key={tr.id} className="row" style={{ borderLeft: `3px solid ${RARITY_COLOR[tr.rarity]}` }}>
-              <div>
-                <strong>{tr.name}</strong>
-                <div className="muted">{tr.desc}</div>
+          {(() => {
+            const total = STARTING_TRAITS.reduce((acc, x) => acc + x.chance, 0);
+            return STARTING_TRAITS.map((tr) => (
+              <div key={tr.id} className="row" style={{ borderLeft: `3px solid ${RARITY_COLOR[tr.rarity]}` }}>
+                <div>
+                  <strong>{tr.name}</strong>
+                  <div className="muted">{tr.desc}</div>
+                </div>
+                <span className="tag" style={{ color: RARITY_COLOR[tr.rarity] }}>
+                  {tr.rarity.toUpperCase()} • {((tr.chance / total) * 100).toFixed(1)}%
+                </span>
               </div>
-              <span className="tag" style={{ color: RARITY_COLOR[tr.rarity] }}>{tr.rarity.toUpperCase()} • {tr.chance}%</span>
-            </div>
-          ))}
+            ));
+          })()}
         </div>
       </div>
     </div>

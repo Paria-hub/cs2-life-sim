@@ -3,7 +3,7 @@ export type Difficulty = "normal" | "hard";
 export type RoleId = "AWPer" | "Entry" | "IGL" | "Lurker" | "Support";
 export type TabId =
   | "play" | "faceit" | "esea" | "comps" | "academy" | "contracts"
-  | "seek" | "proteam" | "hltv" | "youtube" | "relations"
+  | "seek" | "proteam" | "structure" | "hltv" | "youtube" | "relations"
   | "shop" | "cases" | "dark" | "hof";
 
 export interface Stats {
@@ -111,6 +111,9 @@ export interface PlayerState {
   day: number;
   month: number;
   year: number;
+  startYear?: number;
+  displacedPros?: Record<string, string>;
+  worldState?: WorldRankingState;
   difficulty: Difficulty;
   elo: number;
   money: number;
@@ -158,6 +161,27 @@ export interface PlayerState {
   activeCoachId?: string | null;
   doneCollabs?: string[];
   affinities?: Record<string, number>;
+  mediaQuota?: { monthKey: string; videos: number; streams: number };
+  hltvQuota?: { monthKey: string; bets: number; sims: number };
+  resolvedBets?: Array<{ id: string; teamA: string; teamB: string; pick: string; odds: number; stake: number; won: boolean; delta: number; score: string }>;
+  faceitPremiumMonthKey?: string;
+  coachProposals?: CoachProposal[];
+  orgLedger?: OrgLedgerEntry[];
+  ownTeam?: OwnTeamState | null;
+  betrayedTeams?: BetrayedTeamEntry[];
+  loyaltyScore?: number;
+  metPros?: Record<string, { metAt: string; source: "faceit" | "esea" | "prac" | "lan" | "tournoi"; lastActionMonthKey?: string }>;
+  friendPool?: Array<{
+    id: string;
+    name: string;
+    flag: string;
+    role: RoleId;
+    elo: number;
+    source: "faceit" | "esea";
+    affinity: number;
+    lastActionMonthKey?: string;
+    added: boolean;
+  }>;
   hackusations?: number;
   awardsHistory?: Array<{ year: number; rank: number | null; awper: boolean; igl: boolean; rookie: boolean }>;
   mapPool?: Record<string, number>;
@@ -201,7 +225,12 @@ export interface TeamDef {
   tier: 1 | 2 | 3;
   country: string;
   elo: number;
+  hltvPoints?: number;
   rank: number;
+  /** First active year in CS:GO/CS2 (used to filter impossible future teams from old eras) */
+  activeFrom?: number;
+  /** Last active year in CS:GO/CS2 (used to remove disbanded orgs from modern eras) */
+  activeTo?: number;
   logo: { bg: string; fg: string; txt: string; shape: "hex" | "diamond" | "circle" | "slash" | "shield" };
 }
 
@@ -259,6 +288,55 @@ export interface StreamerDef {
   desc: string;
 }
 
+export interface WorldTeamState {
+  points: number;
+  prevRank: number;
+  rank: number;
+  form: Array<"W" | "L">;
+  streak: number;
+}
+
+export interface SimulatedTrophy {
+  year: number;
+  event: string;
+  winnerTeam: string;
+  mvpName: string;
+  kind: "major" | "lan";
+}
+
+export interface WorldRankingState {
+  teams: Record<string, WorldTeamState>;
+  rosters: Record<string, Array<{ name: string; flag: string; role: RoleId; rating: number }>>;
+  simulatedTrophies: SimulatedTrophy[];
+  lastUpdatedMonth: number;
+  lastUpdatedYear: number;
+}
+
+export type EseaTeamDiv = "Open" | "Intermediate" | "Main" | "Advanced" | "Premier";
+
+export interface OwnTeamState {
+  name: string;
+  tag: string;
+  /** 0 = Mix Amateur, 3 = T3, 2 = T2, 1 = T1 */
+  tier: 0 | 3 | 2 | 1;
+  members: Array<{ id: string; name: string; flag: string; role: RoleId; elo: number }>;
+  coach?: { name: string; bonus: number; salary: number };
+  org?: { name: string; treasury: number; revenueSplit: number; prestige: number };
+  localLanWins: number;
+  eseaDiv: EseaTeamDiv;
+  eseaWins: number;
+  createdAt: string;
+}
+
+export interface BetrayedTeamEntry {
+  name: string;
+  tag: string;
+  tier: 3 | 2 | 1;
+  rage: number;
+  betrayedAt: string;
+  members: string[];
+}
+
 export interface ProPlayerDef {
   id: string;
   name: string;
@@ -268,4 +346,29 @@ export interface ProPlayerDef {
   baseRating: number;
   eraStart: number;
   eraEnd: number;
+}
+
+export interface CoachProposal {
+  id: string;
+  eventName: string;
+  location: string;
+  country: string;
+  format: "ONLINE" | "LAN";
+  tier: "AMATEUR" | "T3" | "T2" | "T1" | "MAJOR_QUAL" | "MAJOR";
+  minReqLabel: string;
+  entryFee: number;
+  travelCost: number;
+  prize: number;
+  fans: number;
+  winBonus: number;
+  status: "pending" | "accepted" | "declined" | "won" | "lost";
+  createdAt: string;
+}
+
+export interface OrgLedgerEntry {
+  id: string;
+  date: string;
+  label: string;
+  amount: number;
+  kind: "prize" | "travel" | "salary" | "entry" | "sponsor";
 }

@@ -1,0 +1,277 @@
+import { generateCoachProposals, getEffectiveOrgTier, getOrgTreasury, getTierObjectives } from "../../engine/coachProposals";
+import { getActiveCoachDef } from "../../data/tournamentsData";
+import { clamp, formatMoney, rand } from "../../engine/utils";
+import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
+import { TeamLogo } from "../TeamLogo";
+
+interface Props {
+  state: PlayerState;
+  onUpdate: (next: PlayerState, log?: string) => void;
+  notify: (msg: string) => void;
+}
+
+const TIER_LABEL: Record<0 | 3 | 2 | 1, string> = {
+  0: "Amateur / Mix",
+  3: "Tier 3",
+  2: "Tier 2",
+  1: "Tier 1"
+};
+
+export function StructureTab({ state, onUpdate, notify }: Props) {
+  const tier = getEffectiveOrgTier(state);
+  const treasury = getOrgTreasury(state);
+  const tierObj = getTierObjectives(state);
+  const activeCoach = getActiveCoachDef(state.activeCoachId);
+  const coachName = state.ownTeam?.coach?.name ?? activeCoach?.name ?? "Staff / Coach";
+  const orgName = state.contract?.teamName ?? state.ownTeam?.org?.name ?? state.ownTeam?.name ?? `${state.name} Stack`;
+  const ledger = state.orgLedger ?? [];
+  const proposals = state.coachProposals ?? [];
+  const pendingProposals = proposals.filter((p) => p.status === "pending");
+
+  const handleRefreshProposals = () => {
+    const fresh = generateCoachProposals(state);
+    const nonPending = proposals.filter((p) => p.status !== "pending").slice(0, 6);
+    onUpdate(
+      { ...state, coachProposals: [...fresh, ...nonPending] },
+      `🧠 ${coachName} t'a envoyé ${fresh.length} proposition(s) de tournoi.`
+    );
+    notify(`${fresh.length} nouvelle(s) proposition(s) du coach !`);
+  };
+
+  const handleAcceptProposal = (prop: CoachProposal) => {
+    if (state.ap <= 0) {
+      notify("Plus d'AP disponible aujourd'hui (1 AP requis).");
+      return;
+    }
+    const playerPays = !state.contract;
+    const totalCost = playerPays ? prop.entryFee + prop.travelCost : 0;
+    if (state.money < totalCost) {
+      notify(`Budget insuffisant (${formatMoney(totalCost)} requis).`);
+      return;
+    }
+
+    const coachBonus = (activeCoach?.winBonus ?? 0) + (state.ownTeam?.coach?.bonus ?? 0);
+    const winProb = clamp(
+      Math.round(46 + (state.pracLevel - 30) * 0.25 + (state.stats.aim - 50) * 0.35 + coachBonus + prop.winBonus - state.tiltLevel * 0.2),
+      18,
+      86
+    );
+    const won = Math.random() * 100 < winProb;
+    const prizeGain = won ? prop.prize : rand(0, Math.round(prop.prize * 0.12));
+    const orgCut = state.ownTeam?.org ? Math.round(prizeGain * 0.3) : state.contract ? Math.round(prizeGain * 0.4) : prizeGain;
+    const playerCut = prizeGain - (state.ownTeam?.org || state.contract ? orgCut : 0);
+
+    const isMajor = prop.tier === "MAJOR";
+    const isSTier = prop.tier === "T1" || isMajor;
+    const wonMajor = won && isMajor;
+    const wonSTier = won && isSTier;
+    const wonMvp = wonMajor && Math.random() < 0.45;
+    const dateStr = `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`;
+
+    const newLedger: OrgLedgerEntry[] = [...ledger];
+    if (prop.entryFee > 0) {
+      newLedger.unshift({ id: `led-fee-${Date.now()}`, date: dateStr, label: `Inscription ${prop.eventName}`, amount: -prop.entryFee, kind: "entry" });
+    }
+    if (prop.travelCost > 0) {
+      newLedger.unshift({ id: `led-trv-${Date.now()}`, date: dateStr, label: `Voyage ${prop.location}`, amount: -prop.travelCost, kind: "travel" });
+    }
+    if (prizeGain > 0) {
+      newLedger.unshift({ id: `led-prz-${Date.now()}`, date: dateStr, label: `Cashprize ${prop.eventName}`, amount: orgCut, kind: "prize" });
+    }
+
+    const nextProposals = proposals.map((p) =>
+      p.id === prop.id ? { ...p, status: won ? ("won" as const) : ("lost" as const) } : p
+    );
+
+    const nextOwnTeam = state.ownTeam
+      ? {
+          ...state.ownTeam,
+          localLanWins: won && prop.format === "LAN" ? state.ownTeam.localLanWins + 1 : state.ownTeam.localLanWins,
+          org: state.ownTeam.org
+            ? { ...state.ownTeam.org, treasury: Math.max(0, state.ownTeam.org.treasury + orgCut - prop.entryFee - prop.travelCost) }
+            : undefined
+        }
+      : state.ownTeam;
+
+    onUpdate(
+      {
+        ...state,
+        ap: state.ap - 1,
+        lansPlayed: prop.format === "LAN" ? state.lansPlayed + 1 : state.lansPlayed,
+        majorsWon: wonMajor ? state.majorsWon + 1 : state.majorsWon,
+        sTierWins: wonSTier ? state.sTierWins + 1 : state.sTierWins,
+        mvps: wonMvp ? state.mvps + 1 : state.mvps,
+        money: Math.round((state.money - totalCost + playerCut) * 100) / 100,
+        totalEarned: state.totalEarned + playerCut,
+        fans: state.fans + (won ? prop.fans : Math.round(prop.fans * 0.25)) + (wonMvp ? 5000 : 0),
+        coachProposals: nextProposals,
+        orgLedger: newLedger.slice(0, 30),
+        ownTeam: nextOwnTeam,
+        stats: {
+          ...state.stats,
+          energy: clamp(state.stats.energy - (prop.format === "LAN" ? 18 : 12)),
+          form: clamp(state.stats.form + (won ? 4 : -1))
+        }
+      },
+      won
+        ? `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut)} perso, +${formatMoney(orgCut)} structure)`
+        : `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut)}).`
+    );
+    notify(won ? `🏆 Victoire : ${prop.eventName} !` : `Éliminé de ${prop.eventName}.`);
+  };
+
+  const handleDeclineProposal = (prop: CoachProposal) => {
+    const nextProposals = proposals.map((p) =>
+      p.id === prop.id ? { ...p, status: "declined" as const } : p
+    );
+    onUpdate({ ...state, coachProposals: nextProposals }, `🚫 Proposition refusée : ${prop.eventName}`);
+    notify(`Proposition refusée : ${prop.eventName}`);
+  };
+
+  const handlePromoteOwnTeam = () => {
+    if (!state.ownTeam || !tierObj.allDone) return;
+    const nextTier = tier === 0 ? 3 : tier === 3 ? 2 : tier === 2 ? 1 : 1;
+    onUpdate(
+      {
+        ...state,
+        ownTeam: { ...state.ownTeam, tier: nextTier as 0 | 3 | 2 | 1 },
+        fans: state.fans + (nextTier === 1 ? 15000 : nextTier === 2 ? 4500 : 1200)
+      },
+      `🚀 ${state.ownTeam.name} passe en ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]} !`
+    );
+    notify(`Promotion validée : ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]} !`);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Org Header & Treasury */}
+      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <TeamLogo teamName={orgName} size={40} year={state.year} />
+          <div>
+            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <span className="tag tag-gold">{TIER_LABEL[tier]}</span>
+              <span className="tag">{state.contract ? "Sous contrat" : state.ownTeam ? "Ta structure" : "Indépendant"}</span>
+            </div>
+            <h2 style={{ marginTop: 4, marginBottom: 0 }}>Structure — {orgName}</h2>
+            <div className="muted" style={{ fontSize: 12 }}>Coach référent : <strong>{coachName}</strong> • Saisons HLTV {state.year}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="schedule-box" style={{ marginBottom: 0, padding: "8px 14px", textAlign: "right" }}>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Trésorerie Structure</div>
+            <div style={{ fontFamily: "var(--mono)", fontSize: 20, fontWeight: 900, color: treasury >= 0 ? "var(--green)" : "var(--red)" }}>
+              {formatMoney(treasury)}
+            </div>
+          </div>
+          <button className="btn btn-primary btn-sm" onClick={handleRefreshProposals}>
+            📩 Demander des tournois au Coach
+          </button>
+        </div>
+      </div>
+
+      {/* Coach Tournament Proposals */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>Propositions du Coach ({pendingProposals.length} en attente)</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              {tier === 0 || tier === 3
+                ? "Niveau Amateur/T3 : LANs locales & ESEA uniquement (zéro Open Qualifier Major)."
+                : tier === 2
+                  ? "Niveau Tier 2 : accès aux Qualifiers Major (Minor / RMR / VRS selon l'ère)."
+                  : "Niveau Tier 1 : invitations S-Tier & Majors HLTV."}
+            </div>
+          </div>
+        </div>
+
+        {pendingProposals.length === 0 ? (
+          <div className="schedule-box muted" style={{ marginBottom: 0 }}>
+            Aucune proposition en attente. Clique sur « Demander des tournois au Coach » pour recevoir des invitations adaptées à ton Tier et à l&apos;ère {state.year}.
+          </div>
+        ) : (
+          <div className="grid-auto">
+            {pendingProposals.map((p) => {
+              const playerPays = !state.contract;
+              const cost = playerPays ? p.entryFee + p.travelCost : 0;
+              const canAccept = state.ap > 0 && state.money >= cost;
+              return (
+                <div key={p.id} className="schedule-box" style={{ marginBottom: 0, borderColor: p.tier === "MAJOR" || p.tier === "MAJOR_QUAL" ? "var(--gold)" : undefined }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                    <strong>{p.country} {p.eventName}</strong>
+                    <span className={`tag ${p.format === "LAN" ? "tag-gold" : ""}`}>{p.format}</span>
+                  </div>
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
+                    {p.location} • {p.minReqLabel}
+                  </div>
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
+                    Frais : <strong>{cost === 0 ? "Pris en charge / Gratuit" : formatMoney(cost)}</strong> • Cashprize : <strong style={{ color: "var(--green)" }}>{formatMoney(p.prize)}</strong>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+                    <button className="btn btn-primary btn-sm" disabled={!canAccept} onClick={() => handleAcceptProposal(p)}>
+                      Accepter (-1 AP)
+                    </button>
+                    <button className="btn btn-sm" onClick={() => handleDeclineProposal(p)}>
+                      Refuser
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Tier-Up Objectives */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>Objectifs de Progression — {tierObj.nextTierLabel}</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              {tierObj.isSignedOrg ? "Objectifs contractuels de ta structure actuelle." : "Valide ces objectifs pour faire monter ta propre équipe."}
+            </div>
+          </div>
+          {!tierObj.isSignedOrg && state.ownTeam && tier !== 1 && (
+            <button className="btn btn-primary btn-sm" disabled={!tierObj.allDone} onClick={handlePromoteOwnTeam}>
+              {tierObj.allDone ? "🚀 Valider la montée de Tier" : "Objectifs incomplets"}
+            </button>
+          )}
+        </div>
+        <div className="grid-auto">
+          {tierObj.objectives.map((obj) => (
+            <div key={obj.id} className="row" style={{ borderColor: obj.done ? "rgba(56, 193, 114, 0.5)" : "var(--border)" }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 12.5 }}>{obj.done ? "✅" : "⏳"} {obj.label}</div>
+                <div className="muted" style={{ fontSize: 11 }}>Cible : {obj.target}</div>
+              </div>
+              <span className={`tag ${obj.done ? "tag-ok" : ""}`}>{obj.current}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Financial Ledger */}
+      <div className="card">
+        <h3 style={{ marginBottom: 10 }}>Journal Financier de la Structure</h3>
+        {ledger.length === 0 ? (
+          <div className="muted" style={{ fontSize: 12.5 }}>Aucun mouvement financier enregistré pour le moment.</div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 5, maxHeight: 240, overflowY: "auto" }}>
+            {ledger.map((entry) => (
+              <div key={entry.id} className="row" style={{ padding: "7px 10px" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 11 }}>{entry.date}</span>
+                  <strong style={{ fontSize: 12.5 }}>{entry.label}</strong>
+                  <span className="tag" style={{ fontSize: 9.5 }}>{entry.kind.toUpperCase()}</span>
+                </div>
+                <span style={{ fontFamily: "var(--mono)", fontWeight: 800, color: entry.amount >= 0 ? "var(--green)" : "var(--red)" }}>
+                  {entry.amount >= 0 ? `+${formatMoney(entry.amount)}` : formatMoney(entry.amount)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

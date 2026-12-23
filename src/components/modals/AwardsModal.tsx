@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { getEraTeams, PRO_PLAYERS } from "../../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear } from "../../data/rostersByEra";
+import { HISTORICAL_HLTV_AWARDS } from "../../data/teamHistory";
 import { formatMoney, formatStars, getCareerRating, getPlayerStars } from "../../engine/utils";
 import { PickemCoin } from "../PickemCoin";
 import { ProPortrait } from "../ProPortrait";
@@ -64,8 +65,16 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
     }
     rosterPool.sort((a, b) => b.rating - a.rating);
 
+    const canonical = HISTORICAL_HLTV_AWARDS[state.year];
     const top20: Top20Entry[] = [];
-    if (state.year === 2025) {
+    if (canonical) {
+      canonical.top3.forEach((p) => top20.push({ ...p }));
+      const rest = rosterPool.filter((p) => !canonical.top3.some((o) => o.name === p.name));
+      for (let i = 0; top20.length < 20 && i < rest.length; i++) {
+        const p = rest[i]!;
+        top20.push({ rank: top20.length + 1, name: p.name, team: p.team, flag: p.flag, rating: p.rating });
+      }
+    } else if (state.year === 2025) {
       OFFICIAL_TOP3_2025.forEach((p, idx) => top20.push({ rank: idx + 1, ...p }));
       const rest = rosterPool.filter((p) => !OFFICIAL_TOP3_2025.some((o) => o.name === p.name));
       for (let i = 0; top20.length < 20 && i < rest.length; i++) {
@@ -94,7 +103,9 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
     const bestTeam =
       state.majorsWon >= 2 && state.contract?.tier === 1
         ? { name: state.contract.teamName, country: state.contract.country, note: "Domination Major & régularité Tier 1" }
-        : { name: eraTeams[0]?.name ?? "Team Vitality", country: eraTeams[0]?.country ?? "🇫🇷", note: "N°1 mondial HLTV sur la saison" };
+        : canonical
+          ? canonical.teamOfTheYear
+          : { name: eraTeams[0]?.name ?? "Team Vitality", country: eraTeams[0]?.country ?? "🇫🇷", note: "N°1 mondial HLTV sur la saison" };
 
     const pickByRole = (role: string) => rosterPool.find((p) => p.role === role) ?? rosterPool[0]!;
     const backboneLabel = getHltvBackboneAwardTitle(state.year);
@@ -104,37 +115,43 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
     const playerWinsRookie = state.age <= 20 && rating >= 1.12;
 
     const panelAwards = [
-      { category: "Opener of the Year", winner: pickByRole("Entry"), isPlayer: false },
-      { category: "Closer of the Year", winner: pickByRole("Lurker"), isPlayer: false },
+      { category: "Opener of the Year", winner: canonical ? { ...canonical.panel.opener, rating: 0 } : pickByRole("Entry"), isPlayer: false },
+      { category: "Closer of the Year", winner: canonical ? { ...canonical.panel.closer, rating: 0 } : pickByRole("Lurker"), isPlayer: false },
       {
         category: "AWPer of the Year",
         winner: playerWinsAwper
           ? { name: state.name, team: state.contract?.teamName ?? "Free Agent", flag: state.originFlag, rating }
-          : pickByRole("AWPer"),
+          : canonical
+            ? { ...canonical.panel.awper, rating: 0 }
+            : pickByRole("AWPer"),
         isPlayer: playerWinsAwper
       },
       {
         category: "IGL of the Year",
         winner: playerWinsIgl
           ? { name: state.name, team: state.contract?.teamName ?? "Free Agent", flag: state.originFlag, rating }
-          : pickByRole("IGL"),
+          : canonical
+            ? { ...canonical.panel.igl, rating: 0 }
+            : pickByRole("IGL"),
         isPlayer: playerWinsIgl
       },
-      { category: backboneLabel, winner: pickByRole("Support"), isPlayer: false },
-      { category: "Coach of the Year", winner: { name: bestTeam.name, team: "Staff", flag: bestTeam.country, rating: 0 }, isPlayer: false },
+      { category: backboneLabel, winner: canonical ? { ...canonical.panel.backbone, rating: 0 } : pickByRole("Support"), isPlayer: false },
+      { category: "Coach of the Year", winner: canonical ? { ...canonical.panel.coach, rating: 0 } : { name: bestTeam.name, team: "Staff", flag: bestTeam.country, rating: 0 }, isPlayer: false },
       { category: "Highlight of the Year", winner: top20[0]!, isPlayer: Boolean(top20[0]?.isPlayer) },
       {
         category: "Rookie of the Year",
         winner: playerWinsRookie
           ? { name: state.name, team: state.contract?.teamName ?? "Free Agent", flag: state.originFlag, rating }
-          : (() => {
-              const preferred = state.year >= 2024 ? ["donk", "Jimpphat", "Senzu", "m0NESY"] : state.year >= 2021 ? ["m0NESY", "b1t", "broky"] : state.year >= 2018 ? ["ZywOo", "ropz", "electronic"] : ["s1mple", "NiKo", "coldzera", "Snax"];
-              for (const nm of preferred) {
-                const hit = rosterPool.find((p) => p.name === nm);
-                if (hit) return hit;
-              }
-              return top20[6] ?? top20[0]!;
-            })(),
+          : canonical
+            ? { ...canonical.panel.rookie, rating: 0 }
+            : (() => {
+                const preferred = state.year >= 2024 ? ["donk", "Jimpphat", "Senzu", "m0NESY"] : state.year >= 2021 ? ["m0NESY", "b1t", "broky"] : state.year >= 2018 ? ["ZywOo", "ropz", "electronic"] : ["s1mple", "NiKo", "coldzera", "Snax"];
+                for (const nm of preferred) {
+                  const hit = rosterPool.find((p) => p.name === nm);
+                  if (hit) return hit;
+                }
+                return top20[6] ?? top20[0]!;
+              })(),
         isPlayer: playerWinsRookie
       }
     ];
@@ -177,7 +194,7 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 14 }}>
           <div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.14em", color: "var(--gold)", fontWeight: 700 }}>
-              BELGRADE • CÉRÉMONIE ANNUELLE • SCÈNE {scene}/4
+              {state.year >= 2025 ? "BELGRADE • CÉRÉMONIE ANNUELLE" : "HLTV.ORG • BILAN ANNUEL"} • SCÈNE {scene}/4
             </div>
             <h2 style={{ margin: "2px 0 0" }}>HLTV Awards {state.year}</h2>
           </div>
@@ -319,7 +336,7 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
                       #{p.rank} {isNo1 ? "PLAYER OF THE YEAR" : "HLTV"}
                     </div>
                     <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
-                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isNo1 ? 66 : 50} />
+                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isNo1 ? 66 : 50} teamName={p.team} />
                     </div>
                     <strong style={{ display: "block", fontSize: isNo1 ? 16 : 13.5 }}>{p.flag} {p.name}</strong>
                     <div className="muted" style={{ fontSize: 11 }}>{p.team}</div>

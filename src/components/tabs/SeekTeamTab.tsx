@@ -108,7 +108,7 @@ export function SeekTeamTab({ state, onUpdate, notify }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <TeamLogo teamName={state.customTeam.name} size={28} />
+            <TeamLogo teamName={state.customTeam.name} size={28} year={state.year} />
             <h2 style={{ margin: 0 }}>Seek Team — {state.customTeam.name} [{state.customTeam.tag}]</h2>
           </span>
           <span className="tag">{state.customTeam.members.length + 1}/5</span>

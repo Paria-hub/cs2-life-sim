@@ -1,6 +1,8 @@
 import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
+import { buildBetrayalDM, syncBetrayedTeamsProgression } from "../../engine/betrayalEngine";
+import { applyMercatoTransfer, ensureWorldState } from "../../engine/worldSim";
 import {
   calcPlayerHype,
   calcTeamChemistry,
@@ -180,15 +182,61 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
       resolved: false
     };
 
+    const otherTeams = getEraTeams(state.year).filter((t) => t.name !== team.name);
+    const relocatedTo = replacedTeamPro
+      ? (otherTeams[rand(0, Math.min(11, otherTeams.length - 1))]?.name ?? "Free Agent")
+      : null;
+    const nextDisplacedPros: Record<string, string> = { ...(state.displacedPros ?? {}) };
+    let nextWorld = ensureWorldState(state.worldState, state.year, state.month);
+    if (replacedTeamPro && relocatedTo) {
+      nextDisplacedPros[replacedTeamPro.name] = relocatedTo;
+      const swapped = applyMercatoTransfer(nextWorld, replacedTeamPro.name, team.name, relocatedTo);
+      nextWorld = swapped.world;
+    }
+
+    const isBetrayal = Boolean(state.ownTeam && state.ownTeam.name !== team.name);
+    if (isBetrayal && !window.confirm(`Trahir ton équipe [${state.ownTeam!.tag}] ${state.ownTeam!.name} pour signer chez ${team.name} ? (-20 Loyauté, rivalité Nemesis)`)) {
+      return;
+    }
+    const nextBetrayedTeams = syncBetrayedTeamsProgression(
+      isBetrayal
+        ? [
+            ...(state.betrayedTeams ?? []),
+            {
+              name: state.ownTeam!.name,
+              tag: state.ownTeam!.tag,
+              tier: (state.ownTeam!.tier > 0 ? state.ownTeam!.tier : 3) as 3 | 2 | 1,
+              rage: 55,
+              betrayedAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
+              members: state.ownTeam!.members.map((m) => m.name)
+            }
+          ]
+        : (state.betrayedTeams ?? []),
+      team.tier,
+      state.majorsWon
+    );
+    const betrayalDm = isBetrayal ? buildBetrayalDM(state.ownTeam!, team.name) : null;
+
     onUpdate(
       {
         ...state,
         academy: null,
+        ownTeam: isBetrayal ? null : state.ownTeam,
         contract: newContract,
-        rivalDMs: [newDM, ...state.rivalDMs]
+        worldState: nextWorld,
+        displacedPros: nextDisplacedPros,
+        betrayedTeams: nextBetrayedTeams,
+        loyaltyScore: isBetrayal ? clamp((state.loyaltyScore ?? 100) - 20, 0, 100) : (state.loyaltyScore ?? 100),
+        rivalDMs: betrayalDm ? [betrayalDm, newDM, ...state.rivalDMs] : [newDM, ...state.rivalDMs]
       },
       `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
-        isReplacing5Star ? ` — Tu remplaces la légende ${rivalName} (${formatStars(rivalStars)}) !` : ""
+        isBetrayal ? ` — TRAHISON de ${state.ownTeam!.name} (-20 Loyauté, rivalité Nemesis activée !)` : ""
+      }${
+        replacedTeamPro && relocatedTo
+          ? ` — Effet papillon : ${replacedTeamPro.name} rejoint ${relocatedTo} !`
+          : isReplacing5Star
+            ? ` — Tu remplaces la légende ${rivalName} (${formatStars(rivalStars)}) !`
+            : ""
       }`
     );
     notify(
@@ -228,7 +276,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <TeamLogo teamName={contract.teamName} size={36} />
+              <TeamLogo teamName={contract.teamName} size={36} year={state.year} />
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0 }}>{contract.country} {contract.teamName}</h3>
@@ -387,7 +435,7 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
             return (
               <div key={team.name} className="schedule-box" style={{ marginBottom: 0, opacity: isCurrent || canSign ? 1 : 0.72 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                  <TeamLogo teamName={team.name} size={26} />
+                  <TeamLogo teamName={team.name} size={26} year={state.year} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <strong>{team.country} {team.name}</strong>
@@ -403,13 +451,29 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
                   Objectif : Rating ≥ {isTop5 ? "1.16" : rules.minRating.toFixed(2)} • Chimie ≥ {isTop5 ? 70 : rules.minChemistry}%
                   {!canSign && !isCurrent && <><br />Requis : {reqElo} Elo{reqRating > 0 ? ` & ${reqRating.toFixed(2)} R` : ""}</>}
                 </div>
-                <button
-                  className={`btn btn-sm ${isCurrent ? "" : canSign ? "btn-primary" : ""}`}
-                  disabled={isCurrent || !canSign}
-                  onClick={() => handleSign(team)}
-                >
-                  {isCurrent ? "✅ Équipe actuelle" : canSign ? "Signer" : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
-                </button>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button
+                    className={`btn btn-sm ${isCurrent ? "" : canSign ? "btn-primary" : ""}`}
+                    disabled={isCurrent || !canSign}
+                    onClick={() => handleSign(team)}
+                  >
+                    {isCurrent ? "✅ Équipe actuelle" : canSign ? (state.ownTeam ? "Trahir & Signer" : "Signer") : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
+                  </button>
+                  {canSign && !isCurrent && state.ownTeam && (
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => {
+                        onUpdate(
+                          { ...state, loyaltyScore: clamp((state.loyaltyScore ?? 100) + 4, 0, 100) },
+                          `🤝 Offre de ${team.name} refusée par fidélité envers ${state.ownTeam!.name} (+4 Loyauté).`
+                        );
+                        notify(`Offre refusée (+4 Loyauté) !`);
+                      }}
+                    >
+                      Refuser
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -440,21 +504,22 @@ export function ContractsTab({ state, onUpdate, notify }: Props) {
                 </div>
                 <button
                   className="btn btn-sm"
-                  disabled={state.stats.energy < 8 || mastery >= 100}
+                  disabled={state.ap < 1 || state.stats.energy < 8 || mastery >= 100}
                   onClick={() => {
                     const nextMastery = clamp(mastery + 8);
                     onUpdate(
                       {
                         ...state,
+                        ap: state.ap - 1,
                         mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
                         stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
                       },
-                      `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%)`
+                      `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%, -1 AP)`
                     );
                     notify(`Maîtrise ${m} : ${nextMastery}% (+1 Sense) !`);
                   }}
                 >
-                  {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-8 ⚡)"}
+                  {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-1 AP, -8 ⚡)"}
                 </button>
               </div>
             );

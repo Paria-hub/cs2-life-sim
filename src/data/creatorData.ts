@@ -1,6 +1,6 @@
 import type { RoleId } from "../types/game";
 
-export type Rarity = "common" | "rare" | "epic" | "legendary" | "mythic";
+export type Rarity = "common" | "rare" | "epic" | "legendary" | "mythic" | "secret";
 
 export interface FamilyOriginDef {
   id: string;
@@ -30,7 +30,15 @@ export interface CreatorRoleDef {
 }
 
 export const FAMILY_ORIGINS: FamilyOriginDef[] = [
+  { id: "major_heir", name: "Héritier du Major", chance: 0.3, rarity: "secret", desc: "Fils d'un champion Major. +12 Sense, +10 Rep, +8 Mental, +1 200 $.", fx: { sense: 12, rep: 10, mental: 8, money: 1200 } },
+  { id: "cybercafe_kid", name: "Enfant du Cybercafé", chance: 0.4, rarity: "secret", desc: "Élevé entre deux écrans CRT 1.6. +10 Aim, +8 Sense, +6 Mental.", fx: { aim: 10, sense: 8, mental: 6 } },
+  { id: "hltv_sibling", name: "Fratrie d'une Star HLTV", chance: 1.5, rarity: "mythic", desc: "Ton grand frère joue en Tier 1. +8 Aim, +8 Rep, +6 Sense, +800 $.", fx: { aim: 8, rep: 8, sense: 6, money: 800 } },
+  { id: "org_family", name: "Famille Sponsor / Org", chance: 1.5, rarity: "mythic", desc: "Parents dirigeants d'une org esport. +1 800 $, +10 Rep, +5 Mental.", fx: { money: 1800, rep: 10, mental: 5 } },
+  { id: "t1_coach_son", name: "Fils de Coach Tier 1", chance: 3, rarity: "legendary", desc: "Élevé aux anti-strats. +10 Sense, +6 Mental, +5 Rep.", fx: { sense: 10, mental: 6, rep: 5 } },
+  { id: "cs16_lineage", name: "Lignée d'un Ancien CS 1.6", chance: 3, rarity: "legendary", desc: "Héritage pure mécanique old-school. +9 Aim, +7 Sense.", fx: { aim: 9, sense: 7 } },
   { id: "pro_son", name: "Fils d'ancien joueur pro", chance: 4, rarity: "legendary", desc: "Mentor légendaire. +8 Sense, +8 Rep, +4 Mental.", fx: { sense: 8, rep: 8, mental: 4 } },
+  { id: "sport_fam", name: "Famille Compétitive (Sport)", chance: 6, rarity: "epic", desc: "Discipline athlétique de haut niveau. +7 Mental, +6 Énergie, +3 Aim.", fx: { mental: 7, energy: 6, aim: 3 } },
+  { id: "caster_son", name: "Fils de Manager / Caster", chance: 6, rarity: "epic", desc: "Réseau solide sur la scène. +9 Rep, +4 Sense, +400 $.", fx: { rep: 9, sense: 4, money: 400 } },
   { id: "semipro_son", name: "Fils de joueur semi-pro", chance: 9, rarity: "epic", desc: "Éducation esport solide. +5 Aim, +5 Sense.", fx: { aim: 5, sense: 5 } },
   { id: "lvl10_son", name: "Fils de Faceit Lvl 10 (3k Elo)", chance: 15, rarity: "rare", desc: "Bonne culture du jeu. +4 Aim, +4 Mental.", fx: { aim: 4, mental: 4 } },
   { id: "gamer_fam", name: "Famille gamer casual", chance: 24, rarity: "common", desc: "Parents compréhensifs. +3 Mental, +2 Rep.", fx: { mental: 3, rep: 2 } },
@@ -39,8 +47,19 @@ export const FAMILY_ORIGINS: FamilyOriginDef[] = [
 ];
 
 export const STARTING_TRAITS: TraitDef[] = [
+  { id: "bio_aimbot", name: "Aimbot Biologique", rarity: "secret", chance: 0.3, desc: "Réflexes surhumains. +14 Aim, +5 Sense.", fx: { aim: 14, sense: 5 } },
+  { id: "gaben_blessing", name: "Bénédiction de Gaben", rarity: "secret", chance: 0.4, desc: "Chance insolente. +1 000 $, +6 Mental, +6 Rep.", fx: { money: 1000, mental: 6, rep: 6 } },
+  { id: "server_chosen", name: "Élu du Serveur", rarity: "mythic", chance: 1.5, desc: "Tout réussit dans les rounds clés. +8 Aim, +8 Sense, +6 Mental.", fx: { aim: 8, sense: 8, mental: 6 } },
+  { id: "shadow_brain", name: "Cerveau de l'Ombre", rarity: "mythic", chance: 1.5, desc: "Lecture de jeu niveau IGL Major. +12 Sense, +6 Mental.", fx: { sense: 12, mental: 6 } },
   { id: "rich_family", name: "Famille riche", rarity: "mythic", chance: 2, desc: "+3 500 $ au départ et +300 $/mois (hors skip).", fx: { money: 3500 } },
+  { id: "awp_demon", name: "Démon de l'AWP", rarity: "legendary", chance: 3, desc: "Précision chirurgicale. +9 Aim, +4 Mental.", fx: { aim: 9, mental: 4 } },
+  { id: "lan_beast", name: "Bête de LAN", rarity: "legendary", chance: 3, desc: "Se transcende devant la foule. +8 Mental, +6 Rep, +3 Aim.", fx: { mental: 8, rep: 6, aim: 3 } },
+  { id: "cs16_vet", name: "Vieux Briscard de 1.6", rarity: "legendary", chance: 3, desc: "Anticipation et calme légendaires. +7 Sense, +7 Mental.", fx: { sense: 7, mental: 7 } },
   { id: "champ_genes", name: "Génétique de champion", rarity: "legendary", chance: 5, desc: "+6 Aim, +6 Sense, +5 Mental.", fx: { aim: 6, sense: 6, mental: 5 } },
+  { id: "headshot_hunter", name: "Chasseur de Headshots", rarity: "epic", chance: 5, desc: "Taux HS absurde. +8 Aim, +2 Rep.", fx: { aim: 8, rep: 2 } },
+  { id: "natural_leader", name: "Leader Naturel", rarity: "epic", chance: 5, desc: "Cohésion d'équipe boostée. +6 Sense, +5 Mental, +4 Rep.", fx: { sense: 6, mental: 5, rep: 4 } },
+  { id: "tireless_grinder", name: "Grindeur Infatigable", rarity: "epic", chance: 6, desc: "Récupération rapide. +10 Énergie, +4 Mental.", fx: { energy: 10, mental: 4 } },
+  { id: "micro_aim", name: "Aim de Mouche", rarity: "epic", chance: 5, desc: "Micro-ajustements parfaits. +7 Aim, +2 Sense.", fx: { aim: 7, sense: 2 } },
   { id: "prodigy", name: "Prodige mécanique", rarity: "epic", chance: 8, desc: "+7 Aim et progression Aim accélérée.", fx: { aim: 7 } },
   { id: "clutch_king", name: "Roi du clutch", rarity: "epic", chance: 8, desc: "+6 Mental et +6% en rounds clés.", fx: { mental: 6 } },
   { id: "lan_ice", name: "Sang-froid LAN", rarity: "epic", chance: 7, desc: "+6 Mental, imperturbable devant le public.", fx: { mental: 6 } },

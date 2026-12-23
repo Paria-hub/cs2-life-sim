@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { PRO_STAFF_ACTIONS } from "../../data/extraData";
-import { clamp, formatMoney } from "../../engine/utils";
-import type { PlayerState } from "../../types/game";
+import { generateAmateurOpponent, getEseaPromotion } from "../../engine/betrayalEngine";
+import { clamp, formatMoney, rand } from "../../engine/utils";
+import type { OwnTeamState, PlayerState } from "../../types/game";
 
 interface Props {
   state: PlayerState;
@@ -9,50 +11,332 @@ interface Props {
 }
 
 export function ProTeamTab({ state, onUpdate, notify }: Props) {
-  const curTier = state.contract?.tier ?? 4;
+  const [teamName, setTeamName] = useState("Quartier Five");
+  const [teamTag, setTeamTag] = useState("Q5");
+
+  const curTier = state.contract?.tier ?? (state.ownTeam && state.ownTeam.tier > 0 ? state.ownTeam.tier : 4);
+  const ownTeam = state.ownTeam ?? null;
+  const loyalty = state.loyaltyScore ?? 100;
+  const addedFriends = (state.friendPool ?? []).filter((f) => f.added);
+  const betrayedTeams = state.betrayedTeams ?? [];
+
+  const handleCreateOwnTeam = () => {
+    const cleanName = teamName.trim() || "Quartier Five";
+    const cleanTag = (teamTag.trim().toUpperCase() || "Q5").slice(0, 4);
+    const members = addedFriends.slice(0, 4).map((f) => ({
+      id: f.id,
+      name: f.name,
+      flag: f.flag,
+      role: f.role,
+      elo: f.elo
+    }));
+    const fresh: OwnTeamState = {
+      name: cleanName,
+      tag: cleanTag,
+      tier: 0,
+      members,
+      localLanWins: 0,
+      eseaDiv: "Open",
+      eseaWins: 0,
+      createdAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+    };
+    onUpdate(
+      { ...state, ownTeam: fresh },
+      `🚀 Équipe créée : [${cleanTag}] ${cleanName} (Mix Amateur — objectif LAN locale → ESEA → T1 !)`
+    );
+    notify(`Équipe [${cleanTag}] ${cleanName} créée !`);
+  };
+
+  const handleRecruitFriend = (id: string) => {
+    if (!ownTeam || ownTeam.members.length >= 4) return;
+    const target = addedFriends.find((f) => f.id === id);
+    if (!target || ownTeam.members.some((m) => m.id === id)) return;
+    onUpdate(
+      {
+        ...state,
+        ownTeam: {
+          ...ownTeam,
+          members: [...ownTeam.members, { id: target.id, name: target.name, flag: target.flag, role: target.role, elo: target.elo }]
+        }
+      },
+      `👥 ${target.name} rejoint ton équipe ${ownTeam.name} !`
+    );
+    notify(`${target.name} recruté dans ${ownTeam.name} !`);
+  };
+
+  const handleLocalLan = () => {
+    if (!ownTeam) return;
+    if (state.ap < 1) { notify("AP insuffisant (-1 AP requis) !"); return; }
+    if (state.stats.energy < 14) { notify("Énergie insuffisante (-14 ⚡ requis) !"); return; }
+    const opp = generateAmateurOpponent();
+    const avgElo = ownTeam.members.length > 0
+      ? (state.elo + ownTeam.members.reduce((s, m) => s + m.elo, 0)) / (ownTeam.members.length + 1)
+      : state.elo;
+    const coachBonus = ownTeam.coach ? 0.08 : 0;
+    const winProb = clamp(0.5 + (avgElo - opp.elo) / 900 + coachBonus, 0.3, 0.88);
+    const won = Math.random() < winProb;
+    const prize = won ? rand(180, 420) : 0;
+
+    onUpdate(
+      {
+        ...state,
+        ap: state.ap - 1,
+        money: Math.round((state.money + prize) * 100) / 100,
+        totalEarned: Math.round((state.totalEarned + prize) * 100) / 100,
+        fans: state.fans + (won ? 180 : 40),
+        lansPlayed: state.lansPlayed + 1,
+        ownTeam: {
+          ...ownTeam,
+          localLanWins: ownTeam.localLanWins + (won ? 1 : 0)
+        },
+        stats: {
+          ...state.stats,
+          energy: clamp(state.stats.energy - 14),
+          mental: clamp(state.stats.mental + (won ? 4 : -2)),
+          rep: clamp(state.stats.rep + (won ? 3 : 1))
+        }
+      },
+      won
+        ? `🏆 ${opp.lanName} (amateurs) : Victoire vs ${opp.name} (+${formatMoney(prize)}, +180 fans) !`
+        : `🎮 ${opp.lanName} (amateurs) : Défaite serrée contre ${opp.name} (+40 fans).`
+    );
+    notify(won ? `Victoire à la ${opp.lanName} (+${formatMoney(prize)}) !` : `Défaite à la ${opp.lanName}.`);
+  };
+
+  const handleHireCoach = () => {
+    if (!ownTeam || ownTeam.coach || ownTeam.localLanWins < 1) return;
+    const cost = 350;
+    if (state.money < cost) { notify("Fonds insuffisants (350 $ requis)."); return; }
+    onUpdate(
+      {
+        ...state,
+        money: Math.round((state.money - cost) * 100) / 100,
+        pracLevel: clamp(state.pracLevel + 15),
+        ownTeam: {
+          ...ownTeam,
+          coach: { name: "Coach Matéo", bonus: 15, salary: 120 }
+        }
+      },
+      `📋 Coach recruté pour ${ownTeam.name} (+15 PRAC, bonus LAN & ESEA) !`
+    );
+    notify("Coach recruté !");
+  };
+
+  const handleFoundOrg = () => {
+    if (!ownTeam || ownTeam.org || !ownTeam.coach || ownTeam.localLanWins < 2) return;
+    const cost = 600;
+    if (state.money < cost) { notify("Fonds insuffisants (600 $ requis)."); return; }
+    onUpdate(
+      {
+        ...state,
+        money: Math.round((state.money - cost) * 100) / 100,
+        ownTeam: {
+          ...ownTeam,
+          org: { name: `${ownTeam.name} Esports`, treasury: 250, revenueSplit: 0.3, prestige: 10 }
+        }
+      },
+      `🏢 Structure officielle créée : ${ownTeam.name} Esports (trésorerie alimentée par les gains ESEA) !`
+    );
+    notify(`Structure ${ownTeam.name} Esports fondée !`);
+  };
+
+  const handlePlayEseaTeamMatch = () => {
+    if (!ownTeam || !ownTeam.org) return;
+    if (state.ap < 1) { notify("AP insuffisant (-1 AP requis) !"); return; }
+    if (state.stats.energy < 14) { notify("Énergie insuffisante (-14 ⚡ requis) !"); return; }
+    const winProb = clamp(0.45 + (state.elo - 1200) / 2600 + (ownTeam.coach ? 0.08 : 0), 0.32, 0.85);
+    const won = Math.random() < winProb;
+    const grossPrize = won ? rand(450, 1200) : 0;
+    const orgCut = Math.round(grossPrize * ownTeam.org.revenueSplit);
+    const playerCut = grossPrize - orgCut;
+    const nextWins = ownTeam.eseaWins + (won ? 1 : 0);
+    const promo = getEseaPromotion(ownTeam.eseaDiv, nextWins);
+    const promoted = promo.nextDiv !== ownTeam.eseaDiv || promo.nextTier !== ownTeam.tier;
+
+    onUpdate(
+      {
+        ...state,
+        ap: state.ap - 1,
+        money: Math.round((state.money + playerCut) * 100) / 100,
+        totalEarned: Math.round((state.totalEarned + playerCut) * 100) / 100,
+        fans: state.fans + (won ? 320 : 60),
+        ownTeam: {
+          ...ownTeam,
+          eseaWins: nextWins,
+          eseaDiv: promo.nextDiv,
+          tier: promo.nextTier,
+          org: {
+            ...ownTeam.org,
+            treasury: ownTeam.org.treasury + orgCut,
+            prestige: ownTeam.org.prestige + (won ? 6 : 1)
+          }
+        },
+        stats: {
+          ...state.stats,
+          energy: clamp(state.stats.energy - 14),
+          rep: clamp(state.stats.rep + (won ? 4 : 0))
+        }
+      },
+      won
+        ? `🏆 ESEA ${ownTeam.eseaDiv} : Victoire (+${formatMoney(playerCut)} perso, +${formatMoney(orgCut)} structure)${promoted ? ` — PROMOTION : ${promo.nextDiv}${promo.nextTier > 0 ? ` / Tier ${promo.nextTier}` : ""} !` : ""}`
+        : `🎮 ESEA ${ownTeam.eseaDiv} : Défaite.`
+    );
+    notify(promoted ? `PROMOTION : ESEA ${promo.nextDiv} !` : won ? `Victoire ESEA (+${formatMoney(playerCut)}) !` : "Défaite ESEA.");
+  };
 
   return (
-    <div className="card">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <h2>Team Pro — Coachs, Kiné &amp; Staff</h2>
-        <span className={`tag ${curTier <= 3 ? "tag-ok" : "tag-ko"}`}>{curTier <= 3 ? `Tier ${curTier} débloqué` : "🔒 Contrat requis"}</span>
-      </div>
-      <div className="grid-auto">
-        {PRO_STAFF_ACTIONS.map((a) => {
-          const unlocked = curTier <= a.minTier;
-          const canAfford = state.money >= a.price;
-          return (
-            <div key={a.id} className="schedule-box" style={{ opacity: unlocked ? 1 : 0.6 }}>
-              <strong>{unlocked ? "" : "🔒 "}{a.name} <span className="tag">T{a.minTier}+</span></strong>
-              <div className="muted">{a.desc}</div>
-              <button
-                className="btn btn-primary btn-sm"
-                style={{ marginTop: 8 }}
-                disabled={!unlocked || !canAfford}
-                onClick={() => {
-                  const fx = a.fx as Partial<{ aim: number; sense: number; mental: number; form: number; energy: number; health: number }>;
-                  onUpdate({
-                    ...state,
-                    money: Math.round((state.money - a.price) * 100) / 100,
-                    pracLevel: clamp(state.pracLevel + a.prac),
-                    stats: {
-                      ...state.stats,
-                      aim: clamp(state.stats.aim + (fx.aim ?? 0)),
-                      sense: clamp(state.stats.sense + (fx.sense ?? 0)),
-                      mental: clamp(state.stats.mental + (fx.mental ?? 0)),
-                      form: clamp(state.stats.form + (fx.form ?? 0)),
-                      energy: clamp(state.stats.energy + (fx.energy ?? 0)),
-                      health: clamp(state.stats.health + (fx.health ?? 0))
-                    }
-                  }, `🏥 Staff Pro : ${a.name} (-${formatMoney(a.price)})`);
-                  notify(`${a.name} effectué !`);
-                }}
-              >
-                {unlocked ? `Utiliser (${formatMoney(a.price)})` : `🔒 Tier ${a.minTier}`}
-              </button>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Grassroots Indie Team Builder */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+          <div>
+            <h2 style={{ margin: 0 }}>🚀 Mon Équipe — Road to Tier 1</h2>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Crée ta stack avec tes amis FACEIT/ESEA, gagne des LANs locales (amateurs uniquement), recrute un coach, fonde ta structure et monte ESEA → T3 → T2 → T1.
             </div>
-          );
-        })}
+          </div>
+          <span className={`tag ${loyalty >= 70 ? "tag-ok" : "tag-ko"}`}>Loyauté : {loyalty}/100</span>
+        </div>
+
+        {!ownTeam ? (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <input className="input" style={{ maxWidth: 220 }} value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Nom de l'équipe" />
+            <input className="input" style={{ maxWidth: 80 }} value={teamTag} onChange={(e) => setTeamTag(e.target.value.toUpperCase())} placeholder="TAG" maxLength={4} />
+            <button className="btn btn-primary" onClick={handleCreateOwnTeam}>Créer mon équipe</button>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+              <div>
+                <strong style={{ fontSize: 16 }}>[{ownTeam.tag}] {ownTeam.name}</strong>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  Statut : <strong>{ownTeam.tier === 0 ? "Mix Amateur" : `Tier ${ownTeam.tier}`}</strong> • LAN locales gagnées : <strong>{ownTeam.localLanWins}</strong> • ESEA : <strong>{ownTeam.eseaDiv}</strong> ({ownTeam.eseaWins} V)
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {ownTeam.coach && <span className="tag tag-ok">Coach : {ownTeam.coach.name}</span>}
+                {ownTeam.org && <span className="tag tag-gold">Trésorerie Org : {formatMoney(ownTeam.org.treasury)}</span>}
+              </div>
+            </div>
+
+            {/* Roster */}
+            <div className="schedule-box" style={{ marginBottom: 0 }}>
+              <strong style={{ fontSize: 12 }}>Roster ({ownTeam.members.length + 1}/5)</strong>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                <span className="tag tag-gold">⭐ {state.name} (Toi)</span>
+                {ownTeam.members.map((m) => (
+                  <span key={m.id} className="tag">{m.flag} {m.name} ({m.role} • {m.elo})</span>
+                ))}
+              </div>
+              {ownTeam.members.length < 4 && addedFriends.filter((f) => !ownTeam.members.some((m) => m.id === f.id)).length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                  {addedFriends.filter((f) => !ownTeam.members.some((m) => m.id === f.id)).map((f) => (
+                    <button key={f.id} className="btn btn-sm" onClick={() => handleRecruitFriend(f.id)}>
+                      + Recruter {f.name} ({f.elo} Elo)
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Progression Steps */}
+            <div className="grid-auto">
+              <div className="schedule-box" style={{ marginBottom: 0 }}>
+                <strong>1. LAN Locale / Municipale</strong>
+                <div className="muted" style={{ fontSize: 11.5 }}>Ouverte à tout public — zéro pro ni semi-pro.</div>
+                <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={state.ap < 1} onClick={handleLocalLan}>
+                  Jouer une LAN locale (-1 AP)
+                </button>
+              </div>
+              <div className="schedule-box" style={{ marginBottom: 0, opacity: ownTeam.localLanWins >= 1 || ownTeam.coach ? 1 : 0.65 }}>
+                <strong>2. Recruter un Coach</strong>
+                <div className="muted" style={{ fontSize: 11.5 }}>Requis : 1 LAN locale gagnée • +15 PRAC.</div>
+                <button className="btn btn-sm" style={{ marginTop: 8 }} disabled={!!ownTeam.coach || ownTeam.localLanWins < 1 || state.money < 350} onClick={handleHireCoach}>
+                  {ownTeam.coach ? "✓ Coach recruté" : "Recruter (350 $)"}
+                </button>
+              </div>
+              <div className="schedule-box" style={{ marginBottom: 0, opacity: ownTeam.coach && ownTeam.localLanWins >= 2 || ownTeam.org ? 1 : 0.65 }}>
+                <strong>3. Fonder une Structure</strong>
+                <div className="muted" style={{ fontSize: 11.5 }}>Requis : Coach + 2 LANs locales • Trésorerie ESEA.</div>
+                <button className="btn btn-sm" style={{ marginTop: 8 }} disabled={!!ownTeam.org || !ownTeam.coach || ownTeam.localLanWins < 2 || state.money < 600} onClick={handleFoundOrg}>
+                  {ownTeam.org ? "✓ Structure active" : "Fonder (600 $)"}
+                </button>
+              </div>
+              <div className="schedule-box" style={{ marginBottom: 0, opacity: ownTeam.org ? 1 : 0.65 }}>
+                <strong>4. Circuit ESEA ({ownTeam.eseaDiv})</strong>
+                <div className="muted" style={{ fontSize: 11.5 }}>Rapporte de l&apos;argent à la structure et monte T3 → T2 → T1.</div>
+                <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ownTeam.org || state.ap < 1} onClick={handlePlayEseaTeamMatch}>
+                  Match ESEA Équipe (-1 AP)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Betrayed Teams / Nemesis Tracker */}
+      {betrayedTeams.length > 0 && (
+        <div className="card">
+          <h3 style={{ marginBottom: 8 }}>🔥 Équipes trahies (Rivalité Nemesis)</h3>
+          <div className="grid-auto">
+            {betrayedTeams.map((bt) => (
+              <div key={bt.name} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--red)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong>[{bt.tag}] {bt.name}</strong>
+                  <span className="tag tag-ko">Tier {bt.tier} • Rage {bt.rage}%</span>
+                </div>
+                <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
+                  Trahie le {bt.betrayedAt} — Ils progressent en miroir de ta carrière et jouent avec un buff Rage contre toi.
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Pro Staff */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <h2>Team Pro — Coachs, Kiné &amp; Staff</h2>
+          <span className={`tag ${curTier <= 3 ? "tag-ok" : "tag-ko"}`}>{curTier <= 3 ? `Tier ${curTier} débloqué` : "🔒 Contrat requis"}</span>
+        </div>
+        <div className="grid-auto">
+          {PRO_STAFF_ACTIONS.map((a) => {
+            const unlocked = curTier <= a.minTier;
+            const canAfford = state.money >= a.price;
+            return (
+              <div key={a.id} className="schedule-box" style={{ opacity: unlocked ? 1 : 0.6 }}>
+                <strong>{unlocked ? "" : "🔒 "}{a.name} <span className="tag">T{a.minTier}+</span></strong>
+                <div className="muted">{a.desc}</div>
+                <button
+                  className="btn btn-primary btn-sm"
+                  style={{ marginTop: 8 }}
+                  disabled={!unlocked || !canAfford}
+                  onClick={() => {
+                    const fx = a.fx as Partial<{ aim: number; sense: number; mental: number; form: number; energy: number; health: number }>;
+                    onUpdate({
+                      ...state,
+                      money: Math.round((state.money - a.price) * 100) / 100,
+                      pracLevel: clamp(state.pracLevel + a.prac),
+                      stats: {
+                        ...state.stats,
+                        aim: clamp(state.stats.aim + (fx.aim ?? 0)),
+                        sense: clamp(state.stats.sense + (fx.sense ?? 0)),
+                        mental: clamp(state.stats.mental + (fx.mental ?? 0)),
+                        form: clamp(state.stats.form + (fx.form ?? 0)),
+                        energy: clamp(state.stats.energy + (fx.energy ?? 0)),
+                        health: clamp(state.stats.health + (fx.health ?? 0))
+                      }
+                    }, `🏥 Staff Pro : ${a.name} (-${formatMoney(a.price)})`);
+                    notify(`${a.name} effectué !`);
+                  }}
+                >
+                  {unlocked ? `Utiliser (${formatMoney(a.price)})` : `🔒 Tier ${a.minTier}`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

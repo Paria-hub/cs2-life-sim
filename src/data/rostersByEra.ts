@@ -1,4 +1,5 @@
 import type { RoleId } from "../types/game";
+import { EXTRA_ROSTERS_BY_ERA } from "./rostersByEraExtra";
 
 export interface EraRosterPlayer {
   name: string;
@@ -7,7 +8,7 @@ export interface EraRosterPlayer {
   rating: number;
 }
 
-type EraKey = "2014" | "2016" | "2018" | "2020" | "2022" | "2024" | "2025";
+type EraKey = "2014" | "2016" | "2018" | "2020" | "2022" | "2024" | "2025" | "2026";
 
 function getEraKey(year: number): EraKey {
   if (year <= 2014) return "2014";
@@ -16,7 +17,8 @@ function getEraKey(year: number): EraKey {
   if (year <= 2020) return "2020";
   if (year <= 2022) return "2022";
   if (year <= 2024) return "2024";
-  return "2025";
+  if (year <= 2025) return "2025";
+  return "2026";
 }
 
 export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRosterPlayer[]>> = {
@@ -93,7 +95,7 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
       { name: "Hiko", flag: "🇺🇸", role: "Lurker", rating: 1.08 },
       { name: "jdm64", flag: "🇺🇸", role: "Support", rating: 1.02 }
     ],
-    "MIBR": [
+    "SK Gaming": [
       { name: "coldzera", flag: "🇧🇷", role: "Lurker", rating: 1.28 },
       { name: "FalleN", flag: "🇧🇷", role: "AWPer", rating: 1.20 },
       { name: "fer", flag: "🇧🇷", role: "Entry", rating: 1.14 },
@@ -137,7 +139,7 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
       { name: "Skadoodle", flag: "🇺🇸", role: "AWPer", rating: 1.07 },
       { name: "RUSH", flag: "🇺🇸", role: "Support", rating: 1.03 }
     ],
-    "MIBR": [
+    "SK Gaming": [
       { name: "coldzera", flag: "🇧🇷", role: "Lurker", rating: 1.19 },
       { name: "FalleN", flag: "🇧🇷", role: "AWPer", rating: 1.11 },
       { name: "fer", flag: "🇧🇷", role: "Entry", rating: 1.10 },
@@ -376,6 +378,64 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
       { name: "yxngstxr", flag: "🇸🇪", role: "Support", rating: 1.06 },
       { name: "LNZ", flag: "🇸🇪", role: "IGL", rating: 0.99 }
     ]
+  },
+  "2026": {
+    "Team Vitality": [
+      { name: "ZywOo", flag: "🇫🇷", role: "AWPer", rating: 1.34 },
+      { name: "ropz", flag: "🇪🇪", role: "Lurker", rating: 1.20 },
+      { name: "flameZ", flag: "🇮🇱", role: "Entry", rating: 1.14 },
+      { name: "mezii", flag: "🇬🇧", role: "Support", rating: 1.09 },
+      { name: "apEX", flag: "🇫🇷", role: "IGL", rating: 0.98 }
+    ],
+    "Team Spirit": [
+      { name: "donk", flag: "🇷🇺", role: "Entry", rating: 1.35 },
+      { name: "sh1ro", flag: "🇷🇺", role: "AWPer", rating: 1.24 },
+      { name: "tN1R", flag: "🇧🇾", role: "Support", rating: 1.14 },
+      { name: "zont1x", flag: "🇺🇦", role: "Lurker", rating: 1.09 },
+      { name: "magixx", flag: "🇷🇺", role: "IGL", rating: 1.01 }
+    ],
+    "MOUZ": [
+      { name: "torzsi", flag: "🇭🇺", role: "AWPer", rating: 1.16 },
+      { name: "Spinx", flag: "🇮🇱", role: "Lurker", rating: 1.15 },
+      { name: "xertioN", flag: "🇮🇱", role: "Entry", rating: 1.13 },
+      { name: "PR", flag: "🇨🇿", role: "Support", rating: 1.08 },
+      { name: "xelex", flag: "🇷🇴", role: "IGL", rating: 1.00 }
+    ],
+    "FURIA": [
+      { name: "KSCERATO", flag: "🇧🇷", role: "Lurker", rating: 1.18 },
+      { name: "molodoy", flag: "🇰🇿", role: "AWPer", rating: 1.16 },
+      { name: "yuurih", flag: "🇧🇷", role: "Support", rating: 1.12 },
+      { name: "YEKINDAR", flag: "🇱🇻", role: "Entry", rating: 1.11 },
+      { name: "FalleN", flag: "🇧🇷", role: "IGL", rating: 1.02 }
+    ],
+    "NAVI": [
+      { name: "b1t", flag: "🇺🇦", role: "Support", rating: 1.15 },
+      { name: "w0nderful", flag: "🇺🇦", role: "AWPer", rating: 1.14 },
+      { name: "iM", flag: "🇷🇴", role: "Entry", rating: 1.11 },
+      { name: "makazze", flag: "🇽🇰", role: "Lurker", rating: 1.08 },
+      { name: "Aleksib", flag: "🇫🇮", role: "IGL", rating: 0.97 }
+    ],
+    "Falcons": [
+      { name: "m0NESY", flag: "🇷🇺", role: "AWPer", rating: 1.29 },
+      { name: "NiKo", flag: "🇧🇦", role: "Entry", rating: 1.22 },
+      { name: "kyousuke", flag: "🇷🇺", role: "Lurker", rating: 1.16 },
+      { name: "TeSeS", flag: "🇩🇰", role: "Support", rating: 1.08 },
+      { name: "karrigan", flag: "🇩🇰", role: "IGL", rating: 0.93 }
+    ],
+    "G2 Esports": [
+      { name: "malbsMd", flag: "🇬🇹", role: "Entry", rating: 1.17 },
+      { name: "HeavyGod", flag: "🇮🇱", role: "Support", rating: 1.10 },
+      { name: "huNter-", flag: "🇧🇦", role: "Lurker", rating: 1.09 },
+      { name: "SunPayus", flag: "🇪🇸", role: "AWPer", rating: 1.11 },
+      { name: "Snax", flag: "🇵🇱", role: "IGL", rating: 0.96 }
+    ],
+    "FaZe Clan": [
+      { name: "frozen", flag: "🇸🇰", role: "Lurker", rating: 1.17 },
+      { name: "EliGE", flag: "🇺🇸", role: "Entry", rating: 1.16 },
+      { name: "broky", flag: "🇱🇻", role: "AWPer", rating: 1.13 },
+      { name: "rain", flag: "🇳🇴", role: "Support", rating: 1.05 },
+      { name: "jL", flag: "🇱🇹", role: "IGL", rating: 1.08 }
+    ]
   }
 };
 
@@ -385,7 +445,7 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
  */
 export function getTeamRosterForYear(teamName: string, year: number): readonly EraRosterPlayer[] | null {
   const eraKey = getEraKey(year);
-  return REAL_ROSTERS_BY_ERA[eraKey]?.[teamName] ?? REAL_ROSTERS_BY_ERA["2025"][teamName] ?? null;
+  return REAL_ROSTERS_BY_ERA[eraKey]?.[teamName] ?? EXTRA_ROSTERS_BY_ERA[eraKey]?.[teamName] ?? null;
 }
 
 /**

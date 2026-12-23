@@ -19,7 +19,8 @@ const RARITY_BORDER: Record<Rarity, string> = {
   rare: "var(--rarity-rare)",
   epic: "var(--rarity-epic)",
   legendary: "var(--rarity-legendary)",
-  mythic: "var(--rarity-mythic)"
+  mythic: "var(--rarity-mythic)",
+  secret: "var(--rarity-secret)"
 };
 
 interface Props {
@@ -54,10 +55,10 @@ export function StartScreen({
   const [name, setName] = useState("Kovax");
   const [originId, setOriginId] = useState("FR");
   const [role, setRole] = useState<RoleId | "Coach">("AWPer");
-  const [startYear, setStartYear] = useState(2025);
+  const [startYear, setStartYear] = useState(2027);
   const [birthDay, setBirthDay] = useState(14);
   const [birthMonth, setBirthMonth] = useState(0);
-  const [birthYear, setBirthYear] = useState(2009);
+  const [birthYear, setBirthYear] = useState(2011);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
 
   const [familySpins, setFamilySpins] = useState(10);
@@ -158,7 +159,9 @@ export function StartScreen({
             style={{ ["--era-glow" as string]: spotlight.glowColor }}
           >
             <div className="hero-spotlight-top">
-              <span className="hero-era-badge">{spotlight.badge} • {startYear}</span>
+              <span className="hero-era-badge">
+                {startYear >= 2027 ? (isFr ? "SAISON 2027+ • EN COURS" : "2027+ SEASON • ONGOING") : `${spotlight.badge} • ${startYear}`}
+              </span>
               <span className="hero-era-sub">{spotlight.subtitle}</span>
             </div>
 
@@ -180,7 +183,7 @@ export function StartScreen({
                       style={{ animationDelay: `${idx * 65}ms` }}
                       title={`${p.name} • ${p.team} • ${p.role} • ${p.rating.toFixed(2)} R`}
                     >
-                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isFirst ? 34 : 28} />
+                      <ProPortrait name={p.name} flag={p.flag} rating={p.rating} size={isFirst ? 34 : 28} teamName={p.team} />
                       <div style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.15 }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <span className="hero-podium-rank">#{p.rank}</span>
@@ -287,6 +290,8 @@ export function StartScreen({
                 <option value={2021}>2021 — s1mple / NAVI</option>
                 <option value={2023}>2023 — Sortie CS2</option>
                 <option value={2025}>2025 — CS2 Moderne</option>
+                <option value={2026}>2026 — Majors Falcons &amp; FURIA</option>
+                <option value={2027}>2027 — Saison 2027+ (Actuelle)</option>
               </select>
             </div>
             <div className="aaa-field-group">
@@ -367,40 +372,49 @@ export function StartScreen({
                 +1 Spin (500 pts • {prestige})
               </button>
             </div>
-            <div className="aaa-traits-strip">
-              <button
-                type="button"
-                className="aaa-reroll-icon"
-                disabled={familySpins <= 0}
-                onClick={handleRerollFamily}
-                title={isFr ? `Relancer famille (${familySpins})` : `Reroll family (${familySpins})`}
-              >
-                ↺ {familySpins}
-              </button>
-              <div className="aaa-traits-text">
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: RARITY_BORDER[family.rarity], display: "inline-block" }} />
-                  <strong>{family.name}</strong>
-                </span>
-                {([0, 1] as const).map((idx) => {
-                  const tr = traits[idx];
-                  if (!tr) return null;
-                  return (
+            <div className="reroll-list">
+              <div className="reroll-row">
+                <div className="reroll-info">
+                  <span className="reroll-kind">{isFr ? "ORIGINE" : "ORIGIN"}</span>
+                  <span className="reroll-name">
+                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[family.rarity], display: "inline-block" }} />
+                    <strong>{family.name}</strong>
+                    <span className="tag" style={{ fontSize: 9 }}>{family.rarity.toUpperCase()}</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={familySpins <= 0}
+                  onClick={handleRerollFamily}
+                >
+                  ↺ {isFr ? "Relancer" : "Reroll"} ({familySpins})
+                </button>
+              </div>
+              {([0, 1] as const).map((idx) => {
+                const tr = traits[idx];
+                if (!tr) return null;
+                return (
+                  <div key={idx} className="reroll-row">
+                    <div className="reroll-info">
+                      <span className="reroll-kind">{isFr ? `TRAIT ${idx + 1}` : `TRAIT ${idx + 1}`}</span>
+                      <span className="reroll-name" title={tr.desc}>
+                        <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[tr.rarity], display: "inline-block" }} />
+                        <strong>{tr.name}</strong>
+                        <span className="tag" style={{ fontSize: 9 }}>{tr.rarity.toUpperCase()}</span>
+                      </span>
+                    </div>
                     <button
-                      key={idx}
                       type="button"
-                      className="aaa-trait-chip"
+                      className="btn btn-sm"
                       disabled={traitSpins <= 0}
                       onClick={() => handleRerollSingleTrait(idx)}
-                      title={`${tr.desc} — cliquer pour relancer (${traitSpins})`}
                     >
-                      <span style={{ width: 6, height: 6, borderRadius: "50%", background: RARITY_BORDER[tr.rarity], display: "inline-block" }} />
-                      {tr.name}
+                      ↺ {isFr ? "Relancer" : "Reroll"} ({traitSpins})
                     </button>
-                  );
-                })}
-              </div>
-              <span className="aaa-reroll-count" title="Spins traits restants">{traitSpins}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -413,6 +427,20 @@ export function StartScreen({
           </button>
         </section>
       </main>
+
+      <footer
+        style={{
+          textAlign: "center",
+          fontSize: 11,
+          color: "var(--muted)",
+          padding: "10px 16px 14px",
+          opacity: 0.78
+        }}
+      >
+        {isFr
+          ? "Projet fan-game non officiel — non affilié à Valve, HLTV, FACEIT, ESEA ni aux équipes citées."
+          : "Unofficial fan game — not affiliated with Valve, HLTV, FACEIT, ESEA, or any teams featured."}
+      </footer>
 
       {showDrops && <DropsModal onClose={() => setShowDrops(false)} />}
     </div>
