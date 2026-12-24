@@ -147,28 +147,60 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
     <div className="app-shell">
       <div className="card start-wrap" style={{ borderTop: `3px solid ${isRetired ? "var(--gold)" : "var(--red)"}` }}>
         {!isRetired && (
-          <div
-            className="schedule-box"
-            style={{
-              marginBottom: 14,
-              borderLeftColor: "var(--red)",
-              background: "rgba(239, 68, 68, 0.1)",
-              borderColor: "rgba(239, 68, 68, 0.4)"
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 4 }}>
-              <strong style={{ color: "var(--red)", fontSize: 15 }}>⛔ {pickLang(lang, { fr: "FIN DE PARTIE", en: "GAME OVER", es: "FIN DE PARTIDA", pt: "FIM DE JOGO", ru: "ИГРА ОКОНЧЕНА" })} — {state.banType ?? badge.toUpperCase()}</strong>
-              <span className="tag tag-ko">{pickLang(lang, { fr: "SANCTION DÉFINITIVE", en: "PERMANENT BAN", es: "SANCIÓN DEFINITIVA", pt: "BANIMENTO DEFINITIVO", ru: "ВЕЧНЫЙ БАН" })}</span>
+          <div style={{ marginBottom: 16 }}>
+            <div
+              style={{
+                position: "relative",
+                borderRadius: "var(--radius)",
+                overflow: "hidden",
+                border: "1px solid rgba(239, 68, 68, 0.45)",
+                marginBottom: 12,
+                background: "#0b1019"
+              }}
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}bg-banned.jpg`}
+                alt={state.banType ?? "BANNED"}
+                style={{ width: "100%", maxHeight: 280, objectFit: "cover", display: "block", opacity: 0.92 }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: "linear-gradient(180deg, rgba(11,16,25,0.12) 0%, rgba(11,16,25,0.85) 100%)",
+                  display: "flex",
+                  alignItems: "flex-end",
+                  justifyContent: "space-between",
+                  padding: "12px 16px",
+                  gap: 8,
+                  flexWrap: "wrap"
+                }}
+              >
+                <strong style={{ color: "#fecaca", fontSize: 16, letterSpacing: "0.04em", textShadow: "0 2px 8px rgba(0,0,0,0.85)" }}>
+                  ⛔ {pickLang(lang, { fr: "FIN DE PARTIE — BANNI", en: "GAME OVER — BANNED", es: "FIN DE PARTIDA — BANEADO", pt: "FIM DE JOGO — BANIDO", ru: "ИГРА ОКОНЧЕНА — БАН" })} ({state.banType ?? badge.toUpperCase()})
+                </strong>
+                <span className="tag tag-ko">{pickLang(lang, { fr: "SANCTION DÉFINITIVE", en: "PERMANENT BAN", es: "SANCIÓN DEFINITIVA", pt: "BANIMENTO DEFINITIVO", ru: "ВЕЧНЫЙ БАН" })}</span>
+              </div>
             </div>
-            <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>
-              {pickLang(lang, {
-                fr: "Ton compte et ta carrière sont définitivement bannis et inscrits au Wall of Shame (Hall of Fame).",
-                en: "Your account and career are permanently banned and archived in the Wall of Shame (Hall of Fame).",
-                es: "Tu cuenta y carrera están baneadas permanentemente en el Muro de la Vergüenza.",
-                pt: "A tua conta e carreira estão banidas permanentemente no Mural da Vergonha.",
-                ru: "Твой аккаунт и карьера навсегда забанены и занесены на Стену позора."
-              })}{" "}
-              Suspicion : <strong>{state.suspicion}%</strong> • Hackusations : <strong>{state.hackusations ?? 0}%</strong>.
+            <div
+              className="schedule-box"
+              style={{
+                marginBottom: 0,
+                borderLeftColor: "var(--red)",
+                background: "rgba(239, 68, 68, 0.1)",
+                borderColor: "rgba(239, 68, 68, 0.4)"
+              }}
+            >
+              <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>
+                {pickLang(lang, {
+                  fr: "Ton compte et ta carrière sont définitivement bannis et inscrits au Wall of Shame (Hall of Fame).",
+                  en: "Your account and career are permanently banned and archived in the Wall of Shame (Hall of Fame).",
+                  es: "Tu cuenta y carrera están baneadas permanentemente en el Muro de la Vergüenza.",
+                  pt: "A tua conta e carreira estão banidas permanentemente no Mural da Vergonha.",
+                  ru: "Твой аккаунт и карьера навсегда забанены и занесены на Стену позора."
+                })}{" "}
+                Suspicion : <strong>{state.suspicion}%</strong> • Hackusations : <strong>{state.hackusations ?? 0}%</strong>.
+              </div>
             </div>
           </div>
         )}
