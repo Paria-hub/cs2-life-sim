@@ -51,6 +51,12 @@ src/
     modals/              # Modales (Drops, Pick'Em, Awards, Events, Feedback, Admin ?admin=1)
 ```
 
+## Contributeurs / Contributors
+
+- **Paria** ([@Paria-hub](https://github.com/Paria-hub)) — Creator, Game Design & Product Owner
+- **Antigravity** (*Google DeepMind*) — AI Co-Developer, TypeScript Architecture, QA & Assets
+- Liste complète : [`CONTRIBUTORS.md`](./CONTRIBUTORS.md)
+
 ## Contribuer & Sécurité
 
 - Workflow Git et conventions de commits : [`CONTRIBUTING.md`](./CONTRIBUTING.md)
