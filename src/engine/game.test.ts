@@ -509,8 +509,8 @@ describe("HLTV Era-Adaptive Event Calendar", () => {
   it("computes sorted exact-day countdowns across eras", () => {
     const up2026 = getUpcomingEvents(2026, 0, 1, 5);
     expect(up2026).toHaveLength(5);
-    expect(up2026[0]?.name).toBe("HLTV Awards");
-    expect(up2026[0]?.daysUntil).toBe(9);
+    expect(up2026[0]?.name).toBe("HLTV Awards 2025");
+    expect(up2026[0]?.daysUntil).toBe(8);
     for (let i = 0; i < up2026.length - 1; i++) {
       expect(up2026[i]!.daysUntil).toBeLessThanOrEqual(up2026[i + 1]!.daysUntil);
     }
@@ -907,7 +907,7 @@ describe("QA Red-Team Regression Guards", () => {
 
   it("updates StartScreen Hero Spotlight dynamically via Butterfly Effect even when player is amateur", () => {
     const emptySpot = resolveHeroSpotlight(2027, null);
-    expect(emptySpot.subtitle).toBe("VITALITY, SPIRIT & FURIA");
+    expect(emptySpot.subtitle).toBe("FURIA, MOUZ & VITALITY");
     expect(emptySpot.isLive).toBeFalsy();
 
     const amateur = createNewCareer({ name: "MyStar", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
@@ -1084,6 +1084,8 @@ describe("QA Red-Team Regression Guards", () => {
     expect(getEraTeams(2022)[0]?.name).toBe("HEROIC");
     expect(getEraTeams(2023)[0]?.name).toBe("Team Vitality");
     expect(getEraTeams(2024)[0]?.name).toBe("Team Spirit");
+    expect(getEraTeams(2026)[0]?.name).toBe("FURIA");
+    expect(getEraTeams(2026)[1]?.name).toBe("MOUZ");
 
     // Jan 2027 starts from the exact Dec 2026 baseline, then evolves dynamically via matches
     const w2027 = initWorldState(2027, 0);
