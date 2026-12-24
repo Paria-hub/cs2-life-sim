@@ -119,6 +119,16 @@ export function StartScreen({
   const [familySpins, setFamilySpins] = useState(initialDraft.familySpins);
   const [traitSpins, setTraitSpins] = useState(initialDraft.traitSpins);
   const [prestige, setPrestige] = useState(() => getPrestigePoints());
+  const minBirthYear = startYear - 30;
+  const maxBirthYear = startYear - 14;
+  useEffect(() => {
+    setBirthYear((prev) => {
+      if (prev < startYear - 30 || prev > startYear - 14) {
+        return startYear - 16;
+      }
+      return prev;
+    });
+  }, [startYear]);
   const [family, setFamily] = useState<FamilyOriginDef>(initialDraft.family);
   const [traits, setTraits] = useState<TraitDef[]>(initialDraft.traits);
   const [challengeId, setChallengeId] = useState<ChallengeId | "">("");
@@ -504,7 +514,30 @@ export function StartScreen({
               <select className="aaa-underline-select" style={{ flex: 1 }} value={birthMonth} onChange={(e) => setBirthMonth(Number(e.target.value))} aria-label="Mois">
                 {t.months.map((m, i) => <option key={m} value={i}>{m}</option>)}
               </select>
-              <input className="aaa-underline-input" style={{ width: 88 }} type="number" min={1988} max={2011} value={birthYear} onChange={(e) => setBirthYear(Number(e.target.value))} aria-label="Année" />
+              <input
+                className="aaa-underline-input"
+                style={{ width: 88 }}
+                type="number"
+                min={minBirthYear}
+                max={maxBirthYear}
+                value={birthYear}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  if (Number.isFinite(val)) setBirthYear(val);
+                }}
+                onBlur={() => setBirthYear((y) => Math.max(minBirthYear, Math.min(maxBirthYear, y)))}
+                aria-label="Année"
+              />
+            </div>
+            <div className="muted" style={{ fontSize: 10.5, marginTop: 3 }}>
+              {pickLang(lang, {
+                fr: `Année de naissance valide pour ${startYear} : ${minBirthYear}–${maxBirthYear} (14–30 ans)`,
+                en: `Valid birth year for ${startYear}: ${minBirthYear}–${maxBirthYear} (14–30 y/o)`,
+                es: `Año válido para ${startYear}: ${minBirthYear}–${maxBirthYear} (14–30 años)`,
+                pt: `Ano válido para ${startYear}: ${minBirthYear}–${maxBirthYear} (14–30 anos)`,
+                ru: `Допустимый год для ${startYear}: ${minBirthYear}–${maxBirthYear} (14–30 лет)`,
+                de: `Gültiges Geburtsjahr für ${startYear}: ${minBirthYear}–${maxBirthYear} (14–30 J.)`
+              })}
             </div>
             {(() => {
               const startAge = Math.max(14, Math.min(30, startYear - birthYear));
