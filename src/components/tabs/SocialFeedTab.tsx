@@ -3,6 +3,7 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates } from "../../engine/socialFeedEngine";
 import { runImageRedemptionPr } from "../../engine/hardcoreAndPrEngine";
+import { generateInsiderLeakChoices, publishInsiderLeak } from "../../engine/coachKpiInsiderEngine";
 import { clamp } from "../../engine/utils";
 import type { PlayerState, SocialPost } from "../../types/game";
 
@@ -104,6 +105,30 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               ? pickLang(lang, { fr: "✓ Actualisé ce mois", en: "✓ Refreshed this month", es: "✓ Actualizado este mes", pt: "✓ Atualizado este mês", ru: "✓ Обновлено в этом мес." })
               : pickLang(lang, { fr: "↻ Actualiser le feed", en: "↻ Refresh feed", es: "↻ Actualizar feed", pt: "↻ Atualizar feed", ru: "↻ Обновить ленту" })}
           </button>
+        </div>
+
+        <div className="muted" style={{ fontSize: 12, marginTop: 8, marginBottom: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+            <strong>📰 {pickLang(lang, { fr: "Mode Insider / Journaliste Esport", en: "Esports Insider Mode", es: "Modo Insider", pt: "Modo Insider", ru: "Режим Инсайдера", de: "Insider-Modus" })}</strong>
+            <span className="tag tag-gold">{pickLang(lang, { fr: "Crédibilité", en: "Credibility", es: "Credibilidad", pt: "Credibilidade", ru: "Доверие", de: "Glaubwürdigkeit" })}: {state.insiderCredibility ?? 50}%</span>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {generateInsiderLeakChoices(state).map((ch) => (
+              <button
+                key={ch.id}
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  const res = publishInsiderLeak(state, ch);
+                  if (!res.ok) { notify(res.msg); return; }
+                  onUpdate(res.next, res.msg);
+                  notify(res.msg);
+                }}
+              >
+                {ch.confidence === "verified" ? "✅ Leak fiable" : "🎲 Rumeur risquée"} : {ch.targetPlayer} → {ch.targetTeam}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

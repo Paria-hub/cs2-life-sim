@@ -50,6 +50,7 @@ import { generateRunSeed, rollLockerDramaIfContract } from "./engine/coachLiveAn
 import { getHardcoreLegacyMultiplier } from "./engine/hardcoreAndPrEngine";
 import { rollIncomingTeamOffer, updateCareerRecords } from "./engine/mentorsAndCraftEngine";
 import { tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./engine/marketAndDeskEngine";
+import { evaluateCoachKpiMonthly, getWorkshopTier, resolveInsiderLeaksMonthly, trainWorkshopMap, WORKSHOP_MAPS } from "./engine/coachKpiInsiderEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -649,7 +650,9 @@ export function App() {
     const afterIncoming = rollIncomingTeamOffer(afterDrama);
     const afterMarket = tickSkinMarketMonthly(afterIncoming);
     const afterLoan = tickAcademyLoanMonthly(afterMarket.next);
-    const afterChallenge = evaluateChallengeStatus(afterLoan.next);
+    const afterKpi = evaluateCoachKpiMonthly(afterLoan.next);
+    const afterInsider = resolveInsiderLeaksMonthly(afterKpi.next);
+    const afterChallenge = evaluateChallengeStatus(afterInsider.next);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
@@ -667,6 +670,12 @@ export function App() {
         : []),
       ...(afterStreamDeal.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterStreamDeal.log, kind: "good" as const }]
+        : []),
+      ...(afterKpi.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterKpi.log, kind: afterKpi.log.includes("manqué") ? "bad" as const : "good" as const }]
+        : []),
+      ...(afterInsider.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterInsider.log, kind: afterInsider.log.includes("démentie") ? "bad" as const : "good" as const }]
         : []),
       ...(afterRealEstate.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterRealEstate.log, kind: "good" as const }]
@@ -1024,6 +1033,35 @@ export function App() {
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1)</button>
                 <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0} onClick={() => doDaily("demos")}>{t.home.demos}</button>
+              </div>
+              <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
+                <div className="muted" style={{ fontSize: 10.5, marginBottom: 6 }}>
+                  🗺️ {pickLang(lang, { fr: "Maps Workshop (Bonus Rôle)", en: "Workshop Maps (Role Bonus)", es: "Mapas Workshop (Bonus Rol)", pt: "Mapas Workshop (Bónus Função)", ru: "Карты Workshop (Бонус роли)", de: "Workshop-Maps (Rollen-Bonus)" })}
+                </div>
+                <div className="fm-action-grid">
+                  {WORKSHOP_MAPS.map((m) => {
+                    const reps = state.workshopProgress?.[m.id] ?? 0;
+                    const tier = getWorkshopTier(reps);
+                    const matched = m.bestRoles.includes(state.role);
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={state.ap <= 0 || state.stats.energy < 14}
+                        onClick={() => {
+                          const res = trainWorkshopMap(state, m.id);
+                          if (!res.ok) { notify(res.msg); return; }
+                          commit(res.next, { text: res.msg, kind: "good" });
+                          notify(res.msg);
+                        }}
+                        title={`${m.author} • +${m.primaryStat} / +${m.secondaryStat} (-14⚡)`}
+                      >
+                        {matched ? "★ " : ""}{m.name} <span style={{ color: tier.color, fontSize: 10 }}>({tier.label})</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

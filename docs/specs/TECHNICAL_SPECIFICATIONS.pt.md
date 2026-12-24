@@ -34,3 +34,12 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`63` testes Vitest, `0
 2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 cenários Função × Mapa, sistema de integridade), `FACEIT`, `ESEA`, `LAN / Cups`, `Estrutura` e `Academias`.
 3. **Cenário HLTV e Mídia**: Top 32 anual + Arquivo histórico de dezembro, `480/480` rosters reais, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Caixas`, `Mercado Negro` e `Hall of Fame`.
 4. **5 Idiomas e QA**: Suporte integral **`FR / EN / ES / PT / RU`** verificado por QA Gate Vitest (`63/63` PASS) + CI/CD GitHub Pages.
+
+
+---
+
+## Sincronização v0.0.1+ (Lotes 1–3 e A–AF)
+- **Carreira Pro e Endgame:** Agentes esports, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Org própria, Gaming House e KPI Mensal do Coach.
+- **Competição e Match Room:** RMR Open Qualifiers, Major Live Bracket (Swiss + Playoffs), FPL/Rank S, Bootcamp Anti-Strat, Stratbook, Super-Duo, Calls IGL, Coach Live BO3 e Entrevistas.
+- **Cenário, Skins e Conteúdo:** Cenários Regionais, Newgens `2027+`, HLTV Fantasy, Skins 2.0 (Float, StatTrak™, Trade-Up, Cápsulas Stickers e Mercado Steam), Mentores 1-on-1, Desk Caster, Empréstimo T2, Modo Insider no 𝕏 Pulse, Mapas Workshop por função, 5 Desafios Históricos e `Hardcore Ironman` bloqueado.
+- **Técnica e PWA:** 6 idiomas (`FR / EN / ES / PT / RU / DE`), Cloud Save Supabase e E2E Playwright (`360px / 390px / 430px`).

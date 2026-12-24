@@ -300,6 +300,10 @@ export interface PlayerState {
   skinMarketIndex?: number;
   casterDesk?: { active: boolean; role: "Analyst" | "Caster"; salary: number; broadcastsMonth: number; monthKey: string } | null;
   academyLoan?: { teamName: string; tier: 2; monthsLeft: number; salary: number } | null;
+  coachKpi?: { id: string; monthKey: string; kind: "rating" | "matches" | "prac" | "wins"; target: number; startMatches: number; startWins: number; startRatingSum: number; rewardCash: number; trustDelta: number; status: "active" | "achieved" | "failed" } | null;
+  insiderCredibility?: number;
+  insiderLeaks?: Array<{ id: string; headline: string; targetTeam: string; targetPlayer: string; confidence: "verified" | "risky"; monthKey: string; status: "pending" | "confirmed" | "busted" }>;
+  workshopProgress?: Record<string, number>;
 }
 
 export interface SaveSlotSummary {

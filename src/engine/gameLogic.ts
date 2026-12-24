@@ -33,12 +33,14 @@ export function createNewCareer(opts: {
   accountUsername?: string;
   family?: FamilyOriginDef;
   traits?: TraitDef[];
+  challengeId?: string | null;
 }): PlayerState {
   const cleanedName = opts.name.trim().slice(0, 24) || "Kovax";
   const safeName = isProNicknameTaken(cleanedName) ? "Rookie" : cleanedName;
   const origin = ORIGINS.find((o) => o.id === opts.originId) ?? ORIGINS[0]!;
   const roleDef = CREATOR_ROLES.find((r) => r.id === opts.role) ?? CREATOR_ROLES[0]!;
-  const age = Math.max(14, Math.min(30, opts.startYear - opts.birthYear));
+  const maxStartAge = opts.challengeId === "last_dance" ? 32 : 30;
+  const age = Math.max(14, Math.min(maxStartAge, opts.startYear - opts.birthYear));
   const stats = {
     aim: 42,
     sense: 38,

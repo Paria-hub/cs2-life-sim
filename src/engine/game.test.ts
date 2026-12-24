@@ -36,7 +36,8 @@ import { FAMILY_ORIGINS, rollFamilyOrigin, rollStartingTrait, STARTING_TRAITS, t
 import { resolveTeamLogoFile, TEAM_ERA_LOGOS } from "../data/teamEraLogoManifest";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
-import { ESEA_OFFICIAL_RANKS, getAvailableJobs, getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
+import { ACADEMIES, ESEA_OFFICIAL_RANKS, getAvailableJobs, getEraTeams, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
+import { ONLINE_CUPS } from "../data/tournamentsData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
 import { applyYearlyAgeDecline, calcMaxBetStake, checkHofObjectives, clampStatsToAgeCaps, getAgeStatCaps, getMonthlyLivingCost } from "./balanceEngine";
 import { getStoredSession, parseAuthError, saveStoredSession } from "./auth";
@@ -71,6 +72,7 @@ import { buyProGear, generateRunSeed, resolveLockerDrama, startLiveCoachBo3, ste
 import { buildSeasonSummary, getHardcoreLegacyMultiplier, runImageRedemptionPr } from "./hardcoreAndPrEngine";
 import { applyStickerToSkin, openTeamStickerCapsule, playAllStarShowmatch, respondIncomingOffer, trainWithMentor, updateCareerRecords } from "./mentorsAndCraftEngine";
 import { broadcastDeskMatch, getSkinMarketSellPrice, joinCasterDesk, requestAcademyLoan, tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./marketAndDeskEngine";
+import { evaluateCoachKpiMonthly, generateInsiderLeakChoices, generateMonthlyCoachKpi, publishInsiderLeak, resolveInsiderLeaksMonthly, trainWorkshopMap } from "./coachKpiInsiderEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1458,5 +1460,94 @@ describe("QA Red-Team Regression Guards", () => {
     const tick = tickAcademyLoanMonthly(loan.next);
     expect(tick.log).not.toBeNull();
     expect(getEraTeams(2015).some((t) => t.name === "MongolZ" || t.name === "TyLoo")).toBe(false);
+  });
+
+  it("enforces era accuracy across teams, pros, academies, tournaments, and challenges (2013-2027+)", () => {
+    expect(getEraTeams(2013).some((t) => t.name === "HellRaisers")).toBe(false);
+    expect(getEraTeams(2016).some((t) => t.name === "North")).toBe(false);
+    expect(getEraTeams(2023).some((t) => t.name === "FlyQuest")).toBe(false);
+    expect(getEraTeams(2024).some((t) => t.name === "FlyQuest")).toBe(true);
+    expect(getEraTeams(2027).some((t) => t.name === "TyLoo")).toBe(true);
+
+    // Pros and academies must remain active in 2027+
+    const activePros2027 = PRO_PLAYERS.filter((p) => 2027 >= p.eraStart && 2027 <= p.eraEnd);
+    expect(activePros2027.some((p) => p.id === "zywoo")).toBe(true);
+    expect(activePros2027.some((p) => p.id === "donk")).toBe(true);
+    const activeAcad2027 = ACADEMIES.filter((a) => 2027 >= a.minYear && 2027 <= a.maxYear);
+    expect(activeAcad2027.some((a) => a.id === "navi_jr")).toBe(true);
+    expect(activeAcad2027.some((a) => a.id === "vitality_acad")).toBe(true);
+
+    // Event calendar accuracy
+    expect(getFullYearEvents(2015).some((e) => e.id === "iem-kato-2015")).toBe(false);
+    expect(getFullYearEvents(2015).some((e) => e.id === "eleague-2015")).toBe(false);
+    expect(getFullYearEvents(2019).filter((e) => e.name.includes("Katowice"))).toHaveLength(1);
+    expect(getFullYearEvents(2023).some((e) => e.name === "Gamers8")).toBe(true);
+    expect(getFullYearEvents(2023).some((e) => e.name === "BLAST Premier Spring Groups")).toBe(true);
+    expect(ONLINE_CUPS.find((c) => c.id === "on_cct_eu")?.minYear).toBe(2022);
+
+    // Challenges & age coupling
+    const lastDance = createNewCareer({
+      name: "Veteran",
+      originId: "FR",
+      role: "IGL",
+      startYear: 2026,
+      birthYear: 1994,
+      difficulty: "normal",
+      challengeId: "last_dance"
+    });
+    expect(lastDance.age).toBe(32);
+
+    const zeroEnd = evaluateChallengeStatus({
+      ...lastDance,
+      challengeId: "zero_owner",
+      challengeStatus: "active",
+      ended: true
+    });
+    expect(zeroEnd.challengeStatus).toBe("failed");
+
+    // Lots AC-AE: Monthly Coach KPI, X Pulse Insider Mode, Role Workshop Maps
+    const proState: PlayerState = {
+      ...lastDance,
+      contract: {
+        teamName: "Team Vitality",
+        tier: 1,
+        country: "🇫🇷",
+        salary: 12000,
+        yearsTotal: 1,
+        monthsLeft: 12,
+        monthsPlayed: 0,
+        matchesInTeam: 0,
+        benched: false,
+        isTop5: true,
+        minRating: 1.0,
+        minMatches: 2,
+        minPrac: 60,
+        minChemistry: 50,
+        majorsAtSign: 0,
+        trust: 70,
+        teammates: []
+      },
+      matchesPlayed: 3,
+      wins: 2,
+      ratingSum: 3.6
+    };
+    const kpi = generateMonthlyCoachKpi({ ...proState, year: 2026, month: 1 });
+    expect(kpi).not.toBeNull();
+    const kpiDone = evaluateCoachKpiMonthly({
+      ...proState,
+      coachKpi: { ...kpi!, kind: "matches", target: 3, startMatches: 0 }
+    });
+    expect(kpiDone.next.money).toBeGreaterThan(proState.money);
+
+    const leakChoices = generateInsiderLeakChoices(proState);
+    expect(leakChoices).toHaveLength(2);
+    const leaked = publishInsiderLeak(proState, leakChoices[0]!);
+    expect(leaked.ok).toBe(true);
+    const leakResolved = resolveInsiderLeaksMonthly(leaked.next, () => 0.1);
+    expect(leakResolved.next.insiderCredibility).toBeGreaterThan(50);
+
+    const ws = trainWorkshopMap(proState, "aim_botz");
+    expect(ws.ok).toBe(true);
+    expect(ws.next.workshopProgress?.aim_botz).toBe(5);
   });
 });

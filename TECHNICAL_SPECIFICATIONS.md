@@ -63,3 +63,12 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Tests unitaires** : `npm test` (**Vitest**, `63/63` tests passés dont QA Gates rosters, i18n 5 langues, 3 piliers HLTV, PWA).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
+
+
+---
+
+## Synchronisation v0.0.1+ (Lots 1–3 & A–AF)
+- **Carrière Pro & Endgame :** Agents esport (3 paliers), Sponsors personnels, Buyouts T1 & benching, Stickers Major, Roster Mania, Mode Propriétaire de Structure (`OrgOwner`), Gaming House & investissements immobiliers, KPI Mensuel du Coach (`coachKpiInsiderEngine.ts`).
+- **Compétition & Match Room :** Open Qualifiers RMR, Major Live Bracket (Swiss + Playoffs BO3/BO5 + OT), FPL/Rank S, Bootcamp Anti-Strat, Stratbook tactique, Super-Duo, Calls IGL, Coach Live BO3, Conférence RP & Interviews.
+- **Scène, Skins & Contenu :** Scènes Régionales (`EU/NA/SA/CIS/ASIA`), Newgens `2027+`, HLTV Fantasy League (`1M$`), Skins 2.0 (Float, StatTrak™, Loadout, Trade-Up, Capsules Stickers & Marché Steam), Mentors 1-on-1, Offres Entrantes, All-Star Showmatch, Desk Analyste/Caster, Prêt Académie T2, Mode Insider / Journaliste Esport sur 𝕏 Pulse, Maps Workshop par rôle (`Aim_Botz`, `Yprac Prefire`, `Refrag Utility`, `Fast Aim / Reflex`), 5 Défis Historiques (`Save Titan`, `Teen Prodigy`, `Academy to T1`, `Last Dance`, `Zero-to-Owner`), Carte HLTV PNG & `Hardcore Ironman` temporairement verrouillé.
+- **Technique & Mobile/PWA :** 6 langues (`FR / EN / ES / PT / RU / DE`), Cloud Save Supabase (`cloud_saves`), Sound Design WebAudio CS2, Courbe Elo SVG, Code-Splitting Vite & E2E Playwright (`360px / 390px / 430px`).

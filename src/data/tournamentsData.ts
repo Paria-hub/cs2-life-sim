@@ -22,6 +22,7 @@ export interface OnlineCupDef {
   entryFee: number;
   prize: number;
   fans: number;
+  minYear?: number;
 }
 
 export const REAL_LOCAL_LANS: readonly LocalLanDef[] = [
@@ -47,7 +48,7 @@ export const ONLINE_CUPS: readonly OnlineCupDef[] = [
   { id: "on_comm", name: "Cup Communauté Open", level: "AMATEUR", minElo: 1100, minPrac: 0, entryFee: 0, prize: 280, fans: 180 },
   { id: "on_faceit_cup", name: "Night Cup Faceit Amateur", level: "AMATEUR", minElo: 1400, minPrac: 5, entryFee: 0, prize: 480, fans: 320 },
   { id: "on_esea_open", name: "ESEA Open Cup", level: "SEMI_PRO", minElo: 1850, minPrac: 20, entryFee: 20, prize: 1400, fans: 950 },
-  { id: "on_cct_eu", name: "CCT Europe Series", level: "SEMI_PRO", minElo: 2150, minPrac: 30, entryFee: 0, prize: 2800, fans: 1850 },
+  { id: "on_cct_eu", name: "CCT Europe Series", level: "SEMI_PRO", minElo: 2150, minPrac: 30, entryFee: 0, prize: 2800, fans: 1850, minYear: 2022 },
   { id: "on_eu_closed", name: "Closed Qualifier Semi-Pro EU", level: "SEMI_PRO", minElo: 2350, minPrac: 40, entryFee: 0, prize: 4200, fans: 2800 }
 ];
 

@@ -86,7 +86,7 @@ export const TEAMS: TeamDef[] = [
   { name: "paiN Gaming", short: "PAIN", tier: 2, country: "🇧🇷", elo: 2660, rank: 19, activeFrom: 2018, logo: { bg: "#1f0808", fg: "#f87171", txt: "PN", shape: "slash" } },
   { name: "MIBR", short: "MIBR", tier: 2, country: "🇧🇷", elo: 2640, rank: 20, activeFrom: 2018, logo: { bg: "#0d1f14", fg: "#facc15", txt: "MB", shape: "diamond" } },
   { name: "SAW", short: "SAW", tier: 2, country: "🇵🇹", elo: 2620, rank: 21, activeFrom: 2020, logo: { bg: "#0d1a21", fg: "#94a3b8", txt: "SW", shape: "slash" } },
-  { name: "FlyQuest", short: "FQ", tier: 2, country: "🇦🇺", elo: 2600, rank: 22, activeFrom: 2023, logo: { bg: "#081f17", fg: "#4ade80", txt: "FQ", shape: "circle" } },
+  { name: "FlyQuest", short: "FQ", tier: 2, country: "🇦🇺", elo: 2600, rank: 22, activeFrom: 2024, logo: { bg: "#081f17", fg: "#4ade80", txt: "FQ", shape: "circle" } },
   { name: "Karmine Corp Acad.", short: "KCA", tier: 3, country: "🇫🇷", elo: 2350, rank: 23, activeFrom: 2021, logo: { bg: "#0a1426", fg: "#38bdf8", txt: "KC", shape: "shield" } },
   { name: "Ninjas in Pyjamas", short: "NIP", tier: 2, country: "🇸🇪", elo: 2580, rank: 24, activeFrom: 2012, logo: { bg: "#181d08", fg: "#a3e635", txt: "NP", shape: "circle" } },
   { name: "ENCE", short: "ENCE", tier: 2, country: "🇫🇮", elo: 2550, rank: 25, activeFrom: 2013, logo: { bg: "#191208", fg: "#fb923c", txt: "EN", shape: "diamond" } },
@@ -132,23 +132,23 @@ export const ERA_HISTORICAL_TEAMS: TeamDef[] = [
   { name: "London Conspiracy", short: "LC", tier: 3, country: "🇳🇴", elo: 2470, rank: 1, activeFrom: 2013, activeTo: 2015, logo: { bg: "#101420", fg: "#60a5fa", txt: "LC", shape: "shield" } },
   { name: "Team Kinguin", short: "KNG", tier: 2, country: "🇪🇺", elo: 2690, rank: 1, activeFrom: 2015, activeTo: 2018, logo: { bg: "#1c1308", fg: "#f59e0b", txt: "KG", shape: "shield" } },
   { name: "Renegades", short: "RNG", tier: 2, country: "🇦🇺", elo: 2670, rank: 1, activeFrom: 2016, activeTo: 2021, logo: { bg: "#1a0a0c", fg: "#ef4444", txt: "RN", shape: "shield" } },
-  { name: "TyLoo", short: "TYL", tier: 2, country: "🇨🇳", elo: 2640, rank: 1, activeFrom: 2016, activeTo: 2026, logo: { bg: "#1f0909", fg: "#ef4444", txt: "TY", shape: "shield" } }
+  { name: "TyLoo", short: "TYL", tier: 2, country: "🇨🇳", elo: 2640, rank: 1, activeFrom: 2016, logo: { bg: "#1f0909", fg: "#ef4444", txt: "TY", shape: "shield" } }
 ];
 
 export const PRO_PLAYERS: ProPlayerDef[] = [
   // Pros actuels
-  { id: "zywoo", name: "ZywOo", team: "Team Vitality", flag: "🇫🇷", role: "AWPer", baseRating: 1.32, eraStart: 2018, eraEnd: 2026 },
-  { id: "donk", name: "donk", team: "Team Spirit", flag: "🇷🇺", role: "Entry", baseRating: 1.36, eraStart: 2023, eraEnd: 2026 },
-  { id: "m0nesy", name: "m0NESY", team: "Falcons", flag: "🇷🇺", role: "AWPer", baseRating: 1.29, eraStart: 2021, eraEnd: 2026 },
-  { id: "apex", name: "apEX", team: "Team Vitality", flag: "🇫🇷", role: "IGL", baseRating: 0.99, eraStart: 2013, eraEnd: 2026 },
-  { id: "niko", name: "NiKo", team: "Falcons", flag: "🇧🇦", role: "Entry", baseRating: 1.21, eraStart: 2015, eraEnd: 2026 },
-  { id: "karrigan", name: "karrigan", team: "Falcons", flag: "🇩🇰", role: "IGL", baseRating: 0.96, eraStart: 2013, eraEnd: 2026 },
-  { id: "ropz", name: "ropz", team: "Team Vitality", flag: "🇪🇪", role: "Lurker", baseRating: 1.19, eraStart: 2017, eraEnd: 2026 },
-  { id: "b1t", name: "b1t", team: "NAVI", flag: "🇺🇦", role: "Support", baseRating: 1.14, eraStart: 2020, eraEnd: 2026 },
-  { id: "s1mple", name: "s1mple", team: "Free / Légende", flag: "🇺🇦", role: "AWPer", baseRating: 1.28, eraStart: 2015, eraEnd: 2026 },
-  { id: "device", name: "device", team: "Astralis", flag: "🇩🇰", role: "AWPer", baseRating: 1.15, eraStart: 2013, eraEnd: 2026 },
-  { id: "maka", name: "Maka", team: "3DMAX", flag: "🇫🇷", role: "AWPer", baseRating: 1.11, eraStart: 2019, eraEnd: 2026 },
-  { id: "fallen", name: "FalleN", team: "FURIA", flag: "🇧🇷", role: "IGL", baseRating: 1.04, eraStart: 2014, eraEnd: 2026 },
+  { id: "zywoo", name: "ZywOo", team: "Team Vitality", flag: "🇫🇷", role: "AWPer", baseRating: 1.32, eraStart: 2018, eraEnd: 9999 },
+  { id: "donk", name: "donk", team: "Team Spirit", flag: "🇷🇺", role: "Entry", baseRating: 1.36, eraStart: 2023, eraEnd: 9999 },
+  { id: "m0nesy", name: "m0NESY", team: "Falcons", flag: "🇷🇺", role: "AWPer", baseRating: 1.29, eraStart: 2021, eraEnd: 9999 },
+  { id: "apex", name: "apEX", team: "Team Vitality", flag: "🇫🇷", role: "IGL", baseRating: 0.99, eraStart: 2013, eraEnd: 9999 },
+  { id: "niko", name: "NiKo", team: "Falcons", flag: "🇧🇦", role: "Entry", baseRating: 1.21, eraStart: 2015, eraEnd: 9999 },
+  { id: "karrigan", name: "karrigan", team: "Falcons", flag: "🇩🇰", role: "IGL", baseRating: 0.96, eraStart: 2013, eraEnd: 9999 },
+  { id: "ropz", name: "ropz", team: "Team Vitality", flag: "🇪🇪", role: "Lurker", baseRating: 1.19, eraStart: 2017, eraEnd: 9999 },
+  { id: "b1t", name: "b1t", team: "NAVI", flag: "🇺🇦", role: "Support", baseRating: 1.14, eraStart: 2020, eraEnd: 9999 },
+  { id: "s1mple", name: "s1mple", team: "Free / Légende", flag: "🇺🇦", role: "AWPer", baseRating: 1.28, eraStart: 2015, eraEnd: 9999 },
+  { id: "device", name: "device", team: "Astralis", flag: "🇩🇰", role: "AWPer", baseRating: 1.15, eraStart: 2013, eraEnd: 9999 },
+  { id: "maka", name: "Maka", team: "3DMAX", flag: "🇫🇷", role: "AWPer", baseRating: 1.11, eraStart: 2019, eraEnd: 9999 },
+  { id: "fallen", name: "FalleN", team: "FURIA", flag: "🇧🇷", role: "IGL", baseRating: 1.04, eraStart: 2014, eraEnd: 9999 },
   // Légendes retraitées CS:GO
   { id: "kennys", name: "kennyS", team: "Légende (Retraité)", flag: "🇫🇷", role: "AWPer", baseRating: 1.26, eraStart: 2013, eraEnd: 2022 },
   { id: "shox", name: "shox", team: "Légende (Retraité)", flag: "🇫🇷", role: "Lurker", baseRating: 1.16, eraStart: 2013, eraEnd: 2022 },
@@ -159,37 +159,37 @@ export const PRO_PLAYERS: ProPlayerDef[] = [
   { id: "coldzera", name: "coldzera", team: "Légende (Retraité)", flag: "🇧🇷", role: "Lurker", baseRating: 1.24, eraStart: 2015, eraEnd: 2023 },
   { id: "pasha", name: "pashaBiceps", team: "Légende (Retraité)", flag: "🇵🇱", role: "AWPer", baseRating: 1.12, eraStart: 2013, eraEnd: 2018 },
   // Duo de départ
-  { id: "duo_fr", name: "Nexo", team: "Ami Faceit", flag: "🇫🇷", role: "Support", baseRating: 1.03, eraStart: 2013, eraEnd: 2026 }
+  { id: "duo_fr", name: "Nexo", team: "Ami Faceit", flag: "🇫🇷", role: "Support", baseRating: 1.03, eraStart: 2013, eraEnd: 9999 }
 ];
 
 export const ACADEMIES: AcademyDef[] = [
   // Ère 2013–2018 (Débuts CS:GO)
-  { id: "jr_fr", name: "Junior Squad FR", parentTeam: "Hexagone Esport", parentTier: 3, level: "local", minYear: 2013, maxYear: 2026, country: "🇫🇷", minElo: 1800, minHype: 30, minFans: 1000, salaryRange: [150, 220], promoElo: 2400, spots: 2 },
+  { id: "jr_fr", name: "Junior Squad FR", parentTeam: "Hexagone Esport", parentTier: 3, level: "local", minYear: 2013, maxYear: 9999, country: "🇫🇷", minElo: 1800, minHype: 30, minFans: 1000, salaryRange: [150, 220], promoElo: 2400, spots: 2 },
   { id: "nip_young", name: "NiP Youngsters", parentTeam: "Ninjas in Pyjamas", parentTier: 2, level: "eu", minYear: 2013, maxYear: 2018, country: "🇸🇪", minElo: 2150, minHype: 42, minFans: 3000, salaryRange: [190, 260], promoElo: 2550, spots: 2 },
   { id: "fnatic_acad_old", name: "Fnatic Academy", parentTeam: "FNATIC", parentTier: 2, level: "elite", minYear: 2013, maxYear: 2018, country: "🇸🇪", minElo: 2550, minHype: 58, minFans: 8000, salaryRange: [260, 350], promoElo: 2800, spots: 1 },
   { id: "vp_bears", name: "VP Young Bears", parentTeam: "Virtus.pro", parentTier: 2, level: "eu", minYear: 2013, maxYear: 2018, country: "🇵🇱", minElo: 2200, minHype: 44, minFans: 3500, salaryRange: [190, 270], promoElo: 2550, spots: 2 },
-  { id: "envy_acad", name: "EnVyUs / 3DMAX Youth", parentTeam: "3DMAX", parentTier: 2, level: "eu", minYear: 2013, maxYear: 2018, country: "🇫🇷", minElo: 2200, minHype: 44, minFans: 3500, salaryRange: [180, 260], promoElo: 2550, spots: 2 },
+  { id: "envy_acad", name: "EnVyUs / 3DMAX Youth", parentTeam: "3DMAX", parentTier: 2, level: "eu", minYear: 2015, maxYear: 2018, country: "🇫🇷", minElo: 2200, minHype: 44, minFans: 3500, salaryRange: [180, 260], promoElo: 2550, spots: 2 },
   { id: "c9_acad", name: "Cloud9 Academy", parentTeam: "Cloud9", parentTier: 2, level: "eu", minYear: 2014, maxYear: 2019, country: "🇺🇸", minElo: 2250, minHype: 46, minFans: 4000, salaryRange: [210, 280], promoElo: 2600, spots: 2 },
   { id: "jr_cis", name: "CIS Youngsters", parentTeam: "Virtus.pro", parentTier: 2, level: "local", minYear: 2013, maxYear: 2020, country: "🇷🇺", minElo: 1850, minHype: 32, minFans: 1200, salaryRange: [160, 230], promoElo: 2500, spots: 2 },
   // Ère 2016–2019 (Ère d'Or SK / Astralis / FaZe / Liquid)
-  { id: "sk_acad", name: "MIBR / SK Academy", parentTeam: "MIBR", parentTier: 2, level: "eu", minYear: 2016, maxYear: 2026, country: "🇧🇷", minElo: 2300, minHype: 48, minFans: 4500, salaryRange: [200, 280], promoElo: 2600, spots: 2 },
+  { id: "sk_acad", name: "MIBR / SK Academy", parentTeam: "MIBR", parentTier: 2, level: "eu", minYear: 2016, maxYear: 9999, country: "🇧🇷", minElo: 2300, minHype: 48, minFans: 4500, salaryRange: [200, 280], promoElo: 2600, spots: 2 },
   { id: "tl_acad", name: "Liquid Academy", parentTeam: "Team Liquid", parentTier: 1, level: "elite", minYear: 2016, maxYear: 2022, country: "🇺🇸", minElo: 2650, minHype: 62, minFans: 10000, salaryRange: [280, 380], promoElo: 2900, spots: 1 },
-  { id: "faze_jr", name: "FaZe Junior", parentTeam: "FaZe Clan", parentTier: 1, level: "elite", minYear: 2017, maxYear: 2026, country: "🇪🇺", minElo: 2750, minHype: 68, minFans: 14000, salaryRange: [300, 400], promoElo: 2950, spots: 1 },
-  { id: "jr_nordic", name: "Nordic Youth", parentTeam: "Nordic Pulse", parentTier: 3, level: "local", minYear: 2013, maxYear: 2026, country: "🇸🇪", minElo: 1800, minHype: 30, minFans: 1000, salaryRange: [150, 220], promoElo: 2400, spots: 2 },
-  // Ère 2019–2026 (WePlay Academy League & CS2)
-  { id: "big_acad", name: "BIG Academy", parentTeam: "BIG", parentTier: 2, level: "eu", minYear: 2019, maxYear: 2026, country: "🇩🇪", minElo: 2300, minHype: 50, minFans: 5000, salaryRange: [220, 300], promoElo: 2600, spots: 2 },
-  { id: "ence_acad", name: "ENCE Academy", parentTeam: "ENCE", parentTier: 2, level: "eu", minYear: 2019, maxYear: 2026, country: "🇫🇮", minElo: 2300, minHype: 50, minFans: 5000, salaryRange: [220, 300], promoElo: 2600, spots: 2 },
-  { id: "heroic_acad", name: "HEROIC Academy", parentTeam: "HEROIC", parentTier: 2, level: "eu", minYear: 2019, maxYear: 2026, country: "🇳🇴", minElo: 2350, minHype: 52, minFans: 5500, salaryRange: [230, 310], promoElo: 2650, spots: 1 },
-  { id: "fnatic_rising", name: "Fnatic Rising", parentTeam: "FNATIC", parentTier: 2, level: "eu", minYear: 2019, maxYear: 2026, country: "🇬🇧", minElo: 2350, minHype: 52, minFans: 5500, salaryRange: [230, 310], promoElo: 2650, spots: 1 },
-  { id: "furia_acad", name: "FURIA Academy", parentTeam: "FURIA", parentTier: 2, level: "eu", minYear: 2019, maxYear: 2026, country: "🇧🇷", minElo: 2300, minHype: 50, minFans: 5000, salaryRange: [220, 300], promoElo: 2600, spots: 2 },
-  { id: "pain_acad", name: "paiN Academy", parentTeam: "paiN Gaming", parentTier: 2, level: "eu", minYear: 2021, maxYear: 2026, country: "🇧🇷", minElo: 2250, minHype: 48, minFans: 4500, salaryRange: [200, 280], promoElo: 2550, spots: 2 },
-  { id: "navi_jr", name: "NAVI Junior", parentTeam: "NAVI", parentTier: 1, level: "elite", minYear: 2019, maxYear: 2026, country: "🇺🇦", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [300, 400], promoElo: 3000, spots: 1 },
-  { id: "mouz_nxt", name: "MOUZ NXT", parentTeam: "MOUZ", parentTier: 1, level: "elite", minYear: 2019, maxYear: 2026, country: "🇪🇺", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [300, 400], promoElo: 3000, spots: 1 },
-  { id: "g2_ares", name: "G2 Ares", parentTeam: "G2 Esports", parentTier: 1, level: "elite", minYear: 2019, maxYear: 2026, country: "🇪🇺", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [300, 400], promoElo: 3000, spots: 1 },
-  { id: "spirit_acad", name: "Spirit Academy", parentTeam: "Team Spirit", parentTier: 1, level: "elite", minYear: 2019, maxYear: 2026, country: "🇷🇺", minElo: 2850, minHype: 72, minFans: 16000, salaryRange: [320, 400], promoElo: 3000, spots: 1 },
-  { id: "astralis_tal", name: "Astralis Talent", parentTeam: "Astralis", parentTier: 1, level: "elite", minYear: 2019, maxYear: 2026, country: "🇩🇰", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [300, 400], promoElo: 3000, spots: 1 },
-  { id: "falcons_force", name: "Falcons Force", parentTeam: "Falcons", parentTier: 1, level: "elite", minYear: 2020, maxYear: 2026, country: "🇪🇺", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [310, 400], promoElo: 3000, spots: 1 },
-  { id: "vitality_acad", name: "Vitality Academy", parentTeam: "Team Vitality", parentTier: 1, level: "elite", minYear: 2022, maxYear: 2026, country: "🇫🇷", minElo: 2850, minHype: 72, minFans: 16000, salaryRange: [320, 400], promoElo: 3000, spots: 1 }
+  { id: "faze_jr", name: "FaZe Junior", parentTeam: "FaZe Clan", parentTier: 1, level: "elite", minYear: 2017, maxYear: 9999, country: "🇪🇺", minElo: 2750, minHype: 68, minFans: 14000, salaryRange: [300, 400], promoElo: 2950, spots: 1 },
+  { id: "jr_nordic", name: "Nordic Youth", parentTeam: "Nordic Pulse", parentTier: 3, level: "local", minYear: 2013, maxYear: 9999, country: "🇸🇪", minElo: 1800, minHype: 30, minFans: 1000, salaryRange: [150, 220], promoElo: 2400, spots: 2 },
+  // Ère 2019–2027+ (WePlay Academy League & CS2)
+  { id: "big_acad", name: "BIG Academy", parentTeam: "BIG", parentTier: 2, level: "eu", minYear: 2019, maxYear: 9999, country: "🇩🇪", minElo: 2300, minHype: 50, minFans: 5000, salaryRange: [220, 300], promoElo: 2600, spots: 2 },
+  { id: "ence_acad", name: "ENCE Academy", parentTeam: "ENCE", parentTier: 2, level: "eu", minYear: 2019, maxYear: 9999, country: "🇫🇮", minElo: 2300, minHype: 50, minFans: 5000, salaryRange: [220, 300], promoElo: 2600, spots: 2 },
+  { id: "heroic_acad", name: "HEROIC Academy", parentTeam: "HEROIC", parentTier: 2, level: "eu", minYear: 2019, maxYear: 9999, country: "🇳🇴", minElo: 2350, minHype: 52, minFans: 5500, salaryRange: [230, 310], promoElo: 2650, spots: 1 },
+  { id: "fnatic_rising", name: "Fnatic Rising", parentTeam: "FNATIC", parentTier: 2, level: "eu", minYear: 2019, maxYear: 9999, country: "🇬🇧", minElo: 2350, minHype: 52, minFans: 5500, salaryRange: [230, 310], promoElo: 2650, spots: 1 },
+  { id: "furia_acad", name: "FURIA Academy", parentTeam: "FURIA", parentTier: 2, level: "eu", minYear: 2019, maxYear: 9999, country: "🇧🇷", minElo: 2300, minHype: 50, minFans: 5000, salaryRange: [220, 300], promoElo: 2600, spots: 2 },
+  { id: "pain_acad", name: "paiN Academy", parentTeam: "paiN Gaming", parentTier: 2, level: "eu", minYear: 2021, maxYear: 9999, country: "🇧🇷", minElo: 2250, minHype: 48, minFans: 4500, salaryRange: [200, 280], promoElo: 2550, spots: 2 },
+  { id: "navi_jr", name: "NAVI Junior", parentTeam: "NAVI", parentTier: 1, level: "elite", minYear: 2019, maxYear: 9999, country: "🇺🇦", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [300, 400], promoElo: 3000, spots: 1 },
+  { id: "mouz_nxt", name: "MOUZ NXT", parentTeam: "MOUZ", parentTier: 1, level: "elite", minYear: 2019, maxYear: 9999, country: "🇪🇺", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [300, 400], promoElo: 3000, spots: 1 },
+  { id: "g2_ares", name: "G2 Ares", parentTeam: "G2 Esports", parentTier: 1, level: "elite", minYear: 2019, maxYear: 9999, country: "🇪🇺", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [300, 400], promoElo: 3000, spots: 1 },
+  { id: "spirit_acad", name: "Spirit Academy", parentTeam: "Team Spirit", parentTier: 1, level: "elite", minYear: 2019, maxYear: 9999, country: "🇷🇺", minElo: 2850, minHype: 72, minFans: 16000, salaryRange: [320, 400], promoElo: 3000, spots: 1 },
+  { id: "astralis_tal", name: "Astralis Talent", parentTeam: "Astralis", parentTier: 1, level: "elite", minYear: 2019, maxYear: 9999, country: "🇩🇰", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [300, 400], promoElo: 3000, spots: 1 },
+  { id: "falcons_force", name: "Falcons Force", parentTeam: "Falcons", parentTier: 1, level: "elite", minYear: 2022, maxYear: 9999, country: "🇪🇺", minElo: 2800, minHype: 70, minFans: 15000, salaryRange: [310, 400], promoElo: 3000, spots: 1 },
+  { id: "vitality_acad", name: "Vitality Academy", parentTeam: "Team Vitality", parentTier: 1, level: "elite", minYear: 2022, maxYear: 9999, country: "🇫🇷", minElo: 2850, minHype: 72, minFans: 16000, salaryRange: [320, 400], promoElo: 3000, spots: 1 }
 ];
 
 export const ACADEMY_TOURNAMENTS: AcademyTournamentDef[] = [
@@ -239,7 +239,7 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
     maxYear: 2013,
     order: [
       "Ninjas in Pyjamas", "VeryGames", "FNATIC", "Virtus.pro", "Titan", "NAVI",
-      "LDLC", "iBUYPOWER", "Complexity", "Dignitas", "HellRaisers", "MOUZ", "3DMAX"
+      "LDLC", "iBUYPOWER", "Complexity", "Dignitas", "Astana Dragons", "MOUZ", "3DMAX"
     ]
   },
   {
@@ -263,7 +263,7 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
     order: [
       "Astralis", "SK Gaming", "Ninjas in Pyjamas", "Virtus.pro", "Dignitas",
       "FaZe Clan", "NAVI", "Cloud9", "G2 Esports", "EnVyUs", "Team Liquid",
-      "FNATIC", "Gambit", "MOUZ", "North", "HEROIC", "HellRaisers", "Complexity"
+      "FNATIC", "Gambit", "MOUZ", "TyLoo", "HEROIC", "HellRaisers", "Complexity"
     ]
   },
   {

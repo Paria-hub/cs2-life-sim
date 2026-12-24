@@ -119,19 +119,20 @@ export function StartScreen({
   const [familySpins, setFamilySpins] = useState(initialDraft.familySpins);
   const [traitSpins, setTraitSpins] = useState(initialDraft.traitSpins);
   const [prestige, setPrestige] = useState(() => getPrestigePoints());
-  const minBirthYear = startYear - 30;
-  const maxBirthYear = startYear - 14;
+  const [challengeId, setChallengeId] = useState<ChallengeId | "">("");
+  const minBirthYear = challengeId === "prodigy_19" ? startYear - 18 : challengeId === "last_dance" ? startYear - 32 : startYear - 30;
+  const maxBirthYear = challengeId === "last_dance" ? startYear - 28 : startYear - 14;
   useEffect(() => {
     setBirthYear((prev) => {
-      if (prev < startYear - 30 || prev > startYear - 14) {
+      if (prev < minBirthYear || prev > maxBirthYear) {
+        if (challengeId === "last_dance") return startYear - 30;
         return startYear - 16;
       }
       return prev;
     });
-  }, [startYear]);
+  }, [startYear, minBirthYear, maxBirthYear, challengeId]);
   const [family, setFamily] = useState<FamilyOriginDef>(initialDraft.family);
   const [traits, setTraits] = useState<TraitDef[]>(initialDraft.traits);
-  const [challengeId, setChallengeId] = useState<ChallengeId | "">("");
 
   // Persist current roll & remaining spins so F5 NEVER grants free rerolls
   useEffect(() => {
@@ -372,7 +373,7 @@ export function StartScreen({
             </div>
 
             <div className="hero-spotlight-foot">
-              <span>ROAD TO TIER 1 / v{APP_VERSION}</span>
+              <span>ROAD TO TIER 1 / v{APP_VERSION}+</span>
               <span>HLTV TOP 3 • {spotlight.key}</span>
             </div>
           </div>
@@ -480,29 +481,20 @@ export function StartScreen({
                 id="cs2-diff"
                 className="aaa-underline-select"
                 value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value === "hard" ? "hard" : "normal")}
+                onChange={(e) => setDifficulty(e.target.value === "hard" ? "normal" : "normal")}
               >
                 <option value="normal">{pickLang(lang, { fr: "Normal", en: "Normal", es: "Normal", pt: "Normal", ru: "Обычная", de: "Normal" })}</option>
-                <option value="hard">{pickLang(lang, { fr: "🔥 Hardcore Ironman (1.5× Legacy)", en: "🔥 Hardcore Ironman (1.5× Legacy)", es: "🔥 Hardcore Ironman (1.5×)", pt: "🔥 Hardcore Ironman (1.5×)", ru: "🔥 Хардкор Ironman (1.5×)", de: "🔥 Hardcore Ironman (1.5×)" })}</option>
+                <option value="hard" disabled>{pickLang(lang, { fr: "🔒 Hardcore Ironman (Verrouillé — Refonte)", en: "🔒 Hardcore Ironman (Locked — Rework)", es: "🔒 Hardcore Ironman (Bloqueado)", pt: "🔒 Hardcore Ironman (Bloqueado)", ru: "🔒 Хардкор Ironman (Закрыто)", de: "🔒 Hardcore Ironman (Gesperrt)" })}</option>
               </select>
               <div className="muted" style={{ fontSize: 10.5, marginTop: 4 }}>
-                {difficulty === "hard"
-                  ? pickLang(lang, {
-                      fr: "Hardcore : budget réduit (120 $), 0 reroll bonus et 1.5× score HoF.",
-                      en: "Hardcore: $120 start, 0 bonus rerolls, and 1.5× HoF Legacy score.",
-                      es: "Hardcore: 120 $ iniciales y 1.5× puntuación HoF.",
-                      pt: "Hardcore: 120 $ iniciais e 1.5× pontuação HoF.",
-                      ru: "Хардкор: старт 120 $ и 1.5× очков Зала славы.",
-                      de: "Hardcore: 120 $ Start und 1.5× HoF-Score."
-                    })
-                  : pickLang(lang, {
-                      fr: "Normal : économie équilibrée et progression standard.",
-                      en: "Normal: balanced economy and standard progression.",
-                      es: "Normal: economía equilibrada.",
-                      pt: "Normal: economia equilibrada.",
-                      ru: "Обычная: сбалансированная экономика.",
-                      de: "Normal: ausgewogene Wirtschaft."
-                    })}
+                {pickLang(lang, {
+                  fr: "Normal : économie équilibrée et progression standard (Hardcore verrouillé).",
+                  en: "Normal: balanced economy and standard progression (Hardcore locked).",
+                  es: "Normal: economía equilibrada (Hardcore bloqueado).",
+                  pt: "Normal: economia equilibrada (Hardcore bloqueado).",
+                  ru: "Обычная: сбалансированная экономика (Хардкор закрыт).",
+                  de: "Normal: ausgewogene Wirtschaft (Hardcore gesperrt)."
+                })}
               </div>
             </div>
           </div>
@@ -704,7 +696,11 @@ export function StartScreen({
                 const val = e.target.value as ChallengeId | "";
                 setChallengeId(val);
                 const ch = HISTORICAL_CHALLENGES.find((c) => c.id === val);
-                if (ch) setStartYear(ch.startYear);
+                if (ch) {
+                  setStartYear(ch.startYear);
+                  if (val === "prodigy_19") setBirthYear(ch.startYear - 16);
+                  else if (val === "last_dance") setBirthYear(ch.startYear - 30);
+                }
               }}
             >
               <option value="">{pickLang(lang, { fr: "Carrière Libre (Standard)", en: "Free Career (Standard)", es: "Carrera Libre", pt: "Carreira Livre", ru: "Свободная карьера", de: "Freie Karriere" })}</option>

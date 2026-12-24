@@ -3,6 +3,7 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { PRO_STAFF_ACTIONS } from "../../data/extraData";
 import { generateAmateurOpponent, getEseaPromotion } from "../../engine/betrayalEngine";
+import { generateMonthlyCoachKpi, getCoachKpiProgress } from "../../engine/coachKpiInsiderEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { OwnTeamState, PlayerState } from "../../types/game";
 
@@ -189,6 +190,45 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {state.contract && (() => {
+        const kpi = state.coachKpi;
+        const prog = getCoachKpiProgress(state);
+        const kpiLabel = kpi
+          ? kpi.kind === "rating"
+            ? `Rating ≥ ${kpi.target}`
+            : kpi.kind === "matches"
+              ? `${kpi.target} matchs joués`
+              : kpi.kind === "prac"
+                ? `${kpi.target}% PRAC`
+                : `${kpi.target} victoires`
+          : null;
+        return (
+          <div className="card" style={{ borderColor: prog?.met ? "rgba(52,211,153,0.45)" : "rgba(250,204,21,0.35)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div>
+                <strong>📋 {pickLang(lang, { fr: "KPI Mensuel du Coach", en: "Monthly Coach KPI", es: "KPI Mensual del Coach", pt: "KPI Mensal do Coach", ru: "KPI тренера на месяц", de: "Monats-KPI des Coachs" })}</strong>
+                <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                  {kpi && prog ? `${kpiLabel} — ${prog.current} / ${prog.target} • Prime +$${kpi.rewardCash}` : pickLang(lang, { fr: "Aucun objectif actif ce mois.", en: "No active KPI this month.", es: "Sin objetivo activo.", pt: "Sem objetivo ativo.", ru: "Нет цели на этот месяц.", de: "Kein aktives KPI." })}
+                </div>
+              </div>
+              {kpi && prog ? (
+                <span className={`tag ${prog.met ? "tag-ok" : "tag-gold"}`}>{prog.met ? "✅ Validé" : "⏳ En cours"}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => {
+                    const nextKpi = generateMonthlyCoachKpi(state);
+                    if (nextKpi) onUpdate({ ...state, coachKpi: nextKpi }, "📋 Nouvel objectif mensuel reçu du Coach !");
+                  }}
+                >
+                  {pickLang(lang, { fr: "Recevoir KPI", en: "Get KPI", es: "Recibir KPI", pt: "Receber KPI", ru: "Получить KPI", de: "KPI erhalten" })}
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
       {/* Grassroots Indie Team Builder */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>

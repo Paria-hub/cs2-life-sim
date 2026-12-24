@@ -39,7 +39,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const coachesUnlocked = state.elo >= COACH_MIN_ELO;
   const localLans = getLocalLansForPlayer(state.origin);
 
-  const visibleOnline = ONLINE_CUPS.filter((c) => levelFilter === "ALL" || c.level === levelFilter);
+  const visibleOnline = ONLINE_CUPS.filter((c) => (levelFilter === "ALL" || c.level === levelFilter) && (!c.minYear || state.year >= c.minYear));
   const visibleLans = localLans.filter((l) => levelFilter === "ALL" || l.level === levelFilter);
 
   const toggleCoach = (coach: typeof COACH_DEFS[number]) => {

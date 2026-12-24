@@ -36,3 +36,12 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`63` Vitest-Tests, `0`
 2. **Wettkampf**: `5v5 Match Room` (Veto, Knife, 48 Rolle × Map-Szenarien, Integritätssystem), `FACEIT`, `ESEA`, `LAN / Cups`, `Struktur` & `Akademien`.
 3. **HLTV-Szene & Medien**: Jährliche Top 32 + Dezember-HLTV-Archiv, `480/480` echte Roster, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cases`, `Schwarzmarkt` & `Hall of Fame`.
 4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`63/63` PASS) & GitHub Pages CI/CD.
+
+
+---
+
+## Synchronisation v0.0.1+ (Lots 1–3 & A–AF)
+- **Pro-Karriere & Endgame:** Esports-Agenten, Sponsoren, T1-Buyouts, Major-Sticker, Roster Mania, Eigene Org, Gaming House & Monats-KPI des Coachs.
+- **Wettkampf & Match Room:** RMR Open Qualifiers, Major Live Bracket (Swiss + Playoffs), FPL/Rank S, Anti-Strat Bootcamp, Stratbook, Super-Duo, IGL-Calls, Live Coach BO3 & Interviews.
+- **Szene, Skins & Content:** Regionale Szenen, Newgens `2027+`, HLTV Fantasy, Skins 2.0 (Float, StatTrak™, Trade-Up, Sticker-Kapseln & Steam-Markt), Mentoren 1-on-1, Caster-Desk, T2-Leihe, Insider-Modus auf 𝕏 Pulse, Workshop-Maps nach Rolle, 5 Historische Challenges & gesperrter `Hardcore Ironman`.
+- **Technik & PWA:** 6 Sprachen (`FR / EN / ES / PT / RU / DE`), Supabase Cloud-Save & Playwright E2E (`360px / 390px / 430px`).

@@ -63,3 +63,12 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Unit Tests**: `npm test` (**Vitest**, `63/63` passing — rosters, 5-language i18n, 3-pillar HLTV, PWA).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
+
+
+---
+
+## v0.0.1+ Synchronization (Lots 1–3 & A–AF)
+- **Pro Career & Endgame:** Esports Agents (3 tiers), Brand Sponsors, T1 Buyouts & benching, Major Stickers, Roster Mania, Org Owner Mode, Gaming House & Real Estate, Monthly Coach KPI (`coachKpiInsiderEngine.ts`).
+- **Compete & Match Room:** RMR Open Qualifiers, Major Live Bracket (Swiss + Playoffs BO3/BO5 + OT), FPL/Rank S, Anti-Strat Bootcamp, Tactical Stratbook, Super-Duo, IGL Calls, Live Coach BO3, PR Redemption & Post-Match Interviews.
+- **Scene, Skins & Content:** Regional Scenes (`EU/NA/SA/CIS/ASIA`), `2027+` Newgens, HLTV Fantasy League (`$1M`), Skins 2.0 (Float, StatTrak™, Loadout, Trade-Up, Sticker Capsules & Steam Market), 1-on-1 Mentors, Incoming Offers, All-Star Showmatch, Analyst/Caster Desk, Academy T2 Loan, X Pulse Esports Insider Mode, Role Workshop Maps (`Aim_Botz`, `Yprac Prefire`, `Refrag Utility`, `Fast Aim / Reflex`), 5 Historical Challenges, HLTV PNG Card & `Hardcore Ironman` temporarily locked.
+- **Tech & Mobile/PWA:** 6 languages (`FR / EN / ES / PT / RU / DE`), Supabase Cloud Save (`cloud_saves`), WebAudio CS2 SFX, SVG Elo Chart, Vite Code-Splitting & Playwright E2E (`360px / 390px / 430px`).
