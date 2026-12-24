@@ -9,6 +9,7 @@ import { computeMajorInvites, getPlayerMajorEntryPool } from "../../engine/major
 import { applyMatchResultToWorld, ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
 import { calcMaxBetStake } from "../../engine/balanceEngine";
 import { FANTASY_BUDGET, getFantasyMarket, resolveFantasyLeague, submitFantasyRoster, type FantasyProOption } from "../../engine/fantasyEngine";
+import { broadcastDeskMatch, joinCasterDesk } from "../../engine/marketAndDeskEngine";
 import { TrophySprite } from "../TrophySprite";
 import {
   clamp,
@@ -1604,6 +1605,53 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             ))}
           </div>
         )}
+      </div>
+      {/* Desk Analyste / Caster HLTV */}
+      <div className="card" style={{ marginTop: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🎙️ Desk Analyste / Caster HLTV</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Reconversion médias (26+ ans, 1 Major ou 15k fans) • jusqu&apos;à 3 broadcasts/mois.
+            </div>
+          </div>
+          {!state.casterDesk?.active ? (
+            <div style={{ display: "flex", gap: 6 }}>
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  const res = joinCasterDesk(state, "Analyst");
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant qu'Analyste !");
+                }}
+              >
+                Rejoindre Analyste
+              </button>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  const res = joinCasterDesk(state, "Caster");
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant que Caster !");
+                }}
+              >
+                Rejoindre Caster
+              </button>
+            </div>
+          ) : (
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                const res = broadcastDeskMatch(state);
+                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                onUpdate(res.next, `🎙️ Broadcast ${state.casterDesk?.role} (+${formatMoney(res.cash)}) !`);
+                notify(`+${formatMoney(res.cash)} (Desk ${state.casterDesk?.role}) !`);
+              }}
+            >
+              🎙️ Commenter Match (-1 AP) ({state.casterDesk.monthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? state.casterDesk.broadcastsMonth : 0}/3)
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

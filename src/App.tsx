@@ -49,6 +49,7 @@ import { generateNewgensForYear, inferRegionFromOrigin } from "./engine/regional
 import { generateRunSeed, rollLockerDramaIfContract } from "./engine/coachLiveAndGearEngine";
 import { getHardcoreLegacyMultiplier } from "./engine/hardcoreAndPrEngine";
 import { rollIncomingTeamOffer, updateCareerRecords } from "./engine/mentorsAndCraftEngine";
+import { tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./engine/marketAndDeskEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -646,7 +647,9 @@ export function App() {
     const afterFatigue = applyMonthlyFatigueAndHealth(afterRealEstate.next);
     const afterDrama = rollLockerDramaIfContract(afterFatigue.next);
     const afterIncoming = rollIncomingTeamOffer(afterDrama);
-    const afterChallenge = evaluateChallengeStatus(afterIncoming);
+    const afterMarket = tickSkinMarketMonthly(afterIncoming);
+    const afterLoan = tickAcademyLoanMonthly(afterMarket.next);
+    const afterChallenge = evaluateChallengeStatus(afterLoan.next);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
@@ -667,6 +670,9 @@ export function App() {
         : []),
       ...(afterRealEstate.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterRealEstate.log, kind: "good" as const }]
+        : []),
+      ...(afterLoan.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterLoan.log, kind: "good" as const }]
         : []),
       ...(afterStickers.earned > 0
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: `🏷️ Revenus Stickers Major : +${formatMoney(afterStickers.earned)}`, kind: "good" as const }]

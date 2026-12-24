@@ -2,6 +2,7 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { ACADEMIES, ACADEMY_TOURNAMENTS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { generateTeammates } from "../../engine/gameLogic";
+import { requestAcademyLoan } from "../../engine/marketAndDeskEngine";
 import {
   calcPlayerHype,
   calcTeamChemistry,
@@ -751,6 +752,33 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Prêt 3 mois Tier 2 */}
+      <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div>
+            <strong>📋 Prêt 3 mois vers Tier 2</strong>
+            <div className="muted" style={{ fontSize: 12 }}>
+              {state.academyLoan
+                ? `En prêt chez ${state.academyLoan.teamName} (${state.academyLoan.monthsLeft}m restants • ${formatMoney(state.academyLoan.salary)}/m)`
+                : "Obtiens une exposition Tier 2 immédiate (1850+ Elo requis)."}
+            </div>
+          </div>
+          {!state.academyLoan && (
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={() => {
+                const res = requestAcademyLoan(state);
+                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                onUpdate(res.next, `📋 Prêt 3 mois signé chez ${res.next.academyLoan?.teamName} !`);
+                notify(`Prêt T2 signé : ${res.next.academyLoan?.teamName} !`);
+              }}
+            >
+              Demander Prêt T2
+            </button>
+          )}
         </div>
       </div>
     </div>

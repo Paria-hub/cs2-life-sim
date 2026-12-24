@@ -10,8 +10,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          "react-vendor": ["react", "react-dom"],
           "rosters-data": ["./src/data/rostersByEra.ts", "./src/data/rostersByEraExtra.ts"],
-          "team-history": ["./src/data/teamHistory.ts", "./src/data/teamPixelLogos.ts"]
+          "team-history": ["./src/data/teamHistory.ts", "./src/data/teamPixelLogos.ts"],
+          "game-data": ["./src/data/gameData.ts", "./src/data/extraData.ts", "./src/data/eventsData.ts", "./src/data/tournamentsData.ts"]
         }
       }
     }

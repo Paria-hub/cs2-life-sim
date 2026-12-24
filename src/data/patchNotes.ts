@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-24-r36";
+export const PATCH_REVISION = "2026-12-24-r37";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès de compte, Config & Gear Pro (540Hz / eDPI), Mode Coach Live BO3, Hardcore 1.5×, Conférence RP & MAJ PWA 1-clic.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Account Badges, Pro Config & Gear (540Hz / eDPI), Live Coach BO3, Hardcore 1.5×, PR Redemption & 1-click PWA Update.",
-        "Técnica y PWA: 6º idioma Alemán (DE), Cloud Save Supabase, Sonido CS2, Gráfico Elo SVG, Logros, Config Pro (540Hz), Coach BO3, Hardcore 1.5×, Rueda de Prensa y PWA.",
-        "Técnica e PWA: 6º idioma Alemão (DE), Cloud Save Supabase, Som CS2, Gráfico Elo SVG, Conquistas, Config Pro (540Hz), Coach BO3, Hardcore 1.5×, Coletiva RP e PWA.",
-        "Техника и PWA: Немецкий (DE), Облако Supabase, Звуки CS2, График Elo, Достижения, Про-конфиг (540Hz), Коуч BO3, Хардкор 1.5× и Пресс-конференция.",
-        "Technik & PWA: 6. Sprache Deutsch (DE), Supabase Cloud-Save, CS2-Sound, Elo-SVG, Erfolge, Pro-Config (540Hz), Live Coach BO3, Hardcore 1.5× & PR."
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès, Config Pro (540Hz), Coach Live BO3, Hardcore 1.5×, Conférence RP, Desk Analyste/Caster, Prêt Académie T2, Marché Steam & Code-Splitting Vite.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Badges, Pro Config (540Hz), Live Coach BO3, Hardcore 1.5×, PR Redemption, Analyst/Caster Desk, Academy T2 Loan, Steam Market & Vite Code-Splitting.",
+        "Técnica y PWA: Alemán (DE), Cloud Save, Sonido CS2, Gráfico Elo, Logros, Config Pro, Coach BO3, Hardcore 1.5×, Desk Caster, Préstamo T2, Mercado Steam y Code-Splitting.",
+        "Técnica e PWA: Alemão (DE), Cloud Save, Som CS2, Gráfico Elo, Conquistas, Config Pro, Coach BO3, Hardcore 1.5×, Desk Caster, Empréstimo T2, Mercado Steam e Code-Splitting.",
+        "Техника и PWA: Немецкий (DE), Облако, Звуки CS2, График Elo, Достижения, Про-конфиг, Коуч BO3, Хардкор 1.5×, Студия аналитики, Аренда в T2 и Рынок Steam.",
+        "Technik & PWA: Deutsch (DE), Cloud-Save, CS2-Sound, Elo-SVG, Erfolge, Pro-Config, Live Coach BO3, Hardcore 1.5×, Caster-Desk, T2-Leihe & Steam-Markt."
       )
     ]
   },

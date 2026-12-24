@@ -454,6 +454,26 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
           }
         : undefined,
     allStarMonthKey: typeof raw.allStarMonthKey === "string" ? raw.allStarMonthKey.slice(0, 8) : undefined,
+    skinMarketIndex: typeof raw.skinMarketIndex === "number" ? safeNum(raw.skinMarketIndex, 1.0, 0.84, 1.18) : undefined,
+    casterDesk:
+      raw.casterDesk && typeof raw.casterDesk === "object" && !Array.isArray(raw.casterDesk)
+        ? {
+            active: Boolean((raw.casterDesk as Record<string, unknown>).active),
+            role: (raw.casterDesk as Record<string, unknown>).role === "Caster" ? "Caster" : "Analyst",
+            salary: safeInt((raw.casterDesk as Record<string, unknown>).salary, 1600, 500, 5000),
+            broadcastsMonth: safeInt((raw.casterDesk as Record<string, unknown>).broadcastsMonth, 0, 0, 3),
+            monthKey: safeStr((raw.casterDesk as Record<string, unknown>).monthKey, "", 12)
+          }
+        : null,
+    academyLoan:
+      raw.academyLoan && typeof raw.academyLoan === "object" && !Array.isArray(raw.academyLoan)
+        ? {
+            teamName: safeStr((raw.academyLoan as Record<string, unknown>).teamName, "T2 Team", 40),
+            tier: 2,
+            monthsLeft: safeInt((raw.academyLoan as Record<string, unknown>).monthsLeft, 1, 1, 3),
+            salary: safeInt((raw.academyLoan as Record<string, unknown>).salary, 1350, 500, 4000)
+          }
+        : null,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }

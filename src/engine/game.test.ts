@@ -70,6 +70,7 @@ import { draftNewgenIntoOrg, generateNewgensForYear, playRegionalEvent, transfer
 import { buyProGear, generateRunSeed, resolveLockerDrama, startLiveCoachBo3, stepLiveCoachBo3, updateProSettings } from "./coachLiveAndGearEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier, runImageRedemptionPr } from "./hardcoreAndPrEngine";
 import { applyStickerToSkin, openTeamStickerCapsule, playAllStarShowmatch, respondIncomingOffer, trainWithMentor, updateCareerRecords } from "./mentorsAndCraftEngine";
+import { broadcastDeskMatch, getSkinMarketSellPrice, joinCasterDesk, requestAcademyLoan, tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./marketAndDeskEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1413,5 +1414,48 @@ describe("QA Red-Team Regression Guards", () => {
     expect(star.ok).toBe(true);
     const rec = updateCareerRecords(star.next, 1.38, true, 1500);
     expect(rec.careerRecords?.bestMatchRating).toBe(1.38);
+  });
+
+  it("supports Lot Y-AB: Steam Skin Market, Caster Desk & Academy Loan", () => {
+    const c = createNewCareer({ name: "DeskPro", originId: "fr", role: "IGL", startYear: 2026, birthYear: 1998, difficulty: "normal" });
+    c.elo = 1950;
+    c.month = 4; // Pre-major bull market
+
+    // Lot Y: Skin Market
+    const mk = tickSkinMarketMonthly(c);
+    expect(mk.index).toBeGreaterThanOrEqual(1.0);
+    expect(getSkinMarketSellPrice(100, mk.index)).toBeGreaterThanOrEqual(100);
+
+    // Lot Z: Caster Desk
+    const desk = joinCasterDesk(mk.next, "Caster");
+    expect(desk.ok).toBe(true);
+    const bc = broadcastDeskMatch(desk.next);
+    expect(bc.ok).toBe(true);
+    expect(bc.cash).toBeGreaterThan(0);
+
+    // Lot AA: Academy Loan
+    const withAcad: PlayerState = {
+      ...bc.next,
+      academy: {
+        id: "acad1",
+        name: "NAVI Junior",
+        parentTeam: "NAVI",
+        parentTier: 1,
+        level: "elite",
+        country: "🇺🇦",
+        allowance: 400,
+        monthsLeft: 6,
+        monthsPlayed: 1,
+        renewed: false,
+        trust: 70,
+        promoElo: 2100,
+        youthWins: 1,
+        teammates: []
+      }
+    };
+    const loan = requestAcademyLoan(withAcad);
+    expect(loan.ok).toBe(true);
+    const tick = tickAcademyLoanMonthly(loan.next);
+    expect(tick.log).not.toBeNull();
   });
 });

@@ -297,6 +297,9 @@ export interface PlayerState {
   teamStickersOwned?: Array<{ id: string; team: string; rarity: "Paper" | "Holo" | "Gold"; value: number }>;
   careerRecords?: { bestMatchRating: number; bestWinStreak: number; currentWinStreak: number; biggestPrize: number; youngestMajorAge: number | null };
   allStarMonthKey?: string;
+  skinMarketIndex?: number;
+  casterDesk?: { active: boolean; role: "Analyst" | "Caster"; salary: number; broadcastsMonth: number; monthKey: string } | null;
+  academyLoan?: { teamName: string; tier: 2; monthsLeft: number; salary: number } | null;
 }
 
 export interface SaveSlotSummary {

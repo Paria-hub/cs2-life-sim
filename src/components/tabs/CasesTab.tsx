@@ -5,6 +5,7 @@ import { CASES, type CaseDef } from "../../data/extraData";
 import { formatMoney, rand } from "../../engine/utils";
 import { equipLoadoutSkin, rollSkinMetadata } from "../../engine/skinsEngine";
 import { applyStickerToSkin, openTeamStickerCapsule } from "../../engine/mentorsAndCraftEngine";
+import { getSkinMarketSellPrice } from "../../engine/marketAndDeskEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -422,6 +423,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const sellSkin = (id: string) => {
     const s = state.skins.find((x) => x.id === id);
     if (!s) return;
+    const sellPrice = getSkinMarketSellPrice(s.value, state.skinMarketIndex ?? 1.0);
     const nextLoadout = state.equippedLoadout
       ? {
           knifeId: state.equippedLoadout.knifeId === id ? undefined : state.equippedLoadout.knifeId,
@@ -432,8 +434,8 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       : undefined;
     onUpdate({
       ...state,
-      money: Math.round((state.money + s.value) * 100) / 100,
-      totalEarned: Math.round((state.totalEarned + s.value) * 100) / 100,
+      money: Math.round((state.money + sellPrice) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + sellPrice) * 100) / 100,
       skins: state.skins.filter((x) => x.id !== id),
       equippedLoadout: nextLoadout
     });
@@ -492,7 +494,12 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       )}
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-        <strong>Inventaire ({state.skins.length} skins • {formatMoney(totalInv)}) • Stickers Équipes : {(state.teamStickersOwned ?? []).length}</strong>
+        <strong>
+          Inventaire ({state.skins.length} skins • {formatMoney(totalInv)}) • Marché Steam :{" "}
+          <span className={(state.skinMarketIndex ?? 1) >= 1 ? "tag tag-ok" : "tag tag-ko"}>
+            {(state.skinMarketIndex ?? 1) >= 1 ? "📈" : "📉"} {Math.round((state.skinMarketIndex ?? 1) * 100)}%
+          </span>
+        </strong>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button
             className="btn btn-sm"
@@ -544,7 +551,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 >
                   {isEquipped ? "✓ Équipé" : "Équiper"}
                 </button>
-                <button className="btn btn-sm" onClick={() => sellSkin(s.id)}>Vendre {formatMoney(s.value)}</button>
+                <button className="btn btn-sm" onClick={() => sellSkin(s.id)}>Vendre {formatMoney(getSkinMarketSellPrice(s.value, state.skinMarketIndex ?? 1.0))}</button>
               </div>
             </div>
           );
