@@ -80,7 +80,7 @@ export const TEAMS: TeamDef[] = [
   { name: "Eternal Fire", short: "EF", tier: 2, country: "🇹🇷", elo: 2840, rank: 13, activeFrom: 2021, logo: { bg: "#210e06", fg: "#fb923c", txt: "EF", shape: "diamond" } },
   { name: "HEROIC", short: "HER", tier: 2, country: "🇳🇴", elo: 2790, rank: 14, activeFrom: 2016, logo: { bg: "#1b0d0d", fg: "#f43f5e", txt: "HR", shape: "shield" } },
   { name: "GamerLegion", short: "GL", tier: 2, country: "🇪🇺", elo: 2720, rank: 15, activeFrom: 2019, logo: { bg: "#091b24", fg: "#2dd4bf", txt: "GL", shape: "hex" } },
-  { name: "MongolZ", short: "MGL", tier: 1, country: "🇲🇳", elo: 3180, rank: 16, activeFrom: 2015, logo: { bg: "#1e1608", fg: "#eab308", txt: "MG", shape: "shield" } },
+  { name: "MongolZ", short: "MGL", tier: 1, country: "🇲🇳", elo: 3180, rank: 16, activeFrom: 2016, logo: { bg: "#1e1608", fg: "#eab308", txt: "MG", shape: "shield" } },
   { name: "Complexity", short: "COL", tier: 2, country: "🇺🇸", elo: 2700, rank: 17, activeFrom: 2012, logo: { bg: "#0b1429", fg: "#3b82f6", txt: "CL", shape: "circle" } },
   { name: "BIG", short: "BIG", tier: 2, country: "🇩🇪", elo: 2680, rank: 18, activeFrom: 2017, logo: { bg: "#111827", fg: "#f8fafc", txt: "BG", shape: "hex" } },
   { name: "paiN Gaming", short: "PAIN", tier: 2, country: "🇧🇷", elo: 2660, rank: 19, activeFrom: 2018, logo: { bg: "#1f0808", fg: "#f87171", txt: "PN", shape: "slash" } },
@@ -132,7 +132,7 @@ export const ERA_HISTORICAL_TEAMS: TeamDef[] = [
   { name: "London Conspiracy", short: "LC", tier: 3, country: "🇳🇴", elo: 2470, rank: 1, activeFrom: 2013, activeTo: 2015, logo: { bg: "#101420", fg: "#60a5fa", txt: "LC", shape: "shield" } },
   { name: "Team Kinguin", short: "KNG", tier: 2, country: "🇪🇺", elo: 2690, rank: 1, activeFrom: 2015, activeTo: 2018, logo: { bg: "#1c1308", fg: "#f59e0b", txt: "KG", shape: "shield" } },
   { name: "Renegades", short: "RNG", tier: 2, country: "🇦🇺", elo: 2670, rank: 1, activeFrom: 2016, activeTo: 2021, logo: { bg: "#1a0a0c", fg: "#ef4444", txt: "RN", shape: "shield" } },
-  { name: "TyLoo", short: "TYL", tier: 2, country: "🇨🇳", elo: 2640, rank: 1, activeFrom: 2015, activeTo: 2026, logo: { bg: "#1f0909", fg: "#ef4444", txt: "TY", shape: "shield" } }
+  { name: "TyLoo", short: "TYL", tier: 2, country: "🇨🇳", elo: 2640, rank: 1, activeFrom: 2016, activeTo: 2026, logo: { bg: "#1f0909", fg: "#ef4444", txt: "TY", shape: "shield" } }
 ];
 
 export const PRO_PLAYERS: ProPlayerDef[] = [
@@ -255,7 +255,7 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
     order: [
       "FNATIC", "EnVyUs", "NAVI", "Virtus.pro", "Ninjas in Pyjamas", "Luminosity",
       "G2 Esports", "Team Liquid", "Cloud9", "Titan", "MOUZ", "Dignitas",
-      "HellRaisers", "Complexity", "MongolZ"
+      "HellRaisers", "Complexity", "Team Kinguin"
     ]
   },
   {

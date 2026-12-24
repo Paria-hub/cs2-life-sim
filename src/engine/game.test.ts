@@ -1457,5 +1457,6 @@ describe("QA Red-Team Regression Guards", () => {
     expect(loan.ok).toBe(true);
     const tick = tickAcademyLoanMonthly(loan.next);
     expect(tick.log).not.toBeNull();
+    expect(getEraTeams(2015).some((t) => t.name === "MongolZ" || t.name === "TyLoo")).toBe(false);
   });
 });
