@@ -12,3 +12,4 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 - **2026-12-24** | `v0.0.1+` Lots A–D (Major Bracket, Skins 2.0, Stratbook, Super-Duo, Défis Historiques) | 🟢 **GO** (Vitest 66/66, Build 0 err, Playwright 3/3).
 - **2026-12-24** | `v0.0.1+` Lots E–H (Open Qualifiers RMR, Media Day, Fantasy HLTV, Gaming House, CS2 SFX, Elo SVG) | 🟢 **GO** (Vitest 67/67, Build 0 err, Playwright 3/3).
 - **2026-12-24** | `v0.0.1+` Lots I–L (Scènes Régionales, Newgens 2027+, Calls IGL, Comparateur HLTV & RPC) | 🟢 **GO** (Vitest 68/68, Build 0 err, Playwright 3/3).
+- **2026-12-24** | `v0.0.1+` Lots M–P (Mode Coach Live BO3, Config & Gear Pro, Vestiaire, Musée Trophées & Seed) | 🟢 **GO** (Vitest 69/69, Build 0 err, Playwright 3/3).

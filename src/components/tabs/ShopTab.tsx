@@ -3,6 +3,7 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { INTERNET_TIERS, PC_SLOTS } from "../../data/extraData";
 import { clamp, formatMoney } from "../../engine/utils";
+import { buyProGear, PRO_GEAR_ITEMS, updateProSettings } from "../../engine/coachLiveAndGearEngine";
 import type { PlayerState } from "../../types/game";
 
 type ResolutionMode = "4:3" | "16:9";
@@ -146,6 +147,45 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             </div>
           );
         })}
+      </div>
+
+      {/* Config & Périphériques Pro */}
+      <div style={{ marginTop: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <h3 style={{ margin: 0 }}>🖱️ Config & Périphériques Pro</h3>
+          <span className="tag tag-gold">
+            eDPI {Math.round((state.proConfig?.dpi ?? 400) * (state.proConfig?.sens ?? 2.0))} • {state.proConfig?.res ?? "4:3 Stretched"} • {state.proConfig?.hz ?? 144}Hz
+          </span>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+          <button className="btn btn-sm" onClick={() => onUpdate(updateProSettings(state, { res: "4:3 Stretched" }))}>4:3 Stretched</button>
+          <button className="btn btn-sm" onClick={() => onUpdate(updateProSettings(state, { res: "16:9 Native" }))}>16:9 Native</button>
+          <button className="btn btn-sm" onClick={() => onUpdate(updateProSettings(state, { dpi: 400, sens: 2.0 }))}>400 DPI / 2.0</button>
+          <button className="btn btn-sm" onClick={() => onUpdate(updateProSettings(state, { dpi: 800, sens: 1.05 }))}>800 DPI / 1.05</button>
+        </div>
+        <div className="grid-auto">
+          {PRO_GEAR_ITEMS.map((g) => {
+            const owned = (state.proConfig?.gearOwned ?? []).includes(g.id);
+            return (
+              <div key={g.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                <strong>{g.name}</strong>
+                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>+{g.aimBonus} Aim{g.hzUpgrade ? ` • ${g.hzUpgrade}Hz` : ""}</div>
+                <button
+                  className="btn btn-sm"
+                  disabled={owned || state.money < g.cost}
+                  onClick={() => {
+                    const res = buyProGear(state, g.id);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, `🖱️ ${g.name} acheté (+${g.aimBonus} Aim) !`);
+                    notify(`${g.name} équipé !`);
+                  }}
+                >
+                  {owned ? "✓ Possédé" : `Acheter (${formatMoney(g.cost)})`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

@@ -67,6 +67,7 @@ import { evaluateChallengeStatus, validateHofSubmission } from "./challengesEngi
 import { buyRealEstate, playOpenQualifierMatch, runMajorMediaDay, tickRealEstateMonthly } from "./rmrAndInvestmentsEngine";
 import { getFantasyMarket, resolveFantasyLeague, submitFantasyRoster } from "./fantasyEngine";
 import { draftNewgenIntoOrg, generateNewgensForYear, playRegionalEvent, transferCompetitiveRegion } from "./regionalAndNewgenEngine";
+import { buyProGear, generateRunSeed, resolveLockerDrama, startLiveCoachBo3, stepLiveCoachBo3, updateProSettings } from "./coachLiveAndGearEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1325,5 +1326,38 @@ describe("QA Red-Team Regression Guards", () => {
     const drafted = draftNewgenIntoOrg(withPool, pool[0]!.id);
     expect(drafted.ok).toBe(true);
     expect(drafted.next.ownTeam?.members).toHaveLength(1);
+  });
+
+  it("supports Lot M-P: Coach Live BO3, Pro Gear/Config, Locker Drama & Run Seed", () => {
+    const c = createNewCareer({ name: "CoachPro", originId: "fr", role: "IGL", startYear: 2027, birthYear: 1998, difficulty: "normal" });
+    c.isCoach = true;
+    c.money = 5000;
+
+    // Lot M: Coach Live BO3
+    const bo3Start = startLiveCoachBo3(c);
+    expect(bo3Start.ok).toBe(true);
+    const bo3Step = stepLiveCoachBo3(bo3Start.next, true);
+    expect(bo3Step.ok).toBe(true);
+    expect(bo3Step.next.liveCoachMatch?.timeoutsLeft).toBe(1);
+
+    // Lot N: Pro Gear & Settings
+    const gearRes = buyProGear(bo3Step.next, "mon_360hz");
+    expect(gearRes.ok).toBe(true);
+    expect(gearRes.next.proConfig?.hz).toBe(360);
+    const cfgRes = updateProSettings(gearRes.next, { dpi: 800, sens: 1.0, res: "4:3 Stretched" });
+    expect(cfgRes.proConfig?.dpi).toBe(800);
+
+    // Lot O & P: Locker Drama & Run Seed
+    const withDrama: PlayerState = {
+      ...cfgRes,
+      pendingLockerDrama: {
+        id: "ego_clash",
+        title: "Test",
+        desc: "Test",
+        choices: [{ label: "Fix", chemDelta: 5, trustDelta: 2, repDelta: 1 }]
+      }
+    };
+    expect(resolveLockerDrama(withDrama, 0).pendingLockerDrama).toBeNull();
+    expect(generateRunSeed(2027, "IGL")).toContain("CS2-2027-IGL-");
   });
 });

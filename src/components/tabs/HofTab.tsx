@@ -273,6 +273,16 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
         label={pickLang(lang, { fr: "Courbe Elo & Rating", en: "Elo & Rating Curve", es: "Curva Elo y Rating", pt: "Curva Elo e Rating", ru: "График Elo и Рейтинга", de: "Elo & Rating-Kurve" })}
       />
 
+      {/* Musée des Trophées & Seed de Run */}
+      <div className="schedule-box" style={{ marginBottom: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <strong>🏆 {pickLang(lang, { fr: "Musée des Trophées", en: "Trophy Museum", es: "Museo de Trofeos", pt: "Museu de Troféus", ru: "Музей трофеев", de: "Trophäen-Museum" })} : {state.majorsWon} Major(s) • {state.mvps} MVP • {state.coachAwards ?? 0} Coach🏆 • {(state.majorStickers ?? []).length} Sticker(s)</strong>
+          {state.runSeed && (
+            <span className="tag" style={{ fontFamily: "var(--mono)" }}>Seed : {state.runSeed}</span>
+          )}
+        </div>
+      </div>
+
       {/* Comparateur de Carrière vs Légendes HLTV */}
       <div className="schedule-box" style={{ marginBottom: 12 }}>
         <strong style={{ display: "block", marginBottom: 6 }}>

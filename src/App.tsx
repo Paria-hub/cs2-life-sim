@@ -46,6 +46,7 @@ import { tickExclusiveStreamDeal } from "./engine/tacticsAndMediaEngine";
 import { evaluateChallengeStatus } from "./engine/challengesEngine";
 import { tickRealEstateMonthly } from "./engine/rmrAndInvestmentsEngine";
 import { generateNewgensForYear, inferRegionFromOrigin } from "./engine/regionalAndNewgenEngine";
+import { generateRunSeed, rollLockerDramaIfContract } from "./engine/coachLiveAndGearEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -325,15 +326,18 @@ export function App() {
     family: FamilyOriginDef; traits: TraitDef[]; challengeId?: PlayerState["challengeId"];
   }) => {
     const base = createNewCareer({ ...opts, accountUsername: authProfile?.username });
+    const runSeed = generateRunSeed(base.year, base.role);
     const fresh: PlayerState = opts.challengeId
       ? {
           ...base,
+          runSeed,
           challengeId: opts.challengeId,
           challengeStatus: "active",
           careerTimeline: [{ year: base.year, month: base.month, title: `Défi lancé : ${opts.challengeId}`, kind: "award" }]
         }
       : {
           ...base,
+          runSeed,
           careerTimeline: [{ year: base.year, month: base.month, title: `Début de carrière (${base.originFlag} ${base.role})`, kind: "transfer" }]
         };
     saveToSlot(slot, fresh);
@@ -637,7 +641,8 @@ export function App() {
     const afterStreamDeal = tickExclusiveStreamDeal(afterOrgPayroll.next);
     const afterRealEstate = tickRealEstateMonthly(afterStreamDeal.next);
     const afterFatigue = applyMonthlyFatigueAndHealth(afterRealEstate.next);
-    const afterChallenge = evaluateChallengeStatus(afterFatigue.next);
+    const afterDrama = rollLockerDramaIfContract(afterFatigue.next);
+    const afterChallenge = evaluateChallengeStatus(afterDrama);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }

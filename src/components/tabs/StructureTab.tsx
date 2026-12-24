@@ -13,6 +13,7 @@ import {
 } from "../../engine/orgOwnerEngine";
 import { buyRealEstate, REAL_ESTATE_DEFS } from "../../engine/rmrAndInvestmentsEngine";
 import { draftNewgenIntoOrg, generateNewgensForYear, inferRegionFromOrigin } from "../../engine/regionalAndNewgenEngine";
+import { startLiveCoachBo3, stepLiveCoachBo3 } from "../../engine/coachLiveAndGearEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -407,6 +408,65 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         )}
       </div>
+
+      {/* Mode Coach Live BO3 */}
+      {(state.isCoach || state.ownTeam?.org) && (
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>🎧 Mode Coach Live BO3</h3>
+              <div className="muted" style={{ fontSize: 12 }}>
+                Gère le BO3 map par map, appelle des pauses tactiques et décroche le trophée Coach of the Year ({state.coachAwards ?? 0}🏆).
+              </div>
+            </div>
+            {!state.liveCoachMatch || state.liveCoachMatch.finished ? (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  const res = startLiveCoachBo3(state);
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, "🎧 Coaching Live BO3 démarré (-1 AP) !");
+                }}
+              >
+                ▶ Lancer BO3 Coach (-1 AP)
+              </button>
+            ) : (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    const res = stepLiveCoachBo3(state, false);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, `🎧 Map ${res.mapWon ? "gagnée" : "perdue"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`);
+                  }}
+                >
+                  ▶ Jouer Map ({state.liveCoachMatch.mapNames[state.liveCoachMatch.mapIndex] ?? "Decider"})
+                </button>
+                <button
+                  className="btn btn-sm"
+                  disabled={state.liveCoachMatch.timeoutsLeft <= 0}
+                  onClick={() => {
+                    const res = stepLiveCoachBo3(state, true);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, `⏸ Timeout tactique + Map ${res.mapWon ? "gagnée" : "perdue"} !`);
+                  }}
+                >
+                  ⏸ Timeout ({state.liveCoachMatch.timeoutsLeft})
+                </button>
+              </div>
+            )}
+          </div>
+          {state.liveCoachMatch && (
+            <div className="row" style={{ fontSize: 12.5 }}>
+              <span>Maps : {state.liveCoachMatch.mapNames.join(" • ")}</span>
+              <strong>
+                Score : {state.liveCoachMatch.scoreUs} - {state.liveCoachMatch.scoreThem} • Momentum {state.liveCoachMatch.momentum}%
+                {state.liveCoachMatch.finished ? (state.liveCoachMatch.won ? " • 🏆 VICTOIRE" : " • ❌ DÉFAITE") : ""}
+              </strong>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Gaming House & Investissements Pro */}
       <div className="card">

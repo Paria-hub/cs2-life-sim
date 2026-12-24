@@ -25,6 +25,7 @@ import {
   signBrandSponsor
 } from "../../engine/proCareerEngine";
 import { PRESET_STRATS, trainStratbookEntry } from "../../engine/tacticsAndMediaEngine";
+import { resolveLockerDrama } from "../../engine/coachLiveAndGearEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -640,6 +641,28 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         )}
       </div>
+
+      {/* Scénario de Vestiaire (Internal Drama) */}
+      {state.pendingLockerDrama && (
+        <div className="card" style={{ borderLeft: "3px solid var(--red)" }}>
+          <h3 style={{ margin: "0 0 4px" }}>🎭 Vestiaire — {state.pendingLockerDrama.title}</h3>
+          <div className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>{state.pendingLockerDrama.desc}</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {state.pendingLockerDrama.choices.map((ch, idx) => (
+              <button
+                key={idx}
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  onUpdate(resolveLockerDrama(state, idx), `🎭 Vestiaire résolu : ${ch.label}`);
+                  notify("Décision de vestiaire appliquée !");
+                }}
+              >
+                {ch.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Stratbook Tactique */}
       <div className="card">

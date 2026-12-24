@@ -392,6 +392,31 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
             region: (n.region === "NA" || n.region === "SA" || n.region === "CIS" || n.region === "ASIA" ? n.region : "EU") as PlayerState["competitiveRegion"] & string
           }))
       : undefined,
+    proConfig:
+      raw.proConfig && typeof raw.proConfig === "object" && !Array.isArray(raw.proConfig)
+        ? {
+            dpi: safeInt((raw.proConfig as Record<string, unknown>).dpi, 400, 200, 3200),
+            sens: safeNum((raw.proConfig as Record<string, unknown>).sens, 2.0, 0.3, 6.0),
+            res:
+              (raw.proConfig as Record<string, unknown>).res === "16:9 Native" ||
+              (raw.proConfig as Record<string, unknown>).res === "16:10"
+                ? ((raw.proConfig as Record<string, unknown>).res as "16:9 Native" | "16:10")
+                : "4:3 Stretched",
+            hz:
+              (raw.proConfig as Record<string, unknown>).hz === 240 ||
+              (raw.proConfig as Record<string, unknown>).hz === 360 ||
+              (raw.proConfig as Record<string, unknown>).hz === 540
+                ? ((raw.proConfig as Record<string, unknown>).hz as 240 | 360 | 540)
+                : 144,
+            gearOwned: Array.isArray((raw.proConfig as Record<string, unknown>).gearOwned)
+              ? ((raw.proConfig as Record<string, unknown>).gearOwned as unknown[])
+                  .filter((x): x is string => typeof x === "string")
+                  .slice(0, 10)
+              : []
+          }
+        : undefined,
+    coachAwards: typeof raw.coachAwards === "number" ? safeInt(raw.coachAwards, 0, 0, 30) : undefined,
+    runSeed: typeof raw.runSeed === "string" ? raw.runSeed.slice(0, 32) : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }

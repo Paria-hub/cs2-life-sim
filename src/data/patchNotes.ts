@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-24-r33";
+export const PATCH_REVISION = "2026-12-24-r34";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès de compte & MAJ PWA 1-clic.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Account Badges & 1-click PWA Update.",
-        "Técnica y PWA: 6º idioma Alemán (DE), Cloud Save Supabase, Sonido CS2, Gráfico Elo SVG, Logros y Actualización PWA en 1 clic.",
-        "Técnica e PWA: 6º idioma Alemão (DE), Cloud Save Supabase, Som CS2, Gráfico Elo SVG, Conquistas e Atualização PWA em 1 clique.",
-        "Техника и PWA: Немецкий (DE), Облачное сохранение Supabase, Звуки CS2, График Elo SVG, Достижения и Обновление PWA в 1 клик.",
-        "Technik & PWA: 6. Sprache Deutsch (DE), Supabase Cloud-Save, CS2-Sound, Elo-SVG, Erfolge & 1-Klick-PWA-Update."
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès de compte, Config & Gear Pro (540Hz / eDPI), Mode Coach Live BO3, Vestiaire & Seed.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Account Badges, Pro Config & Gear (540Hz / eDPI), Live Coach BO3, Locker Drama & Seed.",
+        "Técnica y PWA: 6º idioma Alemán (DE), Cloud Save Supabase, Sonido CS2, Gráfico Elo SVG, Logros, Config Pro (540Hz), Coach Live BO3, Vestuario y Seed.",
+        "Técnica e PWA: 6º idioma Alemão (DE), Cloud Save Supabase, Som CS2, Gráfico Elo SVG, Conquistas, Config Pro (540Hz), Coach Live BO3, Vestiário e Seed.",
+        "Техника и PWA: Немецкий (DE), Облако Supabase, Звуки CS2, График Elo, Достижения, Про-конфиг (540Hz), Коуч BO3, Драмы и Сид.",
+        "Technik & PWA: 6. Sprache Deutsch (DE), Supabase Cloud-Save, CS2-Sound, Elo-SVG, Erfolge, Pro-Config (540Hz), Live Coach BO3 & Seed."
       )
     ]
   },
