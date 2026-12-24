@@ -79,7 +79,7 @@ function buildEventsForYear(year: number): CalendarEventDef[] {
 
   if (year <= 2025) {
     return [
-      { id: `hltv-awards-${year}`, name: `HLTV Awards`, organizer: "HLTV", category: "awards", month: 0, day: 11, durationDays: 1 },
+      { id: `hltv-awards-${year}`, name: `HLTV Awards ${year - 1}`, organizer: "HLTV", category: "awards", month: 0, day: 11, durationDays: 1 },
       { id: `blast-bounty-${year}`, name: `BLAST Bounty`, organizer: "BLAST", category: "stier", month: 0, day: 18, durationDays: 7 },
       { id: `iem-kato-${year}`, name: `IEM Katowice`, organizer: "IEM", category: "stier", month: 1, day: 1, durationDays: 11 },
       { id: `spring-maj-${year}`, name: year === 2024 ? "PGL Copenhagen Major" : year === 2025 ? "BLAST Austin Major" : "BLAST Paris Major", organizer: year === 2024 ? "PGL" : "BLAST", category: "major", month: 4, day: 15, durationDays: 14 },
@@ -89,18 +89,17 @@ function buildEventsForYear(year: number): CalendarEventDef[] {
     ];
   }
 
-  // 2026+ modern HLTV calendar (matches user's reference style)
+  // 2026+ modern HLTV calendar (HLTV Awards in Jan rewards the previous year, e.g. Jan 9, 2027 = HLTV Awards 2026)
   return [
-    { id: `hltv-awards-${year}`, name: `HLTV Awards`, organizer: "HLTV", category: "awards", month: 0, day: 10, durationDays: 1 },
+    { id: `hltv-awards-${year}`, name: `HLTV Awards ${year - 1}`, organizer: "HLTV", category: "awards", month: 0, day: 9, durationDays: 1 },
     { id: `blast-bounty-${year}`, name: `BLAST Bounty`, organizer: "BLAST", category: "stier", month: 0, day: 17, durationDays: 6 },
     { id: `pgl-bucharest-${year}`, name: `PGL Bucharest`, organizer: "PGL", category: "stier", month: 0, day: 24, durationDays: 8 },
     { id: `iem-krakow-s1-${year}`, name: `IEM Kraków Stage 1`, organizer: "IEM", category: "stage", month: 1, day: 3, durationDays: 3 },
     { id: `iem-krakow-${year}`, name: `IEM Kraków`, organizer: "IEM", category: "stier", month: 1, day: 6, durationDays: 10 },
     { id: `epl-${year}`, name: `ESL Pro League`, organizer: "ESL", category: "stier", month: 2, day: 14, durationDays: 14 },
-    { id: `spring-maj-${year}`, name: `Major Printemps ${year}`, organizer: "PGL", category: "major", month: 4, day: 18, durationDays: 14 },
-    { id: `iem-cologne-${year}`, name: `IEM Cologne`, organizer: "IEM", category: "stier", month: 7, day: 5, durationDays: 12 },
+    { id: `spring-maj-${year}`, name: year === 2026 ? "IEM Cologne Major" : `Spring Major ${year}`, organizer: year === 2026 ? "IEM" : "PGL", category: "major", month: 5, day: 10, durationDays: 14 },
     { id: `ewc-${year}`, name: `Esports World Cup`, organizer: "EWC", category: "stier", month: 7, day: 19, durationDays: 5 },
-    { id: `winter-maj-${year}`, name: `Major Hiver ${year}`, organizer: "BLAST", category: "major", month: 10, day: 20, durationDays: 14 }
+    { id: `winter-maj-${year}`, name: year === 2026 ? "PGL Major Singapore" : `Winter Major ${year}`, organizer: "PGL", category: "major", month: 11, day: 1, durationDays: 14 }
   ];
 }
 
