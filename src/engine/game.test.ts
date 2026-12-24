@@ -19,6 +19,8 @@ import { getTranslations } from "../i18n";
 import { SUPPORTED_LANGS, UI_PHRASES } from "../i18n/uiText";
 import { APP_VERSION, getPatchItemText, getPatchSummary, PATCH_NOTES, PATCH_REVISION } from "../data/patchNotes";
 import versionManifest from "../../public/version.json";
+import pwaManifestRaw from "../../public/manifest.webmanifest?raw";
+import swRaw from "../../public/sw.js?raw";
 import { MAP_SCENARIOS, pickMatchScenario, ROLE_SCENARIOS } from "../data/roleScenarios";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
@@ -1101,5 +1103,15 @@ describe("QA Red-Team Regression Guards", () => {
     // COVID era (2020-2021) features 3 Majors per year like 2014/2015
     expect(getFullYearEvents(2020).filter((e) => e.category === "major")).toHaveLength(3);
     expect(getFullYearEvents(2021).filter((e) => e.category === "major")).toHaveLength(3);
+
+    // PWA QA Gate: 192x192 & 512x512 PNG icons + Service Worker present for installability
+    const pwaManifest = JSON.parse(pwaManifestRaw) as {
+      display: string;
+      icons: Array<{ sizes: string; type: string }>;
+    };
+    expect(pwaManifest.display).toBe("standalone");
+    expect(pwaManifest.icons.some((ic) => ic.sizes === "192x192" && ic.type === "image/png")).toBe(true);
+    expect(pwaManifest.icons.some((ic) => ic.sizes === "512x512" && ic.type === "image/png")).toBe(true);
+    expect(swRaw).toContain("CACHE_NAME");
   });
 });
