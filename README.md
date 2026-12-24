@@ -11,7 +11,7 @@ Simulation de carrière esport **Counter-Strike (CS:GO → CS2, 2013–2027+)** 
 > **Jouer maintenant :** [https://paria-hub.github.io/cs2-life-sim/](https://paria-hub.github.io/cs2-life-sim/)
 >
 > **Statut :** Pré-alpha **`v0.0.1`** (Vite + React 18 + TypeScript strict).
-> La documentation détaillée se trouve dans [`CAHIER_DES_CHARGES.md`](./CAHIER_DES_CHARGES.md), la convention de versionage dans [`VERSIONING.md`](./VERSIONING.md) et l'historique dans [`CHANGELOG.md`](./CHANGELOG.md).
+> La documentation détaillée se trouve dans [`TECHNICAL_SPECIFICATIONS.md`](./TECHNICAL_SPECIFICATIONS.md), la convention de versionage dans [`VERSIONING.md`](./VERSIONING.md) et l'historique dans [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Stack technique
 

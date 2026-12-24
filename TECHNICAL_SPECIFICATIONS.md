@@ -1,4 +1,4 @@
-**Français** · [English](./docs/specs/CAHIER_DES_CHARGES.en.md) · [Español](./docs/specs/CAHIER_DES_CHARGES.es.md) · [Português](./docs/specs/CAHIER_DES_CHARGES.pt.md) · [Deutsch](./docs/specs/CAHIER_DES_CHARGES.de.md) · [Русский](./docs/specs/CAHIER_DES_CHARGES.ru.md)
+**Français** · [English](./docs/specs/TECHNICAL_SPECIFICATIONS.en.md) · [Español](./docs/specs/TECHNICAL_SPECIFICATIONS.es.md) · [Português](./docs/specs/TECHNICAL_SPECIFICATIONS.pt.md) · [Deutsch](./docs/specs/TECHNICAL_SPECIFICATIONS.de.md) · [Русский](./docs/specs/TECHNICAL_SPECIFICATIONS.ru.md)
 
 # Cahier des Charges — CS2 Life Sim (`v0.0.1`)
 
