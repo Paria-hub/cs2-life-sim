@@ -1097,5 +1097,9 @@ describe("QA Red-Team Regression Guards", () => {
     const w2016 = initWorldState(2016, 0);
     const dec2015 = getEraTeams(2015);
     expect(w2016.teams[dec2015[0]!.name]?.rank).toBe(1); // FNATIC #1 on Jan 1, 2016
+
+    // COVID era (2020-2021) features 3 Majors per year like 2014/2015
+    expect(getFullYearEvents(2020).filter((e) => e.category === "major")).toHaveLength(3);
+    expect(getFullYearEvents(2021).filter((e) => e.category === "major")).toHaveLength(3);
   });
 });
