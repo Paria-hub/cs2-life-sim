@@ -26,6 +26,7 @@ import {
 } from "../../engine/proCareerEngine";
 import { PRESET_STRATS, trainStratbookEntry } from "../../engine/tacticsAndMediaEngine";
 import { resolveLockerDrama } from "../../engine/coachLiveAndGearEngine";
+import { respondIncomingOffer } from "../../engine/mentorsAndCraftEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -641,6 +642,40 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         )}
       </div>
+
+      {/* Offre Entrante Mercato */}
+      {state.incomingOffer && (
+        <div className="card" style={{ borderLeft: "3px solid var(--gold)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div>
+              <strong>📩 Offre Entrante : {state.incomingOffer.country} {state.incomingOffer.teamName} (Tier {state.incomingOffer.tier})</strong>
+              <div className="muted" style={{ fontSize: 12 }}>
+                {formatMoney(state.incomingOffer.salary)}/mois • {state.incomingOffer.months} mois
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  const res = respondIncomingOffer(state, true);
+                  if (res.ok) onUpdate(res.next, `📩 Offre acceptée : ${state.incomingOffer?.teamName} !`);
+                }}
+              >
+                Accepter
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  const res = respondIncomingOffer(state, false);
+                  if (res.ok) onUpdate(res.next, "📩 Offre entrante déclinée.");
+                }}
+              >
+                Refuser
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Scénario de Vestiaire (Internal Drama) */}
       {state.pendingLockerDrama && (

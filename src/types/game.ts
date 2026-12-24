@@ -292,6 +292,11 @@ export interface PlayerState {
   pendingLockerDrama?: { id: string; title: string; desc: string; choices: Array<{ label: string; chemDelta: number; trustDelta: number; repDelta: number }> } | null;
   runSeed?: string;
   prRedemptionMonthKey?: string;
+  mentorPerks?: string[];
+  incomingOffer?: { teamName: string; tier: 1 | 2 | 3; country: string; salary: number; months: number; expiresMonthKey: string } | null;
+  teamStickersOwned?: Array<{ id: string; team: string; rarity: "Paper" | "Holo" | "Gold"; value: number }>;
+  careerRecords?: { bestMatchRating: number; bestWinStreak: number; currentWinStreak: number; biggestPrize: number; youngestMajorAge: number | null };
+  allStarMonthKey?: string;
 }
 
 export interface SaveSlotSummary {

@@ -16,6 +16,7 @@ import {
 } from "../../engine/majorBracketEngine";
 import { playOpenQualifierMatch, runMajorMediaDay } from "../../engine/rmrAndInvestmentsEngine";
 import { inferRegionFromOrigin, playRegionalEvent, REGION_LABELS, REGIONAL_EVENTS, transferCompetitiveRegion } from "../../engine/regionalAndNewgenEngine";
+import { playAllStarShowmatch } from "../../engine/mentorsAndCraftEngine";
 import { playCsfx } from "../../engine/sound";
 import type { PlayerState } from "../../types/game";
 
@@ -364,6 +365,17 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             }}
           >
             📸 Media Day Major (-1 AP)
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={() => {
+              const res = playAllStarShowmatch(state);
+              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              onUpdate(res.next, `⭐ HLTV All-Star Showmatch : ${res.won ? "Victoire (+1 500 $)" : "Joué (+400 $)"} !`);
+              notify(res.won ? "⭐ Victoire All-Star !" : "All-Star terminé !");
+            }}
+          >
+            ⭐ All-Star Showmatch (1×/an)
           </button>
         </div>
       </div>

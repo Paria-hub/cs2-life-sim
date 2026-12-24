@@ -69,6 +69,7 @@ import { getFantasyMarket, resolveFantasyLeague, submitFantasyRoster } from "./f
 import { draftNewgenIntoOrg, generateNewgensForYear, playRegionalEvent, transferCompetitiveRegion } from "./regionalAndNewgenEngine";
 import { buyProGear, generateRunSeed, resolveLockerDrama, startLiveCoachBo3, stepLiveCoachBo3, updateProSettings } from "./coachLiveAndGearEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier, runImageRedemptionPr } from "./hardcoreAndPrEngine";
+import { applyStickerToSkin, openTeamStickerCapsule, playAllStarShowmatch, respondIncomingOffer, trainWithMentor, updateCareerRecords } from "./mentorsAndCraftEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1378,5 +1379,39 @@ describe("QA Red-Team Regression Guards", () => {
 
     const sum = buildSeasonSummary(pr.next);
     expect(sum.difficulty).toBe("hard");
+  });
+
+  it("supports Lot U-X: Mentors 1-on-1, Incoming Offers, Sticker Capsules/Craft & All-Star", () => {
+    const c = createNewCareer({ name: "LegendU", originId: "fr", role: "AWPer", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    c.money = 2000;
+    c.elo = 2200;
+
+    // Lot U: Mentor 1-on-1
+    const mRes = trainWithMentor(c, "kennys");
+    expect(mRes.ok).toBe(true);
+    expect(mRes.next.mentorPerks).toContain("kennys");
+
+    // Lot V: Incoming Offer
+    const withOffer: PlayerState = {
+      ...mRes.next,
+      incomingOffer: { teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6500, months: 12, expiresMonthKey: "2026-01" }
+    };
+    const acc = respondIncomingOffer(withOffer, true);
+    expect(acc.ok).toBe(true);
+    expect(acc.next.contract?.teamName).toBe("Team Vitality");
+
+    // Lot W: Sticker Capsule & Craft
+    const cap = openTeamStickerCapsule(acc.next);
+    expect(cap.ok).toBe(true);
+    const withSkin: PlayerState = { ...cap.next, skins: [{ id: "ak1", name: "AK-47 | Redline", rarity: "purple", value: 15 }] };
+    const craft = applyStickerToSkin(withSkin, cap.next.teamStickersOwned![0]!.id, "ak1");
+    expect(craft.ok).toBe(true);
+    expect(craft.next.skins[0]!.value).toBeGreaterThan(15);
+
+    // Lot X: All-Star & Records
+    const star = playAllStarShowmatch(craft.next);
+    expect(star.ok).toBe(true);
+    const rec = updateCareerRecords(star.next, 1.38, true, 1500);
+    expect(rec.careerRecords?.bestMatchRating).toBe(1.38);
   });
 });

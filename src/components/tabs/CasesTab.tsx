@@ -4,6 +4,7 @@ import { tr } from "../../i18n/uiText";
 import { CASES, type CaseDef } from "../../data/extraData";
 import { formatMoney, rand } from "../../engine/utils";
 import { equipLoadoutSkin, rollSkinMetadata } from "../../engine/skinsEngine";
+import { applyStickerToSkin, openTeamStickerCapsule } from "../../engine/mentorsAndCraftEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -491,12 +492,39 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       )}
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-        <strong>Inventaire ({state.skins.length} skins • {formatMoney(totalInv)})</strong>
-        <button className="btn btn-sm" disabled={!tradeUpRarity} onClick={doTradeUp}>
+        <strong>Inventaire ({state.skins.length} skins • {formatMoney(totalInv)}) • Stickers Équipes : {(state.teamStickersOwned ?? []).length}</strong>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <button
+            className="btn btn-sm"
+            disabled={state.money < 2}
+            onClick={() => {
+              const res = openTeamStickerCapsule(state);
+              if (!res.ok || !res.sticker) { notify(res.reason ?? "Impossible"); return; }
+              onUpdate(res.next, `🏷️ Capsule : ${res.sticker.team} (${res.sticker.rarity}) !`);
+              notify(`${res.sticker.team} (${res.sticker.rarity}) !`);
+            }}
+          >
+            🏷️ Capsule Sticker (2,00 $)
+          </button>
+          {(state.teamStickersOwned ?? []).length > 0 && state.skins.length > 0 && (
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                const st = state.teamStickersOwned![0]!;
+                const sk = state.skins[0]!;
+                const res = applyStickerToSkin(state, st.id, sk.id);
+                if (res.ok) onUpdate(res.next, `✨ Sticker ${st.team} appliqué sur ${sk.name} !`);
+              }}
+            >
+              ✨ Coller Sticker sur {state.skins[0]?.name.slice(0, 14)}
+            </button>
+          )}
+          <button className="btn btn-sm" disabled={!tradeUpRarity} onClick={doTradeUp}>
           {tradeUpRarity
             ? `🔁 Trade-Up (10 ${tradeUpRarity} → ${NEXT_RARITY[tradeUpRarity]})`
             : "🔁 Trade-Up (10 skins → rareté +1)"}
-        </button>
+          </button>
+        </div>
       </div>
       <div className="grid-auto" style={{ marginTop: 8 }}>
         {state.skins.length === 0 ? <div className="muted">Aucun skin pour l'instant.</div> : state.skins.map((s) => {

@@ -418,6 +418,42 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     coachAwards: typeof raw.coachAwards === "number" ? safeInt(raw.coachAwards, 0, 0, 30) : undefined,
     runSeed: typeof raw.runSeed === "string" ? raw.runSeed.slice(0, 32) : undefined,
     prRedemptionMonthKey: typeof raw.prRedemptionMonthKey === "string" ? raw.prRedemptionMonthKey.slice(0, 12) : undefined,
+    mentorPerks: Array.isArray(raw.mentorPerks)
+      ? (raw.mentorPerks as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 8)
+      : undefined,
+    incomingOffer:
+      raw.incomingOffer && typeof raw.incomingOffer === "object" && !Array.isArray(raw.incomingOffer)
+        ? {
+            teamName: safeStr((raw.incomingOffer as Record<string, unknown>).teamName, "Team", 40),
+            tier: ((raw.incomingOffer as Record<string, unknown>).tier === 1 || (raw.incomingOffer as Record<string, unknown>).tier === 2 ? (raw.incomingOffer as Record<string, unknown>).tier : 3) as 1 | 2 | 3,
+            country: safeStr((raw.incomingOffer as Record<string, unknown>).country, "🇪🇺", 8),
+            salary: safeInt((raw.incomingOffer as Record<string, unknown>).salary, 1000, 200, 30000),
+            months: safeInt((raw.incomingOffer as Record<string, unknown>).months, 12, 3, 36),
+            expiresMonthKey: safeStr((raw.incomingOffer as Record<string, unknown>).expiresMonthKey, "", 12)
+          }
+        : null,
+    teamStickersOwned: Array.isArray(raw.teamStickersOwned)
+      ? (raw.teamStickersOwned as Array<Record<string, unknown>>)
+          .slice(0, 60)
+          .filter((s) => s && typeof s === "object")
+          .map((s) => ({
+            id: safeStr(s.id, "st", 32),
+            team: safeStr(s.team, "Team", 32),
+            rarity: (s.rarity === "Gold" || s.rarity === "Holo" ? s.rarity : "Paper") as "Paper" | "Holo" | "Gold",
+            value: safeNum(s.value, 0.45, 0.1, 50)
+          }))
+      : undefined,
+    careerRecords:
+      raw.careerRecords && typeof raw.careerRecords === "object" && !Array.isArray(raw.careerRecords)
+        ? {
+            bestMatchRating: safeNum((raw.careerRecords as Record<string, unknown>).bestMatchRating, 0, 0, 2.5),
+            bestWinStreak: safeInt((raw.careerRecords as Record<string, unknown>).bestWinStreak, 0, 0, 500),
+            currentWinStreak: safeInt((raw.careerRecords as Record<string, unknown>).currentWinStreak, 0, 0, 500),
+            biggestPrize: safeInt((raw.careerRecords as Record<string, unknown>).biggestPrize, 0, 0, 5_000_000),
+            youngestMajorAge: typeof (raw.careerRecords as Record<string, unknown>).youngestMajorAge === "number" ? safeInt((raw.careerRecords as Record<string, unknown>).youngestMajorAge, 18, 14, 50) : null
+          }
+        : undefined,
+    allStarMonthKey: typeof raw.allStarMonthKey === "string" ? raw.allStarMonthKey.slice(0, 8) : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }

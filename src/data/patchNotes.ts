@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-24-r35";
+export const PATCH_REVISION = "2026-12-24-r36";
 
 const item = (
   type: PatchItemType,
@@ -72,12 +72,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Scène, Skins & Contenu : Scènes Régionales (EU/NA/SA/CIS/ASIA), Newgens 2027+, HLTV Fantasy League (1M$), Skins 2.0 (Float/StatTrak™/Loadout/Trade-Up), 5 Défis Historiques, Timeline, Comparateur Légendes & Carte HLTV PNG.",
-        "Scene, Skins & Content: Regional Scenes (EU/NA/SA/CIS/ASIA), 2027+ Newgens, HLTV Fantasy League ($1M), Skins 2.0 (Float/StatTrak™/Loadout/Trade-Up), 5 Historical Challenges, Timeline, Legends Comparator & HLTV PNG Card.",
-        "Escena, Skins y Contenido: Escenas Regionales, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, 5 Desafíos Históricos, Timeline y Tarjeta HLTV PNG.",
-        "Cenário, Skins e Conteúdo: Cenários Regionais, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, 5 Desafios Históricos, Timeline e Cartão HLTV PNG.",
-        "Сцена и Скины: Регионы, Ньюгены 2027+, HLTV Fantasy ($1M), Скины 2.0, 5 Исторических вызовов, Хронология и Карта HLTV PNG.",
-        "Szene, Skins & Content: Regionale Szenen, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, 5 Challenges, Timeline & HLTV PNG-Karte."
+        "Scène, Skins & Contenu : Scènes Régionales, Newgens 2027+, HLTV Fantasy (1M$), Skins 2.0 (Float/StatTrak™/Loadout/Trade-Up/Capsules Stickers), Mentors 1-on-1, Offres Entrantes, All-Star Showmatch, 5 Défis Historiques & Carte HLTV PNG.",
+        "Scene, Skins & Content: Regional Scenes, 2027+ Newgens, HLTV Fantasy ($1M), Skins 2.0 (Float/StatTrak™/Loadout/Trade-Up/Sticker Capsules), 1-on-1 Mentors, Incoming Offers, All-Star Showmatch, 5 Challenges & HLTV PNG Card.",
+        "Escena, Skins y Contenido: Escenas Regionales, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0 (Capsules Stickers), Mentores 1-on-1, Ofertas Entrantes, All-Star, 5 Desafíos y Tarjeta HLTV.",
+        "Cenário, Skins e Conteúdo: Cenários Regionais, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0 (Cápsulas Stickers), Mentores 1-on-1, Ofertas Entrantes, All-Star, 5 Desafios e Cartão HLTV.",
+        "Сцена и Скины: Регионы, Ньюгены 2027+, HLTV Fantasy ($1M), Скины 2.0 (Капсулы стикеров), Наставники 1-on-1, Входящие офферы, All-Star и Карта HLTV PNG.",
+        "Szene, Skins & Content: Regionale Szenen, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0 (Sticker-Kapseln), Mentoren 1-on-1, Angebote, All-Star, 5 Challenges & HLTV-Karte."
       ),
       item(
         "new",

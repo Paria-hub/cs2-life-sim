@@ -287,6 +287,14 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
             {state.runSeed && (
               <span className="tag" style={{ fontFamily: "var(--mono)" }}>Seed : {state.runSeed}</span>
             )}
+            {(state.mentorPerks ?? []).length > 0 && (
+              <span className="tag tag-ok">🎓 {state.mentorPerks?.length} Perk(s)</span>
+            )}
+            {state.careerRecords && (
+              <span className="tag">
+                🏅 Pic Rating {state.careerRecords.bestMatchRating.toFixed(2)} • Série {state.careerRecords.bestWinStreak}W
+              </span>
+            )}
           </div>
         </div>
       </div>

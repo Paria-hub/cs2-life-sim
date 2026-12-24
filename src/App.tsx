@@ -48,6 +48,7 @@ import { tickRealEstateMonthly } from "./engine/rmrAndInvestmentsEngine";
 import { generateNewgensForYear, inferRegionFromOrigin } from "./engine/regionalAndNewgenEngine";
 import { generateRunSeed, rollLockerDramaIfContract } from "./engine/coachLiveAndGearEngine";
 import { getHardcoreLegacyMultiplier } from "./engine/hardcoreAndPrEngine";
+import { rollIncomingTeamOffer, updateCareerRecords } from "./engine/mentorsAndCraftEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -644,7 +645,8 @@ export function App() {
     const afterRealEstate = tickRealEstateMonthly(afterStreamDeal.next);
     const afterFatigue = applyMonthlyFatigueAndHealth(afterRealEstate.next);
     const afterDrama = rollLockerDramaIfContract(afterFatigue.next);
-    const afterChallenge = evaluateChallengeStatus(afterDrama);
+    const afterIncoming = rollIncomingTeamOffer(afterDrama);
+    const afterChallenge = evaluateChallengeStatus(afterIncoming);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
@@ -914,8 +916,10 @@ export function App() {
                     }
                   };
                   setMatchOpen(false);
+                  const withRecords = updateCareerRecords(state, rating, won);
                   commit({
                     ...state,
+                    careerRecords: withRecords.careerRecords,
                     ap: Math.max(0, state.ap - 1),
                     elo: nextElo,
                     suspicion: nextSusp,

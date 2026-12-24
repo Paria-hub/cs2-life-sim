@@ -10,6 +10,7 @@ import {
   getProUnlockHint
 } from "../../engine/socialEngine";
 import { setSuperDuoPartner } from "../../engine/tacticsAndMediaEngine";
+import { MENTOR_DEFS, trainWithMentor } from "../../engine/mentorsAndCraftEngine";
 import { ProPortrait } from "../ProPortrait";
 import { resolvePlayerEraState } from "../../data/teamHistory";
 import { clamp, formatMoney, formatStars, getMarketValueByStars, getPlayerStars } from "../../engine/utils";
@@ -292,6 +293,34 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           ))}
         </div>
       )}
+
+      {/* Mentors & Légendes 1-on-1 */}
+      <div style={{ marginTop: 14 }}>
+        <strong style={{ display: "block", marginBottom: 8 }}>🎓 Mentors & Légendes 1-on-1</strong>
+        <div className="grid-auto">
+          {MENTOR_DEFS.map((m) => {
+            const unlocked = (state.mentorPerks ?? []).includes(m.id);
+            return (
+              <div key={m.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                <strong>{m.flag} {m.name} — {m.perkName}</strong>
+                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>+{m.statGain} {m.statKey}</div>
+                <button
+                  className="btn btn-sm"
+                  disabled={unlocked || state.ap < 1 || state.money < m.cost}
+                  onClick={() => {
+                    const res = trainWithMentor(state, m.id);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, `🎓 Session 1-on-1 avec ${m.name} (+${m.statGain} ${m.statKey}) !`);
+                    notify(`Perk ${m.perkName} débloqué !`);
+                  }}
+                >
+                  {unlocked ? "✓ Perk acquis" : `Session (${formatMoney(m.cost)}, -1 AP)`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
