@@ -114,9 +114,19 @@ export function App() {
     } catch { /* ignore */ }
   };
 
-  const applyUpdateRefresh = () => {
+  const applyUpdateRefresh = async () => {
     try {
       localStorage.setItem("cs2_life_sim_seen_revision", activeRevision);
+    } catch { /* ignore */ }
+    try {
+      if ("caches" in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        await reg?.update();
+      }
     } catch { /* ignore */ }
     window.location.reload();
   };
