@@ -1,8 +1,16 @@
+import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { generateCoachProposals, getEffectiveOrgTier, getOrgTreasury, getTierObjectives } from "../../engine/coachProposals";
 import { getActiveCoachDef } from "../../data/tournamentsData";
 import { grantMajorSticker } from "../../engine/proCareerEngine";
+import {
+  canFoundEndgameOrg,
+  foundEndgameOrg,
+  generateOrgScoutPool,
+  playOrgTeamMatch,
+  recruitOrgPlayer
+} from "../../engine/orgOwnerEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -22,6 +30,8 @@ const TIER_LABEL: Record<0 | 3 | 2 | 1, string> = {
 };
 
 export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
+  const [newOrgName, setNewOrgName] = useState(`${state.name} Esports`);
+  const [newOrgTag, setNewOrgTag] = useState("ORG");
   const tier = getEffectiveOrgTier(state);
   const treasury = getOrgTreasury(state);
   const tierObj = getTierObjectives(state);
@@ -261,6 +271,117 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Endgame: Mode Propriétaire de Structure */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🏢 Mode Propriétaire de Structure (Endgame)</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Fonde ta propre org (12 000 $), recrute un roster de 5 joueurs, gère la trésorerie et vise le Major !
+            </div>
+          </div>
+          {state.ownTeam?.org && (
+            <span className="tag tag-gold">
+              Prestige {state.ownTeam.org.prestige}/100 • Trésorerie {formatMoney(state.ownTeam.org.treasury)}
+            </span>
+          )}
+        </div>
+
+        {!state.ownTeam?.org ? (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <input className="input" value={newOrgName} onChange={(e) => setNewOrgName(e.target.value)} placeholder="Nom de l'org" maxLength={28} />
+            <input className="input" style={{ width: 80 }} value={newOrgTag} onChange={(e) => setNewOrgTag(e.target.value)} placeholder="TAG" maxLength={4} />
+            <button
+              className="btn btn-primary btn-sm"
+              disabled={!canFoundEndgameOrg(state).ok}
+              onClick={() => {
+                const res = foundEndgameOrg(state, newOrgName, newOrgTag);
+                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                onUpdate(res.next, `🏢 Structure fondée : [${newOrgTag.toUpperCase()}] ${newOrgName} !`);
+                notify(`Structure ${newOrgName} fondée !`);
+              }}
+            >
+              {canFoundEndgameOrg(state).ok ? "Fonder ma Structure (12 000 $)" : `🔒 ${canFoundEndgameOrg(state).reason}`}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <span className="tag tag-ok">Roster : {state.ownTeam.members.length}/5</span>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  const res = playOrgTeamMatch(state, false);
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, res.won ? `🏆 Victoire Org (+${formatMoney(res.prize)})` : `📉 Défaite Org (+${formatMoney(res.prize)})`);
+                  notify(res.won ? `🏆 Victoire Org ! (+${formatMoney(res.prize)})` : "Défaite en tournoi Org");
+                }}
+              >
+                🎮 Match Tournoi Org (-1 AP)
+              </button>
+              <button
+                className="btn btn-sm"
+                disabled={state.ownTeam.org.prestige < 60}
+                onClick={() => {
+                  const res = playOrgTeamMatch(state, true);
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, res.won ? `🏆 MAJOR ORG GAGNÉ ! (+${formatMoney(res.prize)})` : `Circuit Major Org terminé`);
+                  notify(res.won ? "🏆 TON ORG EST CHAMPIONNE DU MAJOR !" : "Éliminé du Circuit Major");
+                }}
+              >
+                {state.ownTeam.org.prestige >= 60 ? "🏆 Circuit Major (-1 AP)" : "🔒 Circuit Major (60+ Prestige)"}
+              </button>
+            </div>
+
+            {state.ownTeam.members.length < 5 && (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 8 }}>
+                {generateOrgScoutPool(`${state.year}-${state.month}`).map((cand) => (
+                  <div key={cand.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                      <strong>{cand.flag} {cand.name}</strong>
+                      <span className="tag">{cand.role} • {cand.elo}</span>
+                    </div>
+                    <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>
+                      Salaire demandé : {formatMoney(cand.askSalary)}/mois
+                    </div>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button
+                        className="btn btn-sm"
+                        onClick={() => {
+                          const res = recruitOrgPlayer(state, cand, 100);
+                          if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                          onUpdate(res.next, `🤝 ${cand.name} recruté dans ${state.ownTeam?.name} !`);
+                          notify(`${cand.name} recruté !`);
+                        }}
+                      >
+                        Signer 100%
+                      </button>
+                      <button
+                        className="btn btn-sm"
+                        disabled={state.negotiationResults?.[cand.id] === "lost"}
+                        onClick={() => {
+                          const res = recruitOrgPlayer(state, cand, 85);
+                          if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                          if (!res.accepted) {
+                            onUpdate(res.next, `❌ ${cand.name} a refusé -15% salaire.`);
+                            notify(res.reason ?? "Refusé");
+                            return;
+                          }
+                          onUpdate(res.next, `🤝 ${cand.name} recruté à -15% salaire !`);
+                          notify(`${cand.name} a accepté -15% !`);
+                        }}
+                      >
+                        {state.negotiationResults?.[cand.id] === "lost" ? "Négo refusée" : "Négo -15%"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Financial Ledger */}

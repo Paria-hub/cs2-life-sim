@@ -4,6 +4,7 @@ import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
+import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import type { LangCode, PlayerState } from "../../types/game";
 
 interface HofRow {
@@ -141,6 +142,10 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
 
   const milestones = getCareerObjectives(state, lang);
   const doneCount = milestones.filter((m) => m.done).length;
+  const [unlockedBadges, setUnlockedBadges] = useState<string[]>(() => loadUnlockedAchievements());
+  useEffect(() => {
+    setUnlockedBadges(syncAchievements(state));
+  }, [state]);
   const archetype = getCareerArchetype(state);
 
   const shameEntries: Array<{ id: string; name: string; accountTag: string; suspicion: number; reason: string; badge: string }> = [];
@@ -253,6 +258,24 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
               <span className="tag tag-gold" style={{ fontSize: 9.5 }}>🎁 {m.reward}</span>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Succès & Badges de Compte */}
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <strong>🏅 {pickLang(lang, { fr: "Succès & Badges de Compte", en: "Account Badges & Achievements", es: "Logros de Cuenta", pt: "Conquistas da Conta", ru: "Достижения аккаунта", de: "Account-Erfolge" })} ({unlockedBadges.length}/{ACHIEVEMENT_DEFS.length})</strong>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: 8 }}>
+          {ACHIEVEMENT_DEFS.map((ach) => {
+            const ok = unlockedBadges.includes(ach.id);
+            return (
+              <div key={ach.id} className="schedule-box" style={{ marginBottom: 0, opacity: ok ? 1 : 0.48, borderLeftColor: ok ? "var(--gold)" : "var(--border)" }}>
+                <div style={{ fontWeight: 700, fontSize: 12.5 }}>{ach.icon} {getAchievementTitle(ach, lang)}</div>
+                <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>{getAchievementDesc(ach, lang)}</div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

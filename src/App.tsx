@@ -41,6 +41,7 @@ import {
   tickMonthlyBrandSponsors,
   tickMonthlyStickers
 } from "./engine/proCareerEngine";
+import { tickOrgMonthlyPayroll } from "./engine/orgOwnerEngine";
 import {
   applyYearlyAgeDecline,
   clampStatsToAgeCaps,
@@ -606,10 +607,14 @@ export function App() {
     const afterSponsors = tickMonthlyBrandSponsors(afterBuyout.next);
     const afterStickers = tickMonthlyStickers(afterSponsors.next);
     const afterMania = runRosterManiaIfBreak(afterStickers.next);
-    const afterFatigue = applyMonthlyFatigueAndHealth(afterMania);
+    const afterOrgPayroll = tickOrgMonthlyPayroll(afterMania);
+    const afterFatigue = applyMonthlyFatigueAndHealth(afterOrgPayroll.next);
     const proExtraLogs: PlayerState["logs"] = [
       ...afterBuyout.events.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "major" as const })),
       ...afterSponsors.logs.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "normal" as const })),
+      ...(afterOrgPayroll.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterOrgPayroll.log, kind: "normal" as const }]
+        : []),
       ...(afterStickers.earned > 0
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: `🏷️ Revenus Stickers Major : +${formatMoney(afterStickers.earned)}`, kind: "good" as const }]
         : []),

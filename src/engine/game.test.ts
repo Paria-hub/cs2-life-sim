@@ -51,6 +51,15 @@ import {
   signBrandSponsor,
   startMajorBootcamp
 } from "./proCareerEngine";
+import {
+  canFoundEndgameOrg,
+  foundEndgameOrg,
+  generateOrgScoutPool,
+  playOrgTeamMatch,
+  recruitOrgPlayer,
+  tickOrgMonthlyPayroll
+} from "./orgOwnerEngine";
+import { ACHIEVEMENT_DEFS, syncAchievements } from "./achievementsEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1179,6 +1188,43 @@ describe("QA Red-Team Regression Guards", () => {
       expect(reloaded.activeBrandSponsors?.[0]?.monthsLeft).toBeLessThanOrEqual(12);
       expect(reloaded.majorStickers?.[0]?.passiveIncome).toBeLessThanOrEqual(750);
       expect(reloaded.majorStickers?.[0]?.monthsLeft).toBeLessThanOrEqual(3);
+    } finally {
+      Object.defineProperty(globalThis, "localStorage", { value: prevStorage, configurable: true });
+    }
+  });
+
+  it("supports Org Owner Endgame mode and Account Achievements", () => {
+    const c = createNewCareer({ name: "OwnerPro", originId: "eu", role: "IGL", startYear: 2026, birthYear: 1998, difficulty: "normal" });
+    c.money = 25000;
+    expect(canFoundEndgameOrg(c).ok).toBe(true);
+
+    const founded = foundEndgameOrg(c, "Paria Org", "PRIA");
+    expect(founded.ok).toBe(true);
+    expect(founded.next.ownTeam?.org?.treasury).toBe(12000);
+
+    const pool = generateOrgScoutPool("2026-0");
+    expect(pool).toHaveLength(5);
+    let cur = founded.next;
+    for (let i = 0; i < 3; i++) {
+      const rec = recruitOrgPlayer(cur, pool[i]!, 100);
+      expect(rec.ok).toBe(true);
+      cur = rec.next;
+    }
+    expect(cur.ownTeam?.members).toHaveLength(3);
+
+    const matchRes = playOrgTeamMatch(cur, false);
+    expect(matchRes.ok).toBe(true);
+
+    const payrollRes = tickOrgMonthlyPayroll(matchRes.next);
+    expect(payrollRes.log).not.toBeNull();
+
+    const storage = makeMemoryStorage();
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+    try {
+      const unlocked = syncAchievements(payrollRes.next);
+      expect(unlocked).toContain("org_founder");
+      expect(ACHIEVEMENT_DEFS.length).toBeGreaterThanOrEqual(8);
     } finally {
       Object.defineProperty(globalThis, "localStorage", { value: prevStorage, configurable: true });
     }
