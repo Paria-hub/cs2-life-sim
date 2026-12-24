@@ -604,14 +604,14 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: 12, color: "var(--accent)", textTransform: "uppercase" }}>📅 S-Tier {state.year}</strong>
-            <span className="tag">
-              {state.year >= 2026
-                ? pickLang(lang, { fr: "Févr. IEM Kraków", en: "Feb. IEM Kraków", es: "Feb. IEM Kraków", pt: "Fev. IEM Kraków", ru: "Фев. IEM Kraków" })
-                : pickLang(lang, { fr: "Févr. IEM Katowice", en: "Feb. IEM Katowice", es: "Feb. IEM Katowice", pt: "Fev. IEM Katowice", ru: "Фев. IEM Katowice" })}
-            </span>
-            <span className="tag tag-gold">{pickLang(lang, { fr: "Mai Major Printemps", en: "May Spring Major", es: "Mayo Major Primavera", pt: "Maio Major Primavera", ru: "Май Весенний Мейджор" })}</span>
-            <span className="tag">{pickLang(lang, { fr: "Août IEM Cologne", en: "Aug. IEM Cologne", es: "Ago. IEM Cologne", pt: "Ago. IEM Cologne", ru: "Авг. IEM Cologne" })}</span>
-            <span className="tag tag-gold">{pickLang(lang, { fr: "Nov. Major Hiver", en: "Nov. Winter Major", es: "Nov. Major Invierno", pt: "Nov. Major Inverno", ru: "Ноя. Зимний Мейджор" })}</span>
+            {getFullYearEvents(state.year)
+              .filter((ev) => ev.category === "major" || ev.category === "stier")
+              .slice(0, 5)
+              .map((ev) => (
+                <span key={ev.id} className={`tag ${ev.category === "major" ? "tag-gold" : ""}`}>
+                  {ev.category === "major" ? "🏆 " : ""}{ev.name}
+                </span>
+              ))}
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: 11.5, color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Pick&apos;Em Coins</strong>

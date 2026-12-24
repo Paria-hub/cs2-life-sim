@@ -33,46 +33,70 @@ export const ORGANIZER_BADGE: Record<EventOrganizer, { bg: string; fg: string; s
 };
 
 function buildEventsForYear(year: number): CalendarEventDef[] {
-  if (year <= 2014) {
+  if (year === 2013) {
     return [
-      { id: `hltv-top20-${year}`, name: `HLTV Top 20`, organizer: "HLTV", category: "awards", month: 0, day: 15, durationDays: 5 },
+      { id: `hltv-top20-${year}`, name: `HLTV Top 20 (2012)`, organizer: "HLTV", category: "awards", month: 0, day: 15, durationDays: 5 },
+      { id: `dh-summer-${year}`, name: `DreamHack Summer`, organizer: "DH", category: "stier", month: 5, day: 15, durationDays: 3 },
+      { id: `sltv-s7-${year}`, name: `StarLadder StarSeries VII`, organizer: "ESL", category: "stier", month: 9, day: 10, durationDays: 4 },
+      { id: `eswc-${year}`, name: `ESWC Paris`, organizer: "ESL", category: "stier", month: 9, day: 30, durationDays: 4 },
+      { id: `dh-winter-${year}`, name: `DreamHack Winter 2013`, organizer: "DH", category: "major", month: 10, day: 28, durationDays: 3 }
+    ];
+  }
+
+  if (year === 2014) {
+    return [
+      { id: `hltv-top20-${year}`, name: `HLTV Top 20 (2013)`, organizer: "HLTV", category: "awards", month: 0, day: 15, durationDays: 5 },
       { id: `katowice-${year}`, name: `EMS One Katowice`, organizer: "ESL", category: "major", month: 2, day: 13, durationDays: 4 },
       { id: `dh-summer-${year}`, name: `DreamHack Summer`, organizer: "DH", category: "stier", month: 5, day: 14, durationDays: 3 },
       { id: `cologne-${year}`, name: `ESL One Cologne`, organizer: "ESL", category: "major", month: 7, day: 14, durationDays: 4 },
-      { id: `dh-winter-${year}`, name: `DreamHack Winter`, organizer: "DH", category: "major", month: 10, day: 27, durationDays: 4 }
+      { id: `eswc-${year}`, name: `ESWC Paris`, organizer: "ESL", category: "stier", month: 9, day: 29, durationDays: 4 },
+      { id: `dh-winter-${year}`, name: `DreamHack Winter 2014`, organizer: "DH", category: "major", month: 10, day: 27, durationDays: 3 }
     ];
   }
 
   if (year <= 2016) {
     return [
-      { id: `hltv-top20-${year}`, name: `HLTV Top 20`, organizer: "HLTV", category: "awards", month: 0, day: 15, durationDays: 5 },
+      { id: `hltv-top20-${year}`, name: `HLTV Top 20 (${year - 1})`, organizer: "HLTV", category: "awards", month: 0, day: 15, durationDays: 5 },
       { id: `iem-kato-${year}`, name: `IEM Katowice`, organizer: "IEM", category: "stier", month: 2, day: 2, durationDays: 5 },
       { id: `spring-maj-${year}`, name: year === 2016 ? "MLG Columbus" : "ESL One Katowice", organizer: year === 2016 ? "MLG" : "ESL", category: "major", month: 2, day: 29, durationDays: 6 },
       { id: `epl-s-${year}`, name: `ESL Pro League Finals`, organizer: "ESL", category: "stier", month: 4, day: 11, durationDays: 5 },
       { id: `cologne-${year}`, name: `ESL One Cologne`, organizer: "ESL", category: "major", month: 6, day: 5, durationDays: 6 },
+      { id: `fall-maj-${year}`, name: year === 2015 ? "DreamHack Cluj-Napoca" : "EPICENTER Moscow", organizer: year === 2015 ? "DH" : "ESL", category: year === 2015 ? "major" : "stier", month: 9, day: 28, durationDays: 5 },
       { id: `eleague-${year}`, name: `ELEAGUE Season`, organizer: "EL", category: "stier", month: 10, day: 30, durationDays: 4 }
     ];
   }
 
   if (year <= 2018) {
     return [
-      { id: `hltv-top20-${year}`, name: `HLTV Top 20`, organizer: "HLTV", category: "awards", month: 0, day: 14, durationDays: 6 },
+      { id: `hltv-top20-${year}`, name: `HLTV Top 20 (${year - 1})`, organizer: "HLTV", category: "awards", month: 0, day: 14, durationDays: 6 },
       { id: `winter-maj-${year}`, name: year === 2017 ? "ELEAGUE Atlanta" : "ELEAGUE Boston", organizer: "EL", category: "major", month: 0, day: 22, durationDays: 7 },
       { id: `iem-kato-${year}`, name: `IEM Katowice`, organizer: "IEM", category: "stier", month: 1, day: 27, durationDays: 6 },
+      { id: `dh-masters-${year}`, name: `DreamHack Masters`, organizer: "DH", category: "stier", month: 3, day: 18, durationDays: 5 },
       { id: `cologne-${year}`, name: `ESL One Cologne`, organizer: "ESL", category: "stier", month: 6, day: 3, durationDays: 6 },
       { id: `fall-maj-${year}`, name: year === 2017 ? "PGL Kraków" : "FACEIT London", organizer: year === 2017 ? "PGL" : "ESL", category: "major", month: 8, day: 5, durationDays: 12 },
-      { id: `blast-pro-${year}`, name: `BLAST Pro Series`, organizer: "BLAST", category: "stier", month: 10, day: 2, durationDays: 3 }
+      { id: `blast-pro-${year}`, name: `BLAST Pro Series`, organizer: "BLAST", category: "stier", month: 10, day: 2, durationDays: 3 },
+      { id: `epl-w-${year}`, name: `ESL Pro League Finals`, organizer: "ESL", category: "stier", month: 11, day: 4, durationDays: 6 }
     ];
   }
 
   if (year <= 2022) {
+    const springMajName =
+      year === 2019 ? "IEM Katowice Major"
+      : year === 2020 ? "ESL One Rio (Canceled)"
+      : year === 2021 ? "IEM Cologne"
+      : "PGL Antwerp Major";
+    const fallMajName =
+      year === 2019 ? "StarLadder Berlin Major"
+      : year === 2020 ? "IEM Global Challenge"
+      : year === 2021 ? "PGL Stockholm Major"
+      : "IEM Rio Major";
     return [
-      { id: `hltv-top20-${year}`, name: `HLTV Top 20`, organizer: "HLTV", category: "awards", month: 0, day: 15, durationDays: 6 },
+      { id: `hltv-top20-${year}`, name: `HLTV Top 20 (${year - 1})`, organizer: "HLTV", category: "awards", month: 0, day: 15, durationDays: 6 },
       { id: `iem-kato-${year}`, name: `IEM Katowice`, organizer: "IEM", category: "stier", month: 1, day: 15, durationDays: 12 },
       { id: `epl-${year}`, name: `ESL Pro League`, organizer: "ESL", category: "stier", month: 2, day: 20, durationDays: 14 },
-      { id: `spring-maj-${year}`, name: year === 2022 ? "PGL Antwerp Major" : "IEM Katowice Major", organizer: year === 2022 ? "PGL" : "IEM", category: "major", month: 4, day: 9, durationDays: 14 },
+      { id: `spring-maj-${year}`, name: springMajName, organizer: year === 2022 ? "PGL" : "IEM", category: year === 2019 || year === 2022 ? "major" : "stier", month: 4, day: 9, durationDays: 14 },
       { id: `iem-col-${year}`, name: `IEM Cologne`, organizer: "IEM", category: "stier", month: 6, day: 6, durationDays: 12 },
-      { id: `fall-maj-${year}`, name: year === 2021 ? "PGL Stockholm Major" : "IEM Rio Major", organizer: year === 2021 ? "PGL" : "IEM", category: "major", month: 9, day: 26, durationDays: 14 },
+      { id: `fall-maj-${year}`, name: fallMajName, organizer: year === 2021 ? "PGL" : "IEM", category: year === 2020 ? "stier" : "major", month: 9, day: 26, durationDays: 14 },
       { id: `blast-wf-${year}`, name: `BLAST World Final`, organizer: "BLAST", category: "stier", month: 11, day: 14, durationDays: 5 }
     ];
   }
@@ -82,10 +106,11 @@ function buildEventsForYear(year: number): CalendarEventDef[] {
       { id: `hltv-awards-${year}`, name: `HLTV Awards ${year - 1}`, organizer: "HLTV", category: "awards", month: 0, day: 11, durationDays: 1 },
       { id: `blast-bounty-${year}`, name: `BLAST Bounty`, organizer: "BLAST", category: "stier", month: 0, day: 18, durationDays: 7 },
       { id: `iem-kato-${year}`, name: `IEM Katowice`, organizer: "IEM", category: "stier", month: 1, day: 1, durationDays: 11 },
+      { id: `epl-${year}`, name: `ESL Pro League`, organizer: "ESL", category: "stier", month: 2, day: 16, durationDays: 14 },
       { id: `spring-maj-${year}`, name: year === 2024 ? "PGL Copenhagen Major" : year === 2025 ? "BLAST Austin Major" : "BLAST Paris Major", organizer: year === 2024 ? "PGL" : "BLAST", category: "major", month: 4, day: 15, durationDays: 14 },
       { id: `iem-col-${year}`, name: `IEM Cologne`, organizer: "IEM", category: "stier", month: 7, day: 7, durationDays: 12 },
       { id: `ewc-${year}`, name: `Esports World Cup`, organizer: "EWC", category: "stier", month: 7, day: 21, durationDays: 5 },
-      { id: `winter-maj-${year}`, name: year === 2024 ? "PW Shanghai Major" : "StarLadder Major", organizer: "PGL", category: "major", month: 10, day: 24, durationDays: 14 }
+      { id: `winter-maj-${year}`, name: year === 2024 ? "PW Shanghai Major" : year === 2025 ? "StarLadder Budapest Major" : "BLAST World Final", organizer: year === 2023 ? "BLAST" : "PGL", category: year === 2023 ? "stier" : "major", month: 10, day: 24, durationDays: 14 }
     ];
   }
 
@@ -99,6 +124,7 @@ function buildEventsForYear(year: number): CalendarEventDef[] {
     { id: `epl-${year}`, name: `ESL Pro League`, organizer: "ESL", category: "stier", month: 2, day: 14, durationDays: 14 },
     { id: `spring-maj-${year}`, name: year === 2026 ? "IEM Cologne Major" : `Spring Major ${year}`, organizer: year === 2026 ? "IEM" : "PGL", category: "major", month: 5, day: 10, durationDays: 14 },
     { id: `ewc-${year}`, name: `Esports World Cup`, organizer: "EWC", category: "stier", month: 7, day: 19, durationDays: 5 },
+    { id: `blast-rivals-${year}`, name: `BLAST Rivals`, organizer: "BLAST", category: "stier", month: 9, day: 15, durationDays: 6 },
     { id: `winter-maj-${year}`, name: year === 2026 ? "PGL Major Singapore" : `Winter Major ${year}`, organizer: "PGL", category: "major", month: 11, day: 1, durationDays: 14 }
   ];
 }
