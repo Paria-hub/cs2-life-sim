@@ -66,6 +66,7 @@ import { signExclusiveStreamDeal, trainStratbookEntry } from "./tacticsAndMediaE
 import { evaluateChallengeStatus, validateHofSubmission } from "./challengesEngine";
 import { buyRealEstate, playOpenQualifierMatch, runMajorMediaDay, tickRealEstateMonthly } from "./rmrAndInvestmentsEngine";
 import { getFantasyMarket, resolveFantasyLeague, submitFantasyRoster } from "./fantasyEngine";
+import { draftNewgenIntoOrg, generateNewgensForYear, playRegionalEvent, transferCompetitiveRegion } from "./regionalAndNewgenEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1299,5 +1300,30 @@ describe("QA Red-Team Regression Guards", () => {
     expect(reBuy.ok).toBe(true);
     const reTick = tickRealEstateMonthly(reBuy.next);
     expect(reTick.income).toBe(150);
+  });
+
+  it("supports Lot I-L: Regional Scenes, International Transfer & Newgens Draft", () => {
+    const c = createNewCareer({ name: "RegionPro", originId: "fr", role: "IGL", startYear: 2029, birthYear: 2005, difficulty: "normal" });
+    c.money = 30000;
+    c.elo = 2100;
+
+    // Lot I: Transfer to NA & play NA Regional Event
+    const trRes = transferCompetitiveRegion(c, "NA");
+    expect(trRes.ok).toBe(true);
+    expect(trRes.next.competitiveRegion).toBe("NA");
+    expect(trRes.next.languageBarrierMonths).toBe(2);
+
+    const evRes = playRegionalEvent(trRes.next, "esl_na");
+    expect(evRes.ok).toBe(true);
+
+    // Lot J: Newgens Draft
+    const pool = generateNewgensForYear(2030, "NA");
+    expect(pool).toHaveLength(4);
+    const founded = foundEndgameOrg(evRes.next, "NA Org", "NAO");
+    expect(founded.ok).toBe(true);
+    const withPool = { ...founded.next, newgenPool: pool };
+    const drafted = draftNewgenIntoOrg(withPool, pool[0]!.id);
+    expect(drafted.ok).toBe(true);
+    expect(drafted.next.ownTeam?.members).toHaveLength(1);
   });
 });

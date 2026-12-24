@@ -273,6 +273,28 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
         label={pickLang(lang, { fr: "Courbe Elo & Rating", en: "Elo & Rating Curve", es: "Curva Elo y Rating", pt: "Curva Elo e Rating", ru: "График Elo и Рейтинга", de: "Elo & Rating-Kurve" })}
       />
 
+      {/* Comparateur de Carrière vs Légendes HLTV */}
+      <div className="schedule-box" style={{ marginBottom: 12 }}>
+        <strong style={{ display: "block", marginBottom: 6 }}>
+          ⚖️ {pickLang(lang, { fr: "Comparateur vs Légendes HLTV", en: "Career vs HLTV Legends", es: "Comparador vs Leyendas", pt: "Comparador vs Lendas", ru: "Сравнение с легендами", de: "Vergleich vs HLTV-Legenden" })}
+        </strong>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 6, fontSize: 12 }}>
+          {[
+            { name: "🇫🇷 ZywOo", rating: 1.34, majors: 3, mvps: 20 },
+            { name: "🇺🇦 s1mple", rating: 1.25, majors: 1, mvps: 21 },
+            { name: "🇧🇦 NiKo", rating: 1.20, majors: 0, mvps: 9 },
+            { name: "🇩🇰 dev1ce", rating: 1.18, majors: 4, mvps: 19 }
+          ].map((leg) => (
+            <div key={leg.name} className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+              <strong>{leg.name}</strong>
+              <span className="muted">
+                Rating: <strong>{rating.toFixed(2)}</strong> vs {leg.rating.toFixed(2)} • Majors: <strong>{state.majorsWon}</strong> vs {leg.majors}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Défi Historique & Timeline de Carrière */}
       {state.challengeId && (
         <div className="schedule-box" style={{ marginBottom: 12, borderLeftColor: state.challengeStatus === "won" ? "var(--green)" : state.challengeStatus === "failed" ? "var(--red)" : "var(--gold)" }}>

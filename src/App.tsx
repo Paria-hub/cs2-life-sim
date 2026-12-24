@@ -45,6 +45,7 @@ import { tickOrgMonthlyPayroll } from "./engine/orgOwnerEngine";
 import { tickExclusiveStreamDeal } from "./engine/tacticsAndMediaEngine";
 import { evaluateChallengeStatus } from "./engine/challengesEngine";
 import { tickRealEstateMonthly } from "./engine/rmrAndInvestmentsEngine";
+import { generateNewgensForYear, inferRegionFromOrigin } from "./engine/regionalAndNewgenEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -641,6 +642,11 @@ export function App() {
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
     ].slice(-48);
+    const activeRegion = afterChallenge.competitiveRegion ?? inferRegionFromOrigin(afterChallenge.origin);
+    const nextNewgens = newMonth === 0 && newYear >= 2027
+      ? generateNewgensForYear(newYear, activeRegion)
+      : afterChallenge.newgenPool;
+    const nextBarrier = Math.max(0, (afterChallenge.languageBarrierMonths ?? 0) - 1);
     const proExtraLogs: PlayerState["logs"] = [
       ...afterBuyout.events.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "major" as const })),
       ...afterSponsors.logs.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "normal" as const })),
@@ -668,6 +674,8 @@ export function App() {
       {
         ...afterChallenge,
         eloHistory: nextHistory,
+        newgenPool: nextNewgens,
+        languageBarrierMonths: nextBarrier,
         ap: finalAp,
         injuryMonthsLeft: finalInjury,
         ended: nextWithHistory.suspicion >= 100 ? true : afterChallenge.ended,

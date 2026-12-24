@@ -372,6 +372,26 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
             rating: safeNum(p.rating, 1.0, 0.4, 2.0)
           }))
       : undefined,
+    competitiveRegion:
+      raw.competitiveRegion === "EU" || raw.competitiveRegion === "NA" || raw.competitiveRegion === "SA" || raw.competitiveRegion === "CIS" || raw.competitiveRegion === "ASIA"
+        ? raw.competitiveRegion
+        : undefined,
+    languageBarrierMonths: typeof raw.languageBarrierMonths === "number" ? safeInt(raw.languageBarrierMonths, 0, 0, 6) : undefined,
+    newgenPool: Array.isArray(raw.newgenPool)
+      ? (raw.newgenPool as Array<Record<string, unknown>>)
+          .slice(0, 8)
+          .filter((n) => n && typeof n === "object")
+          .map((n) => ({
+            id: safeStr(n.id, "ng", 32),
+            name: safeStr(n.name, "Talent", 24),
+            flag: safeStr(n.flag, "🇪🇺", 8),
+            role: (n.role === "AWPer" || n.role === "Entry" || n.role === "IGL" || n.role === "Lurker" ? n.role : "Support") as RoleId,
+            age: safeInt(n.age, 17, 15, 22),
+            potential: safeInt(n.potential, 80, 60, 99),
+            elo: safeInt(n.elo, 1900, 1500, 2800),
+            region: (n.region === "NA" || n.region === "SA" || n.region === "CIS" || n.region === "ASIA" ? n.region : "EU") as PlayerState["competitiveRegion"] & string
+          }))
+      : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }

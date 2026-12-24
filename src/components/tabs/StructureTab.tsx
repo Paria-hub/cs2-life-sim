@@ -12,6 +12,7 @@ import {
   recruitOrgPlayer
 } from "../../engine/orgOwnerEngine";
 import { buyRealEstate, REAL_ESTATE_DEFS } from "../../engine/rmrAndInvestmentsEngine";
+import { draftNewgenIntoOrg, generateNewgensForYear, inferRegionFromOrigin } from "../../engine/regionalAndNewgenEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -379,6 +380,28 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {state.year >= 2027 && state.ownTeam.members.length < 5 && (state.newgenPool ?? generateNewgensForYear(state.year, state.competitiveRegion ?? inferRegionFromOrigin(state.origin))).length > 0 && (
+              <div style={{ marginTop: 8 }}>
+                <strong>🌟 Pépites Newgens & Draft Académie (2027+)</strong>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                  {(state.newgenPool ?? generateNewgensForYear(state.year, state.competitiveRegion ?? inferRegionFromOrigin(state.origin))).map((ng) => (
+                    <button
+                      key={ng.id}
+                      className="btn btn-sm"
+                      onClick={() => {
+                        const withPool = state.newgenPool ? state : { ...state, newgenPool: generateNewgensForYear(state.year, state.competitiveRegion ?? inferRegionFromOrigin(state.origin)) };
+                        const res = draftNewgenIntoOrg(withPool, ng.id);
+                        if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                        onUpdate(res.next, `🌟 Pépite draftée : ${ng.flag} ${ng.name} (${ng.age} ans, Pot. ${ng.potential}) !`);
+                        notify(`${ng.name} rejoint ton Org !`);
+                      }}
+                    >
+                      {ng.flag} {ng.name} ({ng.age}a • {ng.role} • {ng.elo} Elo) — 600 $
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>

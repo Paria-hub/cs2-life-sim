@@ -1,4 +1,5 @@
 export type LangCode = "fr" | "en" | "es" | "pt" | "ru" | "de";
+export type CompetitiveRegion = "EU" | "NA" | "SA" | "CIS" | "ASIA";
 export type Difficulty = "normal" | "hard";
 export type RoleId = "AWPer" | "Entry" | "IGL" | "Lurker" | "Support";
 export type TabId =
@@ -282,6 +283,9 @@ export interface PlayerState {
   } | null;
   ownedRealEstate?: Array<"apartment" | "gaming_house" | "cybercafe">;
   eloHistory?: Array<{ year: number; month: number; elo: number; rating: number }>;
+  competitiveRegion?: CompetitiveRegion;
+  languageBarrierMonths?: number;
+  newgenPool?: Array<{ id: string; name: string; flag: string; role: RoleId; age: number; potential: number; elo: number; region: CompetitiveRegion }>;
 }
 
 export interface SaveSlotSummary {

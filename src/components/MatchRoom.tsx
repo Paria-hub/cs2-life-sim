@@ -441,6 +441,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
             <button className="btn btn-primary btn-sm" onClick={shootTiming}>{isFr ? "🎯 TIRER !" : "🎯 SHOOT!"}</button>
             <button className="btn btn-sm" onClick={() => playRound(6, isFr ? "Clutch sécurisé" : "Safe clutch")}>{isFr ? "Jouer safe" : "Play Safe"}</button>
             <button className="btn btn-sm" onClick={() => playRound(10, isFr ? "Entry agressif" : "Aggressive entry")}>{isFr ? "Push agressif" : "Aggressive Push"}</button>
+            <button className="btn btn-sm" onClick={() => playRound(Math.random() < (state.role === "IGL" ? 0.68 : 0.56) ? 12 : -5, isFr ? "IGL Call : A-Split Execute" : "IGL Call: A-Split Execute")}>{isFr ? "🧠 Call A-Split" : "🧠 Call A-Split"}</button>
+            <button className="btn btn-sm" onClick={() => playRound(Math.random() < (state.role === "IGL" ? 0.62 : 0.50) ? 11 : -6, isFr ? "IGL Eco/Force-Buy" : "IGL Eco/Force-Buy")}>{isFr ? "💰 Force / Eco" : "💰 Force / Eco"}</button>
             <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
               {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : (isFr ? "⏸ Timeout utilisé" : "⏸ Timeout used")) : "⏸ Timeout"}
             </button>

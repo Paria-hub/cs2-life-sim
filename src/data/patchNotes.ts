@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-24-r32";
+export const PATCH_REVISION = "2026-12-24-r33";
 
 const item = (
   type: PatchItemType,
@@ -39,6 +39,30 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 }
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
+  {
+    version: "0.0.1+",
+    date: "2026-12-24",
+    tag: "REGIONS & NEWGENS",
+    summary: {
+      fr: "Scènes Régionales (EU/NA/SA/CIS/ASIA), Transferts internationaux, Pépites Newgens 2027+, Calls IGL MatchRoom & Comparateur Légendes HLTV.",
+      en: "Regional Scenes (EU/NA/SA/CIS/ASIA), International Transfers, 2027+ Newgens, IGL MatchRoom Calls & HLTV Legends Comparator.",
+      es: "Escenas Regionales, Fichajes Internacionales, Newgens 2027+, Calls IGL y Comparador de Leyendas.",
+      pt: "Cenários Regionais, Transferências Internacionais, Newgens 2027+, Calls IGL e Comparador de Lendas.",
+      ru: "Региональные сцены, Международные трансферы, Ньюгены 2027+, Команды IGL и Сравнение с легендами.",
+      de: "Regionale Szenen, Internationale Transfers, Newgens 2027+, IGL-Calls & HLTV-Legendenvergleich."
+    },
+    items: [
+      item(
+        "new",
+        "Lots I–L : Scènes Régionales + Transferts, Pépites Newgens (2027–2040+), Calls IGL & Force/Eco en MatchRoom, RPC Anti-Cheat HoF & Comparateur Légendes HLTV.",
+        "Lots I–L: Regional Scenes + Transfers, 2027–2040+ Newgens, MatchRoom IGL Calls & Force/Eco, HoF Anti-Cheat RPC & HLTV Legends Comparator.",
+        "Lotes I–L: Escenas Regionales, Newgens 2027+, Calls IGL en MatchRoom, RPC Anti-Cheat y Comparador HLTV.",
+        "Lotes I–L: Cenários Regionais, Newgens 2027+, Calls IGL na MatchRoom, RPC Anti-Cheat e Comparador HLTV.",
+        "Лоты I–L: Регионы, Ньюгены 2027+, Команды IGL, Anti-Cheat RPC и Сравнение с легендами.",
+        "Lots I–L: Regionale Szenen, Newgens 2027+, IGL-Calls in der MatchRoom, Anti-Cheat-RPC & Legendenvergleich."
+      )
+    ]
+  },
   {
     version: "0.0.1+",
     date: "2026-12-24",

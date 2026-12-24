@@ -15,6 +15,7 @@ import {
   startMajorBracket
 } from "../../engine/majorBracketEngine";
 import { playOpenQualifierMatch, runMajorMediaDay } from "../../engine/rmrAndInvestmentsEngine";
+import { inferRegionFromOrigin, playRegionalEvent, REGION_LABELS, REGIONAL_EVENTS, transferCompetitiveRegion } from "../../engine/regionalAndNewgenEngine";
 import { playCsfx } from "../../engine/sound";
 import type { PlayerState } from "../../types/game";
 
@@ -364,6 +365,57 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           >
             📸 Media Day Major (-1 AP)
           </button>
+        </div>
+      </div>
+
+      {/* Scènes Régionales & Transfert International */}
+      <div style={{ marginTop: 18 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🌍 Scènes Régionales ({REGION_LABELS[state.competitiveRegion ?? inferRegionFromOrigin(state.origin)]})</h3>
+            {(state.languageBarrierMonths ?? 0) > 0 && (
+              <div className="muted" style={{ fontSize: 11.5, color: "var(--gold)" }}>
+                🗣️ Barrière linguistique ({state.languageBarrierMonths} mois restant(s))
+              </div>
+            )}
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {(["EU", "NA", "SA", "CIS", "ASIA"] as const).map((reg) => (
+              <button
+                key={reg}
+                className={`btn btn-sm ${(state.competitiveRegion ?? inferRegionFromOrigin(state.origin)) === reg ? "btn-primary" : ""}`}
+                onClick={() => {
+                  const res = transferCompetitiveRegion(state, reg);
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, `✈️ Transfert international vers ${REGION_LABELS[reg]} !`);
+                  notify(`Région changée : ${REGION_LABELS[reg]}`);
+                }}
+              >
+                {reg}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid-auto">
+          {REGIONAL_EVENTS.filter((e) => e.region === (state.competitiveRegion ?? inferRegionFromOrigin(state.origin))).map((ev) => (
+            <div key={ev.id} className="schedule-box" style={{ marginBottom: 0 }}>
+              <strong>{ev.name}</strong>
+              <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>
+                Min {ev.minElo} Elo • Cashprize {formatMoney(ev.prize)}
+              </div>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  const res = playRegionalEvent(state, ev.id);
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, `🌍 ${ev.name} : ${res.won ? "Victoire" : "Défaite"} (+${formatMoney(res.prize)})`);
+                  notify(res.won ? `🏆 Champion ${ev.name} !` : `Éliminé de ${ev.name}`);
+                }}
+              >
+                Jouer (-1 AP)
+              </button>
+            </div>
+          ))}
         </div>
       </div>
 
