@@ -1,4 +1,4 @@
-[Français](../../CAHIER_DES_CHARGES.md) · [English](./CAHIER_DES_CHARGES.en.md) · [Español](./CAHIER_DES_CHARGES.es.md) · [Português](./CAHIER_DES_CHARGES.pt.md) · [Deutsch](./CAHIER_DES_CHARGES.de.md) · **Русский**
+[Français](../../TECHNICAL_SPECIFICATIONS.md) · [English](./TECHNICAL_SPECIFICATIONS.en.md) · [Español](./TECHNICAL_SPECIFICATIONS.es.md) · [Português](./TECHNICAL_SPECIFICATIONS.pt.md) · [Deutsch](./TECHNICAL_SPECIFICATIONS.de.md) · **Русский**
 
 # Техническое задание — CS2 Life Sim (`v0.0.1`)
 
