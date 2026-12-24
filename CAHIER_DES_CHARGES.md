@@ -33,6 +33,22 @@ Conformément à la documentation officielle **TypeScript** (`typescriptlang.org
 | `noImplicitReturns` | Garantit un retour explicite sur chaque branche | 🎯 Cible `v0.0.2` |
 | `forceConsistentCasingInFileNames` | Évite les erreurs d'imports entre Windows et Linux (GitHub Actions) | 🎯 Cible `v0.0.2` |
 
+### Application web progressive (PWA)
+
+Référence : [MDN, Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps). Objectif : installer le jeu comme une application et pouvoir continuer sa carrière sans connexion.
+
+| Exigence | Détail | Statut actuel |
+| :--- | :--- | :--- |
+| HTTPS | Fourni par GitHub Pages | ✅ Actif |
+| Manifeste | `public/manifest.webmanifest` relié à `index.html` : `name`, `short_name`, `start_url`, `scope`, `display: standalone`, couleurs | ✅ Actif |
+| Icônes | PNG `192×192` et `512×512`, plus une icône `maskable` séparée (aujourd'hui : un seul SVG) | 🎯 Cible `v0.1.0` |
+| Identité | Champ `id` stable dans le manifeste | 🎯 Cible `v0.1.0` |
+| Hors ligne | Service worker qui met en cache l'interface et les ressources du jeu | 🎯 Cible `v0.1.0` |
+| Fonctions en ligne | Sans réseau, le classement et le compte affichent un message clair ; les réponses Supabase ne sont jamais mises en cache | 🎯 Cible `v0.1.0` |
+| Mise à jour | Une nouvelle version remplace l'ancien cache, sans toucher aux sauvegardes locales | 🎯 Cible `v0.1.0` |
+
+**Critères d'acceptation** : installation réussie sur Chrome ou Edge (ordinateur) et sur Android ; relance hors ligne avec chargement d'une carrière existante ; mise à jour vérifiée avec les 4 emplacements de sauvegarde intacts.
+
 ### Découpage modulaire (`src/`)
 ```text
 src/
@@ -117,4 +133,5 @@ src/
   - Bouton `📋 Partager` + tri dans `HoF`.
   - Traduction complète de l'intérieur des onglets (`EN / ES / PT / RU`).
 - **`v0.1.0` (Alpha publique)** :
+  - PWA complète : icônes PNG, `id`, service worker, jeu hors ligne et mise à jour sans perte de sauvegarde (voir section 2).
   - Parité **100 %** + QA complète verte → bascule sur GitHub Pages (`main`).
