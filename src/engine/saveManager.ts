@@ -397,3 +397,68 @@ export async function pullSlotsFromCloud(
     return { ok: false, pulled: 0, message: "Erreur réseau lors de la restauration Cloud." };
   }
 }
+
+export async function syncSingleSlotToCloud(
+  accessToken: string,
+  userId: string,
+  slot: number
+): Promise<boolean> {
+  if (slot < 1 || slot > MAX_SAVE_SLOTS) return false;
+  const local = loadFromSlot(slot);
+  if (!local) return false;
+  const now = Date.now();
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/cloud_saves`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_CONFIG.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates"
+      },
+      body: JSON.stringify({
+        user_id: userId,
+        slot,
+        payload: { ...local, cloudSyncedAt: now },
+        updated_at: new Date(now).toISOString()
+      })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export interface CloudSlotComparison {
+  slot: number;
+  localSummary: string | null;
+  cloudSummary: string;
+}
+
+export async function previewCloudSaves(
+  accessToken: string,
+  userId: string
+): Promise<CloudSlotComparison[]> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_CONFIG.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(userId)}&select=slot,payload`,
+      { headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!res.ok) return [];
+    const rows = (await res.json()) as Array<{ slot?: number; payload?: Record<string, unknown> }>;
+    const out: CloudSlotComparison[] = [];
+    for (const row of rows) {
+      if (typeof row.slot !== "number" || row.slot < 1 || row.slot > MAX_SAVE_SLOTS || !row.payload) continue;
+      const cloud = normalizeLegacySave(row.payload);
+      const local = loadFromSlot(row.slot);
+      out.push({
+        slot: row.slot,
+        localSummary: local ? `${local.name} (${local.year}, ${local.elo} Elo)` : null,
+        cloudSummary: `${cloud.name} (${cloud.year}, ${cloud.elo} Elo)`
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}

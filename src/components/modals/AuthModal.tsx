@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { signInAccount, signOutAccount, signUpAccount, type AuthSession, type UserProfile } from "../../engine/auth";
 import { pickLang } from "../../i18n/uiText";
-import { pullSlotsFromCloud, syncSlotsToCloud } from "../../engine/saveManager";
+import { previewCloudSaves, pullSlotsFromCloud, syncSlotsToCloud, type CloudSlotComparison } from "../../engine/saveManager";
 import type { LangCode } from "../../types/game";
 
 interface Props {
@@ -96,8 +96,12 @@ export function AuthModal({ session, profile, onAuthChange, onClose, lang = "fr"
                 disabled={busy}
                 onClick={async () => {
                   setBusy(true);
+                  const preview = await previewCloudSaves(session.accessToken, session.userId);
                   const res = await pullSlotsFromCloud(session.accessToken, session.userId);
-                  setMsg({ kind: res.ok ? "ok" : "error", text: res.message });
+                  const detail = preview.length > 0
+                    ? ` [${preview.map((p: CloudSlotComparison) => `S${p.slot}: ${p.cloudSummary}`).join(" | ")}]`
+                    : "";
+                  setMsg({ kind: res.ok ? "ok" : "error", text: `${res.message}${detail}` });
                   setBusy(false);
                 }}
               >

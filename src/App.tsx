@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { CAREER_JOBS, ESEA_OFFICIAL_RANKS, getAvailableJobs } from "./data/gameData";
 import type { FamilyOriginDef, TraitDef } from "./data/creatorData";
 import { createNewCareer } from "./engine/gameLogic";
-import { deleteSlot, getActiveSlot, listSaveSlots, loadFromSlot, saveToSlot, setActiveSlot } from "./engine/saveManager";
+import { deleteSlot, getActiveSlot, listSaveSlots, loadFromSlot, saveToSlot, setActiveSlot, syncSingleSlotToCloud } from "./engine/saveManager";
 import { isSoundEnabled, playBeep, toggleSound } from "./engine/sound";
 import { clamp, formatMoney, formatStars, getFaceitLvl, getPlayerStars, rand } from "./engine/utils";
 import { getInitialLang, getTranslations, persistLang } from "./i18n";
@@ -633,6 +633,9 @@ export function App() {
       { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" }
     );
     notify(`📅 ${t.months[newMonth]} ${newYear} ! (+${totalPay} $)`);
+    if (authSession) {
+      void syncSingleSlotToCloud(authSession.accessToken, authSession.userId, getActiveSlot());
+    }
   };
 
   if (!state) {
