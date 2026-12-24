@@ -160,6 +160,29 @@ const DICT: Record<LangCode, Translations> = {
       aim: "Аим / Точность", sense: "Игровое чутьё", mental: "Ментал", clutch: "Клатч", energy: "Энергия", health: "Здоровье", form: "Форма", rep: "Репутация"
     },
     patchNotes: "Обновления"
+  },
+  de: {
+    startBtn: "Karriere starten",
+    subtitle: "React + TypeScript v0.0.1 — strikt typisiert, V19-Spielstände kompatibel.",
+    nextMonth: "⏭ Nächster Monat (6 AP)",
+    spendApFirst: "Restliche AP ausgeben",
+    workFirst: "🌅 1 Morgenjob erledigen",
+    months: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+    tabs: {
+      play: "Start", faceit: "FACEIT", esea: "ESEA", comps: "LAN / Cups", academy: "Akademien",
+      contracts: "Verträge", seek: "Seek Team", proteam: "Pro-Team", structure: "Struktur", hltv: "HLTV",
+      youtube: "YT / Twitch", social: "X / Pulse", relations: "Kontakte", shop: "PC-Setup", cases: "Kisten", dark: "Schwarzmarkt", hof: "HoF"
+    },
+    groups: { career: "KARRIERE", compete: "WETTKAMPF", scene: "SZENE", media: "MEDIEN & GEAR" },
+    home: {
+      dailySchedule: "Tagesplan", morning: "01. Morgen — Erholung & Arbeit", afternoon: "02. Nachmittag — Training",
+      evening: "03. Abend — Wettkampf & Stream", quickActions: "Schnellaktionen & Skip", attributesLog: "Attribute & Protokoll",
+      expenses: "Ausgaben", done: "Erledigt", required: "Erforderlich", nap: "Nickerchen", workout: "Sport", demos: "Demos & Map-Pool",
+      startFaceit: "FACEIT-Match starten (-1 AP)", matches: "Spiele", yearsOld: "J.", loyalty: "Loyalität",
+      friends: "FACEIT/ESEA-Freunde", caffeine: "Koffein", povPost: "POV / Handcam posten (-1 AP)", povPosted: "✓ POV gepostet",
+      aim: "Aim / Präzision", sense: "Game Sense", mental: "Mental", clutch: "Clutch", energy: "Energie", health: "Gesundheit", form: "Form", rep: "Ruf"
+    },
+    patchNotes: "Patch Notes"
   }
 };
 

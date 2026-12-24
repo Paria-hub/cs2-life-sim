@@ -1,12 +1,14 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
-import { clamp, getFaceitLvl } from "../../engine/utils";
+import { clamp, formatMoney, getFaceitLvl } from "../../engine/utils";
+import { isFplEligible, playFplMatch } from "../../engine/proCareerEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
   state: PlayerState;
   onStartMatch: () => void;
+  onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
   lang?: LangCode;
 }
@@ -112,7 +114,7 @@ function getCurrentLadderStep(elo: number): string {
   return "Pugs Faceit";
 }
 
-export function FaceitTab({ state, onStartMatch, notify, lang = "fr" }: Props) {
+export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }: Props) {
   const [queueMode, setQueueMode] = useState<QueueMode>("solo");
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
 
@@ -453,6 +455,35 @@ export function FaceitTab({ state, onStartMatch, notify, lang = "fr" }: Props) {
             onClick={handleStart}
           >
             ▶ Jouer (-1 AP)
+          </button>
+        </div>
+      </div>
+
+      {/* FPL / Rank S Pro Queue */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>⚡ FPL / Rank S (Sur invitation)</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Débloqué à FACEIT Lvl 10 (2001+ Elo) ou ESEA Rank A+ • {state.fplWeeklyPoints ?? 0} pts • {state.fplSeasonWins ?? 0} victoires
+            </div>
+          </div>
+          <button
+            className="btn btn-primary btn-sm"
+            disabled={!isFplEligible(state)}
+            onClick={() => {
+              const res = playFplMatch(state);
+              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              onUpdate(
+                res.next,
+                res.won
+                  ? `⚡ Victoire FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash)})`
+                  : `⚡ Défaite FPL/Rank S (${res.pointsDelta} pts)`
+              );
+              notify(res.won ? `🏆 Win FPL ! +${res.pointsDelta} pts` : `Défaite FPL (${res.pointsDelta} pts)`);
+            }}
+          >
+            {isFplEligible(state) ? "Jouer FPL / Rank S (-1 AP)" : "🔒 Lvl 10 / Rank A+ requis"}
           </button>
         </div>
       </div>

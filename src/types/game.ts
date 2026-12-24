@@ -1,4 +1,4 @@
-export type LangCode = "fr" | "en" | "es" | "pt" | "ru";
+export type LangCode = "fr" | "en" | "es" | "pt" | "ru" | "de";
 export type Difficulty = "normal" | "hard";
 export type RoleId = "AWPer" | "Entry" | "IGL" | "Lurker" | "Support";
 export type TabId =
@@ -60,6 +60,9 @@ export interface Contract {
   minPrac: number;
   minChemistry: number;
   majorsAtSign: number;
+  buyoutClause?: number;
+  negotiated?: boolean;
+  agentCutPct?: number;
   replaced5Star?: {
     name: string;
     stars: number;
@@ -235,6 +238,22 @@ export interface PlayerState {
     }>;
   };
   _savedAt?: number;
+  agentTier?: 0 | 1 | 2 | 3;
+  activeBrandSponsors?: BrandSponsorContract[];
+  majorStickers?: MajorStickerEntry[];
+  rosterManiaLog?: Array<{ date: string; summary: string }>;
+  bootcampPrep?: { eventName: string; targetTeam: string; maps: string[]; bonusRating: number; monthKey: string } | null;
+  lanTravelState?: { jetlagPenalty: number; visaIssue: boolean; prepPaid: boolean; monthKey: string } | null;
+  fplInvited?: boolean;
+  fplRankSJoined?: boolean;
+  fplWeeklyPoints?: number;
+  fplSeasonWins?: number;
+  fplMatchesThisMonth?: number;
+  fplMonthKey?: string;
+  rivalryRecords?: Record<string, { wins: number; losses: number; lastDate: string }>;
+  pendingInterview?: { opponent: string; eventName: string; won: boolean } | null;
+  fatigueScore?: number;
+  cloudSyncedAt?: number;
 }
 
 export interface SaveSlotSummary {
@@ -405,4 +424,23 @@ export interface OrgLedgerEntry {
   label: string;
   amount: number;
   kind: "prize" | "travel" | "salary" | "entry" | "sponsor";
+}
+
+export interface BrandSponsorContract {
+  id: string;
+  name: string;
+  monthlyCash: number;
+  minStreams: number;
+  minRank: number | null;
+  isRisky: boolean;
+  monthsLeft: number;
+}
+
+export interface MajorStickerEntry {
+  year: number;
+  majorName: string;
+  team: string;
+  rarity: "Paper" | "Holo" | "Gold";
+  passiveIncome: number;
+  monthsLeft: number;
 }

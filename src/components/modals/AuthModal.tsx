@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { signInAccount, signOutAccount, signUpAccount, type AuthSession, type UserProfile } from "../../engine/auth";
 import { pickLang } from "../../i18n/uiText";
+import { pullSlotsFromCloud, syncSlotsToCloud } from "../../engine/saveManager";
 import type { LangCode } from "../../types/game";
 
 interface Props {
@@ -76,6 +77,32 @@ export function AuthModal({ session, profile, onAuthChange, onClose, lang = "fr"
                   {pickLang(lang, { fr: "Accès Admin Panel actif dans la barre du jeu.", en: "Admin Panel access active in topbar.", es: "Acceso Admin activo.", pt: "Acesso Admin ativo.", ru: "Доступ к Админ-панели активен." })}
                 </div>
               )}
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const res = await syncSlotsToCloud(session.accessToken, session.userId);
+                  setMsg({ kind: res.ok ? "ok" : "error", text: res.message });
+                  setBusy(false);
+                }}
+              >
+                ☁️ {pickLang(lang, { fr: "Sauvegarder sur Cloud", en: "Push to Cloud", es: "Subir a la Nube", pt: "Enviar p/ Nuvem", ru: "В облако", de: "In Cloud sichern" })}
+              </button>
+              <button
+                className="btn btn-sm"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const res = await pullSlotsFromCloud(session.accessToken, session.userId);
+                  setMsg({ kind: res.ok ? "ok" : "error", text: res.message });
+                  setBusy(false);
+                }}
+              >
+                ☁️ {pickLang(lang, { fr: "Restaurer du Cloud", en: "Pull from Cloud", es: "Bajar de la Nube", pt: "Baixar da Nuvem", ru: "Из облака", de: "Aus Cloud laden" })}
+              </button>
             </div>
             <button className="btn btn-danger btn-sm" disabled={busy} onClick={handleLogout}>
               {pickLang(lang, { fr: "Se déconnecter", en: "Sign out", es: "Cerrar sesión", pt: "Sair", ru: "Выйти" })}

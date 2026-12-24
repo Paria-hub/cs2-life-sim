@@ -3,6 +3,13 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { COACH_DEFS, getLocalLansForPlayer, ONLINE_CUPS, type LocalLanDef, type OnlineCupDef } from "../../data/tournamentsData";
 import { clamp, formatMoney, rand } from "../../engine/utils";
+import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
+import {
+  prepareLanTravel,
+  recordRivalryResult,
+  resolvePostMatchInterview,
+  startMajorBootcamp
+} from "../../engine/proCareerEngine";
 import type { PlayerState } from "../../types/game";
 
 const COACH_MIN_ELO = 2000;
@@ -63,7 +70,9 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     const cost = state.contract ? 0 : c.entryFee;
     if (state.money < cost) { notify(`Budget insuffisant (${formatMoney(cost)}) !`); return; }
     const coachBonus = activeCoach ? activeCoach.winBonus : 0;
-    const prob = clamp(Math.round(48 + (state.pracLevel - 30) * 0.3 + (state.stats.aim - 50) * 0.35 - state.tiltLevel * 0.25 + coachBonus), 18, 88);
+    const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+    const bootcampBonus = state.bootcampPrep?.monthKey === mk ? 6 : 0;
+    const prob = clamp(Math.round(48 + (state.pracLevel - 30) * 0.3 + (state.stats.aim - 50) * 0.35 - state.tiltLevel * 0.25 + coachBonus + bootcampBonus), 18, 88);
     const won = Math.random() * 100 < prob;
     const gain = won ? c.prize : rand(0, Math.round(c.prize * 0.15));
     const fansGain = won ? c.fans : Math.round(c.fans * 0.25);
@@ -87,7 +96,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     const totalCost = (state.contract ? 0 : lan.entryFee + lan.travelCost) + comfortFee;
     if (state.money < totalCost) { notify(`Budget insuffisant (${formatMoney(totalCost)}) !`); return; }
     const coachBonus = activeCoach ? activeCoach.winBonus : 0;
-    const prob = clamp(Math.round(46 + (state.pracLevel - 25) * 0.3 + (state.stats.aim - 50) * 0.35 - state.tiltLevel * 0.22 + (travel === "comfort" ? 5 : 0) + coachBonus), 18, 88);
+    const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+    const bootcampBonus = state.bootcampPrep?.monthKey === mk ? 6 : 0;
+    const travelBonus = state.lanTravelState?.monthKey === mk && state.lanTravelState.prepPaid ? 3 : 0;
+    const prob = clamp(Math.round(46 + (state.pracLevel - 25) * 0.3 + (state.stats.aim - 50) * 0.35 - state.tiltLevel * 0.22 + (travel === "comfort" ? 5 : 0) + coachBonus + bootcampBonus + travelBonus), 18, 88);
     const won = Math.random() * 100 < prob;
     const gain = won ? lan.prize : rand(0, Math.round(lan.prize * 0.15));
     const fansGain = won ? lan.fans : Math.round(lan.fans * 0.25);
@@ -101,7 +113,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ledgerUpdate.unshift({ id: `lan-prz-${Date.now()}`, date: dateStr, label: `Cashprize ${lan.name}`, amount: gain, kind: "prize" });
     }
 
-    onUpdate({
+    const baseAfterLan: PlayerState = {
       ...state,
       ap: state.ap - 1,
       lansPlayed: state.lansPlayed + 1,
@@ -110,12 +122,15 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       fans: state.fans + fansGain,
       orgLedger: ledgerUpdate.slice(0, 30),
       ownTeam: state.ownTeam && won ? { ...state.ownTeam, localLanWins: state.ownTeam.localLanWins + 1 } : state.ownTeam,
+      pendingInterview: { opponent: lan.name, eventName: lan.city, won },
       stats: {
         ...state.stats,
         energy: clamp(state.stats.energy - (travel === "eco" ? 20 : 12)),
         form: clamp(state.stats.form + (travel === "comfort" ? 4 : 0))
       }
-    }, won ? `🏆 Victoire LAN ${lan.name} (${lan.city}) (+${formatMoney(gain)})` : `LAN ${lan.name} (${lan.city}) terminée (${formatMoney(gain)})`);
+    };
+    const withRivalry = recordRivalryResult(baseAfterLan, lan.name, won);
+    onUpdate(withRivalry, won ? `🏆 Victoire LAN ${lan.name} (${lan.city}) (+${formatMoney(gain)})` : `LAN ${lan.name} (${lan.city}) terminée (${formatMoney(gain)})`);
     notify(won ? `🏆 Champion LAN : ${lan.name} !` : `Éliminé de ${lan.name}`);
   };
 
@@ -142,8 +157,44 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <option value="comfort">{pickLang(lang, { fr: "Voyage LAN : Confort (+180 $, +Forme)", en: "LAN Travel: Comfort (+$180, +Form)", es: "Viaje LAN: Confort (+180 $, +Forma)", pt: "Viagem LAN: Conforto (+180 $, +Forma)", ru: "Поездка LAN: Комфорт (+180 $, +Форма)" })}</option>
           </select>
           <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 14} onClick={runPrac}>🎯 PRAC (-1 AP)</button>
+          <button
+            className="btn btn-sm"
+            onClick={() => {
+              const pool = getActiveMapPoolForDate(state.year, state.month);
+              const res = startMajorBootcamp(state, "Major / IEM Prep", "Top Rival", pool.slice(0, 2));
+              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              onUpdate(res.next, `🎯 Bootcamp & Anti-Strat (${pool.slice(0, 2).join(", ")}) prêt !`);
+              notify("Bootcamp Anti-Strat activé (+8% PRAC, bonus map) !");
+            }}
+          >
+            🏕️ Bootcamp Anti-Strat (-2 AP)
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={() => {
+              const res = prepareLanTravel(state);
+              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              onUpdate(res.next, "✈️ Logistique LAN / Visa préparée (0 jetlag).");
+              notify("Voyage LAN & Visa validés !");
+            }}
+          >
+            ✈️ Prep Visa / Jetlag
+          </button>
         </div>
       </div>
+
+      {state.pendingInterview && (
+        <div className="schedule-box" style={{ marginBottom: 12, borderLeftColor: "var(--gold)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <strong>🎙️ Interview Post-Match — {state.pendingInterview.opponent} ({state.pendingInterview.won ? "Victoire" : "Défaite"})</strong>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "humble"), "🎙️ Interview humble (+Rép, +Fans)")}>🤝 Humble</button>
+              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "analytical"), "🎙️ Interview analytique (+Rép, +Fans)")}>🧠 Analytique</button>
+              <button className="btn btn-sm btn-danger" onClick={() => onUpdate(resolvePostMatchInterview(state, "trashtalk"), "🔥 Trashtalk en interview (+Buzz 𝕏 Pulse !)")}>🔥 Trashtalk</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>

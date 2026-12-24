@@ -286,6 +286,7 @@ export function StartScreen({
             <option value="es">ES</option>
             <option value="pt">PT</option>
             <option value="ru">RU</option>
+            <option value="de">DE</option>
           </select>
           <button
             className="btn btn-sm"

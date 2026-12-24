@@ -1,5 +1,6 @@
 import type { PlayerState, SaveSlotSummary } from "../types/game";
 import { clampStatsToAgeCaps } from "./balanceEngine";
+import { SUPABASE_CONFIG } from "../data/gameData";
 import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
@@ -183,6 +184,87 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     mapPool: (raw.mapPool && typeof raw.mapPool === "object" && !Array.isArray(raw.mapPool)) ? (raw.mapPool as Record<string, number>) : undefined,
     pickemMedals: Array.isArray(raw.pickemMedals) ? (raw.pickemMedals as NonNullable<PlayerState["pickemMedals"]>).slice(0, 40) : undefined,
     eseaState: (raw.eseaState && typeof raw.eseaState === "object" && !Array.isArray(raw.eseaState)) ? (raw.eseaState as PlayerState["eseaState"]) : undefined,
+    agentTier: raw.agentTier === 1 || raw.agentTier === 2 || raw.agentTier === 3 ? raw.agentTier : 0,
+    activeBrandSponsors: Array.isArray(raw.activeBrandSponsors)
+      ? (raw.activeBrandSponsors as Array<Record<string, unknown>>)
+          .slice(0, 2)
+          .filter((s) => s && typeof s === "object" && typeof s.id === "string")
+          .map((s) => ({
+            id: safeStr(s.id, "sponsor", 32),
+            name: safeStr(s.name, "Sponsor", 48),
+            monthlyCash: safeInt(s.monthlyCash, 0, 0, 6000),
+            minStreams: safeInt(s.minStreams, 1, 0, 5),
+            minRank: typeof s.minRank === "number" ? safeInt(s.minRank, 32, 1, 32) : null,
+            isRisky: Boolean(s.isRisky),
+            monthsLeft: safeInt(s.monthsLeft, 1, 1, 12)
+          }))
+      : undefined,
+    majorStickers: Array.isArray(raw.majorStickers)
+      ? (raw.majorStickers as Array<Record<string, unknown>>)
+          .slice(0, 24)
+          .filter((s) => s && typeof s === "object")
+          .map((s) => ({
+            year: safeInt(s.year, 2026, 2013, 2100),
+            majorName: safeStr(s.majorName, "Major", 48),
+            team: safeStr(s.team, "Mix", 40),
+            rarity: (s.rarity === "Gold" || s.rarity === "Holo" ? s.rarity : "Paper") as "Paper" | "Holo" | "Gold",
+            passiveIncome: safeInt(s.passiveIncome, 120, 0, 750),
+            monthsLeft: safeInt(s.monthsLeft, 0, 0, 3)
+          }))
+      : undefined,
+    rosterManiaLog: Array.isArray(raw.rosterManiaLog) ? (raw.rosterManiaLog as NonNullable<PlayerState["rosterManiaLog"]>).slice(0, 12) : undefined,
+    bootcampPrep:
+      raw.bootcampPrep && typeof raw.bootcampPrep === "object" && !Array.isArray(raw.bootcampPrep)
+        ? {
+            eventName: safeStr((raw.bootcampPrep as Record<string, unknown>).eventName, "Event", 48),
+            targetTeam: safeStr((raw.bootcampPrep as Record<string, unknown>).targetTeam, "Rival", 48),
+            maps: Array.isArray((raw.bootcampPrep as Record<string, unknown>).maps)
+              ? ((raw.bootcampPrep as Record<string, unknown>).maps as unknown[]).filter((m): m is string => typeof m === "string").slice(0, 2)
+              : [],
+            bonusRating: safeNum((raw.bootcampPrep as Record<string, unknown>).bonusRating, 0, 0, 0.08),
+            monthKey: safeStr((raw.bootcampPrep as Record<string, unknown>).monthKey, "", 12)
+          }
+        : undefined,
+    lanTravelState:
+      raw.lanTravelState && typeof raw.lanTravelState === "object" && !Array.isArray(raw.lanTravelState)
+        ? {
+            jetlagPenalty: safeNum((raw.lanTravelState as Record<string, unknown>).jetlagPenalty, 0, -0.1, 0),
+            visaIssue: Boolean((raw.lanTravelState as Record<string, unknown>).visaIssue),
+            prepPaid: Boolean((raw.lanTravelState as Record<string, unknown>).prepPaid),
+            monthKey: safeStr((raw.lanTravelState as Record<string, unknown>).monthKey, "", 12)
+          }
+        : undefined,
+    fplInvited: Boolean(raw.fplInvited),
+    fplRankSJoined: Boolean(raw.fplRankSJoined),
+    fplWeeklyPoints: typeof raw.fplWeeklyPoints === "number" ? safeInt(raw.fplWeeklyPoints, 0, 0, 50_000) : undefined,
+    fplSeasonWins: typeof raw.fplSeasonWins === "number" ? safeInt(raw.fplSeasonWins, 0, 0, 5000) : undefined,
+    fplMatchesThisMonth: typeof raw.fplMatchesThisMonth === "number" ? safeInt(raw.fplMatchesThisMonth, 0, 0, 4) : undefined,
+    fplMonthKey: typeof raw.fplMonthKey === "string" ? raw.fplMonthKey.slice(0, 12) : undefined,
+    rivalryRecords:
+      raw.rivalryRecords && typeof raw.rivalryRecords === "object" && !Array.isArray(raw.rivalryRecords)
+        ? Object.fromEntries(
+            Object.entries(raw.rivalryRecords as Record<string, Record<string, unknown>>)
+              .slice(0, 50)
+              .map(([k, v]) => [
+                k.slice(0, 48),
+                {
+                  wins: safeInt(v?.wins, 0, 0, 1000),
+                  losses: safeInt(v?.losses, 0, 0, 1000),
+                  lastDate: safeStr(v?.lastDate, "", 16)
+                }
+              ])
+          )
+        : undefined,
+    pendingInterview:
+      raw.pendingInterview && typeof raw.pendingInterview === "object" && !Array.isArray(raw.pendingInterview)
+        ? {
+            opponent: safeStr((raw.pendingInterview as Record<string, unknown>).opponent, "Opponent", 48),
+            eventName: safeStr((raw.pendingInterview as Record<string, unknown>).eventName, "LAN", 48),
+            won: Boolean((raw.pendingInterview as Record<string, unknown>).won)
+          }
+        : undefined,
+    fatigueScore: typeof raw.fatigueScore === "number" ? safeNum(raw.fatigueScore, 15, 0, 100) : undefined,
+    cloudSyncedAt: typeof raw.cloudSyncedAt === "number" ? safeInt(raw.cloudSyncedAt, 0, 0, Date.now() + 86_400_000) : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }
@@ -239,4 +321,79 @@ export function deleteSlot(slot: number): Promise<void> {
   if (slot === 1) localStorage.removeItem(LEGACY_SAVE_KEY);
   if (shouldDecrement) return pingGlobalStatRpc("decrement_total_careers");
   return Promise.resolve();
+}
+
+/**
+ * Optional Supabase Cloud Save sync (PC <-> Mobile PWA) for authenticated users.
+ * Every pulled slot passes through `normalizeLegacySave` to prevent tampering.
+ */
+export async function syncSlotsToCloud(
+  accessToken: string,
+  userId: string
+): Promise<{ ok: boolean; synced: number; message: string }> {
+  try {
+    let synced = 0;
+    const now = Date.now();
+    for (let slot = 1; slot <= MAX_SAVE_SLOTS; slot++) {
+      const local = loadFromSlot(slot);
+      if (!local) continue;
+      const payload = { ...local, cloudSyncedAt: now };
+      const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/cloud_saves`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_CONFIG.anonKey,
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates"
+        },
+        body: JSON.stringify({
+          user_id: userId,
+          slot,
+          payload,
+          updated_at: new Date(now).toISOString()
+        })
+      });
+      if (res.ok) synced += 1;
+    }
+    return {
+      ok: synced > 0,
+      synced,
+      message: synced > 0 ? `☁️ ${synced} slot(s) synchronisé(s) sur le Cloud.` : "Aucun slot local à synchroniser (ou table cloud_saves non configurée)."
+    };
+  } catch {
+    return { ok: false, synced: 0, message: "Erreur réseau lors de la sync Cloud." };
+  }
+}
+
+export async function pullSlotsFromCloud(
+  accessToken: string,
+  userId: string
+): Promise<{ ok: boolean; pulled: number; message: string }> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_CONFIG.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(userId)}&select=slot,payload`,
+      {
+        headers: {
+          apikey: SUPABASE_CONFIG.anonKey,
+          Authorization: `Bearer ${accessToken}`
+        }
+      }
+    );
+    if (!res.ok) return { ok: false, pulled: 0, message: "Cloud Save indisponible." };
+    const rows = (await res.json()) as Array<{ slot?: number; payload?: Record<string, unknown> }>;
+    let pulled = 0;
+    for (const row of rows) {
+      if (typeof row.slot !== "number" || row.slot < 1 || row.slot > MAX_SAVE_SLOTS || !row.payload) continue;
+      const rawTs = typeof row.payload._savedAt === "number" && Number.isFinite(row.payload._savedAt) ? row.payload._savedAt : 0;
+      const sanitized = normalizeLegacySave(row.payload);
+      const local = loadFromSlot(row.slot);
+      if (!local || rawTs >= (local._savedAt ?? 0)) {
+        saveToSlot(row.slot, sanitized);
+        pulled += 1;
+      }
+    }
+    return { ok: true, pulled, message: `☁️ ${pulled} slot(s) restauré(s) depuis le Cloud.` };
+  } catch {
+    return { ok: false, pulled: 0, message: "Erreur réseau lors de la restauration Cloud." };
+  }
 }

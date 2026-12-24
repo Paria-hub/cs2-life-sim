@@ -35,6 +35,13 @@ import { getEraHistoricalEvents } from "./data/teamHistory";
 import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
 import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
 import {
+  applyMonthlyFatigueAndHealth,
+  checkMidSeasonBuyoutAndBench,
+  runRosterManiaIfBreak,
+  tickMonthlyBrandSponsors,
+  tickMonthlyStickers
+} from "./engine/proCareerEngine";
+import {
   applyYearlyAgeDecline,
   clampStatsToAgeCaps,
   getAgeStatCaps,
@@ -473,7 +480,9 @@ export function App() {
     const newAge = newMonth === 0 ? state.age + 1 : state.age;
     const twitchPay = Math.round(state.twitchSubs * 2.5);
     const acPay = state.academy?.allowance ?? 0;
-    const proPay = state.contract ? (state.contract.benched ? Math.round(state.contract.salary * 0.45) : state.contract.salary) : 0;
+    const rawProPay = state.contract ? (state.contract.benched ? Math.round(state.contract.salary * 0.45) : state.contract.salary) : 0;
+    const agentCut = state.contract?.agentCutPct ?? 0;
+    const proPay = Math.round(rawProPay * (1 - agentCut / 100));
     const richPay = state.traits?.some((tr) => tr.id === "rich_family") ? 300 : 0;
     const activeCoach = getActiveCoachDef(state.activeCoachId);
     const coachCost = Math.max(activeCoach ? activeCoach.monthlyCost : 0, state.coachDueThisMonth ?? 0);
@@ -592,14 +601,34 @@ export function App() {
       : null;
     if (coachLog) worldLogs.unshift(coachLog);
     const nextSocial = appendSocialPosts(nextWithHistory.socialFeed, generateSocialPulse(nextWithHistory, `${newYear}-${newMonth + 1}`));
+    // Lot 1 & 2 monthly ticks: buyout/bench, brand sponsors, Major stickers, Roster Mania, fatigue/burnout
+    const afterBuyout = checkMidSeasonBuyoutAndBench({ ...nextWithHistory, socialFeed: nextSocial });
+    const afterSponsors = tickMonthlyBrandSponsors(afterBuyout.next);
+    const afterStickers = tickMonthlyStickers(afterSponsors.next);
+    const afterMania = runRosterManiaIfBreak(afterStickers.next);
+    const afterFatigue = applyMonthlyFatigueAndHealth(afterMania);
+    const proExtraLogs: PlayerState["logs"] = [
+      ...afterBuyout.events.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "major" as const })),
+      ...afterSponsors.logs.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "normal" as const })),
+      ...(afterStickers.earned > 0
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: `🏷️ Revenus Stickers Major : +${formatMoney(afterStickers.earned)}`, kind: "good" as const }]
+        : []),
+      ...(afterFatigue.warning
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterFatigue.warning, kind: "bad" as const }]
+        : [])
+    ];
+    const finalInjury = Math.max(nextInjury, afterFatigue.next.injuryMonthsLeft ?? 0);
+    const finalAp = finalInjury > 0 && nextInjury === 0 ? Math.max(3, afterFatigue.next.ap - 1) : afterFatigue.next.ap;
+    const baseLogs = coachLog ? [coachLog, ...afterFatigue.next.logs] : afterFatigue.next.logs;
     commit(
       {
-        ...nextWithHistory,
-        socialFeed: nextSocial,
-        ended: nextWithHistory.suspicion >= 100 ? true : nextWithHistory.ended,
-        banType: nextWithHistory.suspicion >= 100 ? "VAC BAN" : nextWithHistory.banType,
+        ...afterFatigue.next,
+        ap: finalAp,
+        injuryMonthsLeft: finalInjury,
+        ended: nextWithHistory.suspicion >= 100 ? true : afterFatigue.next.ended,
+        banType: nextWithHistory.suspicion >= 100 ? "VAC BAN" : afterFatigue.next.banType,
         pendingEventId: nextPendingEventId,
-        logs: coachLog ? [coachLog, ...nextWithHistory.logs].slice(0, 60) : nextWithHistory.logs
+        logs: [...proExtraLogs, ...baseLogs].slice(0, 60)
       },
       { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" }
     );
@@ -702,6 +731,7 @@ export function App() {
               <option value="es">ES</option>
               <option value="pt">PT</option>
               <option value="ru">RU</option>
+              <option value="de">DE</option>
             </select>
             <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour" aria-label="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
             <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son" aria-label="Son">{soundOn ? "🔊" : "🔇"}</button>
@@ -1175,6 +1205,7 @@ export function App() {
           state={state}
           lang={lang}
           onStartMatch={() => { setTab("play"); startFaceitMatch(); }}
+          onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)}
           notify={notify}
         />
       )}

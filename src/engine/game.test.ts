@@ -41,6 +41,16 @@ import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } 
 import { applyYearlyAgeDecline, calcMaxBetStake, checkHofObjectives, clampStatsToAgeCaps, getAgeStatCaps, getMonthlyLivingCost } from "./balanceEngine";
 import { getStoredSession, parseAuthError, saveStoredSession } from "./auth";
 import { countUniqueOnlineDevices, getOrCreateDeviceId, isTelemetryEnabled } from "./telemetry";
+import {
+  BRAND_SPONSORS,
+  computeBuyoutClause,
+  grantMajorSticker,
+  hireAgent,
+  isFplEligible,
+  playFplMatch,
+  signBrandSponsor,
+  startMajorBootcamp
+} from "./proCareerEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1039,7 +1049,7 @@ describe("QA Red-Team Regression Guards", () => {
     for (const [frKey, pack] of Object.entries(UI_PHRASES)) {
       for (const lang of SUPPORTED_LANGS) {
         const val = lang === "fr" ? frKey : pack[lang];
-        expect(val.trim().length, `Empty UI_PHRASES[${frKey}][${lang}]`).toBeGreaterThan(0);
+        expect(val?.trim().length ?? 0, `Empty UI_PHRASES[${frKey}][${lang}]`).toBeGreaterThan(0);
       }
     }
     for (const entry of PATCH_NOTES) {
@@ -1113,5 +1123,64 @@ describe("QA Red-Team Regression Guards", () => {
     expect(pwaManifest.icons.some((ic) => ic.sizes === "192x192" && ic.type === "image/png")).toBe(true);
     expect(pwaManifest.icons.some((ic) => ic.sizes === "512x512" && ic.type === "image/png")).toBe(true);
     expect(swRaw).toContain("CACHE_NAME");
+  });
+
+  it("supports all 6 languages including German (DE) and Lot 1-2 Pro Career mechanics", () => {
+    expect(SUPPORTED_LANGS).toEqual(["fr", "en", "es", "pt", "ru", "de"]);
+    expect(getTranslations("de").startBtn).toBe("Karriere starten");
+    expect(UI_PHRASES["CARRIÈRE"]?.de).toBe("KARRIERE");
+
+    const c = createNewCareer({ name: "TestPro", originId: "eu", role: "AWPer", startYear: 2026, birthYear: 2008, difficulty: "normal" });
+    c.elo = 2300;
+    c.money = 5000;
+    c.fans = 30000;
+
+    // Agent & Sponsor & Buyout
+    const agRes = hireAgent(c, 2);
+    expect(agRes.ok).toBe(true);
+    expect(agRes.next.agentTier).toBe(2);
+
+    const spRes = signBrandSponsor(agRes.next, BRAND_SPONSORS[0]!.id);
+    expect(spRes.ok).toBe(true);
+    expect(spRes.next.activeBrandSponsors).toHaveLength(1);
+    expect(computeBuyoutClause(5000, 12, 1)).toBe(120000);
+
+    // Major sticker idempotency
+    const withSticker = grantMajorSticker(spRes.next, "PGL Major", true);
+    expect(withSticker.majorStickers).toHaveLength(1);
+    expect(withSticker.majorStickers?.[0]?.rarity).toBe("Gold");
+    expect(grantMajorSticker(withSticker, "PGL Major", true).majorStickers).toHaveLength(1);
+
+    // FPL & Bootcamp
+    expect(isFplEligible(withSticker)).toBe(true);
+    const fplRes = playFplMatch(withSticker);
+    expect(fplRes.ok).toBe(true);
+    const bootRes = startMajorBootcamp(fplRes.next, "IEM", "Vitality", ["Mirage", "Inferno"]);
+    expect(bootRes.ok).toBe(true);
+
+    // S1 Regression Guard: tampered sponsors/stickers in save cannot grant infinite cash
+    const storage = makeMemoryStorage();
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+    try {
+      const tampered = {
+        ...bootRes.next,
+        activeBrandSponsors: [
+          { id: "x", name: "Hack1", monthlyCash: 1e12, minStreams: 0, minRank: null, isRisky: false, monthsLeft: 999999 },
+          { id: "y", name: "Hack2", monthlyCash: 1e12, minStreams: 0, minRank: null, isRisky: false, monthsLeft: 999999 },
+          { id: "z", name: "Hack3", monthlyCash: 1e12, minStreams: 0, minRank: null, isRisky: false, monthsLeft: 999999 }
+        ],
+        majorStickers: [{ year: 2026, majorName: "M", team: "T", rarity: "Gold" as const, passiveIncome: 1e9, monthsLeft: 999 }]
+      };
+      saveToSlot(1, tampered);
+      const reloaded = loadFromSlot(1)!;
+      expect(reloaded.activeBrandSponsors?.length).toBeLessThanOrEqual(2);
+      expect(reloaded.activeBrandSponsors?.[0]?.monthlyCash).toBeLessThanOrEqual(6000);
+      expect(reloaded.activeBrandSponsors?.[0]?.monthsLeft).toBeLessThanOrEqual(12);
+      expect(reloaded.majorStickers?.[0]?.passiveIncome).toBeLessThanOrEqual(750);
+      expect(reloaded.majorStickers?.[0]?.monthsLeft).toBeLessThanOrEqual(3);
+    } finally {
+      Object.defineProperty(globalThis, "localStorage", { value: prevStorage, configurable: true });
+    }
   });
 });
