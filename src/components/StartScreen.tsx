@@ -128,7 +128,49 @@ export function StartScreen({
     } catch { /* ignore quota */ }
   }, [family, traits, familySpins, traitSpins]);
   const [showDrops, setShowDrops] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<{ prompt: () => Promise<void> } | null>(null);
+  const [isStandalone, setIsStandalone] = useState(() => {
+    try {
+      return (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+      );
+    } catch {
+      return false;
+    }
+  });
   const [globalStats, setGlobalStats] = useState<GlobalStats | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as unknown as { prompt: () => Promise<void> });
+    };
+    const onAppInstalled = () => {
+      setIsStandalone(true);
+      setInstallPrompt(null);
+      setShowInstallModal(false);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (installPrompt) {
+      try {
+        await installPrompt.prompt();
+        return;
+      } catch {
+        /* fallback to instructions modal */
+      }
+    }
+    setShowInstallModal(true);
+  };
   const theme = darkMode ? "dark" : "light";
   const isFr = lang === "fr";
   const hofUnlocked = isCoachRoleUnlocked() || hasHoFCompletion();
@@ -253,6 +295,11 @@ export function StartScreen({
           >
             {theme === "dark" ? "☀️" : "🌙"}
           </button>
+          {!isStandalone && (
+            <button type="button" className="btn btn-sm" onClick={() => void handleInstallClick()}>
+              📲 {pickLang(lang, { fr: "Installer", en: "Install", es: "Instalar", pt: "Instalar", ru: "Установить" })}
+            </button>
+          )}
           <button className="btn btn-sm" onClick={() => setShowDrops(true)}>{pickLang(lang, { fr: "Probabilités", en: "Drop rates", es: "Probabilidades", pt: "Probabilidades", ru: "Шансы" })}</button>
           <button className="btn btn-sm" onClick={onShowPatchNotes}>{t.patchNotes}</button>
         </div>
@@ -633,6 +680,51 @@ export function StartScreen({
       </footer>
 
       {showDrops && <DropsModal lang={lang} onClose={() => setShowDrops(false)} />}
+      {showInstallModal && (
+        <div className="modal-bg" onClick={() => setShowInstallModal(false)} role="dialog" aria-modal="true" aria-label="Install PWA">
+          <div className="card modal-box" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <h2 style={{ margin: 0 }}>📲 {pickLang(lang, { fr: "Installer CS2 Life Sim", en: "Install CS2 Life Sim", es: "Instalar CS2 Life Sim", pt: "Instalar CS2 Life Sim", ru: "Установить CS2 Life Sim" })}</h2>
+              <button className="btn btn-sm" onClick={() => setShowInstallModal(false)}>✕</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 13 }}>
+              <div className="schedule-box" style={{ marginBottom: 0 }}>
+                <strong>🍎 Apple (iPhone / iPad — Safari)</strong>
+                <div className="muted" style={{ marginTop: 4, lineHeight: 1.45 }}>
+                  {pickLang(lang, {
+                    fr: "1. Appuie sur le bouton Partager (carré avec flèche vers le haut) en bas de Safari.\n2. Choisis « Sur l'écran d'accueil » puis « Ajouter ».",
+                    en: "1. Tap the Share button (square with upward arrow) in Safari.\n2. Tap 'Add to Home Screen' then 'Add'.",
+                    es: "1. Pulsa Compartir en Safari.\n2. Elige 'Añadir a pantalla de inicio' y 'Añadir'.",
+                    pt: "1. Toca em Partilhar no Safari.\n2. Escolhe 'Ecrã principal' e 'Adicionar'.",
+                    ru: "1. Нажми «Поделиться» в Safari.\n2. Выбери «На экран Домой» и «Добавить»."
+                  })}
+                </div>
+              </div>
+              <div className="schedule-box" style={{ marginBottom: 0 }}>
+                <strong>🤖 Android / PC (Chrome / Edge)</strong>
+                <div className="muted" style={{ marginTop: 4, lineHeight: 1.45 }}>
+                  {pickLang(lang, {
+                    fr: "Ouvre le menu ⋮ du navigateur puis appuie sur « Installer l'application » (ou l'icône d'installation dans la barre d'adresse).",
+                    en: "Open the browser ⋮ menu and tap 'Install app' (or the install icon in the address bar).",
+                    es: "Abre el menú ⋮ del navegador y pulsa 'Instalar aplicación'.",
+                    pt: "Abre o menu ⋮ do navegador e toca em 'Instalar aplicação'.",
+                    ru: "Открой меню ⋮ браузера и нажми «Установить приложение»."
+                  })}
+                </div>
+              </div>
+              <div className="muted" style={{ fontSize: 11.5 }}>
+                ✅ {pickLang(lang, {
+                  fr: "Mode plein écran sans barre d'adresse + jouable hors-ligne avec tes 4 sauvegardes.",
+                  en: "Fullscreen standalone mode + offline playable with your 4 local saves.",
+                  es: "Modo pantalla completa + jugable sin conexión.",
+                  pt: "Modo ecrã inteiro + jogável offline.",
+                  ru: "Полноэкранный режим + игра оффлайн."
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
