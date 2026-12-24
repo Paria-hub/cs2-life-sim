@@ -1,4 +1,4 @@
-🌐 **Доступные языки:** [🇫🇷 Français](../../CAHIER_DES_CHARGES.md) | [🇬🇧 English](./CAHIER_DES_CHARGES.en.md) | [🇪🇸 Español](./CAHIER_DES_CHARGES.es.md) | [🇵🇹 Português](./CAHIER_DES_CHARGES.pt.md) | **🇷🇺 Русский**
+[Français](../../CAHIER_DES_CHARGES.md) · [English](./CAHIER_DES_CHARGES.en.md) · [Español](./CAHIER_DES_CHARGES.es.md) · [Português](./CAHIER_DES_CHARGES.pt.md) · [Deutsch](./CAHIER_DES_CHARGES.de.md) · **Русский**
 
 # Техническое задание — CS2 Life Sim (`v0.0.1`)
 

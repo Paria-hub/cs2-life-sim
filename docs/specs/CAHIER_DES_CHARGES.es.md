@@ -1,4 +1,4 @@
-🌐 **Idiomas disponibles:** [🇫🇷 Français](../../CAHIER_DES_CHARGES.md) | [🇬🇧 English](./CAHIER_DES_CHARGES.en.md) | **🇪🇸 Español** | [🇵🇹 Português](./CAHIER_DES_CHARGES.pt.md) | [🇷🇺 Русский](./CAHIER_DES_CHARGES.ru.md)
+[Français](../../CAHIER_DES_CHARGES.md) · [English](./CAHIER_DES_CHARGES.en.md) · **Español** · [Português](./CAHIER_DES_CHARGES.pt.md) · [Deutsch](./CAHIER_DES_CHARGES.de.md) · [Русский](./CAHIER_DES_CHARGES.ru.md)
 
 # Especificaciones Técnicas y Funcionales — CS2 Life Sim (`v0.0.1`)
 
