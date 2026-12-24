@@ -439,6 +439,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         ...state,
         contract: newContract,
         academy: null,
+        academyLoan: null,
         fans: state.fans + (promoTier === 2 ? 2500 : 1000),
         academyHypeBonus: clamp(state.academyHypeBonus + 4, 0, 20),
         stats: {
@@ -457,6 +458,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {
         ...state,
         academy: null,
+        academyLoan: null,
         academyCooldowns: {
           ...state.academyCooldowns,
           [acad.id]: 6
