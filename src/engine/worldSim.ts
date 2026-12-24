@@ -86,14 +86,19 @@ function cloneRosters(
  * AND exact real rosters for `year` (e.g. real 2026 lineups on new 2026 career).
  */
 export function initWorldState(year: number, month = 0): WorldRankingState {
-  // Starting a season in Jan 2027+ inherits the December 2026 HLTV ranking baseline, then evolves via matches
-  const seedYear = year >= 2027 && month === 0 ? 2026 : year;
-  const eraTeams = getEraTeams(seedYear);
+  const eraTeams = getEraTeams(year);
+  // Every career starting on Jan 1 (year > 2013) inherits the December (year - 1) HLTV points baseline
+  const prevByName =
+    year > 2013 && month === 0
+      ? new Map(getEraTeams(year - 1).map((t) => [t.name, t]))
+      : null;
+
   const teams: Record<string, WorldTeamState> = {};
   const rosters: WorldRankingState["rosters"] = {};
 
   for (const tm of eraTeams) {
-    const pts = clamp(tm.hltvPoints ?? 100, 10, 1000);
+    const prev = prevByName?.get(tm.name);
+    const pts = clamp(prev ? (prev.hltvPoints ?? 100) : prevByName ? 45 : (tm.hltvPoints ?? 100), 10, 1000);
     const ach = clamp(Math.round(pts * 0.5), 4, 500);
     const frm = clamp(Math.round(pts * 0.2), 2, 200);
     const lan = clamp(pts - ach - frm, 2, 300);
@@ -102,8 +107,8 @@ export function initWorldState(year: number, month = 0): WorldRankingState {
       achievements: ach,
       formPts: frm,
       lanPts: lan,
-      prevRank: tm.rank,
-      rank: tm.rank,
+      prevRank: prev?.rank ?? tm.rank,
+      rank: prev?.rank ?? tm.rank,
       form: [],
       streak: 0
     };
@@ -112,6 +117,7 @@ export function initWorldState(year: number, month = 0): WorldRankingState {
       rosters[tm.name] = real.map((p) => ({ ...p }));
     }
   }
+  recalcRanks(teams, false);
 
   return {
     teams,

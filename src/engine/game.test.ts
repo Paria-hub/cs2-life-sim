@@ -1087,11 +1087,15 @@ describe("QA Red-Team Regression Guards", () => {
     expect(getEraTeams(2026)[0]?.name).toBe("FURIA");
     expect(getEraTeams(2026)[1]?.name).toBe("MOUZ");
 
-    // Jan 2027 starts from the exact Dec 2026 baseline, then evolves dynamically via matches
+    // Jan 1 of any era (>2013) inherits Dec (year - 1) HLTV baseline, then evolves dynamically via matches
     const w2027 = initWorldState(2027, 0);
     const dec2026 = getEraTeams(2026);
     expect(w2027.teams[dec2026[0]!.name]?.rank).toBe(1);
     expect(w2027.teams[dec2026[1]!.name]?.rank).toBe(2);
     expect(w2027.teams[dec2026[2]!.name]?.rank).toBe(3);
+
+    const w2016 = initWorldState(2016, 0);
+    const dec2015 = getEraTeams(2015);
+    expect(w2016.teams[dec2015[0]!.name]?.rank).toBe(1); // FNATIC #1 on Jan 1, 2016
   });
 });
