@@ -6,6 +6,7 @@ import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
+import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
 import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
 
@@ -76,7 +77,7 @@ function loadPrestige(): number {
 }
 
 function calcLegacyScore(state: PlayerState, rating: number): number {
-  return Math.round(
+  const raw =
     state.majorsWon * 1500 +
     state.mvps * 350 +
     state.sTierWins * 280 +
@@ -84,8 +85,8 @@ function calcLegacyScore(state: PlayerState, rating: number): number {
     Math.max(0, state.elo - 800) * 0.45 +
     Math.max(0, rating - 0.85) * 900 +
     Math.round(state.fans / 250) +
-    Math.round(state.totalEarned / 500)
-  );
+    Math.round(state.totalEarned / 500);
+  return Math.round(raw * getHardcoreLegacyMultiplier(state));
 }
 
 export function HofTab({ state, lang = "fr", onRetire }: Props) {
@@ -277,9 +278,16 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
       <div className="schedule-box" style={{ marginBottom: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <strong>🏆 {pickLang(lang, { fr: "Musée des Trophées", en: "Trophy Museum", es: "Museo de Trofeos", pt: "Museu de Troféus", ru: "Музей трофеев", de: "Trophäen-Museum" })} : {state.majorsWon} Major(s) • {state.mvps} MVP • {state.coachAwards ?? 0} Coach🏆 • {(state.majorStickers ?? []).length} Sticker(s)</strong>
-          {state.runSeed && (
-            <span className="tag" style={{ fontFamily: "var(--mono)" }}>Seed : {state.runSeed}</span>
-          )}
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {state.difficulty === "hard" && <span className="tag tag-ko">🔥 HARDCORE 1.5×</span>}
+            {(() => {
+              const sum = buildSeasonSummary(state);
+              return <span className="tag tag-gold">Saison {sum.year} : {sum.elo} Elo • {sum.rating} R</span>;
+            })()}
+            {state.runSeed && (
+              <span className="tag" style={{ fontFamily: "var(--mono)" }}>Seed : {state.runSeed}</span>
+            )}
+          </div>
         </div>
       </div>
 

@@ -89,7 +89,7 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     day: safeInt(raw.day, 1, 1, 31),
     month,
     year: safeInt(raw.year, 2027, 2013, 2100),
-    difficulty: raw.difficulty === "hard" ? "normal" : "normal",
+    difficulty: raw.difficulty === "hard" ? "hard" : "normal",
     elo: safeInt(raw.elo, 1000, 100, 6000),
     money: Math.round(safeNum(raw.money, 280, 0, 100_000_000) * 100) / 100,
     totalEarned: Math.round(safeNum(raw.totalEarned, 280, 0, 500_000_000) * 100) / 100,
@@ -417,6 +417,7 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
         : undefined,
     coachAwards: typeof raw.coachAwards === "number" ? safeInt(raw.coachAwards, 0, 0, 30) : undefined,
     runSeed: typeof raw.runSeed === "string" ? raw.runSeed.slice(0, 32) : undefined,
+    prRedemptionMonthKey: typeof raw.prRedemptionMonthKey === "string" ? raw.prRedemptionMonthKey.slice(0, 12) : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }

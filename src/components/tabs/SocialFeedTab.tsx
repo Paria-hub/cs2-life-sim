@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates } from "../../engine/socialFeedEngine";
+import { runImageRedemptionPr } from "../../engine/hardcoreAndPrEngine";
 import { clamp } from "../../engine/utils";
 import type { PlayerState, SocialPost } from "../../types/game";
 
@@ -194,6 +195,44 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             );
           })
         )}
+      </div>
+
+      {/* Rédemption d'Image & Conférence de Presse */}
+      <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div>
+            <strong>🎤 {pickLang(lang, { fr: "Conférence de Presse & Rédemption RP", en: "Press Conference & Image PR", es: "Rueda de Prensa", pt: "Coletiva de Imprensa", ru: "Пресс-конференция", de: "Pressekonferenz & PR" })}</strong>
+            <div className="muted" style={{ fontSize: 11.5 }}>
+              Répare ta réputation, calme les hackusations et gagne des fans (1×/mois).
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                const res = runImageRedemptionPr(state, "press_conf");
+                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                onUpdate(res.next, "🎤 Conférence de presse réussie (+3 Rép, -4% Suspicion, +200 Fans) !");
+                notify("Conférence de presse validée !");
+              }}
+            >
+              🎤 Conférence (250 $, -1 AP)
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                const res = runImageRedemptionPr(state, "charity_stream");
+                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                onUpdate(res.next, "💚 Stream Caritatif (+5 Rép, -8% Suspicion, +450 Fans) !");
+                notify("Stream caritatif réussi !");
+              }}
+            >
+              💚 Stream Caritatif (500 $, -1 AP)
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -68,6 +68,7 @@ import { buyRealEstate, playOpenQualifierMatch, runMajorMediaDay, tickRealEstate
 import { getFantasyMarket, resolveFantasyLeague, submitFantasyRoster } from "./fantasyEngine";
 import { draftNewgenIntoOrg, generateNewgensForYear, playRegionalEvent, transferCompetitiveRegion } from "./regionalAndNewgenEngine";
 import { buyProGear, generateRunSeed, resolveLockerDrama, startLiveCoachBo3, stepLiveCoachBo3, updateProSettings } from "./coachLiveAndGearEngine";
+import { buildSeasonSummary, getHardcoreLegacyMultiplier, runImageRedemptionPr } from "./hardcoreAndPrEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -849,8 +850,10 @@ describe("QA Red-Team Regression Guards", () => {
     expect(fullJobs[0]!.pay).toBeGreaterThan(partJobs[0]!.pay);
     expect(fullJobs[0]!.energyCost).toBeGreaterThan(partJobs[0]!.energyCost);
 
+    const normalAttempt = createNewCareer({ name: "NormalQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
     const hardAttempt = createNewCareer({ name: "HardQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "hard" });
-    expect(hardAttempt.difficulty).toBe("normal");
+    expect(hardAttempt.difficulty).toBe("hard");
+    expect(hardAttempt.money).toBeLessThan(normalAttempt.money);
   });
 
   it("sanitizes tampered or corrupted localStorage saves (NaN, negative month, Infinity, huge stats, non-objects)", () => {
@@ -1359,5 +1362,21 @@ describe("QA Red-Team Regression Guards", () => {
     };
     expect(resolveLockerDrama(withDrama, 0).pendingLockerDrama).toBeNull();
     expect(generateRunSeed(2027, "IGL")).toContain("CS2-2027-IGL-");
+  });
+
+  it("supports Lot Q-T: Hardcore 1.5x, PR Redemption & Season Summary", () => {
+    const hard = createNewCareer({ name: "Ironman", originId: "fr", role: "AWPer", startYear: 2027, birthYear: 2005, difficulty: "hard" });
+    hard.money = 1000;
+    hard.suspicion = 25;
+    hard.hackusations = 1;
+    expect(getHardcoreLegacyMultiplier(hard)).toBe(1.5);
+
+    const pr = runImageRedemptionPr(hard, "charity_stream");
+    expect(pr.ok).toBe(true);
+    expect(pr.next.suspicion).toBe(17);
+    expect(pr.next.hackusations).toBe(0);
+
+    const sum = buildSeasonSummary(pr.next);
+    expect(sum.difficulty).toBe("hard");
   });
 });

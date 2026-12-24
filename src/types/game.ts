@@ -291,6 +291,7 @@ export interface PlayerState {
   liveCoachMatch?: { mapNames: string[]; mapIndex: number; scoreUs: number; scoreThem: number; momentum: number; timeoutsLeft: number; finished: boolean; won: boolean } | null;
   pendingLockerDrama?: { id: string; title: string; desc: string; choices: Array<{ label: string; chemDelta: number; trustDelta: number; repDelta: number }> } | null;
   runSeed?: string;
+  prRedemptionMonthKey?: string;
 }
 
 export interface SaveSlotSummary {

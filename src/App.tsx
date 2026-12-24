@@ -47,6 +47,7 @@ import { evaluateChallengeStatus } from "./engine/challengesEngine";
 import { tickRealEstateMonthly } from "./engine/rmrAndInvestmentsEngine";
 import { generateNewgensForYear, inferRegionFromOrigin } from "./engine/regionalAndNewgenEngine";
 import { generateRunSeed, rollLockerDramaIfContract } from "./engine/coachLiveAndGearEngine";
+import { getHardcoreLegacyMultiplier } from "./engine/hardcoreAndPrEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -283,7 +284,8 @@ export function App() {
       return;
     }
     const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
-    const legacy = Math.round(state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01);
+    const rawLegacy = state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01;
+    const legacy = Math.round(rawLegacy * getHardcoreLegacyMultiplier(state));
     const prestigeAwarded = Math.max(10, Math.round(legacy / 50));
     try {
       const raw = localStorage.getItem("cs2_life_sim_hof");

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-24-r34";
+export const PATCH_REVISION = "2026-12-24-r35";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès de compte, Config & Gear Pro (540Hz / eDPI), Mode Coach Live BO3, Vestiaire & Seed.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Account Badges, Pro Config & Gear (540Hz / eDPI), Live Coach BO3, Locker Drama & Seed.",
-        "Técnica y PWA: 6º idioma Alemán (DE), Cloud Save Supabase, Sonido CS2, Gráfico Elo SVG, Logros, Config Pro (540Hz), Coach Live BO3, Vestuario y Seed.",
-        "Técnica e PWA: 6º idioma Alemão (DE), Cloud Save Supabase, Som CS2, Gráfico Elo SVG, Conquistas, Config Pro (540Hz), Coach Live BO3, Vestiário e Seed.",
-        "Техника и PWA: Немецкий (DE), Облако Supabase, Звуки CS2, График Elo, Достижения, Про-конфиг (540Hz), Коуч BO3, Драмы и Сид.",
-        "Technik & PWA: 6. Sprache Deutsch (DE), Supabase Cloud-Save, CS2-Sound, Elo-SVG, Erfolge, Pro-Config (540Hz), Live Coach BO3 & Seed."
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès de compte, Config & Gear Pro (540Hz / eDPI), Mode Coach Live BO3, Hardcore 1.5×, Conférence RP & MAJ PWA 1-clic.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Account Badges, Pro Config & Gear (540Hz / eDPI), Live Coach BO3, Hardcore 1.5×, PR Redemption & 1-click PWA Update.",
+        "Técnica y PWA: 6º idioma Alemán (DE), Cloud Save Supabase, Sonido CS2, Gráfico Elo SVG, Logros, Config Pro (540Hz), Coach BO3, Hardcore 1.5×, Rueda de Prensa y PWA.",
+        "Técnica e PWA: 6º idioma Alemão (DE), Cloud Save Supabase, Som CS2, Gráfico Elo SVG, Conquistas, Config Pro (540Hz), Coach BO3, Hardcore 1.5×, Coletiva RP e PWA.",
+        "Техника и PWA: Немецкий (DE), Облако Supabase, Звуки CS2, График Elo, Достижения, Про-конфиг (540Hz), Коуч BO3, Хардкор 1.5× и Пресс-конференция.",
+        "Technik & PWA: 6. Sprache Deutsch (DE), Supabase Cloud-Save, CS2-Sound, Elo-SVG, Erfolge, Pro-Config (540Hz), Live Coach BO3, Hardcore 1.5× & PR."
       )
     ]
   },

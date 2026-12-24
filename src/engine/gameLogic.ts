@@ -90,10 +90,10 @@ export function createNewCareer(opts: {
       duo_fr: { metAt: `1/01/${opts.startYear}`, source: "faceit" }
     },
     friendPool: [],
-    difficulty: "normal", // Mode Difficile verrouillé jusqu'à une prochaine MAJ
+    difficulty: opts.difficulty === "hard" ? "hard" : "normal",
     elo: 1000,
-    money: startMoney,
-    totalEarned: startMoney,
+    money: opts.difficulty === "hard" ? Math.min(120, startMoney) : startMoney,
+    totalEarned: opts.difficulty === "hard" ? Math.min(120, startMoney) : startMoney,
     fans: 120,
     ytSubs: 80,
     twitchSubs: 5,

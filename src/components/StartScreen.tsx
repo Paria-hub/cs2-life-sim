@@ -218,13 +218,13 @@ export function StartScreen({
   }, [telemetryOn, statsRefreshKey]);
 
   const handleRerollFamily = () => {
-    if (familySpins <= 0) return;
+    if (difficulty === "hard" || familySpins <= 0) return;
     setFamilySpins((s) => s - 1);
     setFamily(rollFamilyOrigin());
   };
 
   const handleRerollSingleTrait = (idx: 0 | 1) => {
-    if (traitSpins <= 0) return;
+    if (difficulty === "hard" || traitSpins <= 0) return;
     const otherId = traits[idx === 0 ? 1 : 0]?.id;
     const nextTrait = rollStartingTrait(otherId ? [otherId] : []);
     setTraitSpins((s) => s - 1);
@@ -236,6 +236,7 @@ export function StartScreen({
   };
 
   const handleBuySpin = () => {
+    if (difficulty === "hard") return;
     if (!spendPrestigePoints(500)) return;
     setPrestige(getPrestigePoints());
     setFamilySpins((s) => s + 1);
@@ -468,20 +469,30 @@ export function StartScreen({
               <select
                 id="cs2-diff"
                 className="aaa-underline-select"
-                value="normal"
-                onChange={() => setDifficulty("normal")}
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value === "hard" ? "hard" : "normal")}
               >
-                <option value="normal">{pickLang(lang, { fr: "Normal", en: "Normal", es: "Normal", pt: "Normal", ru: "Обычная" })}</option>
-                <option value="hard" disabled>{pickLang(lang, { fr: "🔒 Difficile (Bientôt)", en: "🔒 Hard (Soon)", es: "🔒 Difícil (Pronto)", pt: "🔒 Difícil (Em breve)", ru: "🔒 Сложная (Скоро)" })}</option>
+                <option value="normal">{pickLang(lang, { fr: "Normal", en: "Normal", es: "Normal", pt: "Normal", ru: "Обычная", de: "Normal" })}</option>
+                <option value="hard">{pickLang(lang, { fr: "🔥 Hardcore Ironman (1.5× Legacy)", en: "🔥 Hardcore Ironman (1.5× Legacy)", es: "🔥 Hardcore Ironman (1.5×)", pt: "🔥 Hardcore Ironman (1.5×)", ru: "🔥 Хардкор Ironman (1.5×)", de: "🔥 Hardcore Ironman (1.5×)" })}</option>
               </select>
               <div className="muted" style={{ fontSize: 10.5, marginTop: 4 }}>
-                {pickLang(lang, {
-                  fr: "Le mode Difficile arrivera dans une future mise à jour.",
-                  en: "Hard mode will arrive in a future update.",
-                  es: "El modo Difícil llegará en una futura actualización.",
-                  pt: "O modo Difícil chegará numa futura atualização.",
-                  ru: "Сложный режим появится в будущем обновлении."
-                })}
+                {difficulty === "hard"
+                  ? pickLang(lang, {
+                      fr: "Hardcore : budget réduit (120 $), 0 reroll bonus et 1.5× score HoF.",
+                      en: "Hardcore: $120 start, 0 bonus rerolls, and 1.5× HoF Legacy score.",
+                      es: "Hardcore: 120 $ iniciales y 1.5× puntuación HoF.",
+                      pt: "Hardcore: 120 $ iniciais e 1.5× pontuação HoF.",
+                      ru: "Хардкор: старт 120 $ и 1.5× очков Зала славы.",
+                      de: "Hardcore: 120 $ Start und 1.5× HoF-Score."
+                    })
+                  : pickLang(lang, {
+                      fr: "Normal : économie équilibrée et progression standard.",
+                      en: "Normal: balanced economy and standard progression.",
+                      es: "Normal: economía equilibrada.",
+                      pt: "Normal: economia equilibrada.",
+                      ru: "Обычная: сбалансированная экономика.",
+                      de: "Normal: ausgewogene Wirtschaft."
+                    })}
               </div>
             </div>
           </div>
