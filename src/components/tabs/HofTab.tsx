@@ -5,6 +5,7 @@ import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesDa
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
+import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import type { LangCode, PlayerState } from "../../types/game";
 
 interface HofRow {
@@ -175,6 +176,11 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
   }
 
   const retireCareer = () => {
+    const check = validateHofSubmission(state);
+    if (!check.ok) {
+      setRetiredMsg(`🚫 ${check.reason}`);
+      return;
+    }
     if (state.ended) {
       setRetiredMsg("Cette carrière est déjà retraitée.");
       return;
@@ -260,6 +266,38 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
           ))}
         </div>
       </div>
+
+      {/* Défi Historique & Timeline de Carrière */}
+      {state.challengeId && (
+        <div className="schedule-box" style={{ marginBottom: 12, borderLeftColor: state.challengeStatus === "won" ? "var(--green)" : state.challengeStatus === "failed" ? "var(--red)" : "var(--gold)" }}>
+          {(() => {
+            const ch = HISTORICAL_CHALLENGES.find((c) => c.id === state.challengeId);
+            if (!ch) return null;
+            return (
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                <span><strong>{ch.icon} {getChallengeTitle(ch, lang)}</strong> — {getChallengeGoal(ch, lang)}</span>
+                <span className={`tag ${state.challengeStatus === "won" ? "tag-ok" : state.challengeStatus === "failed" ? "tag-ko" : "tag-gold"}`}>
+                  {state.challengeStatus === "won" ? "✅ RÉUSSI" : state.challengeStatus === "failed" ? "❌ ÉCHOUÉ" : "⏳ EN COURS"}
+                </span>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {(state.careerTimeline ?? []).length > 0 && (
+        <div style={{ marginBottom: 14 }}>
+          <strong>📜 {pickLang(lang, { fr: "Timeline de Carrière", en: "Career Timeline", es: "Línea de Tiempo", pt: "Linha do Tempo", ru: "Хронология карьеры", de: "Karriere-Timeline" })}</strong>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6, maxHeight: 150, overflowY: "auto" }}>
+            {(state.careerTimeline ?? []).map((ev, idx) => (
+              <div key={idx} className="row" style={{ fontSize: 12, padding: "5px 8px" }}>
+                <span>{ev.title}</span>
+                <span className="muted" style={{ fontFamily: "var(--mono)" }}>{String(ev.month + 1).padStart(2, "0")}/{ev.year}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Succès & Badges de Compte */}
       <div style={{ marginBottom: 14 }}>

@@ -42,6 +42,8 @@ import {
   tickMonthlyStickers
 } from "./engine/proCareerEngine";
 import { tickOrgMonthlyPayroll } from "./engine/orgOwnerEngine";
+import { tickExclusiveStreamDeal } from "./engine/tacticsAndMediaEngine";
+import { evaluateChallengeStatus } from "./engine/challengesEngine";
 import {
   applyYearlyAgeDecline,
   clampStatsToAgeCaps,
@@ -317,9 +319,20 @@ export function App() {
   const handleStart = (opts: {
     name: string; originId: string; role: RoleId | "Coach"; startYear: number;
     birthYear: number; birthDay: number; birthMonth: number; difficulty: Difficulty;
-    family: FamilyOriginDef; traits: TraitDef[];
+    family: FamilyOriginDef; traits: TraitDef[]; challengeId?: PlayerState["challengeId"];
   }) => {
-    const fresh = createNewCareer({ ...opts, accountUsername: authProfile?.username });
+    const base = createNewCareer({ ...opts, accountUsername: authProfile?.username });
+    const fresh: PlayerState = opts.challengeId
+      ? {
+          ...base,
+          challengeId: opts.challengeId,
+          challengeStatus: "active",
+          careerTimeline: [{ year: base.year, month: base.month, title: `Défi lancé : ${opts.challengeId}`, kind: "award" }]
+        }
+      : {
+          ...base,
+          careerTimeline: [{ year: base.year, month: base.month, title: `Début de carrière (${base.originFlag} ${base.role})`, kind: "transfer" }]
+        };
     saveToSlot(slot, fresh);
     setState(fresh);
     setTab("play");
@@ -618,12 +631,17 @@ export function App() {
     const afterStickers = tickMonthlyStickers(afterSponsors.next);
     const afterMania = runRosterManiaIfBreak(afterStickers.next);
     const afterOrgPayroll = tickOrgMonthlyPayroll(afterMania);
-    const afterFatigue = applyMonthlyFatigueAndHealth(afterOrgPayroll.next);
+    const afterStreamDeal = tickExclusiveStreamDeal(afterOrgPayroll.next);
+    const afterFatigue = applyMonthlyFatigueAndHealth(afterStreamDeal.next);
+    const afterChallenge = evaluateChallengeStatus(afterFatigue.next);
     const proExtraLogs: PlayerState["logs"] = [
       ...afterBuyout.events.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "major" as const })),
       ...afterSponsors.logs.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "normal" as const })),
       ...(afterOrgPayroll.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterOrgPayroll.log, kind: "normal" as const }]
+        : []),
+      ...(afterStreamDeal.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterStreamDeal.log, kind: "good" as const }]
         : []),
       ...(afterStickers.earned > 0
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: `🏷️ Revenus Stickers Major : +${formatMoney(afterStickers.earned)}`, kind: "good" as const }]
@@ -632,16 +650,17 @@ export function App() {
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterFatigue.warning, kind: "bad" as const }]
         : [])
     ];
-    const finalInjury = Math.max(nextInjury, afterFatigue.next.injuryMonthsLeft ?? 0);
-    const finalAp = finalInjury > 0 && nextInjury === 0 ? Math.max(3, afterFatigue.next.ap - 1) : afterFatigue.next.ap;
-    const baseLogs = coachLog ? [coachLog, ...afterFatigue.next.logs] : afterFatigue.next.logs;
+    const finalInjury = Math.max(nextInjury, afterChallenge.injuryMonthsLeft ?? 0);
+    const streamApPenalty = afterChallenge.exclusiveStreamDeal ? 1 : 0;
+    const finalAp = Math.max(2, (finalInjury > 0 && nextInjury === 0 ? afterChallenge.ap - 1 : afterChallenge.ap) - streamApPenalty);
+    const baseLogs = coachLog ? [coachLog, ...afterChallenge.logs] : afterChallenge.logs;
     commit(
       {
-        ...afterFatigue.next,
+        ...afterChallenge,
         ap: finalAp,
         injuryMonthsLeft: finalInjury,
-        ended: nextWithHistory.suspicion >= 100 ? true : afterFatigue.next.ended,
-        banType: nextWithHistory.suspicion >= 100 ? "VAC BAN" : afterFatigue.next.banType,
+        ended: nextWithHistory.suspicion >= 100 ? true : afterChallenge.ended,
+        banType: nextWithHistory.suspicion >= 100 ? "VAC BAN" : afterChallenge.banType,
         pendingEventId: nextPendingEventId,
         logs: [...proExtraLogs, ...baseLogs].slice(0, 60)
       },

@@ -138,7 +138,18 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     drinks: safeInt(raw.drinks, 2, 0, 20),
     internetTier: safeInt(raw.internetTier, 0, 0, 10),
     pcBuild: (raw.pcBuild && typeof raw.pcBuild === "object" && !Array.isArray(raw.pcBuild)) ? (raw.pcBuild as Record<string, number>) : {},
-    skins: Array.isArray(raw.skins) ? (raw.skins as PlayerState["skins"]).slice(0, 200) : [],
+    skins: Array.isArray(raw.skins)
+      ? (raw.skins as Array<Record<string, unknown>>).slice(0, 200).map((sk) => ({
+          id: safeStr(sk?.id, `sk_${Date.now()}`, 48),
+          name: safeStr(sk?.name, "Skin", 64),
+          rarity: safeStr(sk?.rarity, "blue", 16),
+          value: safeNum(sk?.value, 0.5, 0.05, 50_000),
+          float: typeof sk?.float === "number" ? safeNum(sk.float, 0.25, 0, 1) : undefined,
+          wear: sk?.wear === "FN" || sk?.wear === "MW" || sk?.wear === "FT" || sk?.wear === "WW" || sk?.wear === "BS" ? sk.wear : undefined,
+          statTrak: Boolean(sk?.statTrak),
+          kills: typeof sk?.kills === "number" ? safeInt(sk.kills, 0, 0, 1_000_000) : undefined
+        }))
+      : [],
     customTeam: (raw.customTeam && typeof raw.customTeam === "object" && !Array.isArray(raw.customTeam)) ? (raw.customTeam as PlayerState["customTeam"]) : { name: "Mon Stack", tag: "MIX", members: [] },
     bmOwned: Array.isArray(raw.bmOwned) ? (raw.bmOwned as string[]).slice(0, 50) : [],
     suspicion: safeNum(raw.suspicion, 0, 0, 100),
@@ -265,6 +276,55 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
         : undefined,
     fatigueScore: typeof raw.fatigueScore === "number" ? safeNum(raw.fatigueScore, 15, 0, 100) : undefined,
     cloudSyncedAt: typeof raw.cloudSyncedAt === "number" ? safeInt(raw.cloudSyncedAt, 0, 0, Date.now() + 86_400_000) : undefined,
+    equippedLoadout:
+      raw.equippedLoadout && typeof raw.equippedLoadout === "object" && !Array.isArray(raw.equippedLoadout)
+        ? {
+            knifeId: typeof (raw.equippedLoadout as Record<string, unknown>).knifeId === "string" ? safeStr((raw.equippedLoadout as Record<string, unknown>).knifeId, "", 48) : undefined,
+            glovesId: typeof (raw.equippedLoadout as Record<string, unknown>).glovesId === "string" ? safeStr((raw.equippedLoadout as Record<string, unknown>).glovesId, "", 48) : undefined,
+            rifleId: typeof (raw.equippedLoadout as Record<string, unknown>).rifleId === "string" ? safeStr((raw.equippedLoadout as Record<string, unknown>).rifleId, "", 48) : undefined,
+            awpId: typeof (raw.equippedLoadout as Record<string, unknown>).awpId === "string" ? safeStr((raw.equippedLoadout as Record<string, unknown>).awpId, "", 48) : undefined
+          }
+        : undefined,
+    stratbook: Array.isArray(raw.stratbook)
+      ? (raw.stratbook as Array<Record<string, unknown>>).slice(0, 4).map((st) => ({
+          id: safeStr(st?.id, "strat", 32),
+          name: safeStr(st?.name, "Strat", 48),
+          map: safeStr(st?.map, "Mirage", 24),
+          level: safeInt(st?.level, 1, 1, 5)
+        }))
+      : undefined,
+    duoPartnerId: typeof raw.duoPartnerId === "string" ? raw.duoPartnerId.slice(0, 48) : null,
+    exclusiveStreamDeal:
+      raw.exclusiveStreamDeal && typeof raw.exclusiveStreamDeal === "object" && !Array.isArray(raw.exclusiveStreamDeal)
+        ? {
+            platform: (raw.exclusiveStreamDeal as Record<string, unknown>).platform === "Kick" ? "Kick" : "Twitch",
+            monthlyCash: safeInt((raw.exclusiveStreamDeal as Record<string, unknown>).monthlyCash, 1400, 0, 5000),
+            monthsLeft: safeInt((raw.exclusiveStreamDeal as Record<string, unknown>).monthsLeft, 1, 1, 12)
+          }
+        : null,
+    challengeId:
+      raw.challengeId === "save_titan" ||
+      raw.challengeId === "prodigy_19" ||
+      raw.challengeId === "academy_t1" ||
+      raw.challengeId === "last_dance" ||
+      raw.challengeId === "zero_owner"
+        ? raw.challengeId
+        : null,
+    challengeStatus:
+      raw.challengeStatus === "active" || raw.challengeStatus === "won" || raw.challengeStatus === "failed"
+        ? raw.challengeStatus
+        : null,
+    careerTimeline: Array.isArray(raw.careerTimeline)
+      ? (raw.careerTimeline as Array<Record<string, unknown>>)
+          .slice(0, 40)
+          .filter((ev) => ev && typeof ev === "object")
+          .map((ev) => ({
+            year: safeInt(ev.year, 2026, 2013, 2100),
+            month: safeInt(ev.month, 0, 0, 11),
+            title: safeStr(ev.title, "Event", 96),
+            kind: (ev.kind === "major" || ev.kind === "award" || ev.kind === "ban" || ev.kind === "org" ? ev.kind : "transfer") as "transfer" | "major" | "award" | "ban" | "org"
+          }))
+      : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }

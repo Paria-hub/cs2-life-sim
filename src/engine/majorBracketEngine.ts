@@ -1,0 +1,183 @@
+import { getEraTeams } from "../data/gameData";
+import { getMatchRulesForDate } from "../data/mapPoolsByEra";
+import { grantMajorSticker } from "./proCareerEngine";
+import { clamp, getCareerRating, rand } from "./utils";
+import type { MajorBracketMatch, MajorBracketState, PlayerState } from "../types/game";
+
+function simulateMapScore(winProb: number, regTarget: number): { us: number; them: number; ot: number; won: boolean } {
+  const won = Math.random() < winProb;
+  const close = Math.random() < 0.24;
+  if (close) {
+    // Overtime MR3 (e.g. 16-14 in MR12, 19-17 in MR15)
+    const otBlocks = rand(1, 2);
+    const winScore = regTarget + 1 + otBlocks * 3;
+    const loseScore = winScore - rand(2, 3);
+    return won
+      ? { us: winScore, them: loseScore, ot: otBlocks, won: true }
+      : { us: loseScore, them: winScore, ot: otBlocks, won: false };
+  }
+  const loseScore = rand(Math.max(3, regTarget - 9), regTarget - 1);
+  return won
+    ? { us: regTarget + 1, them: loseScore, ot: 0, won: true }
+    : { us: loseScore, them: regTarget + 1, ot: 0, won: false };
+}
+
+export function startMajorBracket(state: PlayerState, majorName: string): { ok: boolean; next: PlayerState; reason?: string } {
+  if (state.banType || state.ended) return { ok: false, next: state, reason: "Carrière terminée ou bannie." };
+  if (state.activeMajorBracket && state.activeMajorBracket.stage !== "done") {
+    return { ok: false, next: state, reason: "Un bracket Major est déjà en cours." };
+  }
+  const halfYearKey = `${state.year}-H${state.month < 6 ? 1 : 2}`;
+  if (state.activeMajorBracket?.halfYearKey === halfYearKey) {
+    return { ok: false, next: state, reason: "1 Major Bracket max par semestre (Printemps / Hiver)." };
+  }
+  if (!state.contract && !(state.ownTeam && state.ownTeam.tier > 0) && state.elo < 1800) {
+    return { ok: false, next: state, reason: "Équipe Pro/Org ou 1800+ Elo requis pour le Major Bracket." };
+  }
+  if (state.ap < 1) return { ok: false, next: state, reason: "1 AP requis pour entrer dans le Major." };
+
+  const bracket: MajorBracketState = {
+    id: `maj-${state.year}-${state.month}-${Date.now()}`,
+    halfYearKey,
+    majorName,
+    year: state.year,
+    stage: "swiss",
+    swissWins: 0,
+    swissLosses: 0,
+    eliminated: false,
+    champion: false,
+    mvpEarned: false,
+    evpEarned: false,
+    matches: []
+  };
+
+  return {
+    ok: true,
+    next: {
+      ...state,
+      ap: state.ap - 1,
+      lansPlayed: state.lansPlayed + 1,
+      activeMajorBracket: bracket
+    }
+  };
+}
+
+export function playNextMajorBracketMatch(state: PlayerState): { ok: boolean; next: PlayerState; match?: MajorBracketMatch; reason?: string } {
+  const br = state.activeMajorBracket;
+  if (!br || br.stage === "done") return { ok: false, next: state, reason: "Aucun match de bracket actif." };
+
+  const eraTeams = getEraTeams(state.year).slice(0, 24);
+  const myTeam = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
+  const pool = eraTeams.filter((t) => t.name !== myTeam);
+  const opp = pool[rand(0, Math.max(0, pool.length - 1))]?.name ?? "Top Rival";
+
+  const rules = getMatchRulesForDate(state.year, state.month);
+  const regTarget = rules.roundsToWin - 1;
+  const stratBonus = (state.stratbook?.reduce((s, st) => s + st.level, 0) ?? 0) * 0.008;
+  const duoBonus = state.duoPartnerId ? 0.03 : 0;
+  const careerR = getCareerRating(state);
+  const winProb = clamp(
+    0.44 + (careerR - 1.0) * 0.35 + (state.pracLevel - 40) * 0.002 + stratBonus + duoBonus - state.tiltLevel * 0.002,
+    0.22,
+    0.84
+  );
+
+  const sim = simulateMapScore(winProb, regTarget);
+  const rating = clamp(
+    Number((0.92 + (sim.won ? 0.22 : -0.08) + (state.stats.aim - 65) * 0.004 + (Math.random() - 0.5) * 0.16).toFixed(2)),
+    0.65,
+    1.58
+  );
+  const adr = Math.round(clamp(rating * 72 + rand(-6, 8), 48, 118));
+  const kast = Math.round(clamp(rating * 66 + rand(-4, 6), 52, 89));
+  const clutches = sim.won ? rand(0, 3) : rand(0, 1);
+
+  const roundLabel =
+    br.stage === "swiss"
+      ? `Swiss ${br.swissWins}-${br.swissLosses}`
+      : br.stage === "qf"
+        ? "Quarter-Final (BO3)"
+        : br.stage === "sf"
+          ? "Semi-Final (BO3)"
+          : state.year >= 2024
+            ? "Grand Final (BO5)"
+            : "Grand Final (BO3)";
+
+  const match: MajorBracketMatch = {
+    roundLabel,
+    opponent: opp,
+    scoreUs: sim.us,
+    scoreThem: sim.them,
+    overtimes: sim.ot,
+    won: sim.won,
+    rating,
+    adr,
+    kast,
+    clutches
+  };
+
+  const matches = [...br.matches, match];
+  let stage: MajorBracketState["stage"] = br.stage;
+  let swissWins = br.swissWins;
+  let swissLosses = br.swissLosses;
+  let eliminated = br.eliminated;
+  let champion = br.champion;
+
+  if (br.stage === "swiss") {
+    if (sim.won) swissWins += 1;
+    else swissLosses += 1;
+    if (swissWins >= 3) stage = "qf";
+    else if (swissLosses >= 3) {
+      stage = "done";
+      eliminated = true;
+    }
+  } else if (br.stage === "qf") {
+    if (sim.won) stage = "sf";
+    else {
+      stage = "done";
+      eliminated = true;
+    }
+  } else if (br.stage === "sf") {
+    if (sim.won) stage = "final";
+    else {
+      stage = "done";
+      eliminated = true;
+    }
+  } else if (br.stage === "final") {
+    stage = "done";
+    if (sim.won) champion = true;
+    else eliminated = true;
+  }
+
+  const avgTournamentRating = matches.reduce((s, m) => s + m.rating, 0) / matches.length;
+  const mvpEarned = stage === "done" && champion && avgTournamentRating >= 1.12;
+  const evpEarned = stage === "done" && !mvpEarned && (champion || (matches.length >= 4 && avgTournamentRating >= 1.14));
+
+  const nextBracket: MajorBracketState = {
+    ...br,
+    stage,
+    swissWins,
+    swissLosses,
+    eliminated,
+    champion,
+    mvpEarned,
+    evpEarned,
+    matches
+  };
+
+  let nextState: PlayerState = {
+    ...state,
+    activeMajorBracket: nextBracket,
+    majorsWon: champion ? state.majorsWon + 1 : state.majorsWon,
+    mvps: mvpEarned ? state.mvps + 1 : state.mvps,
+    fans: state.fans + (champion ? 12000 : sim.won ? 900 : 150),
+    money: champion ? Math.round((state.money + 100000) * 100) / 100 : state.money,
+    totalEarned: champion ? Math.round((state.totalEarned + 100000) * 100) / 100 : state.totalEarned
+  };
+
+  if (stage === "done") {
+    nextState = grantMajorSticker(nextState, br.majorName, champion);
+  }
+
+  return { ok: true, next: nextState, match };
+}

@@ -172,7 +172,16 @@ export interface PlayerState {
   drinks: number;
   internetTier: number;
   pcBuild: Record<string, number>;
-  skins: Array<{ id: string; name: string; rarity: string; value: number }>;
+  skins: Array<{
+    id: string;
+    name: string;
+    rarity: string;
+    value: number;
+    float?: number;
+    wear?: "FN" | "MW" | "FT" | "WW" | "BS";
+    statTrak?: boolean;
+    kills?: number;
+  }>;
   customTeam: { name: string; tag: string; members: Teammate[] };
   bmOwned: string[];
   suspicion: number;
@@ -254,6 +263,14 @@ export interface PlayerState {
   pendingInterview?: { opponent: string; eventName: string; won: boolean } | null;
   fatigueScore?: number;
   cloudSyncedAt?: number;
+  activeMajorBracket?: MajorBracketState | null;
+  equippedLoadout?: { knifeId?: string; glovesId?: string; rifleId?: string; awpId?: string };
+  stratbook?: Array<{ id: string; name: string; map: string; level: number }>;
+  duoPartnerId?: string | null;
+  exclusiveStreamDeal?: { platform: "Twitch" | "Kick"; monthlyCash: number; monthsLeft: number } | null;
+  challengeId?: "save_titan" | "prodigy_19" | "academy_t1" | "last_dance" | "zero_owner" | null;
+  challengeStatus?: "active" | "won" | "failed" | null;
+  careerTimeline?: Array<{ year: number; month: number; title: string; kind: "transfer" | "major" | "award" | "ban" | "org" }>;
 }
 
 export interface SaveSlotSummary {
@@ -443,4 +460,32 @@ export interface MajorStickerEntry {
   rarity: "Paper" | "Holo" | "Gold";
   passiveIncome: number;
   monthsLeft: number;
+}
+
+export interface MajorBracketMatch {
+  roundLabel: string;
+  opponent: string;
+  scoreUs: number;
+  scoreThem: number;
+  overtimes: number;
+  won: boolean;
+  rating: number;
+  adr: number;
+  kast: number;
+  clutches: number;
+}
+
+export interface MajorBracketState {
+  id: string;
+  halfYearKey?: string;
+  majorName: string;
+  year: number;
+  stage: "swiss" | "qf" | "sf" | "final" | "done";
+  swissWins: number;
+  swissLosses: number;
+  eliminated: boolean;
+  champion: boolean;
+  mvpEarned: boolean;
+  evpEarned: boolean;
+  matches: MajorBracketMatch[];
 }

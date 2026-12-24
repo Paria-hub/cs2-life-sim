@@ -9,6 +9,7 @@ import {
   getMonthKey,
   getProUnlockHint
 } from "../../engine/socialEngine";
+import { setSuperDuoPartner } from "../../engine/tacticsAndMediaEngine";
 import { ProPortrait } from "../ProPortrait";
 import { resolvePlayerEraState } from "../../data/teamHistory";
 import { clamp, formatMoney, formatStars, getMarketValueByStars, getPlayerStars } from "../../engine/utils";
@@ -251,13 +252,27 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     ) : onCooldown ? (
                       <span className="tag tag-gold">⏳ Cooldown (mois)</span>
                     ) : (
-                      <button
-                        className="btn btn-sm"
-                        disabled={state.ap < 1 || state.stats.energy < 8}
-                        onClick={() => handleFriendDuo(f.id)}
-                      >
-                        🤝 Duo (-1 AP, -8 ⚡)
-                      </button>
+                      <>
+                        <button
+                          className="btn btn-sm"
+                          disabled={state.ap < 1 || state.stats.energy < 8}
+                          onClick={() => handleFriendDuo(f.id)}
+                        >
+                          🤝 Duo (-1 AP, -8 ⚡)
+                        </button>
+                        {f.affinity >= 70 && (
+                          <button
+                            className={`btn btn-sm ${state.duoPartnerId === f.id ? "btn-primary" : ""}`}
+                            onClick={() => {
+                              const res = setSuperDuoPartner(state, f.id);
+                              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                              onUpdate(res.next, `⚡ Super-Duo formé avec ${f.name} (+Rating en match) !`);
+                            }}
+                          >
+                            {state.duoPartnerId === f.id ? "★ Super-Duo" : "⚡ Super-Duo"}
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

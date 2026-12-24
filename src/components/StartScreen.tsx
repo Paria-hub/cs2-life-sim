@@ -17,6 +17,7 @@ import { isProNicknameTaken } from "../engine/nicknameGuard";
 import { loadFromSlot } from "../engine/saveManager";
 import { APP_VERSION } from "../data/patchNotes";
 import { ERA_OPTIONS, getFamilyText, getRoleDesc, getTraitText } from "../i18n/creatorText";
+import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, type ChallengeId } from "../engine/challengesEngine";
 import { pickLang } from "../i18n/uiText";
 
 const RARITY_BORDER: Record<Rarity, string> = {
@@ -55,6 +56,7 @@ interface Props {
     difficulty: Difficulty;
     family: FamilyOriginDef;
     traits: TraitDef[];
+    challengeId?: ChallengeId | null;
   }) => void;
 }
 
@@ -119,6 +121,7 @@ export function StartScreen({
   const [prestige, setPrestige] = useState(() => getPrestigePoints());
   const [family, setFamily] = useState<FamilyOriginDef>(initialDraft.family);
   const [traits, setTraits] = useState<TraitDef[]>(initialDraft.traits);
+  const [challengeId, setChallengeId] = useState<ChallengeId | "">("");
 
   // Persist current roll & remaining spins so F5 NEVER grants free rerolls
   useEffect(() => {
@@ -646,6 +649,29 @@ export function StartScreen({
             </div>
           </div>
 
+          <div className="aaa-field-row" style={{ marginBottom: 10 }}>
+            <label className="muted" style={{ fontSize: 11 }}>
+              🎯 {pickLang(lang, { fr: "Mode Défi Historique (optionnel)", en: "Historical Challenge (optional)", es: "Desafío Histórico", pt: "Desafio Histórico", ru: "Исторический вызов", de: "Historische Challenge" })}
+            </label>
+            <select
+              className="select"
+              value={challengeId}
+              onChange={(e) => {
+                const val = e.target.value as ChallengeId | "";
+                setChallengeId(val);
+                const ch = HISTORICAL_CHALLENGES.find((c) => c.id === val);
+                if (ch) setStartYear(ch.startYear);
+              }}
+            >
+              <option value="">{pickLang(lang, { fr: "Carrière Libre (Standard)", en: "Free Career (Standard)", es: "Carrera Libre", pt: "Carreira Livre", ru: "Свободная карьера", de: "Freie Karriere" })}</option>
+              {HISTORICAL_CHALLENGES.map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.icon} {getChallengeTitle(ch, lang)} — {getChallengeGoal(ch, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             type="button"
             className="aaa-cta-btn"
@@ -654,7 +680,7 @@ export function StartScreen({
               if (isProNicknameTaken(name)) return;
               // Consume current draft only when a career is actually launched
               try { localStorage.removeItem(CREATOR_DRAFT_KEY); } catch { /* ignore */ }
-              onStart({ name, originId, role, startYear, birthYear, birthDay, birthMonth, difficulty, family, traits });
+              onStart({ name, originId, role, startYear, birthYear, birthDay, birthMonth, difficulty, family, traits, challengeId: challengeId || null });
             }}
           >
             {pickLang(lang, { fr: "LANCER LA CARRIÈRE →", en: "START CAREER →", es: "INICIAR CARRERA →", pt: "INICIAR CARREIRA →", ru: "НАЧАТЬ КАРЬЕРУ →" })}

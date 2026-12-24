@@ -24,6 +24,7 @@ import {
   hireAgent,
   signBrandSponsor
 } from "../../engine/proCareerEngine";
+import { PRESET_STRATS, trainStratbookEntry } from "../../engine/tacticsAndMediaEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -638,6 +639,40 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Stratbook Tactique */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <h3 style={{ margin: 0 }}>📘 Stratbook Tactique ({(state.stratbook ?? []).length}/4)</h3>
+          <span className="muted" style={{ fontSize: 12 }}>Bonus en Major & Structure</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 8 }}>
+          {PRESET_STRATS.map((st) => {
+            const cur = (state.stratbook ?? []).find((x) => x.id === st.id);
+            const lvl = cur?.level ?? 0;
+            return (
+              <div key={st.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                  <strong>{st.name}</strong>
+                  <span className="tag tag-gold">Lvl {lvl}/5</span>
+                </div>
+                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>{st.map}</div>
+                <button
+                  className="btn btn-sm"
+                  disabled={lvl >= 5 || state.ap < 1}
+                  onClick={() => {
+                    const res = trainStratbookEntry(state, st.id);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, `📘 Strat ${st.name} améliorée (Lvl ${lvl + 1}/5) !`);
+                  }}
+                >
+                  {lvl >= 5 ? "✓ Max" : "Travailler (-1 AP)"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Aperçu DMs de Rivalité */}

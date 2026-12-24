@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-24-r30";
+export const PATCH_REVISION = "2026-12-24-r31";
 
 const item = (
   type: PatchItemType,
@@ -39,6 +39,30 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 }
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
+  {
+    version: "0.0.1+",
+    date: "2026-12-24",
+    tag: "MAJOR UPDATE",
+    summary: {
+      fr: "Major Live Bracket (Swiss + Playoffs + OT), Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Duo, Défis Historiques & Timeline.",
+      en: "Major Live Bracket (Swiss + Playoffs + OT), Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Duo, Historical Challenges & Timeline.",
+      es: "Bracket de Major (Suizo + Playoffs + OT), Skins 2.0, Stratbook, Super-Dúo, Desafíos Históricos y Timeline.",
+      pt: "Bracket de Major (Suíço + Playoffs + OT), Skins 2.0, Stratbook, Super-Duo, Desafios Históricos e Timeline.",
+      ru: "Сетка Мейджора (Швейцарка + Плей-офф + ОТ), Скины 2.0, Стратбук, Супер-Дуо, Исторические вызовы и Хронология.",
+      de: "Major-Bracket (Swiss + Playoffs + OT), Skins 2.0, Stratbook, Super-Duo, Historische Challenges & Timeline."
+    },
+    items: [
+      item(
+        "new",
+        "Lot A–D : Major Live Bracket (Swiss + BO3/BO5 + OT), Skins 2.0 (Float, StatTrak™, Loadout, Trade-Up), Stratbook Tactique, Super-Duo, Contrats Stream Exclusifs, Timeline & 5 Défis Historiques.",
+        "Lots A–D: Major Live Bracket (Swiss + BO3/BO5 + OT), Skins 2.0 (Float, StatTrak™, Loadout, Trade-Up), Tactical Stratbook, Super-Duo, Exclusive Stream Deals, Career Timeline & 5 Historical Challenges.",
+        "Lotes A–D: Bracket de Major, Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Dúo, Contratos Stream, Timeline y 5 Desafíos Históricos.",
+        "Lotes A–D: Bracket de Major, Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Duo, Contratos Stream, Timeline e 5 Desafios Históricos.",
+        "Лоты A–D: Сетка Мейджора, Скины 2.0, Стратбук, Супер-Дуо, Контракты стрима, Хронология и 5 Исторических вызовов.",
+        "Lots A–D: Major Live Bracket, Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Duo, Stream-Verträge, Timeline & 5 Challenges."
+      )
+    ]
+  },
   {
     version: "0.0.1+",
     date: "2026-12-24",

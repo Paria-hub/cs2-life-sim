@@ -3,6 +3,7 @@ import type { LangCode } from "../../i18n";
 import { tr } from "../../i18n/uiText";
 import { CASES, type CaseDef } from "../../data/extraData";
 import { formatMoney, rand } from "../../engine/utils";
+import { equipLoadoutSkin, rollSkinMetadata } from "../../engine/skinsEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -319,11 +320,16 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     const pool = c.drops[rarity];
     const pickedName = pool[rand(0, pool.length - 1)] ?? "Mystery Skin";
     const rounded = Math.round(value * 100) / 100;
+    const meta = rollSkinMetadata(rounded, true);
     const item = {
       id: `sk_${Date.now()}_${rand(1, 999)}`,
-      name: pickedName,
+      name: `${meta.statTrak ? "StatTrak™ " : ""}${pickedName}`,
       rarity,
-      value: rounded
+      value: meta.finalValue,
+      float: meta.float,
+      wear: meta.wear,
+      statTrak: meta.statTrak,
+      kills: 0
     };
     onUpdate({
       ...state,
@@ -388,17 +394,26 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     const chosenList = eraItems.length > 0 ? eraItems : pool.items.filter((it) => it.minYear === 2013);
     const name = chosenList[rand(0, chosenList.length - 1)]?.name ?? "Trade-Up Skin";
     const rolled = rollFloat(pool.value[0], pool.value[1]);
-    // Anti-exploit EV cap: output value cannot exceed 90% of input sum (true CS house edge)
-    const value = Math.round(Math.min(rolled, Math.max(pool.value[0], inputTotal * 0.9)) * 100) / 100;
+    // Anti-exploit EV cap: output value strictly <= 85% of input sum (never positive EV)
+    const value = Math.round(Math.min(rolled, inputTotal * 0.85) * 100) / 100;
     const item = {
       id: `sk_${Date.now()}_${rand(1, 999)}`,
       name,
       rarity: upgradedRarity,
       value
     };
+    const nextLoadout = state.equippedLoadout
+      ? {
+          knifeId: state.equippedLoadout.knifeId && consumedIds.has(state.equippedLoadout.knifeId) ? undefined : state.equippedLoadout.knifeId,
+          glovesId: state.equippedLoadout.glovesId && consumedIds.has(state.equippedLoadout.glovesId) ? undefined : state.equippedLoadout.glovesId,
+          rifleId: state.equippedLoadout.rifleId && consumedIds.has(state.equippedLoadout.rifleId) ? undefined : state.equippedLoadout.rifleId,
+          awpId: state.equippedLoadout.awpId && consumedIds.has(state.equippedLoadout.awpId) ? undefined : state.equippedLoadout.awpId
+        }
+      : undefined;
     onUpdate({
       ...state,
-      skins: [item, ...state.skins.filter((s) => !consumedIds.has(s.id))]
+      skins: [item, ...state.skins.filter((s) => !consumedIds.has(s.id))],
+      equippedLoadout: nextLoadout
     }, `🔁 Trade-Up (10 ${tradeUpRarity} → ${upgradedRarity}) : ${item.name} (${formatMoney(item.value)})`);
     notify(`Trade-Up réussi : ${item.name} (${upgradedRarity.toUpperCase()}) !`);
   };
@@ -406,11 +421,20 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const sellSkin = (id: string) => {
     const s = state.skins.find((x) => x.id === id);
     if (!s) return;
+    const nextLoadout = state.equippedLoadout
+      ? {
+          knifeId: state.equippedLoadout.knifeId === id ? undefined : state.equippedLoadout.knifeId,
+          glovesId: state.equippedLoadout.glovesId === id ? undefined : state.equippedLoadout.glovesId,
+          rifleId: state.equippedLoadout.rifleId === id ? undefined : state.equippedLoadout.rifleId,
+          awpId: state.equippedLoadout.awpId === id ? undefined : state.equippedLoadout.awpId
+        }
+      : undefined;
     onUpdate({
       ...state,
       money: Math.round((state.money + s.value) * 100) / 100,
       totalEarned: Math.round((state.totalEarned + s.value) * 100) / 100,
-      skins: state.skins.filter((x) => x.id !== id)
+      skins: state.skins.filter((x) => x.id !== id),
+      equippedLoadout: nextLoadout
     });
   };
 
@@ -475,12 +499,28 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </button>
       </div>
       <div className="grid-auto" style={{ marginTop: 8 }}>
-        {state.skins.length === 0 ? <div className="muted">Aucun skin pour l'instant.</div> : state.skins.map((s) => (
-          <div key={s.id} className="row">
-            <span><strong>{s.name}</strong> <span className={`tag ${s.rarity === "gold" ? "tag-gold" : ""}`}>{s.rarity.toUpperCase()}</span></span>
-            <button className="btn btn-sm" onClick={() => sellSkin(s.id)}>Vendre {formatMoney(s.value)}</button>
-          </div>
-        ))}
+        {state.skins.length === 0 ? <div className="muted">Aucun skin pour l'instant.</div> : state.skins.map((s) => {
+          const isEquipped = Object.values(state.equippedLoadout ?? {}).includes(s.id);
+          const slot = s.name.includes("Gloves") ? "glovesId" : s.name.includes("★") ? "knifeId" : s.name.includes("AWP") ? "awpId" : "rifleId";
+          return (
+            <div key={s.id} className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+              <span>
+                <strong>{s.name}</strong>{" "}
+                <span className={`tag ${s.rarity === "gold" ? "tag-gold" : ""}`}>{s.rarity.toUpperCase()}</span>
+                {s.wear && <span className="tag" style={{ marginLeft: 4 }}>{s.wear} ({s.float?.toFixed(3)})</span>}
+              </span>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  className={`btn btn-sm ${isEquipped ? "btn-primary" : ""}`}
+                  onClick={() => onUpdate(equipLoadoutSkin(state, slot, s.id))}
+                >
+                  {isEquipped ? "✓ Équipé" : "Équiper"}
+                </button>
+                <button className="btn btn-sm" onClick={() => sellSkin(s.id)}>Vendre {formatMoney(s.value)}</button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

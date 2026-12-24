@@ -3,6 +3,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { CS_SPONSORS, STREAMERS } from "../../data/gameData";
 import { getMonthKey } from "../../engine/socialEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
+import { signExclusiveStreamDeal } from "../../engine/tacticsAndMediaEngine";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
 interface Props {
@@ -497,6 +498,46 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Contrat Exclusif Streaming */}
+      <div className="card" style={{ marginTop: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>📺 Contrat Stream Exclusif (6 mois)</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Revenu mensuel garanti contre -1 AP/mois dédié au stream.
+            </div>
+          </div>
+          {state.exclusiveStreamDeal ? (
+            <span className="tag tag-gold">
+              ✓ {state.exclusiveStreamDeal.platform} ({formatMoney(state.exclusiveStreamDeal.monthlyCash)}/m • {state.exclusiveStreamDeal.monthsLeft}m)
+            </span>
+          ) : (
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  const res = signExclusiveStreamDeal(state, "Twitch");
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, "📺 Contrat exclusif Twitch signé (1 400 $/mois, 6 mois) !");
+                }}
+              >
+                Twitch (1 400 $/m)
+              </button>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  const res = signExclusiveStreamDeal(state, "Kick");
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, "📺 Contrat exclusif Kick signé (2 200 $/mois, 6 mois) !");
+                }}
+              >
+                Kick (2 200 $/m)
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

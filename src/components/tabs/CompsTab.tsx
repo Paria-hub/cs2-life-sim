@@ -10,6 +10,10 @@ import {
   resolvePostMatchInterview,
   startMajorBootcamp
 } from "../../engine/proCareerEngine";
+import {
+  playNextMajorBracketMatch,
+  startMajorBracket
+} from "../../engine/majorBracketEngine";
 import type { PlayerState } from "../../types/game";
 
 const COACH_MIN_ELO = 2000;
@@ -272,6 +276,68 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         </div>
       )}
+
+      {/* Major Live Bracket (Swiss + Playoffs + Overtime) */}
+      <div style={{ marginTop: 18 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🏆 Major Live Bracket (Swiss + Playoffs + OT)</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Phase Suisse (3W = Playoffs, 3L = Out) → Quarts, Demis, Finale BO3/BO5 avec Overtime MR3 & MVP/EVP.
+            </div>
+          </div>
+          {(!state.activeMajorBracket || state.activeMajorBracket.stage === "done") ? (
+            <button
+              className="btn btn-primary btn-sm"
+              disabled={state.ap < 1}
+              onClick={() => {
+                const res = startMajorBracket(state, `CS Major ${state.year}`);
+                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                onUpdate(res.next, `🏆 Entrée en Phase Suisse du CS Major ${state.year} (-1 AP) !`);
+                notify("Major Bracket lancé !");
+              }}
+            >
+              🏆 Lancer Major Bracket (-1 AP)
+            </button>
+          ) : (
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                const res = playNextMajorBracketMatch(state);
+                if (!res.ok || !res.match) { notify(res.reason ?? "Impossible"); return; }
+                const m = res.match;
+                onUpdate(
+                  res.next,
+                  `🏆 [${m.roundLabel}] vs ${m.opponent} : ${m.scoreUs}-${m.scoreThem}${m.overtimes > 0 ? ` (${m.overtimes} OT)` : ""} • Rating ${m.rating.toFixed(2)}`
+                );
+                notify(`${m.won ? "✅ Victoire" : "❌ Défaite"} ${m.scoreUs}-${m.scoreThem} (${m.rating.toFixed(2)} Rating)`);
+              }}
+            >
+              ▶ Jouer Match ({state.activeMajorBracket.stage.toUpperCase()})
+            </button>
+          )}
+        </div>
+        {state.activeMajorBracket && (
+          <div className="schedule-box" style={{ marginBottom: 0 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+              <strong>{state.activeMajorBracket.majorName} • Swiss {state.activeMajorBracket.swissWins}-{state.activeMajorBracket.swissLosses}</strong>
+              <span className={`tag ${state.activeMajorBracket.champion ? "tag-gold" : state.activeMajorBracket.eliminated ? "tag-ko" : "tag-ok"}`}>
+                {state.activeMajorBracket.champion
+                  ? `🏆 CHAMPION${state.activeMajorBracket.mvpEarned ? " + MVP" : ""}`
+                  : state.activeMajorBracket.eliminated
+                    ? "❌ Éliminé"
+                    : state.activeMajorBracket.stage.toUpperCase()}
+              </span>
+            </div>
+            {state.activeMajorBracket.matches.map((m, idx) => (
+              <div key={idx} className="row" style={{ fontSize: 12, padding: "4px 6px" }}>
+                <span><strong>{m.roundLabel}</strong> vs {m.opponent}</span>
+                <span>{m.scoreUs}-{m.scoreThem}{m.overtimes > 0 ? ` (OT×${m.overtimes})` : ""} • R {m.rating.toFixed(2)} • ADR {m.adr} • KAST {m.kast}%</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Paid Coaches */}
       <div style={{ marginTop: 18 }}>

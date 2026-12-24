@@ -60,6 +60,10 @@ import {
   tickOrgMonthlyPayroll
 } from "./orgOwnerEngine";
 import { ACHIEVEMENT_DEFS, syncAchievements } from "./achievementsEngine";
+import { playNextMajorBracketMatch, startMajorBracket } from "./majorBracketEngine";
+import { equipLoadoutSkin, executeTradeUpContract, rollSkinMetadata } from "./skinsEngine";
+import { signExclusiveStreamDeal, trainStratbookEntry } from "./tacticsAndMediaEngine";
+import { evaluateChallengeStatus, validateHofSubmission } from "./challengesEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1228,5 +1232,43 @@ describe("QA Red-Team Regression Guards", () => {
     } finally {
       Object.defineProperty(globalThis, "localStorage", { value: prevStorage, configurable: true });
     }
+  });
+
+  it("supports Lot A-D: Major Bracket, Skins 2.0 Trade-Up, Stratbook, Stream Deal & Historical Challenges", () => {
+    const c = createNewCareer({ name: "MajorHero", originId: "eu", role: "AWPer", startYear: 2026, birthYear: 2006, difficulty: "normal" });
+    c.elo = 2400;
+    c.twitchSubs = 5000;
+
+    // Lot A: Major Bracket
+    const brStart = startMajorBracket(c, "StarLadder Major 2026");
+    expect(brStart.ok).toBe(true);
+    const brMatch = playNextMajorBracketMatch(brStart.next);
+    expect(brMatch.ok).toBe(true);
+    expect(brMatch.next.activeMajorBracket?.matches).toHaveLength(1);
+
+    // Lot B: Skins Float + Loadout + Trade-Up
+    const meta = rollSkinMetadata(10, true);
+    expect(meta.float).toBeGreaterThanOrEqual(0);
+    const tenBlues = Array.from({ length: 10 }, (_, i) => ({ id: `b_${i}`, name: `Skin ${i}`, rarity: "blue", value: 1.0 }));
+    const withSkins = { ...brMatch.next, skins: tenBlues };
+    const tu = executeTradeUpContract(withSkins, tenBlues.map((s) => s.id));
+    expect(tu.ok).toBe(true);
+    expect(tu.next.skins).toHaveLength(1);
+    expect(tu.next.skins[0]?.rarity).toBe("purple");
+    const eq = equipLoadoutSkin(tu.next, "rifleId", tu.next.skins[0]!.id);
+    expect(eq.equippedLoadout?.rifleId).toBe(tu.next.skins[0]!.id);
+
+    // Lot C: Stratbook & Exclusive Stream Deal
+    const stRes = trainStratbookEntry(eq, "mirage_a_split");
+    expect(stRes.ok).toBe(true);
+    const dealRes = signExclusiveStreamDeal(stRes.next, "Twitch");
+    expect(dealRes.ok).toBe(true);
+
+    // Lot D: Historical Challenge & HoF Anti-Cheat
+    const chState: PlayerState = { ...dealRes.next, matchesPlayed: 10, wins: 6, ratingSum: 11.2, challengeId: "save_titan", challengeStatus: "active", year: 2016, majorsWon: 1 };
+    expect(evaluateChallengeStatus(chState).challengeStatus).toBe("won");
+    expect(validateHofSubmission(chState).ok).toBe(true);
+    expect(validateHofSubmission({ ...chState, banType: "VAC BAN" }).ok).toBe(false);
+    expect(validateHofSubmission({ ...chState, suspicion: 85 }).ok).toBe(false);
   });
 });

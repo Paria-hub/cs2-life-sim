@@ -9,3 +9,4 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
 - **2026-12-24** | `v0.0.1+` Lots 1-2-3 + `qa-red-team-agent` | 🟢 **GO** (1 S1, 4 S2, 4 S3 corrigés & ré-audités; Vitest 64/64, Build 0 err, Playwright 3/3).
+- **2026-12-24** | `v0.0.1+` Lots A–D (Major Bracket, Skins 2.0, Stratbook, Super-Duo, Défis Historiques) | 🟢 **GO** (Vitest 66/66, Build 0 err, Playwright 3/3).
