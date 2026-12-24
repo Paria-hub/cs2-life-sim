@@ -2,6 +2,7 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { generateCoachProposals, getEffectiveOrgTier, getOrgTreasury, getTierObjectives } from "../../engine/coachProposals";
 import { getActiveCoachDef } from "../../data/tournamentsData";
+import { grantMajorSticker } from "../../engine/proCareerEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -103,26 +104,28 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         }
       : state.ownTeam;
 
+    const baseNext: PlayerState = {
+      ...state,
+      ap: state.ap - 1,
+      lansPlayed: prop.format === "LAN" ? state.lansPlayed + 1 : state.lansPlayed,
+      majorsWon: wonMajor ? state.majorsWon + 1 : state.majorsWon,
+      sTierWins: wonSTier ? state.sTierWins + 1 : state.sTierWins,
+      mvps: wonMvp ? state.mvps + 1 : state.mvps,
+      money: Math.round((state.money - totalCost + playerCut) * 100) / 100,
+      totalEarned: state.totalEarned + playerCut,
+      fans: state.fans + (won ? prop.fans : Math.round(prop.fans * 0.25)) + (wonMvp ? 5000 : 0),
+      coachProposals: nextProposals,
+      orgLedger: newLedger.slice(0, 30),
+      ownTeam: nextOwnTeam,
+      stats: {
+        ...state.stats,
+        energy: clamp(state.stats.energy - (prop.format === "LAN" ? 18 : 12)),
+        form: clamp(state.stats.form + (won ? 4 : -1))
+      }
+    };
+    const finalNext = isMajor ? grantMajorSticker(baseNext, prop.eventName, wonMajor) : baseNext;
     onUpdate(
-      {
-        ...state,
-        ap: state.ap - 1,
-        lansPlayed: prop.format === "LAN" ? state.lansPlayed + 1 : state.lansPlayed,
-        majorsWon: wonMajor ? state.majorsWon + 1 : state.majorsWon,
-        sTierWins: wonSTier ? state.sTierWins + 1 : state.sTierWins,
-        mvps: wonMvp ? state.mvps + 1 : state.mvps,
-        money: Math.round((state.money - totalCost + playerCut) * 100) / 100,
-        totalEarned: state.totalEarned + playerCut,
-        fans: state.fans + (won ? prop.fans : Math.round(prop.fans * 0.25)) + (wonMvp ? 5000 : 0),
-        coachProposals: nextProposals,
-        orgLedger: newLedger.slice(0, 30),
-        ownTeam: nextOwnTeam,
-        stats: {
-          ...state.stats,
-          energy: clamp(state.stats.energy - (prop.format === "LAN" ? 18 : 12)),
-          form: clamp(state.stats.form + (won ? 4 : -1))
-        }
-      },
+      finalNext,
       won
         ? `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut)} perso, +${formatMoney(orgCut)} structure)`
         : `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut)}).`

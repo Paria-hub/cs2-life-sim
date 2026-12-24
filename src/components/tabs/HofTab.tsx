@@ -3,6 +3,7 @@ import { pickLang } from "../../i18n/uiText";
 import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
 import { formatMoney, getCareerRating } from "../../engine/utils";
+import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import type { LangCode, PlayerState } from "../../types/game";
 
 interface HofRow {
@@ -196,6 +197,16 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
           <span className="pill">✨ Prestige : {prestige}</span>
           <button className="btn btn-sm" onClick={() => void shareCareer()}>
             📋 {pickLang(lang, { fr: "Partager", en: "Share", es: "Compartir", pt: "Partilhar", ru: "Поделиться" })}
+          </button>
+          <button
+            className="btn btn-sm btn-primary"
+            onClick={() => {
+              if (downloadHltvCareerCardPng(state)) {
+                setRetiredMsg("🖼️ Carte HLTV (.png) téléchargée !");
+              }
+            }}
+          >
+            🪪 {pickLang(lang, { fr: "Carte HLTV PNG", en: "HLTV Card PNG", es: "Tarjeta HLTV", pt: "Cartão HLTV", ru: "Карта HLTV", de: "HLTV-Karte PNG" })}
           </button>
           <button className="btn btn-sm" onClick={retireCareer}>
             {pickLang(lang, { fr: "Prendre ma retraite", en: "Retire Career", es: "Retirarse", pt: "Reformar-se", ru: "Завершить карьеру" })}

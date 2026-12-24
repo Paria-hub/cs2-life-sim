@@ -428,7 +428,11 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
               </div>
             </div>
           )}
-          <div className="muted" style={{ marginBottom: 6 }}>🎯 {isFr ? "Mini-jeu de timing (zone dorée :" : "Timing minigame (gold zone:"} <strong>{zoneWidth}%</strong>{state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""})</div>
+          <div className="muted" style={{ marginBottom: 6 }}>
+            🎯 {isFr ? "Mini-jeu de timing (zone dorée :" : "Timing minigame (gold zone:"} <strong>{zoneWidth}%</strong>
+            {state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""}
+            {` • Moral ${us >= them ? "🔥" : "❄️"} ${clamp(50 + (us - them) * 8, 10, 95)}%`}
+          </div>
           <div style={{ position: "relative", height: 22, background: "#0b0e14", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
             <div style={{ position: "absolute", left: `${zoneLeft}%`, width: `${zoneWidth}%`, top: 0, bottom: 0, background: "rgba(250,204,21,0.45)", borderLeft: "2px solid var(--gold)", borderRight: "2px solid var(--gold)" }} />
             <div style={{ position: "absolute", left: `${cursor}%`, top: 0, bottom: 0, width: 4, background: "#fff", boxShadow: "0 0 8px #fff" }} />

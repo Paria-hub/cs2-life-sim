@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-24-r29";
+export const PATCH_REVISION = "2026-12-24-r30";
 
 const item = (
   type: PatchItemType,
@@ -26,8 +26,9 @@ const item = (
   en: string,
   es: string,
   pt: string,
-  ru: string
-): PatchItem => ({ type, text: { fr, en, es, pt, ru } });
+  ru: string,
+  de?: string
+): PatchItem => ({ type, text: { fr, en, es, pt, ru, de } });
 
 export function getPatchSummary(entry: PatchNoteEntry, lang: LangCode): string {
   return pickLang(lang, entry.summary);
@@ -38,6 +39,48 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 }
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
+  {
+    version: "0.0.1+",
+    date: "2026-12-24",
+    tag: "PRO & PWA+",
+    summary: {
+      fr: "Agents esport, Sponsors personnels, Stickers Major, FPL/Rank S, Bootcamps, Interviews, Allemand (DE) & Cloud Save.",
+      en: "Esports Agents, Brand Sponsors, Major Stickers, FPL/Rank S, Bootcamps, Interviews, German (DE) & Cloud Save.",
+      es: "Agentes, Patrocinadores, Stickers de Major, FPL/Rank S, Bootcamps, Entrevistas, Alemán (DE) y Cloud Save.",
+      pt: "Agentes, Patrocinadores, Stickers de Major, FPL/Rank S, Bootcamps, Entrevistas, Alemão (DE) e Cloud Save.",
+      ru: "Агенты, Спонсоры, Стикеры Мейджора, FPL/Rank S, Буткемпы, Интервью, Немецкий (DE) и Облако.",
+      de: "Esports-Agenten, Sponsoren, Major-Sticker, FPL/Rank S, Bootcamps, Interviews, Deutsch (DE) & Cloud-Save."
+    },
+    items: [
+      item(
+        "new",
+        "Lot 1 Pro : Agents esport (3 paliers), Sponsors personnels, Clauses de buyout & bench, Stickers de Major et Roster Mania.",
+        "Lot 1 Pro: Esports Agents (3 tiers), Brand Sponsors, Buyout clauses & benching, Major Stickers & Roster Mania.",
+        "Lote 1 Pro: Agentes (3 niveles), Patrocinadores, Cláusulas de buyout, Stickers de Major y Roster Mania.",
+        "Lote 1 Pro: Agentes (3 níveis), Patrocinadores, Cláusulas de buyout, Stickers de Major e Roster Mania.",
+        "Лот 1 Pro: Агенты (3 уровня), Спонсоры, Выкуп контрактов, Стикеры и Roster Mania.",
+        "Lot 1 Pro: Esports-Agenten, Sponsoren, Buyout-Klauseln, Major-Sticker & Roster Mania."
+      ),
+      item(
+        "new",
+        "Lot 2 Match & Santé : FPL / Rank S, Bootcamp Anti-Strat, Prep Visa/Jetlag, Moral Match Room, Interviews & Carte HLTV PNG.",
+        "Lot 2 Match & Health: FPL / Rank S, Anti-Strat Bootcamp, Visa/Jetlag Prep, Match Momentum, Interviews & HLTV PNG Card.",
+        "Lote 2 Match & Salud: FPL / Rank S, Bootcamp Anti-Strat, Prep Visa/Jetlag, Moral, Entrevistas y Tarjeta HLTV PNG.",
+        "Lote 2 Match & Saúde: FPL / Rank S, Bootcamp Anti-Strat, Prep Visa/Jetlag, Moral, Entrevistas e Cartão HLTV PNG.",
+        "Лот 2 Матчи и Здоровье: FPL / Rank S, Буткемп, Подготовка к LAN, Мораль, Интервью и Карта HLTV PNG.",
+        "Lot 2 Match & Gesundheit: FPL / Rank S, Anti-Strat-Bootcamp, Visa/Jetlag, Moral, Interviews & HLTV PNG-Karte."
+      ),
+      item(
+        "new",
+        "Lot 3 Technique : 6e langue Allemand (DE) in-game, Cloud Save Supabase (PC ↔ Mobile) et tests E2E Playwright Mobile/PWA.",
+        "Lot 3 Tech: 6th language German (DE) in-game, Supabase Cloud Save (PC ↔ Mobile) & Playwright Mobile/PWA E2E tests.",
+        "Lote 3 Técnico: 6º idioma Alemán (DE) en el juego, Cloud Save Supabase y tests E2E Playwright Mobile/PWA.",
+        "Lote 3 Técnico: 6º idioma Alemão (DE) no jogo, Cloud Save Supabase e testes E2E Playwright Mobile/PWA.",
+        "Лот 3 Техника: 6-й язык Немецкий (DE), Облачное сохранение Supabase и E2E тесты Playwright Mobile/PWA.",
+        "Lot 3 Technik: 6. Sprache Deutsch (DE) im Spiel, Supabase Cloud-Save & Playwright Mobile/PWA E2E-Tests."
+      )
+    ]
+  },
   {
     version: "0.0.1",
     date: "2026-12-24",

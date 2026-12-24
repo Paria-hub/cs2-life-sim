@@ -1,0 +1,42 @@
+{
+  "description": "QA Red Team: no test without the user's yes",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/QA/lock/lock.js\" codex",
+            "commandWindows": "node QA/lock/lock.js codex",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/QA/lock/lock.js\" codex",
+            "commandWindows": "node QA/lock/lock.js codex",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/QA/lock/lock.js\" codex",
+            "commandWindows": "node QA/lock/lock.js codex",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

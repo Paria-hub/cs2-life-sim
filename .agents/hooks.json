@@ -1,0 +1,23 @@
+{
+  "qa-red-team-lock": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node QA/lock/lock.js antigravity",
+        "timeout": 30
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node QA/lock/lock.js antigravity",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

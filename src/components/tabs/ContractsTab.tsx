@@ -17,6 +17,13 @@ import {
   rand
 } from "../../engine/utils";
 import type { Contract, PlayerState, RivalDM, TeamDef } from "../../types/game";
+import {
+  AGENT_TIERS,
+  BRAND_SPONSORS,
+  computeBuyoutClause,
+  hireAgent,
+  signBrandSponsor
+} from "../../engine/proCareerEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -60,7 +67,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const handleNegotiate = (team: TeamDef) => {
     if (persNeg[team.name]) return;
-    const chance = clamp(Math.round(35 + hype * 0.4 + state.stats.rep * 0.25 + (careerRating - 1.0) * 35), 25, 85);
+    const agentNegBonus = AGENT_TIERS.find((a) => a.tier === (state.agentTier ?? 0))?.negBonusPct ?? 0;
+    const chance = clamp(Math.round(35 + hype * 0.4 + state.stats.rep * 0.25 + (careerRating - 1.0) * 35 + agentNegBonus), 25, 92);
     const ok = Math.random() * 100 < chance;
     const nextNeg: Record<string, "won" | "lost"> = { ...persNeg, [team.name]: ok ? "won" : "lost" };
     if (ok) {
@@ -163,6 +171,9 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       minPrac: rules.minPrac,
       minChemistry: isTop5 ? 70 : rules.minChemistry,
       majorsAtSign: state.majorsWon,
+      buyoutClause: computeBuyoutClause(salary, yearsTotal * 12, team.tier),
+      negotiated: persNeg[team.name] === "won",
+      agentCutPct: AGENT_TIERS.find((a) => a.tier === (state.agentTier ?? 0))?.cutPct,
       replaced5Star: isReplacing5Star
         ? {
             name: rivalName,
@@ -555,6 +566,78 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             );
           })}
         </div>
+      </div>
+
+      {/* Agent / Manager & Sponsors Personnels */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
+          <h3 style={{ margin: 0 }}>🤝 Agent Esport & Sponsors Personnels</h3>
+          <span className="tag tag-gold">
+            {AGENT_TIERS.find((a) => a.tier === (state.agentTier ?? 0))?.name ?? "Sans Agent"}
+          </span>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+          {AGENT_TIERS.map((ag) => {
+            const owned = (state.agentTier ?? 0) >= ag.tier;
+            return (
+              <button
+                key={ag.tier}
+                className="btn-secondary"
+                disabled={owned}
+                onClick={() => {
+                  const res = hireAgent(state, ag.tier);
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  onUpdate(res.next, `🤝 Agent recruté : ${ag.name} (+${ag.negBonusPct}% négo, +${Math.round((ag.sponsorMult - 1) * 100)}% sponsors).`);
+                  notify(`${ag.name} engagé !`);
+                }}
+              >
+                {owned ? `✓ ${ag.name}` : `${ag.name} (${formatMoney(ag.signCost)}, ${ag.minElo}+ Elo)`}
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 8 }}>
+          {BRAND_SPONSORS.map((sp) => {
+            const active = (state.activeBrandSponsors ?? []).find((a) => a.id === sp.id);
+            return (
+              <div key={sp.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                  <strong>{sp.name}</strong>
+                  <span className={`tag ${sp.isRisky ? "tag-ko" : "tag-ok"}`}>{formatMoney(sp.monthlyCash)}/m</span>
+                </div>
+                <div className="muted" style={{ fontSize: "0.82rem", margin: "4px 0" }}>
+                  Min {sp.minFans.toLocaleString()} fans • {sp.minStreams} stream(s)/mois • {sp.months} mois
+                </div>
+                <button
+                  className="btn-secondary"
+                  disabled={Boolean(active)}
+                  onClick={() => {
+                    const res = signBrandSponsor(state, sp.id);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, `💼 Sponsor signé : ${sp.name} (${formatMoney(sp.monthlyCash)}/mois).`);
+                    notify(`Sponsor ${sp.name} signé !`);
+                  }}
+                >
+                  {active ? `✓ Actif (${active.monthsLeft}m)` : "Signer Sponsor"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {(state.majorStickers ?? []).length > 0 && (
+          <div style={{ marginTop: 12 }}>
+            <strong>🏷️ Stickers de Major ({state.majorStickers?.length})</strong>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+              {(state.majorStickers ?? []).slice(0, 6).map((st, idx) => (
+                <span key={`${st.year}-${idx}`} className="tag tag-gold">
+                  {st.rarity} • {st.majorName} ({st.team}) — {formatMoney(st.passiveIncome)}/m ({st.monthsLeft}m)
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Aperçu DMs de Rivalité */}
