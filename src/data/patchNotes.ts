@@ -42,114 +42,51 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-24",
-    tag: "REGIONS & NEWGENS",
+    tag: "PRO & MAJOR+",
     summary: {
-      fr: "Scènes Régionales (EU/NA/SA/CIS/ASIA), Transferts internationaux, Pépites Newgens 2027+, Calls IGL MatchRoom & Comparateur Légendes HLTV.",
-      en: "Regional Scenes (EU/NA/SA/CIS/ASIA), International Transfers, 2027+ Newgens, IGL MatchRoom Calls & HLTV Legends Comparator.",
-      es: "Escenas Regionales, Fichajes Internacionales, Newgens 2027+, Calls IGL y Comparador de Leyendas.",
-      pt: "Cenários Regionais, Transferências Internacionais, Newgens 2027+, Calls IGL e Comparador de Lendas.",
-      ru: "Региональные сцены, Международные трансферы, Ньюгены 2027+, Команды IGL и Сравнение с легендами.",
-      de: "Regionale Szenen, Internationale Transfers, Newgens 2027+, IGL-Calls & HLTV-Legendenvergleich."
+      fr: "Mise à jour majeure v0.0.1+ : Carrière Pro (Agents, Sponsors, Buyouts, Stickers, Org Owner), Major Live Bracket, Skins 2.0, Fantasy HLTV, Scènes Régionales, Newgens 2027+, Allemand (DE) & Cloud Save.",
+      en: "Major v0.0.1+ update: Pro Career (Agents, Sponsors, Buyouts, Stickers, Org Owner), Major Live Bracket, Skins 2.0, HLTV Fantasy, Regional Scenes, 2027+ Newgens, German (DE) & Cloud Save.",
+      es: "Gran actualización v0.0.1+: Carrera Pro, Bracket de Major, Skins 2.0, HLTV Fantasy, Escenas Regionales, Newgens 2027+, Alemán (DE) y Cloud Save.",
+      pt: "Grande atualização v0.0.1+: Carreira Pro, Bracket de Major, Skins 2.0, HLTV Fantasy, Cenários Regionais, Newgens 2027+, Alemão (DE) e Cloud Save.",
+      ru: "Крупное обновление v0.0.1+: Про-карьера, Сетка Мейджора, Скины 2.0, HLTV Fantasy, Регионы, Ньюгены 2027+, Немецкий (DE) и Облако.",
+      de: "Großes Update v0.0.1+: Pro-Karriere, Major-Bracket, Skins 2.0, HLTV Fantasy, Regionale Szenen, Newgens 2027+, Deutsch (DE) & Cloud-Save."
     },
     items: [
       item(
         "new",
-        "Lots I–L : Scènes Régionales + Transferts, Pépites Newgens (2027–2040+), Calls IGL & Force/Eco en MatchRoom, RPC Anti-Cheat HoF & Comparateur Légendes HLTV.",
-        "Lots I–L: Regional Scenes + Transfers, 2027–2040+ Newgens, MatchRoom IGL Calls & Force/Eco, HoF Anti-Cheat RPC & HLTV Legends Comparator.",
-        "Lotes I–L: Escenas Regionales, Newgens 2027+, Calls IGL en MatchRoom, RPC Anti-Cheat y Comparador HLTV.",
-        "Lotes I–L: Cenários Regionais, Newgens 2027+, Calls IGL na MatchRoom, RPC Anti-Cheat e Comparador HLTV.",
-        "Лоты I–L: Регионы, Ньюгены 2027+, Команды IGL, Anti-Cheat RPC и Сравнение с легендами.",
-        "Lots I–L: Regionale Szenen, Newgens 2027+, IGL-Calls in der MatchRoom, Anti-Cheat-RPC & Legendenvergleich."
-      )
-    ]
-  },
-  {
-    version: "0.0.1+",
-    date: "2026-12-24",
-    tag: "FANTASY & RMR",
-    summary: {
-      fr: "Open Qualifiers RMR, Media Day Major, HLTV Fantasy League, Gaming House & Investissements, Sound Design CS2 & Courbe Elo SVG.",
-      en: "RMR Open Qualifiers, Major Media Day, HLTV Fantasy League, Gaming House & Investments, CS2 Sound Design & SVG Elo Curve.",
-      es: "Open Qualifiers RMR, Media Day, HLTV Fantasy League, Gaming House, Sonido CS2 y Gráfico Elo SVG.",
-      pt: "Open Qualifiers RMR, Media Day, HLTV Fantasy League, Gaming House, Som CS2 e Gráfico Elo SVG.",
-      ru: "Открытые квалификации RMR, Медиа-день, HLTV Fantasy, Игровой дом, Звуки CS2 и График Elo.",
-      de: "RMR Open Qualifiers, Media Day, HLTV Fantasy League, Gaming House, CS2-Sounds & Elo-SVG."
-    },
-    items: [
-      item(
-        "new",
-        "Lots E–H : Open Qualifiers RMR (BO1/BO3), Media Day Major, HLTV Fantasy League (1M$), Gaming House / Cybercafé, Sound Design CS2 WebAudio et Graphique Elo/Rating SVG.",
-        "Lots E–H: RMR Open Qualifiers (BO1/BO3), Major Media Day, HLTV Fantasy League ($1M), Gaming House / Cybercafé, WebAudio CS2 SFX & SVG Elo/Rating Chart.",
-        "Lotes E–H: Open Qualifiers RMR, Media Day, HLTV Fantasy League ($1M), Gaming House / Cibercafé, Audio CS2 y Gráfico SVG.",
-        "Lotes E–H: Open Qualifiers RMR, Media Day, HLTV Fantasy League ($1M), Gaming House / Lan House, Áudio CS2 e Gráfico SVG.",
-        "Лоты E–H: RMR квалификации, Медиа-день, HLTV Fantasy ($1M), Игровой дом / Клуб, Звуки CS2 и График SVG.",
-        "Lots E–H: RMR Open Qualifiers, Media Day, HLTV Fantasy League (1 Mio. $), Gaming House, CS2-Sound & SVG-Chart."
-      )
-    ]
-  },
-  {
-    version: "0.0.1+",
-    date: "2026-12-24",
-    tag: "MAJOR UPDATE",
-    summary: {
-      fr: "Major Live Bracket (Swiss + Playoffs + OT), Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Duo, Défis Historiques & Timeline.",
-      en: "Major Live Bracket (Swiss + Playoffs + OT), Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Duo, Historical Challenges & Timeline.",
-      es: "Bracket de Major (Suizo + Playoffs + OT), Skins 2.0, Stratbook, Super-Dúo, Desafíos Históricos y Timeline.",
-      pt: "Bracket de Major (Suíço + Playoffs + OT), Skins 2.0, Stratbook, Super-Duo, Desafios Históricos e Timeline.",
-      ru: "Сетка Мейджора (Швейцарка + Плей-офф + ОТ), Скины 2.0, Стратбук, Супер-Дуо, Исторические вызовы и Хронология.",
-      de: "Major-Bracket (Swiss + Playoffs + OT), Skins 2.0, Stratbook, Super-Duo, Historische Challenges & Timeline."
-    },
-    items: [
-      item(
-        "new",
-        "Lot A–D : Major Live Bracket (Swiss + BO3/BO5 + OT), Skins 2.0 (Float, StatTrak™, Loadout, Trade-Up), Stratbook Tactique, Super-Duo, Contrats Stream Exclusifs, Timeline & 5 Défis Historiques.",
-        "Lots A–D: Major Live Bracket (Swiss + BO3/BO5 + OT), Skins 2.0 (Float, StatTrak™, Loadout, Trade-Up), Tactical Stratbook, Super-Duo, Exclusive Stream Deals, Career Timeline & 5 Historical Challenges.",
-        "Lotes A–D: Bracket de Major, Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Dúo, Contratos Stream, Timeline y 5 Desafíos Históricos.",
-        "Lotes A–D: Bracket de Major, Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Duo, Contratos Stream, Timeline e 5 Desafios Históricos.",
-        "Лоты A–D: Сетка Мейджора, Скины 2.0, Стратбук, Супер-Дуо, Контракты стрима, Хронология и 5 Исторических вызовов.",
-        "Lots A–D: Major Live Bracket, Skins 2.0 (Float/StatTrak/Trade-Up), Stratbook, Super-Duo, Stream-Verträge, Timeline & 5 Challenges."
-      )
-    ]
-  },
-  {
-    version: "0.0.1+",
-    date: "2026-12-24",
-    tag: "PRO & PWA+",
-    summary: {
-      fr: "Agents esport, Sponsors personnels, Stickers Major, FPL/Rank S, Bootcamps, Interviews, Allemand (DE) & Cloud Save.",
-      en: "Esports Agents, Brand Sponsors, Major Stickers, FPL/Rank S, Bootcamps, Interviews, German (DE) & Cloud Save.",
-      es: "Agentes, Patrocinadores, Stickers de Major, FPL/Rank S, Bootcamps, Entrevistas, Alemán (DE) y Cloud Save.",
-      pt: "Agentes, Patrocinadores, Stickers de Major, FPL/Rank S, Bootcamps, Entrevistas, Alemão (DE) e Cloud Save.",
-      ru: "Агенты, Спонсоры, Стикеры Мейджора, FPL/Rank S, Буткемпы, Интервью, Немецкий (DE) и Облако.",
-      de: "Esports-Agenten, Sponsoren, Major-Sticker, FPL/Rank S, Bootcamps, Interviews, Deutsch (DE) & Cloud-Save."
-    },
-    items: [
-      item(
-        "new",
-        "Lot 1 Pro : Agents esport (3 paliers), Sponsors personnels, Clauses de buyout & bench, Stickers de Major et Roster Mania.",
-        "Lot 1 Pro: Esports Agents (3 tiers), Brand Sponsors, Buyout clauses & benching, Major Stickers & Roster Mania.",
-        "Lote 1 Pro: Agentes (3 niveles), Patrocinadores, Cláusulas de buyout, Stickers de Major y Roster Mania.",
-        "Lote 1 Pro: Agentes (3 níveis), Patrocinadores, Cláusulas de buyout, Stickers de Major e Roster Mania.",
-        "Лот 1 Pro: Агенты (3 уровня), Спонсоры, Выкуп контрактов, Стикеры и Roster Mania.",
-        "Lot 1 Pro: Esports-Agenten, Sponsoren, Buyout-Klauseln, Major-Sticker & Roster Mania."
+        "Carrière Pro & Endgame : Agents esport (3 paliers), Sponsors personnels, Buyouts T1 & bench, Stickers Major, Roster Mania, Mode Propriétaire de Structure & Gaming House.",
+        "Pro Career & Endgame: Esports Agents (3 tiers), Brand Sponsors, T1 Buyouts & benching, Major Stickers, Roster Mania, Org Owner Mode & Gaming House.",
+        "Carrera Pro y Endgame: Agentes, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Club propio y Gaming House.",
+        "Carreira Pro e Endgame: Agentes, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Org própria e Gaming House.",
+        "Про-карьера: Агенты, Спонсоры, Выкуп T1, Стикеры, Roster Mania, Своя организация и Игровой дом.",
+        "Pro-Karriere & Endgame: Esports-Agenten, Sponsoren, T1-Buyouts, Major-Sticker, Roster Mania, Eigene Org & Gaming House."
       ),
       item(
         "new",
-        "Lot 2 Match & Santé : FPL / Rank S, Bootcamp Anti-Strat, Prep Visa/Jetlag, Moral Match Room, Interviews & Carte HLTV PNG.",
-        "Lot 2 Match & Health: FPL / Rank S, Anti-Strat Bootcamp, Visa/Jetlag Prep, Match Momentum, Interviews & HLTV PNG Card.",
-        "Lote 2 Match & Salud: FPL / Rank S, Bootcamp Anti-Strat, Prep Visa/Jetlag, Moral, Entrevistas y Tarjeta HLTV PNG.",
-        "Lote 2 Match & Saúde: FPL / Rank S, Bootcamp Anti-Strat, Prep Visa/Jetlag, Moral, Entrevistas e Cartão HLTV PNG.",
-        "Лот 2 Матчи и Здоровье: FPL / Rank S, Буткемп, Подготовка к LAN, Мораль, Интервью и Карта HLTV PNG.",
-        "Lot 2 Match & Gesundheit: FPL / Rank S, Anti-Strat-Bootcamp, Visa/Jetlag, Moral, Interviews & HLTV PNG-Karte."
+        "Compétition & Match Room : Open Qualifiers RMR, Major Live Bracket (Swiss + Playoffs BO3/BO5 + OT), FPL/Rank S, Bootcamp Anti-Strat, Stratbook, Super-Duo, Calls IGL & Interviews.",
+        "Compete & Match Room: RMR Open Qualifiers, Major Live Bracket (Swiss + Playoffs BO3/BO5 + OT), FPL/Rank S, Anti-Strat Bootcamp, Stratbook, Super-Duo, IGL Calls & Interviews.",
+        "Competición y Match Room: Open Qualifiers RMR, Bracket de Major, FPL/Rank S, Bootcamp, Stratbook, Super-Dúo, Calls IGL y Entrevistas.",
+        "Competição e Match Room: Open Qualifiers RMR, Bracket de Major, FPL/Rank S, Bootcamp, Stratbook, Super-Duo, Calls IGL e Entrevistas.",
+        "Турниры и Match Room: RMR квалификации, Сетка Мейджора, FPL/Rank S, Буткемп, Стратбук, Супер-Дуо, Команды IGL и Интервью.",
+        "Wettkampf & Match Room: RMR Open Qualifiers, Major Live Bracket, FPL/Rank S, Bootcamp, Stratbook, Super-Duo, IGL-Calls & Interviews."
       ),
       item(
         "new",
-        "Lot 3 Technique : 6e langue Allemand (DE) in-game, Cloud Save Supabase (PC ↔ Mobile) et tests E2E Playwright Mobile/PWA.",
-        "Lot 3 Tech: 6th language German (DE) in-game, Supabase Cloud Save (PC ↔ Mobile) & Playwright Mobile/PWA E2E tests.",
-        "Lote 3 Técnico: 6º idioma Alemán (DE) en el juego, Cloud Save Supabase y tests E2E Playwright Mobile/PWA.",
-        "Lote 3 Técnico: 6º idioma Alemão (DE) no jogo, Cloud Save Supabase e testes E2E Playwright Mobile/PWA.",
-        "Лот 3 Техника: 6-й язык Немецкий (DE), Облачное сохранение Supabase и E2E тесты Playwright Mobile/PWA.",
-        "Lot 3 Technik: 6. Sprache Deutsch (DE) im Spiel, Supabase Cloud-Save & Playwright Mobile/PWA E2E-Tests."
+        "Scène, Skins & Contenu : Scènes Régionales (EU/NA/SA/CIS/ASIA), Newgens 2027+, HLTV Fantasy League (1M$), Skins 2.0 (Float/StatTrak™/Loadout/Trade-Up), 5 Défis Historiques, Timeline, Comparateur Légendes & Carte HLTV PNG.",
+        "Scene, Skins & Content: Regional Scenes (EU/NA/SA/CIS/ASIA), 2027+ Newgens, HLTV Fantasy League ($1M), Skins 2.0 (Float/StatTrak™/Loadout/Trade-Up), 5 Historical Challenges, Timeline, Legends Comparator & HLTV PNG Card.",
+        "Escena, Skins y Contenido: Escenas Regionales, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, 5 Desafíos Históricos, Timeline y Tarjeta HLTV PNG.",
+        "Cenário, Skins e Conteúdo: Cenários Regionais, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, 5 Desafios Históricos, Timeline e Cartão HLTV PNG.",
+        "Сцена и Скины: Регионы, Ньюгены 2027+, HLTV Fantasy ($1M), Скины 2.0, 5 Исторических вызовов, Хронология и Карта HLTV PNG.",
+        "Szene, Skins & Content: Regionale Szenen, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, 5 Challenges, Timeline & HLTV PNG-Karte."
+      ),
+      item(
+        "new",
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès de compte & MAJ PWA 1-clic.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Account Badges & 1-click PWA Update.",
+        "Técnica y PWA: 6º idioma Alemán (DE), Cloud Save Supabase, Sonido CS2, Gráfico Elo SVG, Logros y Actualización PWA en 1 clic.",
+        "Técnica e PWA: 6º idioma Alemão (DE), Cloud Save Supabase, Som CS2, Gráfico Elo SVG, Conquistas e Atualização PWA em 1 clique.",
+        "Техника и PWA: Немецкий (DE), Облачное сохранение Supabase, Звуки CS2, График Elo SVG, Достижения и Обновление PWA в 1 клик.",
+        "Technik & PWA: 6. Sprache Deutsch (DE), Supabase Cloud-Save, CS2-Sound, Elo-SVG, Erfolge & 1-Klick-PWA-Update."
       )
     ]
   },
