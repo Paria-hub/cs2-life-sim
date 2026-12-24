@@ -1,0 +1,36 @@
+🌐 **Доступные языки:** [🇫🇷 Français](../../CAHIER_DES_CHARGES.md) | [🇬🇧 English](./CAHIER_DES_CHARGES.en.md) | [🇪🇸 Español](./CAHIER_DES_CHARGES.es.md) | [🇵🇹 Português](./CAHIER_DES_CHARGES.pt.md) | **🇷🇺 Русский**
+
+# Техническое задание — CS2 Life Sim (`v0.0.1`)
+
+> **Автор / Владелец:** Paria (`Paria-hub`)  
+> **Текущий статус:** Играбельная пре-альфа **`v0.0.1`** на `https://paria-hub.github.io/cs2-life-sim/` (`main`).  
+> **Версионирование:** [`VERSIONING.md`](../../VERSIONING.md) • **История изменений:** [`CHANGELOG.md`](../../CHANGELOG.md).
+
+---
+
+## 1. Цель и концепция продукта
+
+**CS2 Life Sim** — браузерный и PWA-симулятор киберспортивной карьеры **Counter-Strike (CS:GO → CS2, 2013–2027+)** с быстрым стартом, реалистичной прогрессией и защитой от эксплойтов.
+
+### Ключевые принципы
+- **Быстро и удобно**: понятный месячный цикл (`6 AP`), автосохранение в 4 локальных слота с атомарным бэкапом.
+- **Аутентичный CS**: декабрьский рейтинг HLTV по годам (`2013–2027+`), 3 столпа HLTV (`Achievements 500 + Form 200 + Recent LANs 300`), официальный Elo FACEIT (`K=50`), Knife Round (`!stay` / `!switch`), лестница ESEA (`D- → Rank S`) и реальные академии.
+- **Честный баланс и безопасность**: защита от AFK-фарма, запрет ников про-игроков и leetspeak, Supabase под защитой RLS и admin RBAC.
+
+---
+
+## 2. Техническая архитектура, TypeScript и PWA
+
+Стек: **Vite + React 18 + строгий TypeScript** (`63` теста Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+
+- **Строгий TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — все ✅ включены.
+- **Установка PWA (Android / iOS / ПК)**: `manifest.webmanifest`, иконки PNG `192×192` и `512×512`, Service Worker (`public/sw.js`) для оффлайн-игры, кнопка `📲 Установить` и адаптивная мобильная вёрстка (`≤ 640px`, `safe-area-inset-*`).
+
+---
+
+## 3. Функционал и контроль качества
+
+1. **Создатель и 4 слота**: 8 эпох (`2013–2027+`), 6 регионов, 6 ролей (включая секретного `Coach`), защита рероллов от F5.
+2. **Соревнования**: `Match Room 5v5` (Veto, Knife, 48 сценариев Роль × Карта, система честности), `FACEIT`, `ESEA`, `LAN / Cups`, `Структура` и `Академии`.
+3. **Сцена HLTV и Медиа**: Топ-32 по годам + декабрьский архив HLTV, `480/480` реальных составов, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Кейсы`, `Чёрный рынок` и `Зал славы`.
+4. **5 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU`** проверена Vitest QA Gate (`63/63` PASS) + автодеплой на GitHub Pages.

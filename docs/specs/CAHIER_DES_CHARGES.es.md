@@ -1,0 +1,37 @@
+🌐 **Idiomas disponibles:** [🇫🇷 Français](../../CAHIER_DES_CHARGES.md) | [🇬🇧 English](./CAHIER_DES_CHARGES.en.md) | **🇪🇸 Español** | [🇵🇹 Português](./CAHIER_DES_CHARGES.pt.md) | [🇷🇺 Русский](./CAHIER_DES_CHARGES.ru.md)
+
+# Especificaciones Técnicas y Funcionales — CS2 Life Sim (`v0.0.1`)
+
+> **Autor / Propietario:** Paria (`Paria-hub`)  
+> **Estado actual:** Pre-alfa jugable **`v0.0.1`** desplegada en `https://paria-hub.github.io/cs2-life-sim/` (`main`).  
+> **Versionado:** [`VERSIONING.md`](../../VERSIONING.md) • **Registro de cambios:** [`CHANGELOG.md`](../../CHANGELOG.md).
+
+---
+
+## 1. Objetivo y Visión del Producto
+
+**CS2 Life Sim** es un simulador web y PWA de carrera esports en **Counter-Strike (CS:GO → CS2, 2013–2027+)** rápido, realista y protegido contra exploits.
+
+### Principios rectores
+- **Accesible y rápido**: turnos cortos (`6 AP` mensuales), guardado local automático (`4` ranuras con respaldo atómico).
+- **Counter-Strike auténtico**: rankings HLTV de diciembre año por año (`2013–2027+`), modelo HLTV de 3 pilares (`Achievements 500 + Form 200 + Recent LANs 300`), Elo oficial FACEIT (`K=50`), Knife Round (`!stay` / `!switch`), escala ESEA (`D- → Rank S`) y Academias reales.
+- **Equilibrado (Anti-abuso)**: sin farm infinito AFK, sin import/export JSON, bloqueo de apodos pro y leetspeak.
+- **Privacidad y Seguridad**: sin datos personales ni claves privadas en el cliente (Supabase RLS + RBAC admin).
+
+---
+
+## 2. Arquitectura Técnica, TypeScript y PWA
+
+Basado en **Vite + React 18 + TypeScript estricto** (`63` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+
+- **TypeScript estricto**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ activos.
+- **PWA instalable (Android / iOS / PC)**: `manifest.webmanifest`, iconos PNG `192×192` y `512×512`, Service Worker (`public/sw.js`) con modo sin conexión, botón `📲 Instalar` en pantalla de inicio, metaetiquetas Apple y diseño responsive móvil (`≤ 640px`, `safe-area-inset-*`).
+
+---
+
+## 3. Alcance Funcional y Calidad
+
+1. **Creador y 4 Ranuras**: 8 eras (`2013–2027+`), 6 regiones, 6 roles (incl. `Coach` secreto), spins persistentes contra F5.
+2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 escenarios Rol × Mapa, sistema de integridad), `FACEIT`, `ESEA`, `LAN / Cups`, `Estructura` y `Academias`.
+3. **Escena HLTV y Medios**: Top 32 por año + Archivo histórico de diciembre, `480/480` rosters reales, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cajas`, `Mercado Negro` y `Hall of Fame`.
+4. **5 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU`** verificado por QA Gate Vitest (`63/63` PASS) + despliegue automático en GitHub Pages.
