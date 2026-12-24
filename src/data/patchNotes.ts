@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-24-r31";
+export const PATCH_REVISION = "2026-12-24-r32";
 
 const item = (
   type: PatchItemType,
@@ -39,6 +39,30 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 }
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
+  {
+    version: "0.0.1+",
+    date: "2026-12-24",
+    tag: "FANTASY & RMR",
+    summary: {
+      fr: "Open Qualifiers RMR, Media Day Major, HLTV Fantasy League, Gaming House & Investissements, Sound Design CS2 & Courbe Elo SVG.",
+      en: "RMR Open Qualifiers, Major Media Day, HLTV Fantasy League, Gaming House & Investments, CS2 Sound Design & SVG Elo Curve.",
+      es: "Open Qualifiers RMR, Media Day, HLTV Fantasy League, Gaming House, Sonido CS2 y Gráfico Elo SVG.",
+      pt: "Open Qualifiers RMR, Media Day, HLTV Fantasy League, Gaming House, Som CS2 e Gráfico Elo SVG.",
+      ru: "Открытые квалификации RMR, Медиа-день, HLTV Fantasy, Игровой дом, Звуки CS2 и График Elo.",
+      de: "RMR Open Qualifiers, Media Day, HLTV Fantasy League, Gaming House, CS2-Sounds & Elo-SVG."
+    },
+    items: [
+      item(
+        "new",
+        "Lots E–H : Open Qualifiers RMR (BO1/BO3), Media Day Major, HLTV Fantasy League (1M$), Gaming House / Cybercafé, Sound Design CS2 WebAudio et Graphique Elo/Rating SVG.",
+        "Lots E–H: RMR Open Qualifiers (BO1/BO3), Major Media Day, HLTV Fantasy League ($1M), Gaming House / Cybercafé, WebAudio CS2 SFX & SVG Elo/Rating Chart.",
+        "Lotes E–H: Open Qualifiers RMR, Media Day, HLTV Fantasy League ($1M), Gaming House / Cibercafé, Audio CS2 y Gráfico SVG.",
+        "Lotes E–H: Open Qualifiers RMR, Media Day, HLTV Fantasy League ($1M), Gaming House / Lan House, Áudio CS2 e Gráfico SVG.",
+        "Лоты E–H: RMR квалификации, Медиа-день, HLTV Fantasy ($1M), Игровой дом / Клуб, Звуки CS2 и График SVG.",
+        "Lots E–H: RMR Open Qualifiers, Media Day, HLTV Fantasy League (1 Mio. $), Gaming House, CS2-Sound & SVG-Chart."
+      )
+    ]
+  },
   {
     version: "0.0.1+",
     date: "2026-12-24",

@@ -1,4 +1,4 @@
-import type { PlayerState, SaveSlotSummary } from "../types/game";
+import type { PlayerState, RoleId, SaveSlotSummary } from "../types/game";
 import { clampStatsToAgeCaps } from "./balanceEngine";
 import { SUPABASE_CONFIG } from "../data/gameData";
 import { isProNicknameTaken } from "./nicknameGuard";
@@ -323,6 +323,53 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
             month: safeInt(ev.month, 0, 0, 11),
             title: safeStr(ev.title, "Event", 96),
             kind: (ev.kind === "major" || ev.kind === "award" || ev.kind === "ban" || ev.kind === "org" ? ev.kind : "transfer") as "transfer" | "major" | "award" | "ban" | "org"
+          }))
+      : undefined,
+    openQualifierState:
+      raw.openQualifierState && typeof raw.openQualifierState === "object" && !Array.isArray(raw.openQualifierState)
+        ? {
+            id: safeStr((raw.openQualifierState as Record<string, unknown>).id, "oq", 32),
+            halfYearKey: safeStr((raw.openQualifierState as Record<string, unknown>).halfYearKey, "", 16),
+            wins: safeInt((raw.openQualifierState as Record<string, unknown>).wins, 0, 0, 3),
+            losses: safeInt((raw.openQualifierState as Record<string, unknown>).losses, 0, 0, 2),
+            qualified: Boolean((raw.openQualifierState as Record<string, unknown>).qualified),
+            eliminated: Boolean((raw.openQualifierState as Record<string, unknown>).eliminated)
+          }
+        : null,
+    mediaDayMonthKey: typeof raw.mediaDayMonthKey === "string" ? raw.mediaDayMonthKey.slice(0, 12) : undefined,
+    fantasyTeam:
+      raw.fantasyTeam && typeof raw.fantasyTeam === "object" && !Array.isArray(raw.fantasyTeam)
+        ? {
+            eventKey: safeStr((raw.fantasyTeam as Record<string, unknown>).eventKey, "", 12),
+            players: Array.isArray((raw.fantasyTeam as Record<string, unknown>).players)
+              ? ((raw.fantasyTeam as Record<string, unknown>).players as Array<Record<string, unknown>>)
+                  .slice(0, 5)
+                  .map((p) => ({
+                    name: safeStr(p?.name, "Pro", 32),
+                    team: safeStr(p?.team, "Team", 32),
+                    cost: safeInt(p?.cost, 150000, 100000, 300000),
+                    role: (p?.role === "AWPer" || p?.role === "Entry" || p?.role === "IGL" || p?.role === "Lurker" ? p.role : "Support") as RoleId
+                  }))
+              : [],
+            captainName: safeStr((raw.fantasyTeam as Record<string, unknown>).captainName, "", 32),
+            score: typeof (raw.fantasyTeam as Record<string, unknown>).score === "number" ? safeInt((raw.fantasyTeam as Record<string, unknown>).score, 0, 0, 1000) : undefined,
+            resolved: Boolean((raw.fantasyTeam as Record<string, unknown>).resolved)
+          }
+        : null,
+    ownedRealEstate: Array.isArray(raw.ownedRealEstate)
+      ? (raw.ownedRealEstate as unknown[])
+          .filter((x): x is "apartment" | "gaming_house" | "cybercafe" => x === "apartment" || x === "gaming_house" || x === "cybercafe")
+          .slice(0, 3)
+      : undefined,
+    eloHistory: Array.isArray(raw.eloHistory)
+      ? (raw.eloHistory as Array<Record<string, unknown>>)
+          .slice(-48)
+          .filter((p) => p && typeof p === "object")
+          .map((p) => ({
+            year: safeInt(p.year, 2026, 2013, 2100),
+            month: safeInt(p.month, 0, 0, 11),
+            elo: safeInt(p.elo, 1000, 100, 5000),
+            rating: safeNum(p.rating, 1.0, 0.4, 2.0)
           }))
       : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)

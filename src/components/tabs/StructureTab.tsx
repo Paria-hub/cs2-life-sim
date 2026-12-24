@@ -11,6 +11,7 @@ import {
   playOrgTeamMatch,
   recruitOrgPlayer
 } from "../../engine/orgOwnerEngine";
+import { buyRealEstate, REAL_ESTATE_DEFS } from "../../engine/rmrAndInvestmentsEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -382,6 +383,40 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             )}
           </div>
         )}
+      </div>
+
+      {/* Gaming House & Investissements Pro */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <h3 style={{ margin: 0 }}>🏠 Gaming House & Investissements Pro</h3>
+          <span className="tag tag-ok">{(state.ownedRealEstate ?? []).length}/{REAL_ESTATE_DEFS.length} acquis</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 8 }}>
+          {REAL_ESTATE_DEFS.map((re) => {
+            const owned = (state.ownedRealEstate ?? []).includes(re.id);
+            return (
+              <div key={re.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                  <strong>{re.name}</strong>
+                  <span className="tag tag-gold">{formatMoney(re.cost)}</span>
+                </div>
+                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>{re.desc}</div>
+                <button
+                  className="btn btn-sm"
+                  disabled={owned || state.money < re.cost}
+                  onClick={() => {
+                    const res = buyRealEstate(state, re.id);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, `🏠 Achat : ${re.name} (${formatMoney(re.cost)}) !`);
+                    notify(`${re.name} acheté !`);
+                  }}
+                >
+                  {owned ? "✓ Acquis" : "Acheter"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Financial Ledger */}

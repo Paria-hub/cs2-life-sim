@@ -271,6 +271,17 @@ export interface PlayerState {
   challengeId?: "save_titan" | "prodigy_19" | "academy_t1" | "last_dance" | "zero_owner" | null;
   challengeStatus?: "active" | "won" | "failed" | null;
   careerTimeline?: Array<{ year: number; month: number; title: string; kind: "transfer" | "major" | "award" | "ban" | "org" }>;
+  openQualifierState?: { id: string; halfYearKey: string; wins: number; losses: number; qualified: boolean; eliminated: boolean } | null;
+  mediaDayMonthKey?: string;
+  fantasyTeam?: {
+    eventKey: string;
+    players: Array<{ name: string; team: string; cost: number; role: RoleId }>;
+    captainName: string;
+    score?: number;
+    resolved?: boolean;
+  } | null;
+  ownedRealEstate?: Array<"apartment" | "gaming_house" | "cybercafe">;
+  eloHistory?: Array<{ year: number; month: number; elo: number; rating: number }>;
 }
 
 export interface SaveSlotSummary {

@@ -64,6 +64,8 @@ import { playNextMajorBracketMatch, startMajorBracket } from "./majorBracketEngi
 import { equipLoadoutSkin, executeTradeUpContract, rollSkinMetadata } from "./skinsEngine";
 import { signExclusiveStreamDeal, trainStratbookEntry } from "./tacticsAndMediaEngine";
 import { evaluateChallengeStatus, validateHofSubmission } from "./challengesEngine";
+import { buyRealEstate, playOpenQualifierMatch, runMajorMediaDay, tickRealEstateMonthly } from "./rmrAndInvestmentsEngine";
+import { getFantasyMarket, resolveFantasyLeague, submitFantasyRoster } from "./fantasyEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1270,5 +1272,32 @@ describe("QA Red-Team Regression Guards", () => {
     expect(validateHofSubmission(chState).ok).toBe(true);
     expect(validateHofSubmission({ ...chState, banType: "VAC BAN" }).ok).toBe(false);
     expect(validateHofSubmission({ ...chState, suspicion: 85 }).ok).toBe(false);
+  });
+
+  it("supports Lot E-H: Open Qualifiers, Media Day, Fantasy League & Real Estate", () => {
+    const c = createNewCareer({ name: "FantasyPro", originId: "eu", role: "IGL", startYear: 2026, birthYear: 2004, difficulty: "normal" });
+    c.money = 50000;
+
+    // Lot E: Open Qualifier & Media Day
+    const oqRes = playOpenQualifierMatch(c);
+    expect(oqRes.ok).toBe(true);
+    const mdRes = runMajorMediaDay(oqRes.next);
+    expect(mdRes.ok).toBe(true);
+
+    // Lot F: Fantasy League
+    const market = getFantasyMarket(mdRes.next);
+    expect(market.length).toBeGreaterThanOrEqual(5);
+    const cheapFive = [...market].sort((a, b) => a.cost - b.cost).slice(0, 5);
+    const ftSub = submitFantasyRoster(mdRes.next, cheapFive, cheapFive[0]!.name);
+    expect(ftSub.ok).toBe(true);
+    const ftRes = resolveFantasyLeague(ftSub.next);
+    expect(ftRes.ok).toBe(true);
+    expect(ftRes.next.fantasyTeam?.resolved).toBe(true);
+
+    // Lot G: Real Estate
+    const reBuy = buyRealEstate(ftRes.next, "apartment");
+    expect(reBuy.ok).toBe(true);
+    const reTick = tickRealEstateMonthly(reBuy.next);
+    expect(reTick.income).toBe(150);
   });
 });

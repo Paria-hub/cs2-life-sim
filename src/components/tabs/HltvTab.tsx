@@ -8,6 +8,7 @@ import { getFullYearEvents, getUpcomingEvents, ORGANIZER_BADGE } from "../../dat
 import { computeMajorInvites, getPlayerMajorEntryPool } from "../../engine/majorQualification";
 import { applyMatchResultToWorld, ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
 import { calcMaxBetStake } from "../../engine/balanceEngine";
+import { FANTASY_BUDGET, getFantasyMarket, resolveFantasyLeague, submitFantasyRoster, type FantasyProOption } from "../../engine/fantasyEngine";
 import { TrophySprite } from "../TrophySprite";
 import {
   clamp,
@@ -1548,6 +1549,62 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         </div>
         );
       })(selectedPlayer)}
+      {/* HLTV Fantasy League */}
+      <div className="card" style={{ marginTop: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🏅 HLTV Fantasy League (Budget 1 000 000 $)</h3>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Auto-draft 5 pros de l&apos;ère {state.year} et joue le classement Fantasy du mois.
+            </div>
+          </div>
+          {!state.fantasyTeam || state.fantasyTeam.eventKey !== `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? (
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                const market = getFantasyMarket(state).sort((a, b) => a.cost - b.cost);
+                const pick: FantasyProOption[] = [];
+                let budget = FANTASY_BUDGET;
+                for (const p of market) {
+                  if (pick.length < 5 && p.cost <= budget) {
+                    pick.push(p);
+                    budget -= p.cost;
+                  }
+                }
+                const res = submitFantasyRoster(state, pick, pick[0]?.name ?? "");
+                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                onUpdate(res.next, "🏅 Équipe HLTV Fantasy validée !");
+                notify("Roster Fantasy drafté !");
+              }}
+            >
+              ⚡ Auto-Draft 5 Pros
+            </button>
+          ) : !state.fantasyTeam.resolved ? (
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                const res = resolveFantasyLeague(state);
+                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                onUpdate(res.next, `🏅 HLTV Fantasy : ${res.score} pts (+${formatMoney(res.prize)})`);
+                notify(`Score Fantasy : ${res.score} pts (+${formatMoney(res.prize)}) !`);
+              }}
+            >
+              ▶ Simuler Score Fantasy
+            </button>
+          ) : (
+            <span className="tag tag-gold">✓ {state.fantasyTeam.score ?? 0} pts ce mois</span>
+          )}
+        </div>
+        {state.fantasyTeam && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {state.fantasyTeam.players.map((p) => (
+              <span key={p.name} className="tag">
+                {p.name === state.fantasyTeam?.captainName ? "👑 " : ""}{p.name} ({p.team})
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

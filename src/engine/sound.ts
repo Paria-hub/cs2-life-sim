@@ -30,3 +30,22 @@ export function playBeep(freq = 540, duration = 0.06): void {
     osc.stop(ctx.currentTime + duration);
   } catch { /* ignore autoplay restrictions */ }
 }
+
+export function playCsfx(kind: "accept" | "c4" | "case_gold" | "major_win"): void {
+  if (!isSoundEnabled()) return;
+  if (kind === "accept") {
+    playBeep(660, 0.08);
+    setTimeout(() => playBeep(880, 0.11), 90);
+  } else if (kind === "c4") {
+    playBeep(980, 0.05);
+  } else if (kind === "case_gold") {
+    playBeep(523, 0.09);
+    setTimeout(() => playBeep(659, 0.09), 90);
+    setTimeout(() => playBeep(784, 0.16), 180);
+  } else if (kind === "major_win") {
+    playBeep(523, 0.1);
+    setTimeout(() => playBeep(659, 0.1), 100);
+    setTimeout(() => playBeep(784, 0.1), 200);
+    setTimeout(() => playBeep(1046, 0.25), 300);
+  }
+}

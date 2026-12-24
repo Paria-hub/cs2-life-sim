@@ -44,6 +44,8 @@ import {
 import { tickOrgMonthlyPayroll } from "./engine/orgOwnerEngine";
 import { tickExclusiveStreamDeal } from "./engine/tacticsAndMediaEngine";
 import { evaluateChallengeStatus } from "./engine/challengesEngine";
+import { tickRealEstateMonthly } from "./engine/rmrAndInvestmentsEngine";
+import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
   clampStatsToAgeCaps,
@@ -632,8 +634,13 @@ export function App() {
     const afterMania = runRosterManiaIfBreak(afterStickers.next);
     const afterOrgPayroll = tickOrgMonthlyPayroll(afterMania);
     const afterStreamDeal = tickExclusiveStreamDeal(afterOrgPayroll.next);
-    const afterFatigue = applyMonthlyFatigueAndHealth(afterStreamDeal.next);
+    const afterRealEstate = tickRealEstateMonthly(afterStreamDeal.next);
+    const afterFatigue = applyMonthlyFatigueAndHealth(afterRealEstate.next);
     const afterChallenge = evaluateChallengeStatus(afterFatigue.next);
+    const nextHistory = [
+      ...(afterChallenge.eloHistory ?? []),
+      { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
+    ].slice(-48);
     const proExtraLogs: PlayerState["logs"] = [
       ...afterBuyout.events.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "major" as const })),
       ...afterSponsors.logs.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "normal" as const })),
@@ -642,6 +649,9 @@ export function App() {
         : []),
       ...(afterStreamDeal.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterStreamDeal.log, kind: "good" as const }]
+        : []),
+      ...(afterRealEstate.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterRealEstate.log, kind: "good" as const }]
         : []),
       ...(afterStickers.earned > 0
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: `🏷️ Revenus Stickers Major : +${formatMoney(afterStickers.earned)}`, kind: "good" as const }]
@@ -657,6 +667,7 @@ export function App() {
     commit(
       {
         ...afterChallenge,
+        eloHistory: nextHistory,
         ap: finalAp,
         injuryMonthsLeft: finalInjury,
         ended: nextWithHistory.suspicion >= 100 ? true : afterChallenge.ended,

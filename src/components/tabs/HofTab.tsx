@@ -6,6 +6,7 @@ import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
+import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
 
 interface HofRow {
@@ -266,6 +267,11 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
           ))}
         </div>
       </div>
+
+      <CareerChartSvg
+        points={state.eloHistory ?? []}
+        label={pickLang(lang, { fr: "Courbe Elo & Rating", en: "Elo & Rating Curve", es: "Curva Elo y Rating", pt: "Curva Elo e Rating", ru: "График Elo и Рейтинга", de: "Elo & Rating-Kurve" })}
+      />
 
       {/* Défi Historique & Timeline de Carrière */}
       {state.challengeId && (

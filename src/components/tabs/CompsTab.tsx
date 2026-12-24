@@ -14,6 +14,8 @@ import {
   playNextMajorBracketMatch,
   startMajorBracket
 } from "../../engine/majorBracketEngine";
+import { playOpenQualifierMatch, runMajorMediaDay } from "../../engine/rmrAndInvestmentsEngine";
+import { playCsfx } from "../../engine/sound";
 import type { PlayerState } from "../../types/game";
 
 const COACH_MIN_ELO = 2000;
@@ -306,6 +308,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 const res = playNextMajorBracketMatch(state);
                 if (!res.ok || !res.match) { notify(res.reason ?? "Impossible"); return; }
                 const m = res.match;
+                if (res.next.activeMajorBracket?.champion) playCsfx("major_win");
                 onUpdate(
                   res.next,
                   `🏆 [${m.roundLabel}] vs ${m.opponent} : ${m.scoreUs}-${m.scoreThem}${m.overtimes > 0 ? ` (${m.overtimes} OT)` : ""} • Rating ${m.rating.toFixed(2)}`
@@ -337,6 +340,31 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             ))}
           </div>
         )}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          <button
+            className="btn btn-sm"
+            onClick={() => {
+              const res = playOpenQualifierMatch(state);
+              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              const oq = res.next.openQualifierState;
+              onUpdate(res.next, `🎯 Open Qualifier RMR : ${res.won ? "Victoire" : "Défaite"} (${oq?.wins ?? 0}-${oq?.losses ?? 0})`);
+              notify(oq?.qualified ? "✅ Qualifié RMR / Major !" : res.won ? "Victoire Open Qualifier !" : "Défaite Open Qualifier");
+            }}
+          >
+            🎯 Open Qualifier RMR (-1 AP){state.openQualifierState ? ` (${state.openQualifierState.wins}W-${state.openQualifierState.losses}L)` : ""}
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={() => {
+              const res = runMajorMediaDay(state);
+              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              onUpdate(res.next, "📸 Media Day Major complété (+Fans, +Rép, +Stickers) !");
+              notify("Media Day Major validé !");
+            }}
+          >
+            📸 Media Day Major (-1 AP)
+          </button>
+        </div>
       </div>
 
       {/* Paid Coaches */}
