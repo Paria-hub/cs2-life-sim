@@ -341,8 +341,8 @@ const ERA_TOP_PRIORITY: ReadonlyArray<{ maxYear: number; order: readonly string[
   {
     maxYear: 9999,
     order: [
-      "Team Vitality", "Team Spirit", "FURIA", "Falcons", "MOUZ", "MongolZ",
-      "NAVI", "FaZe Clan", "G2 Esports", "Eternal Fire", "Astralis", "Team Liquid",
+      "FURIA", "MOUZ", "Team Vitality", "NAVI", "Falcons", "Team Spirit",
+      "MongolZ", "FaZe Clan", "G2 Esports", "Eternal Fire", "Astralis", "Team Liquid",
       "3DMAX", "Virtus.pro", "HEROIC", "paiN Gaming", "MIBR", "GamerLegion", "FlyQuest"
     ]
   }
