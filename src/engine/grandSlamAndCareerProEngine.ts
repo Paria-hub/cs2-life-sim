@@ -32,7 +32,11 @@ export function recordGrandSlamEventResult(
   const prevOrgBudget = typeof state.orgBudget === "number" && Number.isFinite(state.orgBudget)
     ? state.orgBudget
     : Math.round(tierBase * eraOrgMult);
-  const isMajorEvent = /major/i.test(eventName);
+  const trimmedEvent = eventName.trim();
+  const isMajorEvent =
+    /major|dreamhack winter 201[34]|ems one katowice|esl one katowice(?:\s+2015)?$|dreamhack cluj-napoca|mlg columbus|eleague (?:atlanta|boston)|pgl krak[oó]w|faceit london|starladder berlin 2019/i.test(trimmedEvent) ||
+    /^esl one cologne\s+201[4-6]$/i.test(trimmedEvent) ||
+    (/^esl one cologne$/i.test(trimmedEvent) && state.year >= 2014 && state.year <= 2016);
   const orgPrizeInjection = wonTitle ? Math.round((isMajorEvent ? 250_000 : 90_000) * eraSalMult) : 0;
   const nextOrgBudget = clamp(Math.round(prevOrgBudget + orgPrizeInjection), 0, 50_000_000);
 

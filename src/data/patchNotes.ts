@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r71";
+export const PATCH_REVISION = "2026-12-26-r72";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Frais de Rappel par Ère, Bonus Trophées Clubs IA, Filtre Cap Crunch (-15% Buyout) & Brèves Inflation : Indemnité de rupture de prêt scalée par ère (5 250 $ en 2014 → 15 000 $ en 2026+) ; Salary Cap IA majoré selon les vrais trophées historiques/simulés ; puce 💸 Cap Crunch dans HLTV (rabais opportuniste -15% buyout sur clubs en crise) ; brèves 𝕏 Pulse historiques (2015, 2017, 2020, 2023 CS2, 2025+).",
-        "Era-Scaled Recall Fees, AI Trophy Cap Boost, Cap Crunch Filter (-15% Buyout) & Inflation Briefs: Loan recall fee scaled by era (5,250 $ in 2014 → 15,000 $ in 2026+); AI Salary Cap boosted by historical/simulated trophies; 💸 Cap Crunch chip in HLTV (opportunistic -15% buyout discount on stressed orgs); historical 𝕏 Pulse inflation briefs (2015, 2017, 2020, 2023 CS2, 2025+).",
-        "Tarifa de Retorno por Era, Bono Trofeos IA, Filtro Cap Crunch (-15%) y Noticias de Inflación: Coste de ruptura escalado por era; Salary Cap IA con trofeos reales/simulados; filtro 💸 Cap Crunch en HLTV (descuento -15% en buyout); breves 𝕏 Pulse históricas (2015–2025+).",
-        "Taxa de Retorno por Era, Bônus Troféus IA, Filtro Cap Crunch (-15%) e Notas de Inflação: Custo de retorno escalado por era; Salary Cap IA com troféus reais/simulados; filtro 💸 Cap Crunch no HLTV (desconto -15% em buyout); notas 𝕏 Pulse históricas (2015–2025+).",
-        "Комиссия отзыва по Эре, Бонус трофеев ИИ, Фильтр Cap Crunch (-15%) и Хроника инфляции: Комиссия отзыва аренды по эре; кэп ИИ с учётом реальных/симулированных трофеев; фильтр 💸 Cap Crunch в HLTV (скидка -15%); исторические посты 𝕏 Pulse (2015–2025+).",
-        "Ära-Rückholgebühr, KI-Trophäen-Cap-Bonus, Cap-Crunch-Filter (-15%) & Inflations-News: Rückholgebühr nach Ära; KI-Salary-Cap mit historischen/simulierten Trophäen; 💸 Cap Crunch-Filter im HLTV (-15% Buyout-Rabatt); historische 𝕏 Pulse-Meldungen (2015–2025+)."
+        "Clause de Revente Active (15%), Dotations Majors 2013–2019 Exacts, Inflation Persistée & Bilan Économique HoF : Les achats en resale_clause reversent automatiquement 15% de la future revente / option au club vendeur ; Majors historiques (Katowice 2014, Cologne 2015, MLG Columbus…) crédités au vrai tarif Major ; flag eraInflationShownYears anti-doublon ; carte « Parcours Économique & Ères » (badge Économe / Galactique / Mercenaire) dans HoF.",
+        "Active Sell-On Clauses (15%), Exact 2013–2019 Major Prizes, Persistent Inflation Flag & HoF Economic Journey: Purchases via resale_clause automatically pay 15% of future resale / loan buy option back to the seller; historical Majors (Katowice 2014, Cologne 2015, MLG Columbus…) receive exact Major org prize money; persistent eraInflationShownYears flag; Economic & Era Journey card (Frugal / Galactico / Mercenary badge) in HoF.",
+        "Cláusula de Reventa Activa (15%), Premios Majors 2013–2019, Inflación Persistente y Balance HoF: Las compras resale_clause pagan 15% al club vendedor en futuras ventas; Majors históricos con premio exacto; flag eraInflationShownYears; tarjeta «Recorrido Económico y Eras» en HoF.",
+        "Cláusula de Revenda Ativa (15%), Prêmios Majors 2013–2019, Inflação Persistente e Resumo HoF: Compras resale_clause pagam 15% ao clube vendedor em vendas futuras; Majors históricos com prêmio exato; flag eraInflationShownYears; card «Percurso Econômico e Eras» no HoF.",
+        "Активный % перепродажи (15%), Призовые Majors 2013–2019, Флаг инфляции и Итоги HoF: Сделки resale_clause автоматически отчисляют 15% бывшему клубу при продаже; исторические Majors получают точные призовые; флаг eraInflationShownYears; карточка «Экономика и Эры» в HoF.",
+        "Aktive Weiterverkaufsklausel (15%), Exakte Major-Preisgelder 2013–2019, Inflations-Flag & HoF-Bilanz: Käufe per resale_clause zahlen 15% bei Weiterverkauf an den Verkäufer; historische Majors mit echtem Preisgeld; Flag eraInflationShownYears; Karte «Wirtschafts- & Ära-Bilanz» im HoF."
       )
     ]
   },

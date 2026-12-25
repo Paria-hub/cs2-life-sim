@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`91` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`92` Vitest tests, `0` build errors).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |
@@ -60,7 +60,7 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 
 ## 4. Quality, Testing & Release
 
-- **Unit Tests**: `npm test` (**Vitest**, `91/91` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–FZ).
+- **Unit Tests**: `npm test` (**Vitest**, `92/92` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–GE).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
 
@@ -100,3 +100,4 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots FK–FP (v0.0.1+ Dynamic Salary Cap, Trade Block / Salary Dump, Debt Alert, RNG Counter & Locker Drama):** `getStructureSalaryCap` (Tier × Era × Trophies), `evaluateSalaryCapCrunchMonthly` (**Trade Block** `-20%` paycut / **forced trade** or **Salary Dump** of pricey teammate), installment debt alert & purge (`applyClubChangeReset`), seeded RNG on `counterLoanBuyOption`, `resolveMercatoDrama`, 6-lang i18n polish; revision `2026-12-26-r69`.
 - **Lots FQ–FU (v0.0.1+ Era-Scaled Salaries & Caps 2013–2027+, Strict `5/5` Force Trade, Renegotiation & Org Prize Money):** Historical `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`) across **all** salaries, offers, tryouts, promotions, caps & prizes; strict `5/5` on `force_trade`, projected `Salary Cap` blocking all dry buyouts (`full/installment/resale_clause`), `Cap: X%` tag (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), S-Tier/Major org prize money in `orgBudget` & `🏆 Cap Bonus` banner; revision `2026-12-26-r70`.
 - **Lots FV–FZ (v0.0.1+ Era Recall Fees, AI Trophy Cap Boost, `Cap Crunch` `-15%` Buyout & Inflation Briefs):** `getLoanRecallFee` (`5,250 $` in 2014 → `15,000 $` in 2026+), historical/simulated AI trophy boost in `getTeamCapSnapshot`, **`💸 Cap Crunch`** filter (`HltvTab`) + **`-15%`** buyout discount on stressed sellers, historical **`𝕏 Pulse`** inflation briefs (`2015/2017/2020/2023/2025+`), `91/91` Vitest, bundle `370.89 kB` / `362.20 KiB < 400 KiB`, revision `2026-12-26-r71`.
+- **Lots GA–GE (v0.0.1+ Persistent Inflation Flag, Exact 2013–2019 Majors, Active 15% Sell-On Clauses & HoF Economic Journey):** persistent `eraInflationShownYears`, exact 2013–2019 Major prize matching (`DreamHack Winter 2013/2014`, `EMS One Katowice`, `ESL One Cologne/Katowice`, `MLG Columbus`, `ELEAGUE`, `PGL Kraków`, `FACEIT London`), active **15% `sell-on` clauses** on `resale_clause` purchases (auto-deducted on resale/Salary Dump + purged on club switch), **Economic & Era Journey** card in `HofTab` (`buildCareerEconomySummary`), `92/92` Vitest, bundle `374.00 kB` / `365.24 KiB < 400 KiB`, revision `2026-12-26-r72`.

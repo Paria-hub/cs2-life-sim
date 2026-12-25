@@ -5,7 +5,7 @@ import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesDa
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { buildCareerTimelineEntries, buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
-import { buildCareerMarkdownReport } from "../../engine/mercatoEngine";
+import { buildCareerEconomySummary, buildCareerMarkdownReport } from "../../engine/mercatoEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
@@ -400,6 +400,43 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
           </div>
         </div>
       )}
+
+      {/* LOT GC — Parcours Économique & Ères */}
+      {(() => {
+        const econ = buildCareerEconomySummary(state);
+        const badgeLabel =
+          econ.styleBadge === "galactique"
+            ? pickLang(lang, { fr: "Galactique", en: "Galactico", es: "Galáctico", pt: "Galáctico", ru: "Галактикос", de: "Galaktisch" })
+            : econ.styleBadge === "econome"
+              ? pickLang(lang, { fr: "Économe", en: "Frugal", es: "Económico", pt: "Econômico", ru: "Экономный", de: "Sparsam" })
+              : econ.styleBadge === "mercenaire"
+                ? pickLang(lang, { fr: "Mercenaire", en: "Mercenary", es: "Mercenario", pt: "Mercenário", ru: "Наёмник", de: "Söldner" })
+                : pickLang(lang, { fr: "Équilibré", en: "Balanced", es: "Equilibrado", pt: "Equilibrado", ru: "Сбаланс.", de: "Ausgeglichen" });
+        return (
+          <div className="schedule-box" style={{ marginBottom: 14, minWidth: 0, overflowX: "hidden" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+              <strong>💼 {pickLang(lang, { fr: "Parcours Économique & Ères", en: "Economic & Era Journey", es: "Recorrido Económico y Eras", pt: "Percurso Econômico e Eras", ru: "Экономика и Эры", de: "Wirtschafts- & Ära-Bilanz" })}</strong>
+              <span className={`tag ${econ.styleBadge === "econome" ? "tag-ok" : econ.styleBadge === "galactique" ? "tag-gold" : ""}`}>💰 {badgeLabel}</span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12 }}>
+              <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, { fr: "Salaire actuel", en: "Current salary", es: "Salario actual", pt: "Salário atual", ru: "Текущая ЗП", de: "Akt. Gehalt" })}: {formatMoney(econ.currentSalary)}
+              </span>
+              <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, { fr: "Moves mercato", en: "Market moves", es: "Movimientos", pt: "Movimentos", ru: "Сделки", de: "Transfers" })}: {econ.movesCount}
+              </span>
+              <span className={`tag ${econ.netMercatoBalance >= 0 ? "tag-ok" : "tag-ko"}`} style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, { fr: "Balance", en: "Balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" })}: {econ.netMercatoBalance >= 0 ? `+${formatMoney(econ.netMercatoBalance)}` : formatMoney(econ.netMercatoBalance)}
+              </span>
+              {econ.activeSellOnCount > 0 && (
+                <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
+                  {pickLang(lang, { fr: "Clause revente 15%", en: "15% sell-on", es: "Cláusula reventa 15%", pt: "Cláusula revenda 15%", ru: "Клаузула 15%", de: "Weiterverkauf 15%" })}: {econ.activeSellOnCount}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* LOT DR — Year-by-Year Career Timeline */}
       {(() => {

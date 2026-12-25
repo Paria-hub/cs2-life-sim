@@ -41,6 +41,7 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
         captainRank: true,
         attitudeScore: 88,
         orgBudget: 2500000,
+        sellOnClauses: { resalekid: { club: "Team Liquid", pct: 15 } },
         lastFaceitLvlForSkipAp: 10,
         skipAp: { month: 1, week: 1, year: 1 },
         eseaRankIdx: 12,
@@ -165,14 +166,25 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByRole("button", { name: /Trade forcé|Force trade/i })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
-    // Verify HLTV team modal displays Cap: X% and active/pending loans without overflow
+    // Verify HLTV Cap Crunch real click, Cap: X% and active/pending loans without overflow
     await page.getByRole("tab", { name: /HLTV/i }).first().click();
-    await expect(page.getByRole("button", { name: /Cap Crunch|Кризис кэпа/i })).toBeVisible();
+    const crunchChip = page.getByRole("button", { name: /Cap Crunch|Кризис кэпа/i });
+    await expect(crunchChip).toBeVisible();
+    await crunchChip.click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+    await crunchChip.click();
     const teamRow = page.getByRole("button", { name: /Team Vitality/i }).first();
     await expect(teamRow).toBeVisible();
     await teamRow.click();
     await expect(page.getByText(/Cap\s?:\s*\d+%|Кэп:\s*\d+%/i)).toBeVisible();
     await expect(page.getByText(/Prêts actifs|Active loans/i)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+    await page.getByRole("dialog").getByRole("button", { name: "✕" }).click();
+
+    // Verify HoF Economic & Era Journey card (incl. active 15% sell-on tag) renders cleanly without overflow
+    await page.getByRole("tab", { name: /HoF|Hall of Fame|Palmar|Зал славы|Ruhmeshalle/i }).first().click();
+    await expect(page.getByText(/Parcours Économique|Economic & Era Journey|Recorrido Económico|Percurso Econômico|Экономика и Эры|Wirtschafts-/i)).toBeVisible();
+    await expect(page.getByText(/Clause revente 15%|15% sell-on|Cláusula reventa 15%|Cláusula revenda 15%|Клаузула 15%|Weiterverkauf 15%/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
     expect(errors).toEqual([]);

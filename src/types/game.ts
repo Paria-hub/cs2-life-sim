@@ -447,6 +447,8 @@ export interface PlayerState {
   netMercatoBalance?: number;
   pendingInstallmentDebt?: number;
   lastRenegotiationKey?: string;
+  eraInflationShownYears?: number[];
+  sellOnClauses?: Record<string, { club: string; pct: number }>;
   onTradeBlock?: boolean;
   pendingMercatoDrama?: {
     kind: "big_buyout" | "star_exit" | "loan_option" | "salary_dump" | "trade_block";

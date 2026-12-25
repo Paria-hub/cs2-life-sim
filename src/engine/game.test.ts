@@ -88,6 +88,7 @@ import {
 import {
   activateDuoCareerPact,
   buildCareerMarkdownReport,
+  buildCareerEconomySummary,
   buildProMarketProfile,
   computePlayerBuyout,
   computeTeamMercatoNeeds,
@@ -3834,5 +3835,188 @@ describe("QA Red-Team Regression Guards", () => {
     expect(infTick1.news.some((n) => n.includes("ÉCONOMIE 2025+"))).toBe(true);
     const infTick2 = tickAutonomousAiMercato(infTick1.next, () => 0.99);
     expect((infTick2.next.socialFeed ?? []).filter((p) => p.id === "era-inf-2025")).toHaveLength(1);
+  });
+
+  it("Lots GA-GE (r72): Persistent inflation flag, exact 2013-2019 Major prizes, active 15% sell-on clause & HoF economic summary", () => {
+    const c26 = createNewCareer({ name: "Econ26", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const c14 = createNewCareer({ name: "Maj14", originId: "SE", role: "AWPer", startYear: 2014, birthYear: 1995, difficulty: "normal" });
+
+    // 1. eraInflationShownYears survives full socialFeed purge (LOT GA)
+    const inf1 = tickAutonomousAiMercato({ ...c26, year: 2025, month: 0 }, () => 0.99);
+    expect(inf1.next.eraInflationShownYears).toContain(2025);
+    const infAfterWipe = tickAutonomousAiMercato({ ...inf1.next, socialFeed: [] }, () => 0.99);
+    expect(infAfterWipe.news.some((n) => n.includes("ÉCONOMIE 2025+"))).toBe(false);
+    expect((infAfterWipe.next.socialFeed ?? []).some((p) => p.id === "era-inf-2025")).toBe(false);
+
+    // 2. Historical 2014 Major ("EMS One Katowice 2014" without "Major" word) pays full Major org prize
+    const maj14 = recordGrandSlamEventResult({ ...c14, orgBudget: 200_000 }, "EMS One Katowice 2014", "Virtus.pro", true);
+    expect(maj14.next.orgBudget).toBe(200_000 + Math.round(250_000 * 0.35));
+
+    // 3. Active 15% sell-on clause on resale_clause purchase -> automatic 15% deduction on resale (LOT GB)
+    const sellerTeam = getEraTeams(2026).find((t) => t.name !== "Team Vitality")!;
+    const buySt: PlayerState = {
+      ...c26,
+      month: 2,
+      captainRank: true,
+      orgBudget: 2_000_000,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 5_000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "e_1", name: "Em1", flag: "🇫🇷", role: "Support", age: 23, affinity: 65, rating: 1.06 },
+          { id: "e_2", name: "Em2", flag: "🇩🇰", role: "Lurker", age: 23, affinity: 65, rating: 1.06 },
+          { id: "e_3", name: "Em3", flag: "🇸🇪", role: "AWPer", age: 23, affinity: 65, rating: 1.06 }
+        ]
+      },
+      proMarket: {
+        resalekid: { name: "ResaleKid", teamName: sellerTeam.name, role: "Entry", age: 19, rating: 1.12, potential: 1.24, peakAge: 23, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 4_000, buyout: 200_000, stars: 3 }
+      }
+    };
+    const bought = executeBuyoutOr2TeamTrade(buySt, "ResaleKid", [], 180_000, "resale_clause");
+    expect(bought.ok).toBe(true);
+    expect(bought.next.sellOnClauses?.["resalekid"]).toEqual({ club: sellerTeam.name, pct: 15 });
+
+    const buyerTeam = getEraTeams(2026).find((t) => t.tier >= 2 && t.name !== "Team Vitality" && t.name !== sellerTeam.name)!;
+    const withOpt: PlayerState = {
+      ...bought.next,
+      pendingLoanBuyOption: {
+        playerName: "ResaleKid", fromTeam: "Team Vitality", toTeam: buyerTeam.name,
+        price: 300_000, originalRole: "Entry", originalRating: 1.12
+      }
+    };
+    const prevBudget = withOpt.orgBudget!;
+    const resold = resolveLoanBuyOption(withOpt, true);
+    expect(resold.ok).toBe(true);
+    expect(resold.next.orgBudget).toBe(prevBudget + 255_000); // 300k - 15% (45k)
+    expect(resold.next.sellOnClauses?.["resalekid"]).toBeUndefined();
+    expect(resold.msg).toMatch(/15%/);
+
+    // 4. HofTab Economic Journey summary badges (LOT GC)
+    expect(buildCareerEconomySummary({ ...c26, netMercatoBalance: -250_000 }).styleBadge).toBe("galactique");
+    expect(buildCareerEconomySummary({ ...c26, netMercatoBalance: 150_000 }).styleBadge).toBe("econome");
+    expect(buildCareerEconomySummary({
+      ...c26,
+      netMercatoBalance: 0,
+      mercatoHistory: Array.from({ length: 6 }, (_, i) => ({ id: `mv_${i}`, year: 2026, month: i, mode: "buyout" as const, summary: "Move" }))
+    }).styleBadge).toBe("mercenaire");
+    expect(buildCareerEconomySummary({ ...c26, netMercatoBalance: 0 }).styleBadge).toBe("equilibre");
+
+    // 5. Changing clubs purges sellOnClauses so new org never inherits old club's clause
+    const afterClubSwap = applyClubChangeReset("Team Vitality", { ...bought.next, contract: { ...bought.next.contract!, teamName: "NAVI" } });
+    expect(afterClubSwap.sellOnClauses).toEqual({});
+
+    // 6. Full 2013-2019 eventCalendar Major matrix (S2 #1): every major pays Major prize, every stier pays S-Tier prize
+    for (let yr = 2013; yr <= 2019; yr++) {
+      const mult = computeEraSalaryMultiplier(yr);
+      const baseSt: PlayerState = { ...createNewCareer({ name: `Cal${yr}`, originId: "FR", role: "IGL", startYear: yr, birthYear: yr - 20, difficulty: "normal" }), orgBudget: 100_000 };
+      for (const ev of getFullYearEvents(yr)) {
+        if (ev.category !== "major" && ev.category !== "stier") continue;
+        const res = recordGrandSlamEventResult(baseSt, ev.name, "Fnatic", true);
+        const expected = 100_000 + Math.round((ev.category === "major" ? 250_000 : 90_000) * mult);
+        expect(res.next.orgBudget, `${yr} ${ev.name} (${ev.category})`).toBe(expected);
+      }
+    }
+    expect(recordGrandSlamEventResult({ ...c14, orgBudget: 100_000 }, "StarLadder Berlin 2019", "Astralis", true).next.orgBudget).toBe(100_000 + Math.round(250_000 * 0.35));
+
+    // 7. Prototype pollution & constructor NaN guards + save/load fuzz (S2 #3, S3 #5, S4 #8)
+    const protoBypass = resolveLoanBuyOption({
+      ...withOpt,
+      pendingLoanBuyOption: { playerName: "constructor", fromTeam: "Team Vitality", toTeam: buyerTeam.name, price: 100_000, originalRole: "Entry", originalRating: 1.1 }
+    }, true);
+    expect(protoBypass.ok).toBe(true);
+    expect(Number.isFinite(protoBypass.next.orgBudget)).toBe(true);
+    expect(Number.isFinite(protoBypass.next.netMercatoBalance)).toBe(true);
+    const badClauses: Record<string, unknown> = {};
+    for (let i = 0; i < 45; i++) badClauses[`bad_${i}`] = { club: "", pct: 15 };
+    badClauses["goodkid"] = { club: "MOUZ", pct: 99 };
+    badClauses["nanpct"] = { club: "G2", pct: Number.NaN };
+    badClauses["negpct"] = { club: "OG", pct: -10 };
+    badClauses["constructor"] = { club: "Evil", pct: 50 };
+    // Define own enumerable __proto__ safely via JSON.parse
+    const parsedWithProto = JSON.parse('{"__proto__":{"club":"Evil","pct":50},"real":{"club":"FaZe","pct":15}}') as Record<string, unknown>;
+    saveToSlot(3, {
+      ...bought.next,
+      eraInflationShownYears: [2005, 2015, 2015, Number.NaN, ...Array.from({ length: 24 }, (_, i) => 2016 + i)],
+      sellOnClauses: { ...badClauses, ...parsedWithProto } as PlayerState["sellOnClauses"]
+    });
+    const loadedR72 = loadFromSlot(3)!;
+    expect(loadedR72.eraInflationShownYears).toHaveLength(20);
+    expect(loadedR72.eraInflationShownYears).toContain(2039); // newest 20 kept
+    expect(loadedR72.eraInflationShownYears).not.toContain(2005);
+    expect(Object.prototype.hasOwnProperty.call(loadedR72.sellOnClauses ?? {}, "__proto__")).toBe(false);
+    expect((loadedR72.sellOnClauses as Record<string, unknown> & { club?: string }).club).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(loadedR72.sellOnClauses ?? {}, "constructor")).toBe(false);
+    expect(loadedR72.sellOnClauses?.["goodkid"]).toEqual({ club: "MOUZ", pct: 50 });
+    expect(loadedR72.sellOnClauses?.["nanpct"]).toEqual({ club: "G2", pct: 15 });
+    expect(loadedR72.sellOnClauses?.["negpct"]).toEqual({ club: "OG", pct: 1 });
+    expect(loadedR72.sellOnClauses?.["real"]).toEqual({ club: "FaZe", pct: 15 });
+
+    // 8. sellOnClauses purged on signFreeAgent, executeCaptainRosterMove, execute3TeamTrade & deducted on Salary Dump (S2 #2, S3 #5)
+    const faPurgeBase: PlayerState = {
+      ...bought.next,
+      proMarket: {
+        ...bought.next.proMarket,
+        fanew: { name: "FaNew", teamName: "Agent Libre", role: "Entry", age: 20, rating: 1.09, potential: 1.18, peakAge: 23, declineAge: 30, formTrend: "rising", contractMonthsLeft: 0, salary: 3_000, buyout: 0, stars: 3 }
+      },
+      contract: {
+        ...bought.next.contract!,
+        teammates: [
+          ...bought.next.contract!.teammates.slice(0, 3),
+          { id: "rk_id", name: "ResaleKid", flag: "🇫🇷", role: "Entry", age: 19, affinity: 60, rating: 1.12 }
+        ]
+      }
+    };
+    const faSigned = signFreeAgent(faPurgeBase, "FaNew", "rk_id");
+    expect(faSigned.ok).toBe(true);
+    expect(faSigned.next.sellOnClauses?.["resalekid"]).toBeUndefined();
+
+    const capPurge = executeCaptainRosterMove({ ...faPurgeBase, lastCaptainMoveKey: undefined }, "kick", "rk_id");
+    expect(capPurge.ok).toBe(true);
+    expect(capPurge.next.sellOnClauses?.["resalekid"]).toBeUndefined();
+
+    const thirdClub = getEraTeams(2026).find((t) => t.name !== "Team Vitality" && t.name !== sellerTeam.name && t.tier === 1)!;
+    const tr3PurgeBase: PlayerState = {
+      ...faPurgeBase,
+      orgBudget: 5_000_000,
+      proMarket: {
+        ...faPurgeBase.proMarket,
+        starwant: { name: "StarWant", teamName: sellerTeam.name, role: "AWPer", age: 22, rating: 1.25, potential: 1.32, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 15_000, buyout: 500_000, stars: 5 },
+        bridgep: { name: "BridgeP", teamName: thirdClub.name, role: "Entry", age: 21, rating: 1.12, potential: 1.2, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 8_000, buyout: 200_000, stars: 3 },
+        resalekid: { name: "ResaleKid", teamName: "Team Vitality", role: "Entry", age: 19, rating: 1.12, potential: 1.24, peakAge: 23, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 4_000, buyout: 200_000, stars: 3 }
+      }
+    };
+    const tr3Res = execute3TeamTrade(tr3PurgeBase, "StarWant", thirdClub.name, ["rk_id"], 500_000);
+    expect(tr3Res.ok).toBe(true);
+    expect(tr3Res.next.sellOnClauses?.["resalekid"]).toBeUndefined();
+
+    const dumpBase: PlayerState = {
+      ...c26,
+      orgBudget: 100_000,
+      sellOnClauses: { pricey: { club: "MOUZ", pct: 15 } },
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 5_000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "dp1", name: "Pricey", flag: "🇫🇷", role: "Entry", age: 22, affinity: 60, rating: 1.18 },
+          { id: "dp2", name: "Mate2", flag: "🇫🇷", role: "Support", age: 22, affinity: 60, rating: 1.06 },
+          { id: "dp3", name: "Mate3", flag: "🇫🇷", role: "Lurker", age: 22, affinity: 60, rating: 1.06 },
+          { id: "dp4", name: "Mate4", flag: "🇫🇷", role: "AWPer", age: 22, affinity: 60, rating: 1.06 }
+        ]
+      },
+      proMarket: {
+        pricey: { name: "Pricey", teamName: "Team Vitality", role: "Entry", age: 22, rating: 1.18, potential: 1.24, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 120_000, buyout: 200_000, stars: 4 },
+        mate2: { name: "Mate2", teamName: "Team Vitality", role: "Support", age: 22, rating: 1.06, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 30_000, buyout: 50_000, stars: 3 },
+        mate3: { name: "Mate3", teamName: "Team Vitality", role: "Lurker", age: 22, rating: 1.06, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 30_000, buyout: 50_000, stars: 3 },
+        mate4: { name: "Mate4", teamName: "Team Vitality", role: "AWPer", age: 22, rating: 1.06, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 30_000, buyout: 50_000, stars: 3 }
+      }
+    };
+    const dumpRes = evaluateSalaryCapCrunchMonthly(dumpBase, () => 0.1);
+    expect(dumpRes.log).toMatch(/SALARY DUMP/i);
+    expect(dumpRes.log).toMatch(/15%/);
+    expect(dumpRes.next.sellOnClauses?.["pricey"]).toBeUndefined();
+    expect(dumpRes.next.orgBudget).toBe(100_000 + Math.round(Math.round(200_000 * 0.85) * 0.85));
   });
 });

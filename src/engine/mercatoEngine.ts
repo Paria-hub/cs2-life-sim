@@ -249,6 +249,7 @@ export function applyClubChangeReset(prevClub: string | undefined, nextState: Pl
   return {
     ...nextState,
     pendingInstallmentDebt: 0,
+    sellOnClauses: {},
     onTradeBlock: false,
     pendingMercatoDrama: null
   };
@@ -264,6 +265,61 @@ export function getStructureSalaryCap(
   const eraSalaryMult = computeEraSalaryMultiplier(year);
   const trophyBonus = 1 + Math.min(0.6, Math.max(0, majorsWon) * 0.15 + Math.min(6, Math.max(0, sTierWins)) * 0.05);
   return Math.round(base * eraSalaryMult * trophyBonus);
+}
+
+function settleSellOnClause(
+  state: PlayerState,
+  playerName: string,
+  grossPrice: number
+): { netPrice: number; clauseCut: number; note: string; nextClauses: Record<string, { club: string; pct: number }> } {
+  const key = playerName.trim().toLowerCase();
+  const prevClauses = state.sellOnClauses ?? {};
+  const blocked = key === "__proto__" || key === "constructor" || key === "prototype";
+  const hasKey = !blocked && Object.prototype.hasOwnProperty.call(prevClauses, key);
+  const clause = hasKey ? prevClauses[key] : undefined;
+  if (!clause || typeof clause.pct !== "number" || !Number.isFinite(clause.pct) || grossPrice <= 0) {
+    return { netPrice: grossPrice, clauseCut: 0, note: "", nextClauses: prevClauses };
+  }
+  const safePct = Math.min(50, Math.max(1, Math.round(clause.pct)));
+  const clauseCut = Math.round(grossPrice * (safePct / 100));
+  const netPrice = Math.max(0, grossPrice - clauseCut);
+  const nextClauses = { ...prevClauses };
+  delete nextClauses[key];
+  return {
+    netPrice,
+    clauseCut,
+    note: ` [clause ${safePct}% à ${clause.club} : -${formatMoney(clauseCut)}]`,
+    nextClauses
+  };
+}
+
+export function buildCareerEconomySummary(state: PlayerState): {
+  currentSalary: number;
+  movesCount: number;
+  activeLoansCount: number;
+  activeSellOnCount: number;
+  netMercatoBalance: number;
+  styleBadge: "econome" | "galactique" | "mercenaire" | "equilibre";
+} {
+  const val = computeTeamValuationSummary(state);
+  const movesCount = (state.mercatoHistory ?? []).filter((m) => m.mode !== "ai_trade").length;
+  const currentSalary = state.contract?.salary ?? 0;
+  const styleBadge: "econome" | "galactique" | "mercenaire" | "equilibre" =
+    val.netMercatoBalance <= -200_000
+      ? "galactique"
+      : val.netMercatoBalance >= 100_000
+        ? "econome"
+        : movesCount >= 6
+          ? "mercenaire"
+          : "equilibre";
+  return {
+    currentSalary,
+    movesCount,
+    activeLoansCount: (state.activeLoans ?? []).length,
+    activeSellOnCount: Object.keys(state.sellOnClauses ?? {}).length,
+    netMercatoBalance: val.netMercatoBalance,
+    styleBadge
+  };
 }
 
 export function getLoanRecallFee(year: number): number {
@@ -1009,16 +1065,19 @@ function settleLoanBuyOptionSale(
       market[cutKey] = { ...market[cutKey]!, teamName: "Agent Libre", contractMonthsLeft: 0, buyout: 0 };
     }
   }
+  const sellOn = settleSellOnClause(state, opt.playerName, price);
+  const finalSummary = `${summary}${sellOn.note}`;
   return {
     ok: true,
     next: {
       ...state,
       worldState: nextWorld,
       proMarket: market,
-      orgBudget: ensureOrgBudget(state) + price,
-      netMercatoBalance: addMercatoBalance(state, price),
+      sellOnClauses: sellOn.nextClauses,
+      orgBudget: ensureOrgBudget(state) + sellOn.netPrice,
+      netMercatoBalance: addMercatoBalance(state, sellOn.netPrice),
       pendingLoanBuyOption: null,
-      mercatoHistory: appendHistory(state, "sell", summary, price),
+      mercatoHistory: appendHistory(state, "sell", finalSummary, sellOn.netPrice),
       socialFeed: appendSocialPosts(state.socialFeed, [{
         id: `${postIdPrefix}-${state.year}-${state.month}-${opt.playerName}`,
         author: "OverDrive",
@@ -1026,13 +1085,13 @@ function settleLoanBuyOptionSale(
         role: "insider",
         verified: true,
         category: "mercato",
-        text: `💰 ${summary}`,
+        text: `💰 ${finalSummary}`,
         likes: 1290,
         retweets: 280,
         date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
       }])
     },
-    msg: `✅ ${summary}`
+    msg: `✅ ${finalSummary}`
   };
 }
 
@@ -1355,11 +1414,14 @@ export function signFreeAgent(
     date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
   };
 
+  const nextSellOnClauses = { ...(state.sellOnClauses ?? {}) };
+  if (departing) delete nextSellOnClauses[departing.name.toLowerCase()];
   return {
     ok: true,
     next: {
       ...state,
       worldState: nextWorld,
+      sellOnClauses: nextSellOnClauses,
       orgBudget: budget - signingBonus,
       netMercatoBalance: addMercatoBalance(state, -signingBonus),
       proMarket: nextMarket,
@@ -1630,11 +1692,19 @@ export function executeBuyoutOr2TeamTrade(
             targetName: target.name
           }
         : undefined;
+  const nextSellOnClauses = { ...(state.sellOnClauses ?? {}) };
+  for (const d of departing) {
+    delete nextSellOnClauses[d.name.toLowerCase()];
+  }
+  if (dealType === "resale_clause") {
+    nextSellOnClauses[target.name.toLowerCase()] = { club: target.teamName, pct: 15 };
+  }
   return {
     ok: true,
     next: {
       ...state,
       worldState: nextWorld,
+      sellOnClauses: nextSellOnClauses,
       orgBudget: Math.max(0, budget - upfrontCash + cashBack),
       pendingInstallmentDebt: (state.pendingInstallmentDebt ?? 0) + deferredDebt,
       netMercatoBalance: addMercatoBalance(state, cashDelta),
@@ -1779,11 +1849,16 @@ export function execute3TeamTrade(
   for (const d of departing) {
     nextWorld3 = syncWorldRosterMove(nextWorld3, d.name, contract.teamName, thirdTeamName, d.role, d.rating);
   }
+  const nextSellOnClauses3 = { ...(state.sellOnClauses ?? {}) };
+  for (const d of departing) {
+    delete nextSellOnClauses3[d.name.toLowerCase()];
+  }
   return {
     ok: true,
     next: {
       ...state,
       worldState: nextWorld3,
+      sellOnClauses: nextSellOnClauses3,
       orgBudget: Math.max(0, budget - cleanCash),
       netMercatoBalance: addMercatoBalance(state, -cleanCash),
       proMarket: nextMarket,
@@ -1903,15 +1978,17 @@ export function evaluateSalaryCapCrunchMonthly(
       }
     };
   }
-  const msg = `💸 SALARY DUMP : ${contract.teamName} vend ${dumpable.mate.name} (+${formatMoney(saleValue)}) pour repasser sous le Salary Cap (${subName} promu).`;
+  const dumpSellOn = settleSellOnClause(state, dumpable.mate.name, saleValue);
+  const msg = `💸 SALARY DUMP : ${contract.teamName} vend ${dumpable.mate.name} (+${formatMoney(dumpSellOn.netPrice)})${dumpSellOn.note} pour repasser sous le Salary Cap (${subName} promu).`;
   return {
     next: {
       ...state,
       worldState: nextWorld,
       proMarket: nextMarket,
-      orgBudget: ensureOrgBudget(state) + saleValue,
-      netMercatoBalance: addMercatoBalance(state, saleValue),
-      mercatoHistory: appendHistory(state, "sell", msg, saleValue),
+      sellOnClauses: dumpSellOn.nextClauses,
+      orgBudget: ensureOrgBudget(state) + dumpSellOn.netPrice,
+      netMercatoBalance: addMercatoBalance(state, dumpSellOn.netPrice),
+      mercatoHistory: appendHistory(state, "sell", msg, dumpSellOn.netPrice),
       socialFeed: appendSocialPosts(state.socialFeed, [{
         id: `sd-${state.year}-${state.month}-${dumpable.mate.name}`,
         author: "HLTV Confirmed",
@@ -2173,12 +2250,14 @@ export function tickAutonomousAiMercato(
   const loanTick = tickActiveLoans(state);
   let working: PlayerState = { ...tickProPlayerDevelopment(loanTick.next, rng), rngStep: (state.rngStep ?? 0) + 1 };
   const news: string[] = loanTick.returnedNames.map((n) => `RETOUR PRÊT : ${n}`);
-  // 0a. LOT FX: Historical esport inflation pulse on key era transitions
+  // 0a. LOT FX/GA: Historical esport inflation pulse (persistent eraInflationShownYears flag)
   const inflationNews = getEraInflationNewsForDate(working.year, working.month);
-  if (inflationNews && !(working.socialFeed ?? []).some((p) => p.id === `era-inf-${working.year}`)) {
+  const shownYears = working.eraInflationShownYears ?? [];
+  if (inflationNews && !shownYears.includes(working.year)) {
     news.push(inflationNews);
     working = {
       ...working,
+      eraInflationShownYears: [...shownYears, working.year].slice(-20),
       socialFeed: appendSocialPosts(working.socialFeed, [{
         id: `era-inf-${working.year}`,
         author: "HLTV Business",

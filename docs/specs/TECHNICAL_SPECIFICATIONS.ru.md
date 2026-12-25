@@ -21,7 +21,7 @@
 
 ## 2. Техническая архитектура, TypeScript и PWA
 
-Стек: **Vite + React 18 + строгий TypeScript** (`91` тест Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Стек: **Vite + React 18 + строгий TypeScript** (`92` тест Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Строгий TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — все ✅ включены.
 - **Установка PWA (Android / iOS / ПК)**: `manifest.webmanifest`, иконки PNG `192×192` и `512×512`, Service Worker (`public/sw.js`) для оффлайн-игры, кнопка `📲 Установить` и адаптивная мобильная вёрстка (`≤ 640px`, `safe-area-inset-*`).
@@ -33,7 +33,7 @@
 1. **Создатель и 4 слота**: 8 эпох (`2013–2027+`), 6 регионов, 6 ролей (включая секретного `Coach`), защита рероллов от F5.
 2. **Соревнования**: `Match Room 5v5` (Veto, Knife, 48 сценариев Роль × Карта, система честности), `FACEIT`, `ESEA`, `LAN / Cups`, `Структура` и `Академии`.
 3. **Сцена HLTV и Медиа**: Топ-32 по годам + декабрьский архив HLTV, `480/480` реальных составов, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Кейсы`, `Чёрный рынок` и `Зал славы`.
-4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`91/91` PASS) + автодеплой на GitHub Pages.
+4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`92/92` PASS) + автодеплой на GitHub Pages.
 
 
 ---
@@ -71,3 +71,4 @@
 - **Lots FK–FP (v0.0.1+ Динамический Salary Cap, Trade Block / Salary Dump, Долг и Драма):** `getStructureSalaryCap` (Tier/Эра/Трофеи), `evaluateSalaryCapCrunchMonthly` (Trade Block `-20%` / принуд. трейд или Salary Dump), алерт и сброс `pendingInstallmentDebt`, RNG на `+10%`, `resolveMercatoDrama` и i18n 6 языков; ревизия `2026-12-26-r69`.
 - **Lots FQ–FU (v0.0.1+ Зарплаты по Эрам 2013–2027+, `5/5` Принуд. Трейд, Переговоры и Призовые):** `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), строгие `5/5` в `force_trade`, проекция Salary Cap на все buyout без обмена, бейдж `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24м`), призовые в `orgBudget` и `🏆 Bonus Cap`; ревизия `2026-12-26-r70`.
 - **Lots FV–FZ (v0.0.1+ Комиссия отзыва по Эре, Бонус трофеев ИИ, Фильтр `Cap Crunch` `-15%` и Хроника инфляции):** `getLoanRecallFee` по эре, трофеи ИИ в `getTeamCapSnapshot`, фильтр `💸 Cap Crunch` (`HltvTab`), скидка `-15%` на buyout в кризисе и посты `𝕏 Pulse` (`2015–2025+`); `91/91` Vitest, бандл `370.89 kB` / `362.20 KiB`, ревизия `2026-12-26-r71`.
+- **Lots GA–GE (v0.0.1+ Постоянный флаг инфляции, Мейджоры 2013–2019, `sell-on` 15% и Экономика в HoF):** `eraInflationShownYears`, точные призовые мейджоров 2013–2019, активные клаузулы `sell-on` 15% на `resale_clause` (автосписание при продаже/Salary Dump + очистка при смене клуба) и карточка в `HofTab`; `92/92` Vitest, бандл `374.00 kB` / `365.24 KiB`, ревизия `2026-12-26-r72`.

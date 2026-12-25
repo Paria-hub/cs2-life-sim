@@ -162,11 +162,14 @@ export function executeCaptainRosterMove(
       : { ...m, affinity: clamp(m.affinity + (isBadMove ? -10 : 5), 0, 100) }
   );
 
+  const nextSellOnClauses = { ...(state.sellOnClauses ?? {}) };
+  delete nextSellOnClauses[target.name.toLowerCase()];
   const nextState: PlayerState = {
     ...state,
     rngStep: (state.rngStep ?? 0) + 1,
     lastCaptainMoveKey: qKey,
     captainMovesCount: (state.captainMovesCount ?? 0) + 1,
+    sellOnClauses: nextSellOnClauses,
     nemesisNames: nextNemesis,
     rivalDMs: [dm, ...state.rivalDMs].slice(0, 20),
     socialFeed: appendSocialPosts(state.socialFeed, [post]),

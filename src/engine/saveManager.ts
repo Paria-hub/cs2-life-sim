@@ -1051,6 +1051,27 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
       ? safeInt(raw.pendingInstallmentDebt, 0, 0, 50_000_000)
       : 0,
     lastRenegotiationKey: typeof raw.lastRenegotiationKey === "string" ? raw.lastRenegotiationKey.slice(0, 16) : undefined,
+    eraInflationShownYears: Array.isArray(raw.eraInflationShownYears)
+      ? [...new Set((raw.eraInflationShownYears as unknown[])
+          .filter((x): x is number => typeof x === "number" && Number.isFinite(x) && x >= 2013 && x <= 2099)
+          .map((x) => Math.floor(x)))].slice(-20)
+      : [],
+    sellOnClauses: (() => {
+      if (!raw.sellOnClauses || typeof raw.sellOnClauses !== "object" || Array.isArray(raw.sellOnClauses)) return {};
+      const out: Record<string, { club: string; pct: number }> = {};
+      const blocked = new Set(["__proto__", "constructor", "prototype"]);
+      for (const [k, v] of Object.entries(raw.sellOnClauses as Record<string, unknown>)) {
+        if (Object.keys(out).length >= 40) break;
+        const safeKey = k.trim().toLowerCase().slice(0, 40);
+        if (!safeKey || blocked.has(safeKey)) continue;
+        if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+        const obj = v as Record<string, unknown>;
+        const club = safeStr(obj.club, "", 48).trim();
+        const pct = typeof obj.pct === "number" && Number.isFinite(obj.pct) ? safeInt(obj.pct, 15, 1, 50) : 15;
+        if (club) out[safeKey] = { club, pct };
+      }
+      return out;
+    })(),
     onTradeBlock: Boolean(raw.onTradeBlock),
     pendingMercatoDrama: (() => {
       const d = raw.pendingMercatoDrama;

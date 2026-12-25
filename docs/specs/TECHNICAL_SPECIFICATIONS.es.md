@@ -22,7 +22,7 @@
 
 ## 2. Arquitectura Técnica, TypeScript y PWA
 
-Basado en **Vite + React 18 + TypeScript estricto** (`91` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Basado en **Vite + React 18 + TypeScript estricto** (`92` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **TypeScript estricto**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ activos.
 - **PWA instalable (Android / iOS / PC)**: `manifest.webmanifest`, iconos PNG `192×192` y `512×512`, Service Worker (`public/sw.js`) con modo sin conexión, botón `📲 Instalar` en pantalla de inicio, metaetiquetas Apple y diseño responsive móvil (`≤ 640px`, `safe-area-inset-*`).
@@ -34,7 +34,7 @@ Basado en **Vite + React 18 + TypeScript estricto** (`91` tests Vitest, `0` erro
 1. **Creador y 4 Ranuras**: 8 eras (`2013–2027+`), 6 regiones, 6 roles (incl. `Coach` secreto), spins persistentes contra F5.
 2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 escenarios Rol × Mapa, sistema de integridad), `FACEIT`, `ESEA`, `LAN / Cups`, `Estructura` y `Academias`.
 3. **Escena HLTV y Medios**: Top 32 por año + Archivo histórico de diciembre, `480/480` rosters reales, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cajas`, `Mercado Negro` y `Hall of Fame`.
-4. **6 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`91/91` PASS) + despliegue automático en GitHub Pages.
+4. **6 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`92/92` PASS) + despliegue automático en GitHub Pages.
 
 
 ---
@@ -72,3 +72,4 @@ Basado en **Vite + React 18 + TypeScript estricto** (`91` tests Vitest, `0` erro
 - **Lots FK–FP (v0.0.1+ Salary Cap Dinámico, Trade Block / Salary Dump, Deuda y Drama Vestuario):** `getStructureSalaryCap` (Tier/Era/Trofeos), `evaluateSalaryCapCrunchMonthly` (Trade Block `-20%` / traspaso forzado o Salary Dump), alerta y purga `pendingInstallmentDebt`, RNG en contraoferta `+10%`, `resolveMercatoDrama` e i18n 6 idiomas; revisión `2026-12-26-r69`.
 - **Lots FQ–FU (v0.0.1+ Salarios por Era 2013–2027+, `5/5` Trade Forzado, Renegociación y Premios Org):** `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), `5/5` estricto en `force_trade`, Salary Cap proyectado en todo buyout sin salida, etiqueta `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), premios org en `orgBudget` y bono `🏆 Bonus Cap`; revisión `2026-12-26-r70`.
 - **Lots FV–FZ (v0.0.1+ Tarifa Retorno Era, Bono Trofeos IA, Filtro `Cap Crunch` `-15%` y Noticias Inflación):** `getLoanRecallFee` por era, trofeos IA en `getTeamCapSnapshot`, filtro `💸 Cap Crunch` (`HltvTab`), descuento `-15%` buyout en crisis y breves `𝕏 Pulse` históricas (`2015–2025+`); `91/91` Vitest, bundle `370.89 kB` / `362.20 KiB`, revisión `2026-12-26-r71`.
+- **Lots GA–GE (v0.0.1+ Inflación Persistente, Majors 2013–2019 Exactos, Cláusulas `sell-on` 15% y Balance HoF):** `eraInflationShownYears`, premios Major 2013–2019 exactos, cláusulas `sell-on` 15% en `resale_clause` (descuento auto en reventa/Salary Dump + limpieza al cambiar de club) y tarjeta económica en `HofTab`; `92/92` Vitest, bundle `374.00 kB` / `365.24 KiB`, revisión `2026-12-26-r72`.
