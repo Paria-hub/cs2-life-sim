@@ -11,6 +11,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           "react-vendor": ["react", "react-dom"],
+          "patch-notes": ["./src/data/patchNotes.ts"],
           "rosters-data": ["./src/data/rostersByEra.ts", "./src/data/rostersByEraExtra.ts"],
           "team-history": ["./src/data/teamHistory.ts", "./src/data/teamPixelLogos.ts"],
           "game-data": ["./src/data/gameData.ts", "./src/data/extraData.ts", "./src/data/eventsData.ts", "./src/data/tournamentsData.ts", "./src/data/eventCalendar.ts"],

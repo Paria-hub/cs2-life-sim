@@ -19,7 +19,7 @@ import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "../../engine/grandSlamAndCareerProEngine";
 import { triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
 import { applyDerbyOutcome, findActiveDerby, getDerbyRivalForTeam } from "../../engine/standInDerbyPinsEngine";
-import { computeTeamValuationSummary, extendTeammateContract } from "../../engine/mercatoEngine";
+import { buildMercatoCsv, computeTeamValuationSummary, extendTeammateContract } from "../../engine/mercatoEngine";
 import { clamp, computeEraSalaryMultiplier, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -454,6 +454,34 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   {pickLang(lang, labels)}
                 </button>
               ))}
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ padding: "2px 7px", fontSize: 10 }}
+                disabled={(state.mercatoHistory ?? []).length === 0}
+                onClick={() => {
+                  const csv = buildMercatoCsv(state.mercatoHistory);
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `cs2-mercato-${state.name.replace(/[^a-z0-9_-]/gi, "_")}-${state.year}.csv`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  notify(pickLang(lang, {
+                    fr: "📥 Historique mercato exporté (.csv)",
+                    en: "📥 Transfer ledger exported (.csv)",
+                    es: "📥 Historial mercato exportado (.csv)",
+                    pt: "📥 Histórico mercato exportado (.csv)",
+                    ru: "📥 История трансферов экспортирована (.csv)",
+                    de: "📥 Transferliste exportiert (.csv)"
+                  }));
+                }}
+              >
+                {pickLang(lang, { fr: "📥 Export CSV", en: "📥 Export CSV", es: "📥 Exportar CSV", pt: "📥 Exportar CSV", ru: "📥 Экспорт CSV", de: "📥 CSV-Export" })}
+              </button>
             </div>
           </div>
           {(() => {

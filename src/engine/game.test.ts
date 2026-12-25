@@ -89,6 +89,7 @@ import {
   activateDuoCareerPact,
   buildCareerMarkdownReport,
   buildCareerEconomySummary,
+  buildMercatoCsv,
   buildProMarketProfile,
   computePlayerBuyout,
   computeTeamMercatoNeeds,
@@ -4196,5 +4197,134 @@ describe("QA Red-Team Regression Guards", () => {
     expect(nanSafeSum.careerPeakSalary).toBe(0);
     expect(nanSafeSum.biggestBuyoutPaid).toBe(0);
     expect(nanSafeSum.totalOrgPrizeMoney).toBe(0);
+  });
+
+  it("Lots GK-GO (r74): Negotiable sell-on tiers (10/15/25%), 50M cap quiet settlement & formula-safe Mercato CSV export", () => {
+    const c26 = createNewCareer({ name: "Tier26", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const seller = getEraTeams(2026).find((t) => t.name !== "Team Vitality")!;
+    const mkSt = (budget = 2_000_000): PlayerState => ({
+      ...c26,
+      month: 2,
+      captainRank: true,
+      orgBudget: budget,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 5_000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "t_1", name: "Tm1", flag: "🇫🇷", role: "Support", age: 23, affinity: 65, rating: 1.06 },
+          { id: "t_2", name: "Tm2", flag: "🇩🇰", role: "Lurker", age: 23, affinity: 65, rating: 1.06 },
+          { id: "t_3", name: "Tm3", flag: "🇸🇪", role: "AWPer", age: 23, affinity: 65, rating: 1.06 }
+        ]
+      },
+      proMarket: {
+        tierkid: { name: "TierKid", teamName: seller.name, role: "Entry", age: 19, rating: 1.12, potential: 1.24, peakAge: 23, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 10_000, buyout: 200_000, stars: 3 }
+      }
+    });
+
+    // 1. 10% tier rejects 150k (< 168k), 25% tier accepts 150k (== 150k) with +15% salary & stores pct: 25
+    expect(executeBuyoutOr2TeamTrade(mkSt(), "TierKid", [], 150_000, "resale_clause", 10).ok).toBe(false);
+    const b10 = executeBuyoutOr2TeamTrade(mkSt(), "TierKid", [], 170_000, "resale_clause", 10);
+    expect(b10.ok).toBe(true);
+    expect(b10.next.sellOnClauses?.["tierkid"]).toEqual({ club: seller.name, pct: 10 });
+    expect(b10.next.proMarket?.["tierkid"]?.salary).toBe(10_700);
+
+    const b25 = executeBuyoutOr2TeamTrade(mkSt(), "TierKid", [], 150_000, "resale_clause", 25);
+    expect(b25.ok).toBe(true);
+    expect(b25.next.sellOnClauses?.["tierkid"]).toEqual({ club: seller.name, pct: 25 });
+    expect(b25.next.proMarket?.["tierkid"]?.salary).toBe(11_500);
+
+    // 2. Resale deducts exact 25% (75k of 300k) and displays credited cap suffix at 50M
+    const buyer = getEraTeams(2026).find((t) => t.name !== "Team Vitality" && t.name !== seller.name)!;
+    const res25 = resolveLoanBuyOption({
+      ...b25.next,
+      orgBudget: 49_950_000,
+      pendingLoanBuyOption: { playerName: "TierKid", fromTeam: "Team Vitality", toTeam: buyer.name, price: 300_000, originalRole: "Entry", originalRating: 1.12 }
+    }, true);
+    expect(res25.ok).toBe(true);
+    expect(res25.next.orgBudget).toBe(50_000_000);
+    expect(res25.msg).toMatch(/25%/);
+    expect(res25.msg).toMatch(/50[\s\u202f\u00a0]000[\s\u202f\u00a0]\$/);
+    expect(res25.msg).toMatch(/plafond 50M/);
+
+    // 2b. Invalid sellOnPct values fall back safely to 15% & Cap Crunch displays REAL effective discount
+    for (const badPct of [0, -5, 99, Number.NaN, 12]) {
+      const fb = executeBuyoutOr2TeamTrade(mkSt(), "TierKid", [], 165_000, "resale_clause", badPct as 10 | 15 | 25);
+      expect(fb.ok).toBe(true);
+      expect(fb.next.sellOnClauses?.["tierkid"]?.pct).toBe(15);
+    }
+    const crunchTeam = getEraTeams(2026).find((t) => t.name !== "Team Vitality" && t.tier === 3) ?? seller;
+    const crunchWorld = initWorldState(2026, 2);
+    const realCrunchMate = crunchWorld.rosters[crunchTeam.name]![0]!;
+    const crunchMarket: NonNullable<PlayerState["proMarket"]> = {
+      tierkid: { name: "TierKid", teamName: crunchTeam.name, role: "Entry", age: 19, rating: 1.12, potential: 1.24, peakAge: 23, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 10_000, buyout: 200_000, stars: 3 },
+      [realCrunchMate.name.toLowerCase()]: { name: realCrunchMate.name, teamName: crunchTeam.name, role: realCrunchMate.role, age: 24, rating: realCrunchMate.rating, potential: 1.15, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 250_000, buyout: 100_000, stars: 3 }
+    };
+    const crunchSt: PlayerState = { ...mkSt(), worldState: crunchWorld, proMarket: crunchMarket };
+    const crunch25 = executeBuyoutOr2TeamTrade(crunchSt, "TierKid", [], 150_000, "resale_clause", 25);
+    expect(crunch25.ok).toBe(true);
+    expect(crunch25.msg).not.toMatch(/Cap Crunch -15%/);
+    const crunch10 = executeBuyoutOr2TeamTrade(crunchSt, "TierKid", [], 150_000, "resale_clause", 10);
+    expect(crunch10.ok).toBe(true);
+    expect(crunch10.msg).toMatch(/Cap Crunch -11%/);
+
+    // 2c. execute3TeamTrade partial credit at 50M cap includes % and plafond 50M
+    const thirdC = getEraTeams(2026).find((t) => t.name !== "Team Vitality" && t.name !== seller.name && t.tier === 1)!;
+    const neededRole3 = computeTeamMercatoNeeds(mkSt(), seller.name).neededRoles[0] ?? "Entry";
+    const tr3CapSt: PlayerState = {
+      ...mkSt(49_990_000),
+      incomingSellOnClauses: { brgcap: { buyerClub: thirdC.name, pct: 15 } },
+      contract: {
+        ...mkSt().contract!,
+        teammates: [...mkSt().contract!.teammates, { id: "t_4", name: "Send4", flag: "🇫🇷", role: "Entry", age: 21, affinity: 60, rating: 1.1 }]
+      },
+      proMarket: {
+        wantc: { name: "WantC", teamName: seller.name, role: "AWPer", age: 22, rating: 1.22, potential: 1.3, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 12_000, buyout: 400_000, stars: 5 },
+        brgcap: { name: "BrgCap", teamName: thirdC.name, role: neededRole3, age: 21, rating: 1.12, potential: 1.2, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 8_000, buyout: 200_000, stars: 3 },
+        send4: { name: "Send4", teamName: "Team Vitality", role: "Entry", age: 21, rating: 1.24, potential: 1.3, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 12_000, buyout: 450_000, stars: 5 }
+      }
+    };
+    const tr3CapRes = execute3TeamTrade(tr3CapSt, "WantC", thirdC.name, ["t_4"], 0);
+    expect(tr3CapRes.ok).toBe(true);
+    expect(tr3CapRes.next.orgBudget).toBe(50_000_000);
+    expect(tr3CapRes.msg).toMatch(/15%/);
+    expect(tr3CapRes.msg).toMatch(/plafond 50M/);
+
+    // 3. tickAutonomousAiMercato at exact 50M cap consumes clause quietly with ZERO (+0 $) spam
+    const otherIdx = getEraTeams(2026).filter((t) => t.name !== "Team Vitality");
+    const clubA = otherIdx[0]!;
+    const clubB = otherIdx[1]!;
+    const aiCapped = tickAutonomousAiMercato({
+      ...mkSt(50_000_000),
+      month: 5,
+      incomingSellOnClauses: { sellc: { buyerClub: clubA.name, pct: 15 } },
+      proMarket: {
+        sellc: { name: "SellC", teamName: clubA.name, role: "Entry", age: 20, rating: 1.15, potential: 1.26, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 6_000, buyout: 400_000, stars: 4 },
+        otherc: { name: "OtherC", teamName: clubB.name, role: "Support", age: 24, rating: 1.06, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 5_000, buyout: 100_000, stars: 3 }
+      }
+    }, () => 0);
+    expect(aiCapped.next.incomingSellOnClauses?.["sellc"]).toBeUndefined();
+    expect(aiCapped.news.some((n) => n.includes("+0"))).toBe(false);
+    expect((aiCapped.next.socialFeed ?? []).some((p) => p.text.includes("+0"))).toBe(false);
+    expect((aiCapped.next.mercatoHistory ?? []).some((m) => m.summary.includes("+0"))).toBe(false);
+
+    // 4. buildMercatoCsv escapes quotes, normalizes CR/LF BEFORE prefixing formulas & handles NaN/Infinity
+    const csv = buildMercatoCsv([
+      { id: "m1", year: 2026, month: 2, mode: "buyout", summary: '=CMD|"a"\nline2', cashDelta: -250000 },
+      { id: "m2", year: 2026, month: 3, mode: "sell", summary: "@SUM(A1)", cashDelta: 120000 },
+      { id: "m3", year: 2026, month: 4, mode: "sell", summary: " =CMD|' /C calc'!A0", cashDelta: Number.NaN },
+      { id: "m4", year: 2026, month: 5, mode: "sell", summary: "\n=SUM(B1)", cashDelta: Number.POSITIVE_INFINITY },
+      { id: "m5", year: 2026, month: 6, mode: "sell", summary: "\r=SUM(C1)", cashDelta: 0 },
+      { id: "m6", year: 2026, month: 7, mode: "sell", summary: "+1-2\t=X", cashDelta: 0 }
+    ]);
+    const lines = csv.split("\n");
+    expect(lines[0]).toBe("date,mode,cashDelta,summary");
+    expect(lines[1]).toBe('"2026-03","buyout",-250000,"\'=CMD|""a"" line2"');
+    expect(lines[2]).toBe('"2026-04","sell",120000,"\'@SUM(A1)"');
+    expect(lines[3]).toBe('"2026-05","sell",0,"\' =CMD|\' /C calc\'!A0"');
+    expect(lines[4]).toBe('"2026-06","sell",0,"\' =SUM(B1)"');
+    expect(lines[5]).toBe('"2026-07","sell",0,"\' =SUM(C1)"');
+    expect(lines[6]).toBe('"2026-08","sell",0,"\'+1-2\t=X"');
   });
 });

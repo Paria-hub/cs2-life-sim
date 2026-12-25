@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`378.26 kB` / `369.40 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, 0 cycle, chunk principal `< 400 KiB` (`336.73 kB` / `328.84 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -71,6 +71,8 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-061 | P0 | Clauses `sell-on` 15% & Parcours Économique HoF (`2026-12-26-r72`) | Déduction auto 15% (`settleLoanBuyOptionSale`, `Salary Dump`), purge sur tous les départs/changements de club, gardes `__proto__`/`constructor` & carte `HofTab` 6 langues `360px` | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-062 | P0 | Record Salarial & `sell-on` Bidirectionnelles (`2026-12-26-r73`) | `careerPeakSalary`, `biggestBuyoutPaid`, `totalOrgPrizeMoney`, créances `incomingSellOnClauses` 15% encaissées en IA↔IA / `bridge` 3-team (sans fantôme Salary Dump), sync plafond `50M`, `normClauseKey` & gardes `NaN/Infinity` | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-063 | P1 | Contexte d'Ère, `ESL One Katowice` & `Escape` HLTV (`2026-12-26-r73`) | `ESL One Katowice` borné `2015`, puces `Ère ×...` / `Dotations` (`StructureTab`), clauses actives 6 langues & fermeture clavier `Escape` (`selectedPlayer` → `selectedTeam` → `showFullCalendar`) | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-064 | P0 | Bundle `< 340 KiB` & Paliers `sell-on` `10/15/25%` (`2026-12-26-r74`) | Chunk `patch-notes` sans cycle (`328.84 KiB`), `sellOnPct` sanitisé (`10/15/25%`), `actualCrunchPct` dynamique au plancher `0.75` & messages crédit réel `50M` sans spam `+0` | 🤖 `game.test.ts` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-065 | P0 | Export Mercato CSV & Priorité `Escape` E2E (`2026-12-26-r74`) | `buildMercatoCsv` anti-injection (`\r\n|\r|\n` + `= + - @ \t` + espaces initiaux), `URL.revokeObjectURL` différé 1s, réel event `download` `.csv` & chaîne `Escape` 3 niveaux (`2→1→0` / `1→0`) | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 

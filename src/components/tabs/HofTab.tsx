@@ -440,12 +440,12 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               </span>
               {econ.activeSellOnCount > 0 && (
                 <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
-                  {pickLang(lang, { fr: "Clause revente 15%", en: "15% sell-on", es: "Cláusula reventa 15%", pt: "Cláusula revenda 15%", ru: "Клаузула 15%", de: "Weiterverkauf 15%" })}: {econ.activeSellOnCount}
+                  {pickLang(lang, { fr: "Clauses revente", en: "Sell-on clauses", es: "Cláusulas reventa", pt: "Cláusulas revenda", ru: "Клаузулы", de: "Weiterverkauf" })}: {econ.activeSellOnCount}
                 </span>
               )}
               {econ.incomingSellOnCount > 0 && (
                 <span className="tag tag-ok" style={{ fontFamily: "var(--mono)" }}>
-                  {pickLang(lang, { fr: "À encaisser 15%", en: "15% receivable", es: "Por cobrar 15%", pt: "A receber 15%", ru: "К получению 15%", de: "Guthaben 15%" })}: {econ.incomingSellOnCount}
+                  {pickLang(lang, { fr: "Sell-on à encaisser", en: "Sell-on receivable", es: "Por cobrar", pt: "A receber", ru: "К получению", de: "Sell-on Guthaben" })}: {econ.incomingSellOnCount}
                 </span>
               )}
             </div>

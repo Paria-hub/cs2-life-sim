@@ -1131,7 +1131,8 @@ function settleLoanBuyOptionSale(
   const prevBudgetLoanSale = ensureOrgBudget(state);
   const nextBudgetLoanSale = clamp(prevBudgetLoanSale + sellOn.netPrice, 0, 50_000_000);
   const actualCreditLoanSale = Math.max(0, nextBudgetLoanSale - prevBudgetLoanSale);
-  const finalSummary = `${summary}${sellOn.note}`;
+  const capSuffix = actualCreditLoanSale < sellOn.netPrice ? ` [crédité : +${formatMoney(actualCreditLoanSale)}, plafond 50M]` : "";
+  const finalSummary = `${summary}${sellOn.note}${capSuffix}`;
   return {
     ok: true,
     next: {
@@ -1579,7 +1580,8 @@ export function executeBuyoutOr2TeamTrade(
   targetName: string,
   sellIds: string[],
   cashOffer: number,
-  dealType: BuyoutDealType = "full"
+  dealType: BuyoutDealType = "full",
+  sellOnPct: 10 | 15 | 25 = 15
 ): { ok: boolean; next: PlayerState; refusedForNeed?: boolean; msg: string } {
   const contract = state.contract;
   if (!contract || !state.captainRank) {
@@ -1643,17 +1645,21 @@ export function executeBuyoutOr2TeamTrade(
   const totalOffer = tradeValue + cleanCash;
   const needMatched = departing.length === 0 || departing.some((m) => needsB.neededRoles.includes(m.role));
 
+  const safeSellOnPct: 10 | 15 | 25 = sellOnPct === 10 || sellOnPct === 25 ? sellOnPct : 15;
   const sellerCap = getTeamCapSnapshot(state, target.teamName, market);
   const isCapCrunchSeller = sellerCap.capStatus === "crunch";
   const capCrunchMult = isCapCrunchSeller ? 0.85 : 1;
-  const requiredFactor = dealType === "installment" ? 0.85 : dealType === "resale_clause" ? 0.8 : 0.92;
+  const resaleFactor = safeSellOnPct === 10 ? 0.84 : safeSellOnPct === 25 ? 0.75 : 0.8;
+  const resaleSalMult = safeSellOnPct === 10 ? 1.07 : safeSellOnPct === 25 ? 1.15 : 1.1;
+  const requiredFactor = dealType === "installment" ? 0.85 : dealType === "resale_clause" ? resaleFactor : 0.92;
   const combinedFactor = Math.max(0.75, requiredFactor * capCrunchMult);
+  const actualCrunchPct = isCapCrunchSeller ? Math.max(0, Math.round((1 - combinedFactor / requiredFactor) * 100)) : 0;
   const effectiveThreshold = Math.round(target.buyout * combinedFactor);
   const dealLabel =
     dealType === "installment"
       ? "Paiement échelonné (-15%)"
       : dealType === "resale_clause"
-        ? "Clause revente (-20%, +10% salaire)"
+        ? `Clause revente ${safeSellOnPct}% (-${Math.round((1 - resaleFactor) * 100)}%, +${Math.round((resaleSalMult - 1) * 100)}% salaire)`
         : "Buyout sec";
 
   if (departing.length > 0 && !needMatched && totalOffer < target.buyout * 1.18 * capCrunchMult) {
@@ -1668,7 +1674,7 @@ export function executeBuyoutOr2TeamTrade(
     return {
       ok: false,
       next: state,
-      msg: `Offre trop basse (${formatMoney(totalOffer)} < seuil ${formatMoney(effectiveThreshold)} en ${dealLabel}${isCapCrunchSeller ? " / rabais Cap Crunch -15%" : ""}).`
+      msg: `Offre trop basse (${formatMoney(totalOffer)} < seuil ${formatMoney(effectiveThreshold)} en ${dealLabel}${actualCrunchPct > 0 ? ` / rabais Cap Crunch -${actualCrunchPct}%` : ""}).`
     };
   }
 
@@ -1690,7 +1696,7 @@ export function executeBuyoutOr2TeamTrade(
   }
 
   const nextMarket: Record<string, ProMarketEntry> = { ...market };
-  const salaryMult = dealType === "resale_clause" ? 1.1 : dealType === "installment" ? 1.05 : 1;
+  const salaryMult = dealType === "resale_clause" ? resaleSalMult : dealType === "installment" ? 1.05 : 1;
   nextMarket[target.name.toLowerCase()] = {
     ...target,
     teamName: contract.teamName,
@@ -1713,7 +1719,7 @@ export function executeBuyoutOr2TeamTrade(
 
   const mode: MercatoHistoryItem["mode"] = departing.length > 0 ? "2team" : "buyout";
   const yearsLeft = Math.max(1, Math.round(target.contractMonthsLeft / 12));
-  const crunchTag = isCapCrunchSeller ? " [rabais Cap Crunch -15%]" : "";
+  const crunchTag = actualCrunchPct > 0 ? ` [rabais Cap Crunch -${actualCrunchPct}%]` : "";
   const summary =
     departing.length > 0
       ? `2-Team Trade (${dealLabel}${crunchTag}) : ${target.name} (${target.stars}★, contrat hérité ${yearsLeft}a / ${target.contractMonthsLeft}m) ↔ ${sacrificedNames.join(" + ")} + ${formatMoney(cleanCash)}`
@@ -1768,7 +1774,7 @@ export function executeBuyoutOr2TeamTrade(
   if (dealType === "resale_clause") {
     const tKey = normClauseKey(target.name);
     if (tKey && tKey !== "__proto__" && tKey !== "constructor" && tKey !== "prototype") {
-      nextSellOnClauses[tKey] = { club: target.teamName, pct: 15 };
+      nextSellOnClauses[tKey] = { club: target.teamName, pct: safeSellOnPct };
     }
   }
   const nextIncomingBuy = { ...(state.incomingSellOnClauses ?? {}) };
@@ -1938,7 +1944,10 @@ export function execute3TeamTrade(
   const nextBudget3 = clamp(rawAfterSpend3 + bridgeSettled.bonus, 0, 50_000_000);
   const actualBridgeBonus3 = Math.max(0, nextBudget3 - rawAfterSpend3);
   const netDelta3 = actualBridgeBonus3 - cleanCash;
-  const fullSummary3 = actualBridgeBonus3 > 0 ? `${summary} • ${bridgeSettled.note}` : summary;
+  const bridgeNote3 = actualBridgeBonus3 === bridgeSettled.bonus
+    ? bridgeSettled.note
+    : `${bridgeSettled.note} [crédité : +${formatMoney(actualBridgeBonus3)}, plafond 50M]`;
+  const fullSummary3 = actualBridgeBonus3 > 0 ? `${summary} • ${bridgeNote3}` : summary;
   return {
     ok: true,
     next: {
@@ -2447,27 +2456,32 @@ export function tickAutonomousAiMercato(
               const prevOrgAi = ensureOrgBudget(working);
               const nextOrgAi = clamp(prevOrgAi + settled.bonus, 0, 50_000_000);
               const actualBonusAi = Math.max(0, nextOrgAi - prevOrgAi);
-              const noteAi = actualBonusAi === settled.bonus ? settled.note : `💰 Clause sell-on encaissée sur ${moved.name} (+${formatMoney(actualBonusAi)}) !`;
-              news.push(noteAi);
-              working = {
-                ...working,
-                incomingSellOnClauses: settled.nextIncoming,
-                orgBudget: nextOrgAi,
-                netMercatoBalance: addMercatoBalance(working, actualBonusAi),
-                mercatoHistory: appendHistory(working, "sell", noteAi, actualBonusAi),
-                socialFeed: appendSocialPosts(working.socialFeed, [{
-                  id: `in-so-${working.year}-${working.month}-${moved.name}`,
-                  author: "Club Finance",
-                  handle: "@HLTVorg",
-                  role: "journalist",
-                  verified: true,
-                  category: "mercato",
-                  text: noteAi,
-                  likes: 640,
-                  retweets: 112,
-                  date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
-                }])
-              };
+              if (actualBonusAi <= 0) {
+                // Consume clause quietly when org treasury is already capped at 50M (avoid spurious +0 $ post)
+                working = { ...working, incomingSellOnClauses: settled.nextIncoming };
+              } else {
+                const noteAi = actualBonusAi === settled.bonus ? settled.note : `💰 Clause sell-on encaissée sur ${moved.name} (+${formatMoney(actualBonusAi)}) !`;
+                news.push(noteAi);
+                working = {
+                  ...working,
+                  incomingSellOnClauses: settled.nextIncoming,
+                  orgBudget: nextOrgAi,
+                  netMercatoBalance: addMercatoBalance(working, actualBonusAi),
+                  mercatoHistory: appendHistory(working, "sell", noteAi, actualBonusAi),
+                  socialFeed: appendSocialPosts(working.socialFeed, [{
+                    id: `in-so-${working.year}-${working.month}-${moved.name}`,
+                    author: "Club Finance",
+                    handle: "@HLTVorg",
+                    role: "journalist",
+                    verified: true,
+                    category: "mercato",
+                    text: noteAi,
+                    likes: 640,
+                    retweets: 112,
+                    date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
+                  }])
+                };
+              }
             }
           }
         }
@@ -2667,4 +2681,21 @@ export function buildCareerMarkdownReport(state: PlayerState): string {
       : ["- Aucun"])
   ];
   return lines.join("\n");
+}
+
+// ── LOT GN — Formula-Safe Mercato CSV Export ─────────────────────────────────
+function csvSafeCell(raw: string | number): string {
+  const normalized = String(raw ?? "").replace(/\r\n|\r|\n/g, " ");
+  const neutralized = /^[=+\-@\t]|^\s+[=+\-@\t]/.test(normalized) ? `'${normalized}` : normalized;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
+export function buildMercatoCsv(history: MercatoHistoryItem[] | undefined): string {
+  const header = "date,mode,cashDelta,summary";
+  const rows = (history ?? []).map((m) => {
+    const date = `${m.year}-${String(m.month + 1).padStart(2, "0")}`;
+    const cash = typeof m.cashDelta === "number" && Number.isFinite(m.cashDelta) ? Math.round(m.cashDelta) : 0;
+    return [csvSafeCell(date), csvSafeCell(m.mode), String(cash), csvSafeCell(m.summary)].join(",");
+  });
+  return [header, ...rows].join("\n");
 }

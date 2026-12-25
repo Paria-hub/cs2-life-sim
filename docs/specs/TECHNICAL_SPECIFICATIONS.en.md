@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`93` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`94` Vitest tests, `0` build errors).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |
@@ -60,7 +60,7 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 
 ## 4. Quality, Testing & Release
 
-- **Unit Tests**: `npm test` (**Vitest**, `93/93` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–GJ).
+- **Unit Tests**: `npm test` (**Vitest**, `94/94` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–GO).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
 
@@ -102,3 +102,4 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots FV–FZ (v0.0.1+ Era Recall Fees, AI Trophy Cap Boost, `Cap Crunch` `-15%` Buyout & Inflation Briefs):** `getLoanRecallFee` (`5,250 $` in 2014 → `15,000 $` in 2026+), historical/simulated AI trophy boost in `getTeamCapSnapshot`, **`💸 Cap Crunch`** filter (`HltvTab`) + **`-15%`** buyout discount on stressed sellers, historical **`𝕏 Pulse`** inflation briefs (`2015/2017/2020/2023/2025+`), `91/91` Vitest, bundle `370.89 kB` / `362.20 KiB < 400 KiB`, revision `2026-12-26-r71`.
 - **Lots GA–GE (v0.0.1+ Persistent Inflation Flag, Exact 2013–2019 Majors, Active 15% Sell-On Clauses & HoF Economic Journey):** persistent `eraInflationShownYears`, exact 2013–2019 Major prize matching (`DreamHack Winter 2013/2014`, `EMS One Katowice`, `ESL One Cologne/Katowice`, `MLG Columbus`, `ELEAGUE`, `PGL Kraków`, `FACEIT London`), active **15% `sell-on` clauses** on `resale_clause` purchases (auto-deducted on resale/Salary Dump + purged on club switch), **Economic & Era Journey** card in `HofTab` (`buildCareerEconomySummary`), `92/92` Vitest, bundle `374.00 kB` / `365.24 KiB < 400 KiB`, revision `2026-12-26-r72`.
 - **Lots GF–GJ (v0.0.1+ Peak Salary, Two-Way Sell-On Clauses, Era Economy Context & HLTV `Escape` Key):** persistent `careerPeakSalary` & `biggestBuyoutPaid` in `HofTab`, **`incomingSellOnClauses` 15%** receivables paid automatically during AI↔AI swaps (`tickAutonomousAiMercato`), active clause list + era salary multiplier + `totalOrgPrizeMoney` in `StructureTab`, `ESL One Katowice` bounded to `2015`, **`Escape`** keyboard close on `HltvTab` modals, `93/93` Vitest, bundle `378.26 kB` / `369.40 KiB < 400 KiB`, revision `2026-12-26-r73`.
+- **Lots GK–GO (v0.0.1+ Bundle Diet `< 340 KiB`, Negotiable `10/15/25%` Sell-On Tiers, `50M` Cap Polish & Mercato CSV):** standalone **`patch-notes`** chunk (`vite.config.ts`) cutting main bundle to **`336.73 kB` / `328.84 KiB`**, negotiable `10/15/25%` `resale_clause` tiers, exact credited `50M` cap messages & quiet `(+0 $)` AI settlement, **`Escape`** priority E2E test (`selectedPlayer → selectedTeam → showFullCalendar`), formula-safe **`buildMercatoCsv`** export (`StructureTab`), `94/94` Vitest, revision `2026-12-26-r74`.

@@ -352,6 +352,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mercatoSellIds, setMercatoSellIds] = useState<string[]>([]);
   const [mercatoCashOffer, setMercatoCashOffer] = useState<number>(0);
   const [mercatoDealType, setMercatoDealType] = useState<BuyoutDealType>("full");
+  const [mercatoSellOnPct, setMercatoSellOnPct] = useState<10 | 15 | 25>(15);
   const [freeAgentReplaceId, setFreeAgentReplaceId] = useState<string>("");
   const [loanMateName, setLoanMateName] = useState<string>("");
   const [loanDestTeam, setLoanDestTeam] = useState<string>("");
@@ -1096,9 +1097,28 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     >
                       <option value="full">Buyout sec (100% cash)</option>
                       <option value="installment">Échelonné (-15% cash, +5% sal.)</option>
-                      <option value="resale_clause">Clause revente (-20% cash, +10% sal.)</option>
+                      <option value="resale_clause">Clause revente (-16/-20/-25% cash)</option>
                     </select>
                   </div>
+                  {mercatoDealType === "resale_clause" && (
+                    <div style={{ flex: "0 1 110px", minWidth: 92 }}>
+                      <label className="muted" style={{ fontSize: 11.5 }}>Sell-on %</label>
+                      <select
+                        className="select"
+                        aria-label="Sell-on %"
+                        value={mercatoSellOnPct}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setMercatoSellOnPct(v === 10 || v === 25 ? v : 15);
+                        }}
+                        style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", fontSize: 12, padding: "6px 8px" }}
+                      >
+                        <option value={10}>10% (-16% / +7% sal.)</option>
+                        <option value={15}>15% (-20% / +10% sal.)</option>
+                        <option value={25}>25% (-25% / +15% sal.)</option>
+                      </select>
+                    </div>
+                  )}
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
@@ -1109,7 +1129,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         selectedTarget.name,
                         activeSellIds,
                         mercatoCashOffer,
-                        mercatoDealType
+                        mercatoDealType,
+                        mercatoSellOnPct
                       );
                       applyEngineAction(res);
                       if (res.ok) {

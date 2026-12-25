@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r73";
+export const PATCH_REVISION = "2026-12-26-r74";
 
 const item = (
   type: PatchItemType,
@@ -78,6 +78,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
         "Poder do Capitão, Major BO3 V2, Rivalidades Nêmesis e Veto Inteligente: Kick/Trade/Coach trimestral, crise GM, Pausa Tática (1×/Major), Cerimônia MVP, banner ⚔️ RIVALIDADE ATIVA e winrate pessoal no Veto.",
         "Власть Капитана, Major BO3 V2, Немезиды и Умное Вето: Кик/трейд/тренер, кризис GM, таймаут (1×/Major), церемония MVP, баннер ⚔️ СОПЕРНИЧЕСТВО и винрейт карт в Veto.",
         "Kapitänsmacht, Major BO3 V2, Nemesis-Rivalitäten & Smart-Veto: Quartals-Kick/Trade/Coach, GM-Krise, Timeout (1×/Major), MVP-Zeremonie, ⚔️ RIVALITÄT-Banner & Map-Winrate im Veto."
+      ),
+      item(
+        "new",
+        "Cure d'Allègement Bundle (< 340 KiB), Clauses sell-on Négociables (10/15/25%), Finitions Plafond 50M & Export Mercato CSV : Découpage propre des modales/patch notes/données UI hors du chunk principal ; palier sell-on négociable (10%, 15%, 25%) sur resale_clause avec rabais/salaire gradués ; messages crédit réel & silence (+0 $) au plafond 50M ; export CSV sécurisé de l'historique mercato dans Structure.",
+        "Bundle Slimming (< 340 KiB), Negotiable Sell-On Tiers (10/15/25%), 50M Cap Polish & Mercato CSV Export: Cleanly split modals/patch notes/UI data out of the main bundle; negotiable 10% / 15% / 25% sell-on clause tiers on resale_clause; exact credited cap messages & quiet (+0 $) settlement at 50M; formula-safe transfer ledger CSV export in Structure.",
+        "Bundle Ligero (< 340 KiB), Cláusulas sell-on Negociables (10/15/25%), Límite 50M Pulido y Exportación CSV Mercato: Separación limpia de modales/patch notes/datos UI; niveles sell-on 10%/15%/25% en resale_clause; mensajes exactos y silencio (+0 $) en 50M; exportación CSV segura en Structure.",
+        "Bundle Leve (< 340 KiB), Cláusulas sell-on Negociáveis (10/15/25%), Limite 50M Polido e Exportação CSV Mercato: Separação limpa de modais/patch notes/dados UI; níveis sell-on 10%/15%/25% em resale_clause; mensagens exatas e silêncio (+0 $) em 50M; exportação CSV segura em Structure.",
+        "Облегчение бандла (< 340 KiB), Гибкие клаузулы sell-on (10/15/25%), Фикс лимита 50M и Экспорт CSV: Вынос модалок/патчноутов/UI-данных из основного чанка; уровни клаузулы 10%/15%/25%; точные суммы и тишина (+0 $) на капе 50M; безопасный CSV-экспорт трансферов в Structure.",
+        "Bundle-Diät (< 340 KiB), Verhandelbare Sell-On-Stufen (10/15/25%), 50M-Cap-Feinschliff & CSV-Export: Saubere Auslagerung von Modalen/Patchnotes/UI-Daten; 10%/15%/25%-Sell-On-Stufen bei resale_clause; exakte Beträge & Stille (+0 $) bei 50M; sicherer Transfer-CSV-Export in Structure."
       ),
       item(
         "new",
