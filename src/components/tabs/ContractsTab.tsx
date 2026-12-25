@@ -59,6 +59,7 @@ import {
   getEraProspects,
   loanPlayerOut,
   recallLoanEarly,
+  resolveLoanBuyOption,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
   signFreeAgent,
@@ -348,6 +349,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [freeAgentReplaceId, setFreeAgentReplaceId] = useState<string>("");
   const [loanMateName, setLoanMateName] = useState<string>("");
   const [loanDestTeam, setLoanDestTeam] = useState<string>("");
+  const [loanWithBuyOpt, setLoanWithBuyOpt] = useState<boolean>(false);
   const [mercatoThirdTeam, setMercatoThirdTeam] = useState<string>("");
   const [showThirdTeam, setShowThirdTeam] = useState<boolean>(false);
 
@@ -1383,19 +1385,73 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <option key={t.name} value={t.name}>{t.name} (T{t.tier})</option>
                 ))}
               </select>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={loanWithBuyOpt}
+                  onChange={(e) => setLoanWithBuyOpt(e.target.checked)}
+                />
+                {pickLang(lang, {
+                  fr: "Option achat (85%)",
+                  en: "Buy option (85%)",
+                  es: "Opción compra (85%)",
+                  pt: "Opção compra (85%)",
+                  ru: "Опция выкупа (85%)",
+                  de: "Kaufoption (85%)"
+                })}
+              </label>
               <button
                 type="button"
                 className="btn btn-sm"
                 disabled={!selMate || !selDest}
                 onClick={() => {
-                  const res = loanPlayerOut(state, selMate, selDest, 6);
+                  const res = loanPlayerOut(state, selMate, selDest, 6, loanWithBuyOpt);
                   applyEngineAction(res);
-                  if (res.ok) setLoanMateName("");
+                  if (res.ok) {
+                    setLoanMateName("");
+                    setLoanWithBuyOpt(false);
+                  }
                 }}
               >
                 📤 Prêter (6m)
               </button>
             </div>
+            {state.pendingLoanBuyOption && (
+              <div className="schedule-box" style={{ marginTop: 8, marginBottom: 0, borderLeft: "3px solid var(--gold, #f59e0b)" }}>
+                <div style={{ fontSize: 12, fontWeight: 700, overflowWrap: "anywhere" }}>
+                  {pickLang(lang, {
+                    fr: `💰 ${state.pendingLoanBuyOption.toTeam} lève l'option (${formatMoney(state.pendingLoanBuyOption.price)}) pour ${state.pendingLoanBuyOption.playerName}`,
+                    en: `💰 ${state.pendingLoanBuyOption.toTeam} triggers the ${formatMoney(state.pendingLoanBuyOption.price)} buy option for ${state.pendingLoanBuyOption.playerName}`,
+                    es: `💰 ${state.pendingLoanBuyOption.toTeam} activa la opción (${formatMoney(state.pendingLoanBuyOption.price)}) por ${state.pendingLoanBuyOption.playerName}`,
+                    pt: `💰 ${state.pendingLoanBuyOption.toTeam} ativa a opção (${formatMoney(state.pendingLoanBuyOption.price)}) por ${state.pendingLoanBuyOption.playerName}`,
+                    ru: `💰 ${state.pendingLoanBuyOption.toTeam} активирует опцию (${formatMoney(state.pendingLoanBuyOption.price)}) за ${state.pendingLoanBuyOption.playerName}`,
+                    de: `💰 ${state.pendingLoanBuyOption.toTeam} zieht die Option (${formatMoney(state.pendingLoanBuyOption.price)}) für ${state.pendingLoanBuyOption.playerName}`
+                  })}
+                </div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveLoanBuyOption(state, true))}>
+                    {pickLang(lang, {
+                      fr: `✅ Vendre (+${formatMoney(state.pendingLoanBuyOption.price)})`,
+                      en: `✅ Sell (+${formatMoney(state.pendingLoanBuyOption.price)})`,
+                      es: `✅ Vender (+${formatMoney(state.pendingLoanBuyOption.price)})`,
+                      pt: `✅ Vender (+${formatMoney(state.pendingLoanBuyOption.price)})`,
+                      ru: `✅ Продать (+${formatMoney(state.pendingLoanBuyOption.price)})`,
+                      de: `✅ Verkaufen (+${formatMoney(state.pendingLoanBuyOption.price)})`
+                    })}
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveLoanBuyOption(state, false))}>
+                    {pickLang(lang, {
+                      fr: "🔙 Refuser & rapatrier",
+                      en: "🔙 Decline & recall",
+                      es: "🔙 Rechazar y repatriar",
+                      pt: "🔙 Recusar e repatriar",
+                      ru: "🔙 Отклонить и вернуть",
+                      de: "🔙 Ablehnen & zurückholen"
+                    })}
+                  </button>
+                </div>
+              </div>
+            )}
             {loans.length > 0 && (
               <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
                 {loans.map((l) => (
@@ -1420,19 +1476,40 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         );
       })()}
 
-      {/* LOT EX — Alerte Post-Roster Lock si Bench ou Kick */}
+      {/* LOT EX — Alerte Post-Roster Lock si Bench ou Kick (6 langues) */}
       {(() => {
         const lockInfo = getMajorRosterLockStatus(state.year, state.month);
         if (!lockInfo.locked || (state.contract && !state.contract.benched)) return null;
         return (
           <div className="card" style={{ borderLeft: "3px solid #f59e0b", background: "rgba(245,158,11,0.08)", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
             <div style={{ fontWeight: 700, fontSize: 13 }}>
-              🔒 ROSTER LOCK actif ({lockInfo.upcomingMajorName ?? "Major"})
+              🔒 {pickLang(lang, {
+                fr: `ROSTER LOCK actif (${lockInfo.upcomingMajorName ?? "Major"})`,
+                en: `ROSTER LOCK active (${lockInfo.upcomingMajorName ?? "Major"})`,
+                es: `ROSTER LOCK activo (${lockInfo.upcomingMajorName ?? "Major"})`,
+                pt: `ROSTER LOCK ativo (${lockInfo.upcomingMajorName ?? "Major"})`,
+                ru: `Активен ROSTER LOCK (${lockInfo.upcomingMajorName ?? "Major"})`,
+                de: `ROSTER LOCK aktiv (${lockInfo.upcomingMajorName ?? "Major"})`
+              })}
             </div>
             <div className="muted" style={{ fontSize: 12, marginTop: 2, overflowWrap: "anywhere" }}>
               {state.contract?.benched
-                ? "Sur le banc pendant le lock : tu conserves 45% de ton salaire. Regagne confiance/forme ou attends l'après-Major pour un transfert."
-                : "Agent libre pendant le lock : tout Tryout ou transfert maintenant te rendra inéligible pour ce Major. Vise un Stand-in d'urgence (2800+ T2 / 3100+ T1) ou un pré-contrat pour l'après-Major."}
+                ? pickLang(lang, {
+                    fr: "Sur le banc pendant le lock : tu conserves 45% de ton salaire. Regagne confiance/forme ou attends l'après-Major pour un transfert.",
+                    en: "Benched during lock: you keep 45% of your salary. Regain trust/form or wait until after the Major for a transfer.",
+                    es: "En el banquillo durante el lock: conservas el 45% de tu salario. Recupera confianza o espera tras el Major.",
+                    pt: "No banco durante o lock: mantém 45% do salário. Recupere confiança ou espere após o Major.",
+                    ru: "На скамейке во время лока: вы получаете 45% ЗП. Верните доверие или ждите конца мейджора.",
+                    de: "Auf der Bank während des Locks: 45% Gehalt bleiben. Form zurückgewinnen oder nach dem Major wechseln."
+                  })
+                : pickLang(lang, {
+                    fr: "Agent libre pendant le lock : tout Tryout ou transfert maintenant te rendra inéligible pour ce Major. Vise un Stand-in d'urgence (2800+ T2 / 3100+ T1) ou un pré-contrat pour l'après-Major.",
+                    en: "Free agent during lock: any Tryout or transfer now makes you ineligible for this Major. Aim for an emergency Stand-in (2800+ T2 / 3100+ T1) or a post-Major pre-contract.",
+                    es: "Agente libre durante el lock: cualquier Tryout ahora te deja fuera de este Major. Busca un Stand-in (2800+ T2 / 3100+ T1).",
+                    pt: "Agente livre durante o lock: qualquer Tryout agora impede jogar este Major. Busque um Stand-in (2800+ T2 / 3100+ T1).",
+                    ru: "Свободный агент во время лока: любой трай-аут закроет доступ к этому мейджору. Ищите стенд-ин (2800+ T2 / 3100+ T1).",
+                    de: "Free Agent im Lock: Jeder Tryout sperrt dich für dieses Major. Suche einen Stand-in (2800+ T2 / 3100+ T1)."
+                  })}
             </div>
           </div>
         );

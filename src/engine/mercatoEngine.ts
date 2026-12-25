@@ -352,6 +352,14 @@ export function buildProMarketProfile(state: PlayerState): Record<string, ProMar
   return result;
 }
 
+export function getProtectedLoanNames(state: PlayerState): Set<string> {
+  const names = new Set((state.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
+  if (state.pendingLoanBuyOption?.playerName) {
+    names.add(state.pendingLoanBuyOption.playerName.toLowerCase());
+  }
+  return names;
+}
+
 export function tickProPlayerDevelopment(state: PlayerState, customRng?: () => number): PlayerState {
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 17 + state.month);
   const market = buildProMarketProfile(state);
@@ -382,7 +390,7 @@ export function tickProPlayerDevelopment(state: PlayerState, customRng?: () => n
       continue;
     }
 
-    if (p.contractMonthsLeft <= 1 && p.teamName !== state.contract?.teamName && !(state.activeLoans ?? []).some((l) => l.playerName.toLowerCase() === p.name.toLowerCase()) && rng() < 0.45) {
+    if (p.contractMonthsLeft <= 1 && p.teamName !== state.contract?.teamName && !getProtectedLoanNames(state).has(p.name.toLowerCase()) && rng() < 0.45) {
       const stars = ratingToStars(rating);
       nextWorld = syncWorldRosterMove(nextWorld, p.name, p.teamName, "", p.role, rating);
       if (nextWorld?.rosters?.[p.teamName] && nextWorld.rosters[p.teamName]!.length < 5) {
@@ -444,7 +452,8 @@ export function loanPlayerOut(
   state: PlayerState,
   teammateName: string,
   targetTeamName: string,
-  durationMonths = 6
+  durationMonths = 6,
+  withBuyOption = false
 ): { ok: boolean; next: PlayerState; msg: string } {
   const contract = state.contract;
   if (!contract || !state.captainRank) {
@@ -533,6 +542,8 @@ export function loanPlayerOut(
     ];
   }
 
+  const buyoutEstimate = prevMarket?.buyout ?? mateToValue(mate, market, state.year);
+  const buyOptionPrice = withBuyOption ? Math.round(buyoutEstimate * 0.85) : undefined;
   const loan = {
     playerName: mate.name,
     fromTeam: contract.teamName,
@@ -542,9 +553,12 @@ export function loanPlayerOut(
     originalRating: mate.rating,
     fillerName,
     originalFlag: mate.flag,
-    originalAffinity: mate.affinity
+    originalAffinity: mate.affinity,
+    ...(buyOptionPrice ? { buyOptionPrice } : {})
   };
-  const summary = `PRÊT ${months}m : ${mate.name} prêté à ${destTeam.name} (xp accélérée, retour auto)`;
+  const summary = buyOptionPrice
+    ? `PRÊT ${months}m (Option ${formatMoney(buyOptionPrice)}) : ${mate.name} prêté à ${destTeam.name}`
+    : `PRÊT ${months}m : ${mate.name} prêté à ${destTeam.name} (xp accélérée, retour auto)`;
   const post: SocialPost = {
     id: `loan-out-${state.year}-${state.month}-${mate.name}`,
     author: "HLTV Confirmed",
@@ -575,7 +589,7 @@ export function loanPlayerOut(
 
 export function tickActiveLoans(state: PlayerState): { next: PlayerState; returnedNames: string[] } {
   const loans = state.activeLoans ?? [];
-  if (loans.length === 0) return { next: state, returnedNames: [] };
+  if (loans.length === 0 && !state.pendingLoanBuyOption) return { next: state, returnedNames: [] };
 
   const market = { ...(state.proMarket ?? {}) };
   let nextWorld = state.worldState;
@@ -583,6 +597,31 @@ export function tickActiveLoans(state: PlayerState): { next: PlayerState; return
   const returnedNames: string[] = [];
   let nextMates = state.contract ? [...state.contract.teammates] : null;
   let nextFeed = state.socialFeed;
+  let nextPendingBuyOpt = state.pendingLoanBuyOption ?? null;
+  // Auto-return orphaned pending buy option if player left the selling club
+  if (nextPendingBuyOpt && (!state.contract || state.contract.teamName !== nextPendingBuyOpt.fromTeam)) {
+    const opt = nextPendingBuyOpt;
+    const oKey = opt.playerName.toLowerCase();
+    const oEntry = market[oKey];
+    if (oEntry) market[oKey] = { ...oEntry, teamName: opt.fromTeam };
+    if (nextWorld?.rosters?.[opt.fromTeam]) {
+      const fIdx = opt.fillerName
+        ? nextWorld.rosters[opt.fromTeam]!.findIndex((m) => m.name === opt.fillerName)
+        : nextWorld.rosters[opt.fromTeam]!.findIndex((m) => m.name.startsWith("Academy "));
+      if (fIdx >= 0) {
+        nextWorld = {
+          ...nextWorld,
+          rosters: {
+            ...nextWorld.rosters,
+            [opt.fromTeam]: nextWorld.rosters[opt.fromTeam]!.filter((_, i) => i !== fIdx)
+          }
+        };
+      }
+    }
+    nextWorld = syncWorldRosterMove(nextWorld, opt.playerName, opt.toTeam, opt.fromTeam, opt.originalRole, opt.originalRating);
+    returnedNames.push(opt.playerName);
+    nextPendingBuyOpt = null;
+  }
 
   for (const l of loans) {
     const key = l.playerName.toLowerCase();
@@ -596,6 +635,30 @@ export function tickActiveLoans(state: PlayerState): { next: PlayerState; return
     const left = l.monthsLeft - 1;
     if (left > 0) {
       remaining.push({ ...l, monthsLeft: left });
+    } else if (l.buyOptionPrice && l.buyOptionPrice > 0 && !nextPendingBuyOpt) {
+      nextPendingBuyOpt = {
+        playerName: l.playerName,
+        fromTeam: l.fromTeam,
+        toTeam: l.toTeam,
+        price: l.buyOptionPrice,
+        fillerName: l.fillerName,
+        originalRole: l.originalRole,
+        originalRating: nextRating,
+        originalFlag: l.originalFlag,
+        originalAffinity: l.originalAffinity
+      };
+      nextFeed = appendSocialPosts(nextFeed, [{
+        id: `loan-opt-${state.year}-${state.month}-${l.playerName}`,
+        author: "HLTV Confirmed",
+        handle: "@HLTVorg",
+        role: "journalist",
+        verified: true,
+        category: "mercato",
+        text: `💰 OPTION D'ACHAT : ${l.toTeam} veut lever l'option de ${formatMoney(l.buyOptionPrice)} pour ${l.playerName} !`,
+        likes: 940,
+        retweets: 210,
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+      }]);
     } else {
       returnedNames.push(l.playerName);
       if (entry) market[key] = { ...market[key]!, teamName: l.fromTeam };
@@ -633,7 +696,9 @@ export function tickActiveLoans(state: PlayerState): { next: PlayerState; return
         role: "journalist",
         verified: true,
         category: "mercato",
-        text: `🔙 RETOUR DE PRÊT : ${l.playerName} revient chez ${l.fromTeam} (${nextRating.toFixed(2)} R) !`,
+        text: l.buyOptionPrice && l.buyOptionPrice > 0
+          ? `🔙 RETOUR DE PRÊT : ${l.playerName} revient chez ${l.fromTeam} (${nextRating.toFixed(2)} R — option différée, décision déjà en attente) !`
+          : `🔙 RETOUR DE PRÊT : ${l.playerName} revient chez ${l.fromTeam} (${nextRating.toFixed(2)} R) !`,
         likes: 760,
         retweets: 140,
         date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
@@ -647,10 +712,142 @@ export function tickActiveLoans(state: PlayerState): { next: PlayerState; return
       worldState: nextWorld,
       proMarket: market,
       activeLoans: remaining,
+      pendingLoanBuyOption: nextPendingBuyOpt,
       socialFeed: nextFeed,
       contract: state.contract && nextMates ? { ...state.contract, teammates: nextMates } : state.contract
     },
     returnedNames
+  };
+}
+
+export function resolveLoanBuyOption(
+  state: PlayerState,
+  accept: boolean
+): { ok: boolean; next: PlayerState; msg: string } {
+  const opt = state.pendingLoanBuyOption;
+  if (!opt) return { ok: false, next: state, msg: "Aucune option d'achat en attente." };
+  if (!state.captainRank || !state.contract || state.contract.teamName !== opt.fromTeam) {
+    return {
+      ok: false,
+      next: state,
+      msg: `Le rôle de Capitaine chez ${opt.fromTeam} est requis pour statuer sur l'option d'achat.`
+    };
+  }
+  const key = opt.playerName.toLowerCase();
+  const market = { ...(state.proMarket ?? {}) };
+  const entry = market[key];
+
+  if (accept) {
+    if (entry) market[key] = { ...entry, teamName: opt.toTeam };
+    let nextWorld = state.worldState;
+    const protectedNames = getProtectedLoanNames(state);
+    if (nextWorld?.rosters?.[opt.toTeam] && nextWorld.rosters[opt.toTeam]!.length > 5) {
+      const curRoster = [...nextWorld.rosters[opt.toTeam]!];
+      const cut = curRoster
+        .map((m, idx) => ({ m, idx }))
+        .filter(({ m }) => m.name.toLowerCase() !== key && !protectedNames.has(m.name.toLowerCase()))
+        .sort((a, b) => a.m.rating - b.m.rating)[0];
+      if (cut) {
+        nextWorld = {
+          ...nextWorld,
+          rosters: {
+            ...nextWorld.rosters,
+            [opt.toTeam]: curRoster.filter((_, i) => i !== cut.idx)
+          }
+        };
+        const cutKey = cut.m.name.toLowerCase();
+        if (market[cutKey]) {
+          market[cutKey] = { ...market[cutKey]!, teamName: "Agent Libre", contractMonthsLeft: 0, buyout: 0 };
+        }
+      }
+    }
+    const summary = `OPTION D'ACHAT LEVÉE : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(opt.price)})`;
+    return {
+      ok: true,
+      next: {
+        ...state,
+        worldState: nextWorld,
+        proMarket: market,
+        orgBudget: ensureOrgBudget(state) + opt.price,
+        pendingLoanBuyOption: null,
+        mercatoHistory: appendHistory(state, "sell", summary),
+        socialFeed: appendSocialPosts(state.socialFeed, [{
+          id: `loan-sold-${state.year}-${state.month}-${opt.playerName}`,
+          author: "OverDrive",
+          handle: "@ABOverDrive",
+          role: "insider",
+          verified: true,
+          category: "mercato",
+          text: `💰 ${summary}`,
+          likes: 1290,
+          retweets: 280,
+          date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+        }])
+      },
+      msg: `✅ ${summary}`
+    };
+  }
+
+  let nextWorld = state.worldState;
+  if (nextWorld?.rosters?.[opt.fromTeam]) {
+    const fIdx = opt.fillerName
+      ? nextWorld.rosters[opt.fromTeam]!.findIndex((m) => m.name === opt.fillerName)
+      : nextWorld.rosters[opt.fromTeam]!.findIndex((m) => m.name.startsWith("Academy "));
+    if (fIdx >= 0) {
+      nextWorld = {
+        ...nextWorld,
+        rosters: {
+          ...nextWorld.rosters,
+          [opt.fromTeam]: nextWorld.rosters[opt.fromTeam]!.filter((_, i) => i !== fIdx)
+        }
+      };
+    }
+  }
+  nextWorld = syncWorldRosterMove(nextWorld, opt.playerName, opt.toTeam, opt.fromTeam, opt.originalRole, opt.originalRating);
+  if (entry) market[key] = { ...entry, teamName: opt.fromTeam };
+
+  let nextMates = state.contract ? [...state.contract.teammates] : null;
+  if (nextMates && state.contract?.teamName === opt.fromTeam) {
+    const fillIdx = opt.fillerName
+      ? nextMates.findIndex((m) => m.name === opt.fillerName)
+      : nextMates.findIndex((m) => m.name.startsWith("Academy "));
+    const backMate: Teammate = {
+      id: `loanoptret_${key}_${state.year}`,
+      name: opt.playerName,
+      flag: opt.originalFlag ?? state.originFlag,
+      role: opt.originalRole,
+      age: entry?.age ?? 20,
+      affinity: opt.originalAffinity ?? 68,
+      rating: opt.originalRating
+    };
+    if (fillIdx >= 0) nextMates[fillIdx] = backMate;
+    else if (nextMates.length < 4) nextMates.push(backMate);
+  }
+
+  const refSummary = `OPTION REFUSÉE : ${opt.playerName} revient de prêt chez ${opt.fromTeam}`;
+  return {
+    ok: true,
+    next: {
+      ...state,
+      worldState: nextWorld,
+      proMarket: market,
+      pendingLoanBuyOption: null,
+      mercatoHistory: appendHistory(state, "ai_trade", refSummary),
+      socialFeed: appendSocialPosts(state.socialFeed, [{
+        id: `loan-opt-ref-${state.year}-${state.month}-${opt.playerName}`,
+        author: "HLTV Confirmed",
+        handle: "@HLTVorg",
+        role: "journalist",
+        verified: true,
+        category: "mercato",
+        text: `🔙 ${refSummary}`,
+        likes: 640,
+        retweets: 105,
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+      }]),
+      contract: state.contract && nextMates ? { ...state.contract, teammates: nextMates } : state.contract
+    },
+    msg: `🔙 Option refusée : ${opt.playerName} revient chez ${opt.fromTeam}.`
   };
 }
 
@@ -948,8 +1145,8 @@ export function executeBuyoutOr2TeamTrade(
   if (!target || target.teamName === contract.teamName || target.teamName === "Agent Libre") {
     return { ok: false, next: state, msg: "Joueur cible introuvable dans une autre équipe (utilise la carte Agents Libres pour les $0 buyout)." };
   }
-  if ((state.activeLoans ?? []).some((l) => l.playerName.toLowerCase() === target.name.toLowerCase())) {
-    return { ok: false, next: state, msg: `${target.name} est actuellement en prêt — utilise Rappel de Prêt.` };
+  if (getProtectedLoanNames(state).has(target.name.toLowerCase())) {
+    return { ok: false, next: state, msg: `${target.name} est actuellement en prêt ou en option d'achat — utilise Rappel / Décision.` };
   }
 
   const budget = ensureOrgBudget(state);
@@ -1090,7 +1287,7 @@ export function findCompatibleThirdTeam(
   const mySending = (state.contract?.teammates ?? []).filter((m) => sendIds.includes(m.id));
   const myRoles = new Set(mySending.map((m) => m.role));
 
-  const loanedNames = new Set((state.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
+  const loanedNames = getProtectedLoanNames(state);
   for (const t of getEraTeams(state.year)) {
     if (t.name === myTeam || t.name === target.teamName) continue;
     const needsC = computeTeamMercatoNeeds(state, t.name, market);
@@ -1131,8 +1328,8 @@ export function execute3TeamTrade(
   ) {
     return { ok: false, next: state, msg: "Les 3 équipes doivent être distinctes et valides." };
   }
-  if ((state.activeLoans ?? []).some((l) => l.playerName.toLowerCase() === target.name.toLowerCase())) {
-    return { ok: false, next: state, msg: `${target.name} est actuellement en prêt — impossible de l'inclure dans un trade.` };
+  if (getProtectedLoanNames(state).has(target.name.toLowerCase())) {
+    return { ok: false, next: state, msg: `${target.name} est actuellement en prêt ou en option d'achat — impossible de l'inclure dans un trade.` };
   }
   const budget = ensureOrgBudget(state);
   const cleanCash = Number.isFinite(cashOffer) ? Math.max(0, Math.round(cashOffer)) : 0;
@@ -1146,7 +1343,7 @@ export function execute3TeamTrade(
   }
 
   const needsB = computeTeamMercatoNeeds(state, target.teamName, market);
-  const loanedNames3 = new Set((state.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
+  const loanedNames3 = getProtectedLoanNames(state);
   const bridge = Object.values(market).find(
     (p) => p.teamName === thirdTeamName && needsB.neededRoles.includes(p.role) && p.name !== target.name && !loanedNames3.has(p.name.toLowerCase())
   ) ?? Object.values(market).find((p) => p.teamName === thirdTeamName && p.name !== target.name && !loanedNames3.has(p.name.toLowerCase()));
@@ -1235,7 +1432,7 @@ export function tickAutonomousAiMercato(
   const news: string[] = loanTick.returnedNames.map((n) => `RETOUR PRÊT : ${n}`);
 
   // 1. Autonomous AI <-> AI swap (doubled activity during pre-Major Deadline Day!)
-  const loanedNames = new Set((working.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
+  const loanedNames = getProtectedLoanNames(working);
   const isDeadline = getDeadlineDayStatus(working).active;
   const swapCount = isDeadline ? 2 : 1;
   for (let sIdx = 0; sIdx < swapCount; sIdx++) {

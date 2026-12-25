@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r66";
+export const PATCH_REVISION = "2026-12-26-r67";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Calibrage Elo FACEIT 5000, Rappel de Prêt, Filtres Mercato & Roster Lock : Plafond FACEIT porté à 5000 Elo (Stand-in & Tryouts : 2800+ T2/T3, 3100+ T1) ; rappel de prêt d'urgence ($15k, retour propre 5/5) et blocage rachat joueur prêté ; sous-filtres Mercato sur 𝕏 Pulse (Tous / Trades / Prêts / Agents Libres / Watchlist) ; alerte 🔒 ROSTER LOCK bench/kick ; tests double expiration et verrous maintenus.",
-        "FACEIT 5000 Elo Calibration, Loan Recall, Mercato Filters & Roster Lock: FACEIT cap raised to 5000 Elo (Stand-in & Tryouts: 2800+ T2/T3, 3100+ T1); emergency loan recall ($15k, clean 5/5 return) & buyout guard on loaned players; Mercato sub-filters in 𝕏 Pulse (All / Trades / Loans / Free Agents / Watchlist); 🔒 ROSTER LOCK bench/kick alert; double-expiry tests & locks kept.",
-        "Calibración Elo FACEIT 5000, Rescate de Préstamo, Filtros Mercato y Roster Lock: Límite 5000 Elo (2800+ T2/T3, 3100+ T1); rescate de préstamo ($15k); subfiltros Mercato en 𝕏 Pulse; alerta 🔒 ROSTER LOCK y bloqueos.",
-        "Calibração Elo FACEIT 5000, Retorno de Empréstimo, Filtros Mercato e Roster Lock: Teto 5000 Elo (2800+ T2/T3, 3100+ T1); retorno antecipado ($15k); subfiltros Mercato no 𝕏 Pulse; alerta 🔒 ROSTER LOCK e bloqueios.",
-        "Калибровка Elo FACEIT 5000, Отзыв аренды, Фильтры Меркато и Roster Lock: Лимит 5000 Elo (2800+ T2/T3, 3100+ T1); срочный отзыв аренды ($15k); подфильтры в 𝕏 Pulse; баннер 🔒 ROSTER LOCK и замки.",
-        "FACEIT-5000-Elo-Kalibrierung, Leih-Rückruf, Mercato-Filter & Roster Lock: Limit 5000 Elo (2800+ T2/T3, 3100+ T1); Leih-Rückruf ($15k); Mercato-Unterfilter auf 𝕏 Pulse; 🔒 ROSTER LOCK-Hinweis & Sperren."
+        "Option d'Achat sur Prêt (85%), Protection Roster Mania & i18n Mercato 6 Langues : Ajoute une option d'achat FM-style (85% du buyout) sur tes prêts 6 mois avec décision Vendre / Refuser & rapatrier à l'échéance ; exclut les joueurs prêtés de Roster Mania et du mercato post-Major ; sous-filtres Mercato et alerte 🔒 ROSTER LOCK traduits en 6 langues ; migration v11 & verrous maintenus.",
+        "Loan Buy Option (85%), Roster Mania Protection & 6-Language Mercato i18n: Attach an FM-style buy option (85% buyout) on 6-month loans with Sell / Refuse & recall prompt on expiry; exclude loaned players from Roster Mania & post-Major swaps; Mercato sub-filters & 🔒 ROSTER LOCK alert localized in 6 languages; v11 migration & locks kept.",
+        "Opción de Compra en Préstamo (85%), Protección Roster Mania e i18n 6 Idiomas: Añade opción de compra (85%) a préstamos de 6m; protege cedidos en Roster Mania; subfiltros y alerta 🔒 ROSTER LOCK en 6 idiomas; migración v11 y bloqueos.",
+        "Opção de Compra em Empréstimo (85%), Proteção Roster Mania e i18n 6 Idiomas: Opção de compra (85%) em empréstimos de 6m; protege emprestados no Roster Mania; subfiltros e alerta 🔒 ROSTER LOCK em 6 idiomas; migração v11 e bloqueios.",
+        "Опция выкупа аренды (85%), Защита Roster Mania и i18n 6 языков: Опция выкупа (85%) на аренду 6м с выбором Продать / Вернуть; защита арендованных в Roster Mania; подфильтры и 🔒 ROSTER LOCK на 6 языках; миграция v11 и замки.",
+        "Leih-Kaufoption (85%), Roster-Mania-Schutz & 6-Sprachen-i18n: FM-Kaufoption (85%) für 6M-Leihen; schützt Leihspieler bei Roster Mania; Unterfilter & 🔒 ROSTER LOCK in 6 Sprachen; v11-Migration & Sperren."
       )
     ]
   },

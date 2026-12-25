@@ -329,11 +329,14 @@ export function runRosterManiaIfBreak(state: PlayerState): PlayerState {
   const rosterB = world.rosters[teamB.name];
   if (!rosterA || !rosterB || rosterA.length === 0 || rosterB.length === 0) return state;
 
+  const loanedNames = new Set((state.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
+  if (state.pendingLoanBuyOption?.playerName) loanedNames.add(state.pendingLoanBuyOption.playerName.toLowerCase());
   const idxA = rand(0, rosterA.length - 1);
   const idxB = rand(0, rosterB.length - 1);
   const pA = rosterA[idxA];
   const pB = rosterB[idxB];
   if (!pA || !pB) return state;
+  if (loanedNames.has(pA.name.toLowerCase()) || loanedNames.has(pB.name.toLowerCase())) return state;
 
   const nextRosters = {
     ...world.rosters,

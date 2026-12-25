@@ -73,7 +73,7 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
       lastMatchTrace?: { map: string; finalScore: string };
     };
     expect(parsed.matchesPlayed).toBeGreaterThanOrEqual(1);
-    expect(parsed.schemaVersion).toBe(10);
+    expect(parsed.schemaVersion).toBe(11);
     expect(parsed.workshopProgress?.aim_botz).toBe(5);
     expect(parsed.lastMatchTrace?.finalScore).toMatch(/^\d+-\d+$/);
 

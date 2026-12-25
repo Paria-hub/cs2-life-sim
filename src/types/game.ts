@@ -456,7 +456,19 @@ export interface PlayerState {
     fillerName?: string;
     originalFlag?: string;
     originalAffinity?: number;
+    buyOptionPrice?: number;
   }>;
+  pendingLoanBuyOption?: {
+    playerName: string;
+    fromTeam: string;
+    toTeam: string;
+    price: number;
+    fillerName?: string;
+    originalRole: RoleId;
+    originalRating: number;
+    originalFlag?: string;
+    originalAffinity?: number;
+  } | null;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";

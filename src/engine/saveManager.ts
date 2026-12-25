@@ -6,7 +6,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { clamp, pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 10;
+export const CURRENT_SCHEMA_VERSION = 11;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -206,6 +206,15 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
       ...raw,
       activeLoans: Array.isArray(raw.activeLoans) ? raw.activeLoans : [],
       schemaVersion: 10
+    })
+  },
+  {
+    fromVersion: 10,
+    toVersion: 11,
+    migrate: (raw) => ({
+      ...raw,
+      pendingLoanBuyOption: raw.pendingLoanBuyOption ?? null,
+      schemaVersion: 11
     })
   }
 ];
@@ -1071,11 +1080,33 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
           originalRating: typeof l.originalRating === "number" && Number.isFinite(l.originalRating) ? clamp(Number(l.originalRating.toFixed(2)), 0.5, 1.7) : 1.05,
           ...(typeof l.fillerName === "string" && l.fillerName.trim() ? { fillerName: l.fillerName.trim().slice(0, 40) } : {}),
           ...(typeof l.originalFlag === "string" && l.originalFlag.trim() ? { originalFlag: l.originalFlag.trim().slice(0, 12) } : {}),
-          ...(typeof l.originalAffinity === "number" && Number.isFinite(l.originalAffinity) ? { originalAffinity: safeInt(l.originalAffinity, 65, 0, 100) } : {})
+          ...(typeof l.originalAffinity === "number" && Number.isFinite(l.originalAffinity) ? { originalAffinity: safeInt(l.originalAffinity, 65, 0, 100) } : {}),
+          ...(typeof l.buyOptionPrice === "number" && Number.isFinite(l.buyOptionPrice) && l.buyOptionPrice > 0 ? { buyOptionPrice: safeInt(l.buyOptionPrice, 0, 1, 20_000_000) } : {})
         });
         if (out.length >= 12) break;
       }
       return out;
+    })(),
+    pendingLoanBuyOption: (() => {
+      const p = raw.pendingLoanBuyOption;
+      if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+      const obj = p as Record<string, unknown>;
+      const playerName = safeStr(obj.playerName, "", 36).trim();
+      const fromTeam = safeStr(obj.fromTeam, "", 48).trim();
+      const toTeam = safeStr(obj.toTeam, "", 48).trim();
+      if (!playerName || !fromTeam || !toTeam || fromTeam === toTeam) return null;
+      if (typeof obj.price === "number" && Number.isFinite(obj.price) && obj.price <= 0) return null;
+      return {
+        playerName,
+        fromTeam,
+        toTeam,
+        price: typeof obj.price === "number" && Number.isFinite(obj.price) ? safeInt(obj.price, 50_000, 1, 20_000_000) : 50_000,
+        originalRole: (["AWPer", "IGL", "Entry", "Lurker", "Support"].includes(String(obj.originalRole)) ? String(obj.originalRole) : "Support") as RoleId,
+        originalRating: typeof obj.originalRating === "number" && Number.isFinite(obj.originalRating) ? clamp(Number(obj.originalRating.toFixed(2)), 0.5, 1.7) : 1.05,
+        ...(typeof obj.fillerName === "string" && obj.fillerName.trim() ? { fillerName: obj.fillerName.trim().slice(0, 40) } : {}),
+        ...(typeof obj.originalFlag === "string" && obj.originalFlag.trim() ? { originalFlag: obj.originalFlag.trim().slice(0, 12) } : {}),
+        ...(typeof obj.originalAffinity === "number" && Number.isFinite(obj.originalAffinity) ? { originalAffinity: safeInt(obj.originalAffinity, 65, 0, 100) } : {})
+      };
     })(),
     lastMatchTrace:
       raw.lastMatchTrace && typeof raw.lastMatchTrace === "object" && !Array.isArray(raw.lastMatchTrace)

@@ -42,7 +42,7 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           if (mercatoSubFilter === "trade") {
             return txt.includes("trade") || txt.includes("buyout") || txt.includes("sources") || txt.includes("swap") || txt.includes("mercato") || txt.includes("↔") || txt.includes("⇄") || txt.includes("roster mania");
           }
-          if (mercatoSubFilter === "loan") return txt.includes("prêt") || txt.includes("loan");
+          if (mercatoSubFilter === "loan") return txt.includes("prêt") || txt.includes("loan") || txt.includes("option d'achat") || txt.includes("option refusée");
           if (mercatoSubFilter === "fa") return txt.includes("agent libre") || txt.includes("fin de contrat");
           return txt.includes("watchlist") || p.author === "Scout Alert";
         });
@@ -234,11 +234,11 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         {filter === "mercato" && (
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
             {([
-              ["all", "Tous"],
-              ["trade", "Trades"],
-              ["loan", "Prêts"],
-              ["fa", "Agents Libres"],
-              ["watchlist", "Watchlist"]
+              ["all", pickLang(lang, { fr: "Tous", en: "All", es: "Todos", pt: "Todos", ru: "Все", de: "Alle" })],
+              ["trade", pickLang(lang, { fr: "Trades", en: "Trades", es: "Trades", pt: "Trades", ru: "Трейды", de: "Trades" })],
+              ["loan", pickLang(lang, { fr: "Prêts", en: "Loans", es: "Préstamos", pt: "Empréstimos", ru: "Аренда", de: "Leihen" })],
+              ["fa", pickLang(lang, { fr: "Agents Libres", en: "Free Agents", es: "Agentes Libres", pt: "Agentes Livres", ru: "Свободные", de: "Free Agents" })],
+              ["watchlist", pickLang(lang, { fr: "Watchlist", en: "Watchlist", es: "Watchlist", pt: "Watchlist", ru: "Список", de: "Watchlist" })]
             ] as const).map(([subId, subLabel]) => (
               <button
                 key={subId}

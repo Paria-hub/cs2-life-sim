@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   calcOfficialFaceitElo,
   calcPlayerHype,
@@ -56,6 +56,7 @@ import {
   hireAgent,
   isFplEligible,
   playFplMatch,
+  runRosterManiaIfBreak,
   signBrandSponsor,
   startMajorBootcamp
 } from "./proCareerEngine";
@@ -99,6 +100,7 @@ import {
   loanPlayerOut,
   recallLoanEarly,
   requestDuoPackTransfer,
+  resolveLoanBuyOption,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
   signFreeAgent,
@@ -2483,11 +2485,11 @@ describe("QA Red-Team Regression Guards", () => {
     // F5 v5 round-trip + v4 -> v6 migration check
     saveToSlot(2, souvDrop.next);
     const loadedV5 = loadFromSlot(2)!;
-    expect(loadedV5.schemaVersion).toBe(10);
+    expect(loadedV5.schemaVersion).toBe(11);
     expect(loadedV5.signatureDrop?.itemName).toContain("StarTop");
     expect(loadedV5.playerAutographs).toHaveLength(1);
     const migratedV4 = migrateRawSaveRecord({ schemaVersion: 4, name: "OldV4" });
-    expect(migratedV4.schemaVersion).toBe(10);
+    expect(migratedV4.schemaVersion).toBe(11);
     expect(migratedV4.attitudeScore).toBe(78);
   });
 
@@ -2587,14 +2589,14 @@ describe("QA Red-Team Regression Guards", () => {
       expect(bm.next.activeMajorBracket?.matches.at(-1)?.roundLabel).toContain("Mirage");
     }
 
-    // LOT DO: v5 -> v10 migration & F5 round-trip
+    // LOT DO: v5 -> v11 migration & F5 round-trip
     saveToSlot(2, badMove.next);
     const reloadedV6 = loadFromSlot(2)!;
-    expect(reloadedV6.schemaVersion).toBe(10);
+    expect(reloadedV6.schemaVersion).toBe(11);
     expect(reloadedV6.nemesisNames).toContain("ropz");
     expect(reloadedV6.captainMovesCount).toBe(1);
     const migratedV5 = migrateRawSaveRecord({ schemaVersion: 5, name: "OldV5" });
-    expect(migratedV5.schemaVersion).toBe(10);
+    expect(migratedV5.schemaVersion).toBe(11);
     expect(migratedV5.nemesisNames).toEqual([]);
   });
 
@@ -2645,13 +2647,13 @@ describe("QA Red-Team Regression Guards", () => {
     expect(timeline[0]!.titles).toContain("Major CS Major 2026");
     expect(timeline[0]!.milestones.some((m) => m.includes("Capitaine"))).toBe(true);
 
-    // LOT DT: v6 -> v10 migration & F5 round-trip
+    // LOT DT: v6 -> v11 migration & F5 round-trip
     saveToSlot(2, f3.next);
     const reloadedV7 = loadFromSlot(2)!;
-    expect(reloadedV7.schemaVersion).toBe(10);
+    expect(reloadedV7.schemaVersion).toBe(11);
     expect(reloadedV7.lastTryoutMonthKey).toBe(f3.next.lastTryoutMonthKey);
     const migratedV6 = migrateRawSaveRecord({ schemaVersion: 6, name: "OldV6", lastTryoutMonthKey: "2026-01" });
-    expect(migratedV6.schemaVersion).toBe(10);
+    expect(migratedV6.schemaVersion).toBe(11);
     expect(migratedV6.lastTryoutMonthKey).toBe("2026-01");
   });
 
@@ -2776,14 +2778,14 @@ describe("QA Red-Team Regression Guards", () => {
     );
     expect(rndCap.pct).toBeLessThanOrEqual(88);
 
-    // LOT DY: v7 -> v10 migration & F5 round-trip
+    // LOT DY: v7 -> v11 migration & F5 round-trip
     saveToSlot(2, packReq.next);
     const reloadedV8 = loadFromSlot(2)!;
-    expect(reloadedV8.schemaVersion).toBe(10);
+    expect(reloadedV8.schemaVersion).toBe(11);
     expect(reloadedV8.duoPactActive).toBe(true);
     expect(reloadedV8.mercatoHistory?.length).toBeGreaterThanOrEqual(1);
     const migratedV7 = migrateRawSaveRecord({ schemaVersion: 7, name: "OldV7", orgBudget: 999_000 });
-    expect(migratedV7.schemaVersion).toBe(10);
+    expect(migratedV7.schemaVersion).toBe(11);
     expect(migratedV7.orgBudget).toBe(999_000);
   });
 
@@ -2845,13 +2847,13 @@ describe("QA Red-Team Regression Guards", () => {
     expect(val.totalValue).toBeGreaterThan(0);
     expect(val.monthlyPayroll).toBeGreaterThan(0);
 
-    // LOT EE: v8 -> v10 migration & F5 round-trip
+    // LOT EE: v8 -> v11 migration & F5 round-trip
     saveToSlot(2, scoutRes.next);
     const reloadedV9 = loadFromSlot(2)!;
-    expect(reloadedV9.schemaVersion).toBe(10);
+    expect(reloadedV9.schemaVersion).toBe(11);
     expect(reloadedV9.scoutedPlayerNames).toContain("kyousuke");
     const migratedV8 = migrateRawSaveRecord({ schemaVersion: 8, name: "OldV8" });
-    expect(migratedV8.schemaVersion).toBe(10);
+    expect(migratedV8.schemaVersion).toBe(11);
     expect(migratedV8.scoutedPlayerNames).toEqual([]);
   });
 
@@ -3098,13 +3100,13 @@ describe("QA Red-Team Regression Guards", () => {
       expect(mid3 / b1).toBeLessThan(0.8);
     }
 
-    // LOT ET: v9 -> v10 migration & F5 round-trip
+    // LOT ET: v9 -> v11 migration & F5 round-trip
     saveToSlot(2, out.next);
     const reloadedV10 = loadFromSlot(2)!;
-    expect(reloadedV10.schemaVersion).toBe(10);
+    expect(reloadedV10.schemaVersion).toBe(11);
     expect(reloadedV10.activeLoans).toHaveLength(1);
     const migratedV9 = migrateRawSaveRecord({ schemaVersion: 9, name: "OldV9" });
-    expect(migratedV9.schemaVersion).toBe(10);
+    expect(migratedV9.schemaVersion).toBe(11);
     expect(migratedV9.activeLoans).toEqual([]);
   });
 
@@ -3199,5 +3201,149 @@ describe("QA Red-Team Regression Guards", () => {
     const spRoster = dbl.worldState!.rosters!["Team Spirit"]!;
     expect(spRoster).toHaveLength(5);
     expect(new Set(spRoster.map((m) => m.name)).size).toBe(5);
+  });
+
+  it("Lots FA-FE (r67): Loan Buy Option (85% buyout), Roster Mania loan guard, deterministic recallLoanEarly guards & v11 migration", () => {
+    const base = createNewCareer({ name: "OptBoss", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const t2Team = getEraTeams(2026).find((t) => t.tier >= 2 && t.name !== "Team Vitality")!;
+    const stOpt: PlayerState = {
+      ...base,
+      month: 2,
+      elo: 3300,
+      captainRank: true,
+      orgBudget: 2_500_000,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 18, trust: 78, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "o_1", name: "OptKid", flag: "🇫🇷", role: "Entry", age: 18, affinity: 70, rating: 1.07 },
+          { id: "o_2", name: "Mate2", flag: "🇩🇰", role: "Support", age: 24, affinity: 60, rating: 1.11 },
+          { id: "o_3", name: "Mate3", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 60, rating: 1.14 },
+          { id: "o_4", name: "Mate4", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 60, rating: 1.18 }
+        ]
+      }
+    };
+
+    // LOT FB: Loan with 85% Buy Option
+    const loanOpt = loanPlayerOut(stOpt, "OptKid", t2Team.name, 6, true);
+    expect(loanOpt.ok).toBe(true);
+    const optPrice = loanOpt.next.activeLoans?.[0]?.buyOptionPrice ?? 0;
+    expect(optPrice).toBeGreaterThan(0);
+
+    // LOT FD: Deterministic recallLoanEarly guards (wrong club + Roster Lock month)
+    expect(recallLoanEarly({ ...loanOpt.next, contract: { ...loanOpt.next.contract!, teamName: "MOUZ" } }, "OptKid").ok).toBe(false);
+    expect(recallLoanEarly({ ...loanOpt.next, year: 2014, month: 9 }, "OptKid").ok).toBe(false);
+
+    // LOT FA: deterministic Roster Mania & Post-Major guards on activeLoans
+    const eraTop16 = getEraTeams(2026).slice(0, 16);
+    const rmTeamA = eraTop16[0]!.name;
+    const rmTeamB = eraTop16[1]!.name;
+    const rmBaseRosters = {
+      ...loanOpt.next.worldState!.rosters!,
+      [rmTeamA]: [
+        { name: "OptKid", flag: "🇫🇷", role: "Entry" as const, rating: 1.07 },
+        { name: "RmA2", flag: "🇩🇰", role: "Support" as const, rating: 1.08 },
+        { name: "RmA3", flag: "🇸🇪", role: "Lurker" as const, rating: 1.09 },
+        { name: "RmA4", flag: "🇵🇱", role: "AWPer" as const, rating: 1.15 },
+        { name: "RmA5", flag: "🇫🇷", role: "IGL" as const, rating: 1.05 }
+      ],
+      [rmTeamB]: [
+        { name: "RmB1", flag: "🇩🇰", role: "Entry" as const, rating: 1.07 },
+        { name: "RmB2", flag: "🇸🇪", role: "Support" as const, rating: 1.08 },
+        { name: "RmB3", flag: "🇵🇱", role: "Lurker" as const, rating: 1.09 },
+        { name: "RmB4", flag: "🇫🇷", role: "AWPer" as const, rating: 1.15 },
+        { name: "RmB5", flag: "🇩🇪", role: "IGL" as const, rating: 1.05 }
+      ]
+    };
+    const maniaInput: PlayerState = {
+      ...loanOpt.next,
+      month: 6,
+      worldState: { ...loanOpt.next.worldState!, rosters: rmBaseRosters }
+    };
+    const randSpy = vi.spyOn(Math, "random")
+      .mockReturnValueOnce(0) // teamA = eraTop16[0]
+      .mockReturnValueOnce(1 / eraTop16.length) // teamB = eraTop16[1]
+      .mockReturnValueOnce(0) // idxA = 0 (OptKid)
+      .mockReturnValueOnce(0); // idxB = 0 (RmB1)
+    const afterMania = runRosterManiaIfBreak(maniaInput);
+    randSpy.mockRestore();
+    expect(afterMania.worldState!.rosters![rmTeamA]!.some((m) => m.name === "OptKid")).toBe(true);
+    expect(afterMania.worldState!.rosters![rmTeamB]!.some((m) => m.name === "OptKid")).toBe(false);
+
+    const postMajInput: PlayerState = {
+      ...loanOpt.next,
+      month: 6,
+      worldState: {
+        ...loanOpt.next.worldState!,
+        rosters: {
+          "Alpha Club": [
+            { name: "A1", flag: "🇫🇷", role: "Entry" as const, rating: 1.0 },
+            { name: "A2", flag: "🇫🇷", role: "Support" as const, rating: 1.0 },
+            { name: "A3", flag: "🇫🇷", role: "Lurker" as const, rating: 1.0 },
+            { name: "A4", flag: "🇫🇷", role: "AWPer" as const, rating: 1.0 },
+            { name: "OptKid", flag: "🇫🇷", role: "Entry" as const, rating: 1.07 }
+          ],
+          "Beta Club": [
+            { name: "B1", flag: "🇩🇰", role: "Entry" as const, rating: 1.0 },
+            { name: "B2", flag: "🇩🇰", role: "Support" as const, rating: 1.0 },
+            { name: "B3", flag: "🇩🇰", role: "Lurker" as const, rating: 1.0 },
+            { name: "B4", flag: "🇩🇰", role: "AWPer" as const, rating: 1.0 },
+            { name: "B5", flag: "🇩🇰", role: "IGL" as const, rating: 1.0 }
+          ]
+        }
+      }
+    };
+    const afterPostMajor = runPostMajorMercatoTransfer(postMajInput, () => 0);
+    expect(afterPostMajor.log).toBeNull();
+    expect(afterPostMajor.next.worldState!.rosters!["Alpha Club"]!.some((m) => m.name === "OptKid")).toBe(true);
+
+    // Advance 6 months -> pendingLoanBuyOption raised
+    let cur = loanOpt.next;
+    for (let i = 0; i < 6; i++) cur = tickActiveLoans(cur).next;
+    expect(cur.pendingLoanBuyOption?.playerName).toBe("OptKid");
+    expect(cur.pendingLoanBuyOption?.price).toBe(optPrice);
+
+    // S2 #1: pendingLoanBuyOption player stays protected from Roster Mania, Post-Major & Buyout
+    const pendingPostMaj = runPostMajorMercatoTransfer({ ...postMajInput, activeLoans: [], pendingLoanBuyOption: cur.pendingLoanBuyOption }, () => 0);
+    expect(pendingPostMaj.log).toBeNull();
+    expect(executeBuyoutOr2TeamTrade(cur, "OptKid", [], 500_000).ok).toBe(false);
+
+    // S2 #2: resolveLoanBuyOption rejects without captainRank or wrong club; tickActiveLoans auto-clears orphaned buy option
+    expect(resolveLoanBuyOption({ ...cur, captainRank: false }, true).ok).toBe(false);
+    expect(resolveLoanBuyOption({ ...cur, contract: { ...cur.contract!, teamName: "MOUZ" } }, true).ok).toBe(false);
+    const orphanTick = tickActiveLoans({ ...cur, contract: { ...cur.contract!, teamName: "MOUZ" } });
+    expect(orphanTick.next.pendingLoanBuyOption).toBeNull();
+    expect(orphanTick.returnedNames).toContain("OptKid");
+
+    // Accept sale -> adds optPrice to orgBudget, keeps destTeam 5/5 & proMarket synced, clears pending
+    const sold = resolveLoanBuyOption(cur, true);
+    expect(sold.ok).toBe(true);
+    expect(sold.next.orgBudget).toBe(2_500_000 + optPrice);
+    expect(sold.next.pendingLoanBuyOption).toBeNull();
+    expect(sold.next.proMarket?.["optkid"]?.teamName).toBe(t2Team.name);
+    expect(sold.next.worldState?.rosters?.[t2Team.name]?.length ?? 0).toBeLessThanOrEqual(5);
+    expect(sold.next.mercatoHistory?.[0]?.mode).toBe("sell");
+
+    // Refuse sale -> returns OptKid cleanly 5/5 (removes exact filler) & logs history
+    const refused = resolveLoanBuyOption(cur, false);
+    expect(refused.ok).toBe(true);
+    expect(refused.next.pendingLoanBuyOption).toBeNull();
+    expect(refused.next.contract?.teammates.some((m) => m.name === "OptKid")).toBe(true);
+    expect(refused.next.contract?.teammates.some((m) => m.name.startsWith("Academy "))).toBe(false);
+    expect((refused.next.socialFeed ?? []).some((p) => p.text.includes("OPTION REFUSÉE"))).toBe(true);
+
+    // v10 -> v11 migration, price=0 rejection & F5 round-trip
+    saveToSlot(2, cur);
+    const reloadedV11 = loadFromSlot(2)!;
+    expect(reloadedV11.schemaVersion).toBe(11);
+    expect(reloadedV11.pendingLoanBuyOption?.price).toBe(optPrice);
+    const migratedV10 = migrateRawSaveRecord({ schemaVersion: 10, name: "OldV10" });
+    expect(migratedV10.schemaVersion).toBe(11);
+    expect(migratedV10.pendingLoanBuyOption).toBeNull();
+    saveToSlot(2, { ...cur, pendingLoanBuyOption: { ...cur.pendingLoanBuyOption!, price: 0 } });
+    expect(loadFromSlot(2)!.pendingLoanBuyOption).toBeNull();
   });
 });

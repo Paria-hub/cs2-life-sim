@@ -59,6 +59,11 @@ export function runPostMajorMercatoTransfer(
   const pA = rosterA[4];
   const pB = rosterB[4];
   if (!pA || !pB) return { next: state, log: null };
+  const loanedNames = new Set((state.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
+  if (state.pendingLoanBuyOption?.playerName) loanedNames.add(state.pendingLoanBuyOption.playerName.toLowerCase());
+  if (loanedNames.has(pA.name.toLowerCase()) || loanedNames.has(pB.name.toLowerCase())) {
+    return { next: state, log: null };
+  }
 
   if (rosterA.some((x) => x.name === pB.name) || rosterB.some((x) => x.name === pA.name)) {
     return { next: state, log: null };

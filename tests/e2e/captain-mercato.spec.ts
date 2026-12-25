@@ -8,7 +8,7 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await page.goto("./");
     await page.evaluate(() => {
       const save = {
-        schemaVersion: 10,
+        schemaVersion: 11,
         name: "CapE2E",
         origin: "FR",
         originFlag: "🇫🇷",
