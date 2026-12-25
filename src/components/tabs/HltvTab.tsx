@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { pickLang } from "../../i18n/uiText";
-import { getEraTeams, MAPS, PRO_PLAYERS } from "../../data/gameData";
+import { getEraTeams, isRealHltvPro, MAPS, PRO_PLAYERS } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, getTeamTrophiesForYear, resolvePlayerEraState } from "../../data/teamHistory";
 import { getArchivedBansForYear, getBanTypeLabel, getProBanStatus } from "../../data/bannedPros";
@@ -29,7 +29,7 @@ import { filterRecentMatches } from "../../engine/merchAndFanClubEngine";
 import { getNationalEloRank } from "../../engine/mentalCoachEngine";
 import { getDerbyRivalForTeam, getRoleHeadToHeadComparison } from "../../engine/standInDerbyPinsEngine";
 import { buildHltvYearTop20, getMajorCoinProgress } from "../../engine/signatureAndAwardsEngine";
-import { buildProMarketProfile, getTeamCapSnapshot } from "../../engine/mercatoEngine";
+import { buildProMarketProfile, buildRealHltvMercatoFeed, getTeamCapSnapshot } from "../../engine/mercatoEngine";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -50,16 +50,6 @@ interface SimulatedMatch {
   event: string;
   mvp: string;
   isLiveBet?: boolean;
-}
-
-interface MercatoEntry {
-  id: string;
-  player: string;
-  from: string;
-  to: string;
-  tag: "OFFICIEL" | "RUMEUR" | "BENCH" | "TRIAL";
-  note: string;
-  confidence?: number;
 }
 
 interface DetailedPlayer {
@@ -135,7 +125,7 @@ function getTeamRoster(team: TeamDef, year: number): DetailedPlayer[] {
   }
 
   const realPros = PRO_PLAYERS.filter(
-    (p) => p.team === team.name && year >= p.eraStart && year <= p.eraEnd
+    (p) => isRealHltvPro(p) && p.team === team.name && year >= p.eraStart && year <= p.eraEnd
   ).map(buildDetailedPlayer);
   return realPros;
 }
@@ -157,7 +147,7 @@ function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: num
   const winnerName = aWins ? teamA.name : teamB.name;
 
   const winnerPros = PRO_PLAYERS.filter(
-    (p) => p.team === winnerName && year >= p.eraStart && year <= p.eraEnd
+    (p) => isRealHltvPro(p) && p.team === winnerName && year >= p.eraStart && year <= p.eraEnd
   );
   const mvp = winnerPros.length > 0
     ? (winnerPros[rand(0, winnerPros.length - 1)]?.name ?? `${(aWins ? teamA : teamB).short} Star`)
@@ -178,37 +168,48 @@ function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: num
 function getInitialMatches(year: number): SimulatedMatch[] {
   const era = getEraTeams(year);
   const t = (i: number) => era[i % era.length]?.name ?? era[0]!.name;
+  const isMr12 = year >= 2024;
+  const win1 = isMr12 ? 13 : 16;
+  const lose1 = isMr12 ? 9 : 12;
+  const win2 = isMr12 ? 13 : 16;
+  const lose2 = isMr12 ? 10 : 13;
+  const win3 = isMr12 ? 16 : 16;
+  const lose3 = isMr12 ? 14 : 11;
+  const pickMvp = (teamName: string) => {
+    const ros = getTeamRosterForYear(teamName, year);
+    return ros && ros.length > 0 ? ros[0]!.name : `${teamName.slice(0, 3).toUpperCase()} Star`;
+  };
   const eventLabel = year <= 2014 ? "DreamHack Winter" : year <= 2018 ? "ESL One Cologne" : "IEM Katowice";
   return [
     {
       id: "init-1",
       teamA: t(0),
       teamB: t(1),
-      scoreA: 16,
-      scoreB: 12,
+      scoreA: win1,
+      scoreB: lose1,
       map: "Inferno",
       event: eventLabel,
-      mvp: `${era[0]?.short ?? "TOP"} Star`
+      mvp: pickMvp(t(0))
     },
     {
       id: "init-2",
       teamA: t(2),
       teamB: t(3),
-      scoreA: 16,
-      scoreB: 13,
+      scoreA: win2,
+      scoreB: lose2,
       map: "Mirage",
       event: "ESL Pro League",
-      mvp: `${era[2]?.short ?? "T3"} Star`
+      mvp: pickMvp(t(2))
     },
     {
       id: "init-3",
       teamA: t(4),
       teamB: t(5),
-      scoreA: 11,
-      scoreB: 16,
+      scoreA: lose3,
+      scoreB: win3,
       map: "Nuke",
-      event: "StarSeries LAN",
-      mvp: `${era[5]?.short ?? "T6"} Star`
+      event: year >= 2024 ? "BLAST Bounty" : "StarSeries LAN",
+      mvp: pickMvp(t(5))
     }
   ];
 }
@@ -222,65 +223,6 @@ function findPlayerInWorldRosters(
     if (list.some((p) => p.name === playerName)) return teamName;
   }
   return null;
-}
-
-function generateMercatoEntry(
-  year: number,
-  seq: number,
-  worldRosters?: Record<string, Array<{ name: string }>>
-): MercatoEntry {
-  const eraTeams = getEraTeams(year);
-  const eraTeamNames = new Set(eraTeams.map((t) => t.name));
-  const activePros = PRO_PLAYERS.filter((p) => p.eraStart <= year && p.eraEnd >= year);
-  const prosPool = activePros.length > 0 ? activePros : PRO_PLAYERS;
-  const pro = prosPool[rand(0, prosPool.length - 1)]!;
-  const worldTeam = findPlayerInWorldRosters(pro.name, worldRosters);
-  const eraResolved = resolvePlayerEraState(pro.name, pro.team, year, year < 2026).displayTeam;
-  const candidateFrom = worldTeam ?? eraResolved;
-  const fromTeam = eraTeamNames.has(candidateFrom) ? candidateFrom : "Free Agent";
-  const teamPool = eraTeams.slice(0, 18);
-  const targetCandidates = teamPool.filter((t) => t.name !== fromTeam);
-  const dest = targetCandidates[rand(0, targetCandidates.length - 1)] ?? eraTeams[0]!;
-  const stars = getPlayerStars(pro.baseRating, false);
-  const estBuyout = formatMoney(getMarketValueByStars(stars) * rand(8, 16) * 10);
-
-  const roll = Math.random();
-  const tag: MercatoEntry["tag"] =
-    roll < 0.36 ? "RUMEUR" : roll < 0.66 ? "OFFICIEL" : roll < 0.84 ? "TRIAL" : "BENCH";
-
-  const confidence = tag === "RUMEUR" ? rand(35, 88) : undefined;
-  let note = "";
-  if (tag === "RUMEUR") {
-    note = `Discussions avancées selon sources HLTV (fiabilité ${confidence}% • valeur ~${estBuyout}).`;
-  } else if (tag === "OFFICIEL") {
-    note = `Transfert confirmé vers ${dest.name} (buyout estimé ${estBuyout}).`;
-  } else if (tag === "TRIAL") {
-    note = `Essai privé de 2 semaines avec ${dest.name} avant la trêve.`;
-  } else {
-    note = `Écarté du cinq majeur de ${fromTeam} après de mauvais résultats.`;
-  }
-
-  return {
-    id: `tr-${Date.now()}-${seq}-${rand(10, 999)}`,
-    player: pro.name,
-    from: fromTeam,
-    to: tag === "BENCH" ? "Banc / Inactive" : dest.name,
-    tag,
-    note,
-    confidence
-  };
-}
-
-function getInitialMercato(
-  year: number,
-  worldRosters?: Record<string, Array<{ name: string }>>
-): MercatoEntry[] {
-  return [
-    generateMercatoEntry(year, 1, worldRosters),
-    generateMercatoEntry(year, 2, worldRosters),
-    generateMercatoEntry(year, 3, worldRosters),
-    generateMercatoEntry(year, 4, worldRosters)
-  ];
 }
 
 interface UpcomingFixture {
@@ -344,7 +286,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       ? state.recentProMatches
       : getInitialMatches(state.year)
   );
-  const [mercato, setMercato] = useState<MercatoEntry[]>(() => getInitialMercato(state.year, state.worldState?.rosters));
+  const [rumorSeed, setRumorSeed] = useState(0);
+  const mercato = useMemo(() => buildRealHltvMercatoFeed(state, rumorSeed), [state, rumorSeed]);
   const [betStake, setBetStake] = useState<number>(100);
   const [fixtureSeq, setFixtureSeq] = useState<number>(0);
 
@@ -352,8 +295,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     if (!state.recentProMatches || state.recentProMatches.length === 0) {
       setMatches(getInitialMatches(state.year));
     }
-    setMercato(getInitialMercato(state.year, state.worldState?.rosters));
-  }, [state.year]);
+  }, [state.year, state.recentProMatches]);
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(true);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
   useEffect(() => {
@@ -375,42 +317,15 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
   const resolvedBets = state.resolvedBets ?? [];
 
   const simulateMercatoTick = () => {
-    setMercato((prev) => {
-      const updated = prev.map((entry) => {
-        if (entry.tag === "RUMEUR" && Math.random() < 0.45) {
-          const confirmed = Math.random() < ((entry.confidence ?? 55) / 100);
-          return confirmed
-            ? {
-                ...entry,
-                tag: "OFFICIEL" as const,
-                note: `CONFIRMÉ : ${entry.player} rejoint officiellement ${entry.to} !`
-              }
-            : {
-                ...entry,
-                tag: "BENCH" as const,
-                to: "Transfert avorté",
-                note: `Les négociations entre ${entry.player} et ${entry.to} ont échoué.`
-              };
-        }
-        return entry;
-      });
-      const targetSelf = Math.random() < 0.22;
-      const eraTeams = getEraTeams(state.year);
-      const destTeam = eraTeams[rand(0, Math.min(14, eraTeams.length - 1))]!;
-      const fresh: MercatoEntry = targetSelf
-        ? {
-            id: `tr-self-${Date.now()}`,
-            player: state.name,
-            from: state.contract?.teamName ?? state.academy?.name ?? "Free Agent",
-            to: destTeam.name,
-            tag: "RUMEUR",
-            confidence: rand(42, 84),
-            note: `Selon des insiders HLTV, ${destTeam.name} suivrait ton profil (${state.elo} Elo) pour la prochaine fenêtre.`
-          }
-        : generateMercatoEntry(state.year, prev.length + 1, liveWorld.rosters);
-      return [fresh, ...updated].slice(0, 8);
-    });
-    notify(`Mercato ${state.year} mis à jour (nouvelles rumeurs / officialisations).`);
+    setRumorSeed((s) => s + 1);
+    notify(pickLang(lang, {
+      fr: `Rumeurs mercato ${state.year} actualisées (seuls les vrais deals sont marqués OFFICIEL).`,
+      en: `${state.year} transfer rumors refreshed (only real moves show as OFFICIAL).`,
+      es: `Rumores ${state.year} actualizados (solo fichajes reales son OFICIAL).`,
+      pt: `Rumores ${state.year} atualizados (apenas negócios reais são OFICIAL).`,
+      ru: `Слухи ${state.year} обновлены (только реальные трансферы — ОФИЦ.).`,
+      de: `Gerüchte ${state.year} aktualisiert (nur echte Deals sind OFFIZIELL).`
+    }));
   };
 
   const detailedPros = useMemo(() => {
@@ -418,7 +333,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     const alt = (state.startYear ?? state.year) < 2026;
     const eraTeamNames = new Set(getEraTeams(state.year).map((t) => t.name));
     const worldRosters = state.worldState?.rosters;
-    const base = PRO_PLAYERS.map((p) => {
+    const base = PRO_PLAYERS.filter(isRealHltvPro).map((p) => {
       const built = buildDetailedPlayer(p);
       const fromDisplaced = displaced[p.name];
       const fromWorld = findPlayerInWorldRosters(p.name, worldRosters);
@@ -1223,23 +1138,48 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
               <div>
-                <h3 style={{ margin: 0 }}>Mercato &amp; Transferts ({state.year})</h3>
-                <div className="muted" style={{ fontSize: 11 }}>Flux dynamique IA : rumeurs pouvant passer en officiel ou capoter.</div>
+                <h3 style={{ margin: 0 }}>
+                  {pickLang(lang, {
+                    fr: `Mercato & Transferts (${state.year})`,
+                    en: `Transfers & Rumors (${state.year})`,
+                    es: `Mercato y Fichajes (${state.year})`,
+                    pt: `Mercato e Transferências (${state.year})`,
+                    ru: `Трансферы и слухи (${state.year})`,
+                    de: `Transfers & Gerüchte (${state.year})`
+                  })}
+                </h3>
+                <div className="muted" style={{ fontSize: 11 }}>
+                  {pickLang(lang, {
+                    fr: "Vrais transferts officiels de la sauvegarde + rumeurs non confirmées sans doublon.",
+                    en: "Real confirmed moves from your save + deduplicated unconfirmed rumors.",
+                    es: "Fichajes reales de tu partida + rumores sin duplicados.",
+                    pt: "Transferências reais da partida + rumores sem duplicatas.",
+                    ru: "Реальные сделки сохранения + слухи без дублей.",
+                    de: "Echte Deals deines Spielstands + Gerüchte ohne Duplikate."
+                  })}
+                </div>
               </div>
               <button type="button" className="btn btn-sm" onClick={simulateMercatoTick}>
-                {isFr ? "Actualiser Mercato" : "Refresh Mercato"}
+                {pickLang(lang, {
+                  fr: "Actualiser rumeurs",
+                  en: "Refresh rumors",
+                  es: "Actualizar rumores",
+                  pt: "Atualizar rumores",
+                  ru: "Обновить слухи",
+                  de: "Gerüchte aktualisieren"
+                })}
               </button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 340, overflowY: "auto" }}>
               {mercato.map((tr) => {
                 const tagClass =
-                  tr.tag === "OFFICIEL" ? "tag-ok" : tr.tag === "BENCH" ? "tag-ko" : tr.tag === "TRIAL" ? "" : "tag-gold";
+                  tr.tag === "OFFICIEL" ? "tag-ok" : tr.tag === "PRÊT" ? "tag-gold" : tr.tag === "TRIAL" ? "" : "tag-gold";
                 return (
                   <div key={tr.id} className="schedule-box" style={{ marginBottom: 0 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <strong style={{ fontSize: 13 }}>
                         {tr.player === state.name && <span className="tag tag-gold" style={{ marginRight: 6, fontSize: 9.5 }}>TOI</span>}
-                        {tr.player} : {tr.from} → {tr.to}
+                        {tr.isReal && tr.tag === "OFFICIEL" ? tr.to : `${tr.player} : ${tr.from} → ${tr.to}`}
                       </strong>
                       <span className={`tag ${tagClass}`}>{tr.tag}</span>
                     </div>
@@ -1263,7 +1203,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             className={`btn btn-sm ${onlyCurrentEra ? "btn-primary" : ""}`}
             onClick={() => setOnlyCurrentEra((v) => !v)}
           >
-            {onlyCurrentEra ? `Filtre : Ère ${state.year} ✓` : `Tous les pros (${PRO_PLAYERS.length})`}
+            {onlyCurrentEra ? `Filtre : Ère ${state.year} ✓` : `Tous les pros (${PRO_PLAYERS.filter(isRealHltvPro).length})`}
           </button>
         </div>
 
@@ -2001,30 +1941,35 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               Reconversion médias (26+ ans, 1 Major ou 15k fans) • jusqu&apos;à 3 broadcasts/mois.
             </div>
           </div>
-          {!state.casterDesk?.active ? (
-            <div style={{ display: "flex", gap: 6 }}>
-              <button
-                className="btn btn-sm"
-                onClick={() => {
-                  const res = joinCasterDesk(state, "Analyst");
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant qu'Analyste !");
-                }}
-              >
-                Rejoindre Analyste
-              </button>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  const res = joinCasterDesk(state, "Caster");
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant que Caster !");
-                }}
-              >
-                Rejoindre Caster
-              </button>
-            </div>
-          ) : (
+          {!state.casterDesk?.active ? (() => {
+            const deskOk = state.age >= 26 || state.majorsWon >= 1 || state.fans >= 15000;
+            return (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  className="btn btn-sm"
+                  disabled={!deskOk}
+                  onClick={() => {
+                    const res = joinCasterDesk(state, "Analyst");
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant qu'Analyste !");
+                  }}
+                >
+                  {deskOk ? "" : "🔒 "}Rejoindre Analyste
+                </button>
+                <button
+                  className={`btn btn-sm ${deskOk ? "btn-primary" : ""}`}
+                  disabled={!deskOk}
+                  onClick={() => {
+                    const res = joinCasterDesk(state, "Caster");
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant que Caster !");
+                  }}
+                >
+                  {deskOk ? "" : "🔒 "}Rejoindre Caster
+                </button>
+              </div>
+            );
+          })() : (
             <button
               className="btn btn-primary btn-sm"
               onClick={() => {

@@ -34,6 +34,12 @@ export function computeSkinPortfolioValue(state: PlayerState): {
   };
 }
 
+export function canRunCharityShowmatch(state: PlayerState): { ok: boolean; reason: string } {
+  const totalSubs = (state.ytSubs ?? 0) + (state.twitchSubs ?? 0);
+  if (state.contract || state.fans >= 5000 || totalSubs >= 2500) return { ok: true, reason: "" };
+  return { ok: false, reason: "Pro OU ≥ 5 000 fans OU ≥ 2 500 abos requis." };
+}
+
 /**
  * LOT BQ — Annual Charity Showmatch (1x/year, +800 fans, +6 Rep, -10% Suspicion).
  */
@@ -41,7 +47,8 @@ export function runCharityShowmatch(
   state: PlayerState
 ): { ok: boolean; next: PlayerState; msg: string } {
   if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis." };
-  if (state.fans < 2000) return { ok: false, next: state, msg: "2 000 fans minimum requis." };
+  const elig = canRunCharityShowmatch(state);
+  if (!elig.ok) return { ok: false, next: state, msg: elig.reason };
   if (state.charityYear === state.year) {
     return { ok: false, next: state, msg: "Showmatch caritatif déjà organisé cette année." };
   }

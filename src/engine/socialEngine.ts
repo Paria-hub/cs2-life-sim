@@ -1,4 +1,4 @@
-import { PRO_PLAYERS } from "../data/gameData";
+import { isRealHltvPro, PRO_PLAYERS } from "../data/gameData";
 import type { PlayerState, ProPlayerDef, RoleId } from "../types/game";
 import { clamp, rand } from "./utils";
 
@@ -60,6 +60,7 @@ export function rollPostMatchEncounter(
   const metPros = state.metPros ?? {};
   const eligibleLocked = PRO_PLAYERS.filter(
     (p) =>
+      isRealHltvPro(p) &&
       state.year >= p.eraStart &&
       state.year <= p.eraEnd &&
       !metPros[p.id]

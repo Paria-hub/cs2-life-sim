@@ -1,5 +1,5 @@
 import { getFullYearEvents } from "../data/eventCalendar";
-import { getEraTeams, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getPlayerSnapshotForYear, resolvePlayerEraState } from "../data/teamHistory";
 import { stepSeededRng, randIntWithRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
@@ -241,9 +241,9 @@ export function getRoleHeadToHeadComparison(state: PlayerState): {
   beatsLegend: boolean;
 } {
   const sameRoleEra = PRO_PLAYERS.filter(
-    (p) => p.role === state.role && state.year >= p.eraStart && state.year <= p.eraEnd
+    (p) => isRealHltvPro(p) && p.role === state.role && state.year >= p.eraStart && state.year <= p.eraEnd
   ).sort((a, b) => b.baseRating - a.baseRating);
-  const legend = sameRoleEra[0] ?? PRO_PLAYERS.find((p) => p.role === state.role) ?? PRO_PLAYERS[0]!;
+  const legend = sameRoleEra[0] ?? PRO_PLAYERS.find((p) => isRealHltvPro(p) && p.role === state.role) ?? PRO_PLAYERS.find(isRealHltvPro) ?? PRO_PLAYERS[0]!;
   const playerRating = getCareerRating(state);
   const playerKd = Number(clamp(0.75 + (playerRating - 0.85) * 0.9, 0.65, 1.55).toFixed(2));
   const legendKd = Number(clamp(0.75 + (legend.baseRating - 0.85) * 0.9, 0.8, 1.48).toFixed(2));
@@ -252,7 +252,7 @@ export function getRoleHeadToHeadComparison(state: PlayerState): {
   const eraTeamNames = new Set(getEraTeams(state.year).map((t) => t.name));
   const fallbackHistoric = resolved.snapshot.timeline[resolved.snapshot.timeline.length - 1]?.team;
   const eraSafeTeam =
-    eraTeamNames.has(resolved.displayTeam) || resolved.displayTeam === "OG" || resolved.displayTeam === "Ami Faceit"
+    eraTeamNames.has(resolved.displayTeam) || resolved.displayTeam === "OG"
       ? resolved.displayTeam
       : fallbackHistoric && eraTeamNames.has(fallbackHistoric)
         ? fallbackHistoric

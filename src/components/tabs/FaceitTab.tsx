@@ -209,22 +209,26 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
         </div>
       )}
 
-      {/* LOT AZ — Overwatch Demo Review */}
+      {/* Analyse de Démo Anti-Cheat (15+ matchs & 1500+ Elo) */}
       <div className="card" style={{ padding: "10px 14px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div>
-            <strong>👁️ {pickLang(lang, { fr: "Overwatch — Analyse de Démo", en: "Overwatch — Demo Review", es: "Overwatch — Revisión Demo", pt: "Overwatch — Revisão Demo", ru: "Overwatch — Патруль", de: "Overwatch — Demo-Analyse" })}</strong>
+            <strong>👁️ {pickLang(lang, { fr: "Analyse de Démo Anti-Cheat", en: "Anti-Cheat Demo Review", es: "Revisión Anti-Cheat", pt: "Revisão Anti-Cheat", ru: "Разбор демо", de: "Anti-Cheat Demo-Analyse" })}</strong>
             {(() => {
               const tf = getTrustFactorStatus(state);
               return <span className={`tag tag-${tf.tone}`} style={{ marginLeft: 8 }}>🛡️ {tf.label}</span>;
             })()}
-            <div className="muted" style={{ fontSize: 11.5 }}>1×/mois • +$150, +3 Rép, +1 Sense</div>
+            <div className="muted" style={{ fontSize: 11.5 }}>
+              {(state.matchesPlayed >= 15 && state.elo >= 1500)
+                ? "1×/mois • +$150, +3 Rép, +1 Sense"
+                : `🔒 ${pickLang(lang, { fr: "15 matchs & 1 500 Elo requis", en: "15 matches & 1,500 Elo required", es: "15 partidos y 1,500 Elo", pt: "15 jogos e 1,500 Elo", ru: "15 матчей и 1500 Elo", de: "15 Matches & 1.500 Elo" })}`}
+            </div>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <button
               type="button"
               className="btn btn-sm"
-              disabled={state.overwatchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              disabled={state.matchesPlayed < 15 || state.elo < 1500 || state.overwatchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
               onClick={() => {
                 const res = reviewOverwatchCase(state, "guilty");
                 if (!res.ok) { notify(res.msg); return; }
@@ -232,12 +236,12 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
                 notify(res.msg);
               }}
             >
-              🚫 Suspect Coupable
+              🚫 {pickLang(lang, { fr: "Suspect Coupable", en: "Guilty", es: "Culpable", pt: "Culpado", ru: "Виновен", de: "Schuldig" })}
             </button>
             <button
               type="button"
               className="btn btn-sm"
-              disabled={state.overwatchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              disabled={state.matchesPlayed < 15 || state.elo < 1500 || state.overwatchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
               onClick={() => {
                 const res = reviewOverwatchCase(state, "clean");
                 if (!res.ok) { notify(res.msg); return; }
@@ -245,7 +249,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
                 notify(res.msg);
               }}
             >
-              ✅ Joueur Clean
+              ✅ {pickLang(lang, { fr: "Joueur Clean", en: "Clean", es: "Limpio", pt: "Limpo", ru: "Чист", de: "Sauber" })}
             </button>
             <button
               type="button"

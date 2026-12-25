@@ -2,9 +2,9 @@ import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates, isPressSocialPost } from "../../engine/socialFeedEngine";
-import { runImageRedemptionPr } from "../../engine/hardcoreAndPrEngine";
-import { generateInsiderLeakChoices, publishInsiderLeak } from "../../engine/coachKpiInsiderEngine";
-import { appearOnPodcast } from "../../engine/coachGearPodcastEngine";
+import { canRunImageRedemptionPr, runImageRedemptionPr } from "../../engine/hardcoreAndPrEngine";
+import { canPublishInsiderLeak, generateInsiderLeakChoices, publishInsiderLeak } from "../../engine/coachKpiInsiderEngine";
+import { appearOnPodcast, canAppearOnHltvConfirmed } from "../../engine/coachGearPodcastEngine";
 import { getDeadlineDayStatus } from "../../engine/mercatoEngine";
 import { clamp } from "../../engine/utils";
 import type { PlayerState, SocialPost } from "../../types/game";
@@ -127,54 +127,82 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </button>
         </div>
 
-        <div className="muted" style={{ fontSize: 12, marginTop: 8, marginBottom: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
-            <strong>📰 {pickLang(lang, { fr: "Mode Insider / Journaliste Esport", en: "Esports Insider Mode", es: "Modo Insider", pt: "Modo Insider", ru: "Режим Инсайдера", de: "Insider-Modus" })}</strong>
-            <span className="tag tag-gold">{pickLang(lang, { fr: "Crédibilité", en: "Credibility", es: "Credibilidad", pt: "Credibilidade", ru: "Доверие", de: "Glaubwürdigkeit" })}: {state.insiderCredibility ?? 50}%</span>
-          </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {generateInsiderLeakChoices(state).map((ch) => (
-              <button
-                key={ch.id}
-                type="button"
-                className="btn btn-sm"
-                onClick={() => {
-                  const res = publishInsiderLeak(state, ch);
-                  if (!res.ok) { notify(res.msg); return; }
-                  onUpdate(res.next, res.msg);
-                  notify(res.msg);
-                }}
-              >
-                {ch.confidence === "verified" ? "✅ Leak fiable" : "🎲 Rumeur risquée"} : {ch.targetPlayer} → {ch.targetTeam}
-              </button>
-            ))}
-          </div>
-        </div>
+        {(() => {
+          const insElig = canPublishInsiderLeak(state);
+          return (
+            <div className="muted" style={{ fontSize: 12, marginTop: 8, marginBottom: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)", opacity: !insElig.ok ? 0.72 : 1 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+                <strong>📰 {pickLang(lang, { fr: "Mode Insider / Journaliste Esport", en: "Esports Insider Mode", es: "Modo Insider", pt: "Modo Insider", ru: "Режим Инсайдера", de: "Insider-Modus" })}</strong>
+                <span className="tag tag-gold">
+                  {insElig.ok
+                    ? `${pickLang(lang, { fr: "Crédibilité", en: "Credibility", es: "Credibilidad", pt: "Credibilidade", ru: "Доверие", de: "Glaubwürdigkeit" })}: ${state.insiderCredibility ?? 50}%`
+                    : `🔒 ${insElig.reason}`}
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {generateInsiderLeakChoices(state).map((ch) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={!insElig.ok}
+                    onClick={() => {
+                      const res = publishInsiderLeak(state, ch);
+                      if (!res.ok) { notify(res.msg); return; }
+                      onUpdate(res.next, res.msg);
+                      notify(res.msg);
+                    }}
+                  >
+                    {ch.confidence === "verified"
+                      ? pickLang(lang, { fr: "✅ Leak fiable", en: "✅ Verified leak", es: "✅ Leak fiable", pt: "✅ Leak fiável", ru: "✅ Проверенный слух", de: "✅ Verifizierter Leak" })
+                      : pickLang(lang, { fr: "🎲 Rumeur risquée", en: "🎲 Risky rumor", es: "🎲 Rumor arriesgado", pt: "🎲 Rumor arriscado", ru: "🎲 Рискованный слух", de: "🎲 Riskantes Gerücht" })} : {ch.targetPlayer} → {ch.targetTeam}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
-        <div className="muted" style={{ fontSize: 12, marginBottom: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
-            <strong>🎙️ {pickLang(lang, { fr: "Talk-Show HLTV Confirmed", en: "HLTV Confirmed Podcast", es: "Podcast HLTV Confirmed", pt: "Podcast HLTV Confirmed", ru: "Подкаст HLTV Confirmed", de: "HLTV Confirmed Podcast" })}</strong>
-            <span className="tag">{state.podcastMonthKey === monthKey ? "✓ Passé ce mois" : "Invitation ouverte"}</span>
-          </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {(["diplomat", "analyst", "trashtalk"] as const).map((stance) => (
-              <button
-                key={stance}
-                type="button"
-                className="btn btn-sm"
-                disabled={state.podcastMonthKey === monthKey}
-                onClick={() => {
-                  const res = appearOnPodcast(state, stance);
-                  if (!res.ok) { notify(res.msg); return; }
-                  onUpdate(res.next, res.msg);
-                  notify(res.msg);
-                }}
-              >
-                {stance === "diplomat" ? "🤝 Diplomate" : stance === "analyst" ? "📊 Analyste" : "🔥 Trash-Talk"}
-              </button>
-            ))}
-          </div>
-        </div>
+        {(() => {
+          const podElig = canAppearOnHltvConfirmed(state);
+          const podDone = state.podcastMonthKey === monthKey;
+          return (
+            <div className="muted" style={{ fontSize: 12, marginBottom: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)", opacity: !podElig.ok ? 0.72 : 1 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+                <strong>🎙️ {pickLang(lang, { fr: "Talk-Show HLTV Confirmed", en: "HLTV Confirmed Podcast", es: "Podcast HLTV Confirmed", pt: "Podcast HLTV Confirmed", ru: "Подкаст HLTV Confirmed", de: "HLTV Confirmed Podcast" })}</strong>
+                <span className={`tag ${!podElig.ok ? "" : podDone ? "" : "tag-ok"}`}>
+                  {!podElig.ok
+                    ? `🔒 ${podElig.reason}`
+                    : podDone
+                      ? pickLang(lang, { fr: "✓ Passé ce mois", en: "✓ Done this month", es: "✓ Hecho este mes", pt: "✓ Feito este mês", ru: "✓ Уже был", de: "✓ Diesen Monat" })
+                      : pickLang(lang, { fr: "Invitation ouverte", en: "Invited", es: "Invitado", pt: "Convidado", ru: "Приглашён", de: "Eingeladen" })}
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {(["diplomat", "analyst", "trashtalk"] as const).map((stance) => (
+                  <button
+                    key={stance}
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={podDone || !podElig.ok}
+                    onClick={() => {
+                      const res = appearOnPodcast(state, stance);
+                      if (!res.ok) { notify(res.msg); return; }
+                      onUpdate(res.next, res.msg);
+                      notify(res.msg);
+                    }}
+                  >
+                    {stance === "diplomat"
+                      ? pickLang(lang, { fr: "🤝 Diplomate", en: "🤝 Diplomat", es: "🤝 Diplomático", pt: "🤝 Diplomata", ru: "🤝 Дипломат", de: "🤝 Diplomat" })
+                      : stance === "analyst"
+                        ? pickLang(lang, { fr: "📊 Analyste", en: "📊 Analyst", es: "📊 Analista", pt: "📊 Analista", ru: "📊 Аналитик", de: "📊 Analyst" })
+                        : "🔥 Trash-Talk"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {(() => {
           const dd = getDeadlineDayStatus(state);
@@ -355,42 +383,61 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       </div>
 
       {/* Rédemption d'Image & Conférence de Presse */}
-      <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-          <div>
-            <strong>🎤 {pickLang(lang, { fr: "Conférence de Presse & Rédemption RP", en: "Press Conference & Image PR", es: "Rueda de Prensa", pt: "Coletiva de Imprensa", ru: "Пресс-конференция", de: "Pressekonferenz & PR" })}</strong>
-            <div className="muted" style={{ fontSize: 11.5 }}>
-              Répare ta réputation, calme les hackusations et gagne des fans (1×/mois).
+      {(() => {
+        const prElig = canRunImageRedemptionPr(state, "press_conf");
+        const chElig = canRunImageRedemptionPr(state, "charity_stream");
+        return (
+          <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <div>
+                <strong>🎤 {pickLang(lang, { fr: "Conférence de Presse & Rédemption RP", en: "Press Conference & Image PR", es: "Rueda de Prensa", pt: "Coletiva de Imprensa", ru: "Пресс-конференция", de: "Pressekonferenz & PR" })}</strong>
+                <div className="muted" style={{ fontSize: 11.5 }}>
+                  {!prElig.ok && !chElig.ok
+                    ? `🔒 ${prElig.reason}`
+                    : pickLang(lang, {
+                        fr: "Répare ta réputation, calme les hackusations et gagne des fans (1×/mois).",
+                        en: "Repair reputation, cool hackusations and gain fans (1×/month).",
+                        es: "Repara tu reputación y gana fans (1×/mes).",
+                        pt: "Recupere sua reputação e ganhe fãs (1×/mês).",
+                        ru: "Улучши репутацию и снизь подозрения (1×/мес).",
+                        de: "Repariere deinen Ruf und gewinne Fans (1×/Monat)."
+                      })}
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={!prElig.ok}
+                  title={!prElig.ok ? prElig.reason : undefined}
+                  onClick={() => {
+                    const res = runImageRedemptionPr(state, "press_conf");
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, "🎤 Conférence de presse réussie (+3 Rép, -4% Suspicion, +200 Fans) !");
+                    notify("Conférence de presse validée !");
+                  }}
+                >
+                  {!prElig.ok ? "🔒 " : "🎤 "}{pickLang(lang, { fr: "Conférence (250 $, -1 AP)", en: "Press Conf ($250, -1 AP)", es: "Prensa ($250, -1 AP)", pt: "Coletiva ($250, -1 AP)", ru: "Пресса ($250, -1 AP)", de: "PK ($250, -1 AP)" })}
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${chElig.ok ? "btn-primary" : ""}`}
+                  disabled={!chElig.ok}
+                  title={!chElig.ok ? chElig.reason : undefined}
+                  onClick={() => {
+                    const res = runImageRedemptionPr(state, "charity_stream");
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, "💚 Stream Caritatif (+5 Rép, -8% Suspicion, +450 Fans) !");
+                    notify("Stream caritatif réussi !");
+                  }}
+                >
+                  {!chElig.ok ? "🔒 " : "💚 "}{pickLang(lang, { fr: "Stream Caritatif (500 $, -1 AP)", en: "Charity Stream ($500, -1 AP)", es: "Stream Benéfico ($500, -1 AP)", pt: "Live Beneficente ($500, -1 AP)", ru: "Благотворит. ($500, -1 AP)", de: "Charity-Stream ($500, -1 AP)" })}
+                </button>
+              </div>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                const res = runImageRedemptionPr(state, "press_conf");
-                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, "🎤 Conférence de presse réussie (+3 Rép, -4% Suspicion, +200 Fans) !");
-                notify("Conférence de presse validée !");
-              }}
-            >
-              🎤 Conférence (250 $, -1 AP)
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                const res = runImageRedemptionPr(state, "charity_stream");
-                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, "💚 Stream Caritatif (+5 Rép, -8% Suspicion, +450 Fans) !");
-                notify("Stream caritatif réussi !");
-              }}
-            >
-              💚 Stream Caritatif (500 $, -1 AP)
-            </button>
-          </div>
-        </div>
-      </div>
+        );
+      })()}
     </div>
   );
 }

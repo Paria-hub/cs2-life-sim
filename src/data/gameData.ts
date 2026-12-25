@@ -162,6 +162,10 @@ export const PRO_PLAYERS: ProPlayerDef[] = [
   { id: "duo_fr", name: "Nexo", team: "Ami Faceit", flag: "🇫🇷", role: "Support", baseRating: 1.03, eraStart: 2013, eraEnd: 9999 }
 ];
 
+export function isRealHltvPro(p: { id?: string; team?: string }): boolean {
+  return p.id !== "duo_fr" && p.team !== "Ami Faceit";
+}
+
 export const ACADEMIES: AcademyDef[] = [
   // Ère 2013–2018 (Débuts CS:GO)
   { id: "jr_fr", name: "Junior Squad FR", parentTeam: "Hexagone Esport", parentTier: 3, level: "local", minYear: 2013, maxYear: 9999, country: "🇫🇷", minElo: 1800, minHype: 30, minFans: 1000, salaryRange: [150, 220], promoElo: 2400, spots: 2 },

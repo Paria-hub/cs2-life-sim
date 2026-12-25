@@ -370,8 +370,19 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     const res = resolveHeadlessPistolRound(hm, state, strategy, getRng());
     const swapMsg = formatHalftimeMsg(res.halftimeSwap);
     if (swapMsg) setHalftimeBanner(swapMsg);
+    const otMsg = res.next.overtimeActive && !hm.overtimeActive
+      ? pickLang(lang, {
+          fr: `🔥 PROLONGATION (OT MR3) — ${res.next.eraRules.otStart}-${res.next.eraRules.otStart} • Budget $10,000`,
+          en: `🔥 OVERTIME (MR3) — ${res.next.eraRules.otStart}-${res.next.eraRules.otStart} • $10,000 budget`,
+          es: `🔥 PRÓRROGA (OT MR3) — ${res.next.eraRules.otStart}-${res.next.eraRules.otStart} • $10,000`,
+          pt: `🔥 PRORROGAÇÃO (OT MR3) — ${res.next.eraRules.otStart}-${res.next.eraRules.otStart} • $10,000`,
+          ru: `🔥 ОВЕРТАЙМ (MR3) — ${res.next.eraRules.otStart}-${res.next.eraRules.otStart} • $10,000`,
+          de: `🔥 VERLÄNGERUNG (MR3) — ${res.next.eraRules.otStart}-${res.next.eraRules.otStart} • $10,000`
+        })
+      : null;
+    if (otMsg) setOvertimeBanner(otMsg);
     setHm(res.next);
-    setLog((prev) => [...(swapMsg ? [swapMsg] : []), res.log, ...prev].slice(0, 6));
+    setLog((prev) => [...(otMsg ? [otMsg] : []), ...(swapMsg ? [swapMsg] : []), res.log, ...prev].slice(0, 6));
     if (res.finished) {
       const f = res.finished;
       queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, accumSusp, accumHack, accumMental, f.derbyLabel, f.highlights ?? f.trace.highlights ?? res.next.highlights);

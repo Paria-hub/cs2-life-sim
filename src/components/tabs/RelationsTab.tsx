@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
-import { getEraTeams, PRO_PLAYERS, STREAMERS } from "../../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS, STREAMERS } from "../../data/gameData";
 import {
   calcAffinityGain,
   calcDuoSynergyBonus,
@@ -10,7 +10,7 @@ import {
   getProUnlockHint
 } from "../../engine/socialEngine";
 import { setSuperDuoPartner } from "../../engine/tacticsAndMediaEngine";
-import { MENTOR_DEFS, trainWithMentor } from "../../engine/mentorsAndCraftEngine";
+import { canTrainWithMentor, MENTOR_DEFS, trainWithMentor } from "../../engine/mentorsAndCraftEngine";
 import { runProVideoCollab } from "../../engine/captainAndTryoutEngine";
 import { activateDuoCareerPact, requestDuoPackTransfer } from "../../engine/mercatoEngine";
 import { ProPortrait } from "../ProPortrait";
@@ -146,7 +146,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <button className={`btn btn-sm ${sub === "friends" ? "btn-primary" : ""}`} onClick={() => setSub("friends")}>
-            👥 {pickLang(lang, { fr: "Amis", en: "Friends", es: "Amigos", pt: "Amigos", ru: "Друзья" })} ({friendPool.filter((f) => f.added).length})
+            👥 {pickLang(lang, { fr: "Amis", en: "Friends", es: "Amigos", pt: "Amigos", ru: "Друзья", de: "Freunde" })} ({friendPool.filter((f) => f.added).length + (metPros.duo_fr ? 1 : 0)})
           </button>
           <button className={`btn btn-sm ${sub === "pros" ? "btn-primary" : ""}`} onClick={() => setSub("pros")}>
             🏆 {pickLang(lang, { fr: "Pros & Légendes", en: "Pros & Legends", es: "Pros & Leyendas", pt: "Pros & Lendas", ru: "Про и Легенды" })}
@@ -227,7 +227,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
       {sub === "pros" && (
         <div className="grid-auto">
-          {PRO_PLAYERS.filter((p) => state.year >= p.eraStart && state.year <= p.eraEnd).map((p) => {
+          {PRO_PLAYERS.filter((p) => isRealHltvPro(p) && state.year >= p.eraStart && state.year <= p.eraEnd).map((p) => {
             const ps = getPlayerStars(p.baseRating, false);
             const eraState = resolvePlayerEraState(p.name, p.team, state.year, (state.startYear ?? state.year) < 2027);
             const met = metPros[p.id];
@@ -243,7 +243,10 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
                       <strong>{isLocked ? "🔒 " : ""}{p.flag} {p.name}</strong>
-                      <span className="tag tag-gold">{formatStars(ps)}</span>
+                      <span className="tag" style={{ letterSpacing: 1 }} aria-label={`${ps}/5`}>
+                        <span style={{ color: "var(--gold)" }}>{"★".repeat(Math.max(1, Math.min(5, Math.round(ps))))}</span>
+                        <span style={{ color: "rgba(148,163,184,0.52)" }}>{"☆".repeat(5 - Math.max(1, Math.min(5, Math.round(ps))))}</span>
+                      </span>
                     </div>
                     {isLocked ? (
                       <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>
@@ -261,7 +264,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     )}
                     <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                       {isLocked ? (
-                        <span className="tag">🔒 Verrouillé</span>
+                        <span className="tag">🔒 {pickLang(lang, { fr: "Verrouillé", en: "Locked", es: "Bloqueado", pt: "Bloqueado", ru: "Закрыто", de: "Gesperrt" })}</span>
                       ) : (
                         <>
                           {onCooldown ? (
@@ -301,13 +304,76 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
       )}
 
-      {sub === "friends" && (
-        friendPool.length === 0 ? (
-          <div className="muted">
-            Aucun joueur rencontré pour le moment. Joue des matchs <strong>FACEIT</strong> ou <strong>ESEA</strong> pour croiser des joueurs à ton Elo et les ajouter en ami !
-          </div>
-        ) : (
+      {sub === "friends" && (() => {
+        const nexoDef = PRO_PLAYERS.find((p) => p.id === "duo_fr");
+        const nexoMet = metPros.duo_fr;
+        const nexoCooldown = nexoMet?.lastActionMonthKey === monthKey;
+        const nexoStars = nexoDef ? getPlayerStars(nexoDef.baseRating, false) : 2;
+        if (!nexoMet && friendPool.length === 0) {
+          return (
+            <div className="muted">
+              {pickLang(lang, {
+                fr: "Aucun joueur rencontré pour le moment. Joue des matchs FACEIT ou ESEA pour croiser des joueurs à ton Elo et les ajouter en ami !",
+                en: "No players met yet. Play FACEIT or ESEA matches to meet players at your Elo and add them as friends!",
+                es: "Aún no conoces jugadores. ¡Juega FACEIT o ESEA para conocer gente de tu Elo!",
+                pt: "Nenhum jogador encontrado ainda. Jogue FACEIT ou ESEA para fazer amigos!",
+                ru: "Пока нет знакомых игроков. Играй FACEIT или ESEA, чтобы добавить друзей!",
+                de: "Noch keine Spieler getroffen. Spiele FACEIT oder ESEA, um Freunde zu finden!"
+              })}
+            </div>
+          );
+        }
+        return (
           <div className="grid-auto">
+            {nexoDef && nexoMet && (
+              <div key={nexoDef.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                  <ProPortrait name={nexoDef.name} flag={nexoDef.flag} rating={nexoDef.baseRating} size={46} teamName={nexoDef.team} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
+                      <strong>{nexoDef.flag} {nexoDef.name}</strong>
+                      <span className="tag" style={{ letterSpacing: 1 }} aria-label={`${nexoStars}/5`}>
+                        <span style={{ color: "var(--gold)" }}>{"★".repeat(nexoStars)}</span>
+                        <span style={{ color: "rgba(148,163,184,0.52)" }}>{"☆".repeat(5 - nexoStars)}</span>
+                      </span>
+                    </div>
+                    <div className="muted" style={{ fontSize: 11.5 }}>
+                      {pickLang(lang, { fr: "Ami Faceit", en: "Faceit Friend", es: "Amigo Faceit", pt: "Amigo Faceit", ru: "Друг Faceit", de: "Faceit-Freund" })} • {nexoDef.role} • {pickLang(lang, { fr: "Affinité", en: "Affinity", es: "Afinidad", pt: "Afinidade", ru: "Симпатия", de: "Bindung" })} : <strong>{affinities[nexoDef.id] ?? 0}</strong>
+                    </div>
+                    <div className="muted" style={{ fontSize: 10.5 }}>
+                      {nexoMet.source.toUpperCase()} ({nexoMet.metAt})
+                    </div>
+                    <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                      {nexoCooldown ? (
+                        <span className="tag tag-gold">⏳ Cooldown</span>
+                      ) : (
+                        <>
+                          <button className="btn btn-sm" disabled={state.ap < 1 || state.stats.energy < 8} onClick={() => interactPro(nexoDef.id, nexoDef.name, "duo")}>
+                            🤝 Duo (-1 AP)
+                          </button>
+                          <button className="btn btn-danger btn-sm" disabled={state.ap < 1 || state.stats.energy < 8} onClick={() => interactPro(nexoDef.id, nexoDef.name, "clash")}>
+                            🔥 Clash X (-1 AP)
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={(affinities[nexoDef.id] ?? 0) < 25 || nexoCooldown || state.ap < 1}
+                        onClick={() => {
+                          const res = runProVideoCollab(state, nexoDef.id, nexoDef.name);
+                          if (!res.ok) { notify(res.msg); return; }
+                          onUpdate(res.next, res.msg);
+                          notify(res.msg);
+                        }}
+                      >
+                        🎬 Collab
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
             {friendPool.map((f) => {
               const onCooldown = f.lastActionMonthKey === monthKey;
               return (
@@ -354,8 +420,8 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               );
             })}
           </div>
-        )
-      )}
+        );
+      })()}
 
       {sub === "influencers" && (
         <div className="grid-auto">
@@ -369,32 +435,45 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       )}
 
       {/* Mentors & Légendes 1-on-1 */}
-      <div style={{ marginTop: 14 }}>
-        <strong style={{ display: "block", marginBottom: 8 }}>🎓 Mentors & Légendes 1-on-1</strong>
-        <div className="grid-auto">
-          {MENTOR_DEFS.map((m) => {
-            const unlocked = (state.mentorPerks ?? []).includes(m.id);
-            return (
-              <div key={m.id} className="schedule-box" style={{ marginBottom: 0 }}>
-                <strong>{m.flag} {m.name} — {m.perkName}</strong>
-                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>+{m.statGain} {m.statKey}</div>
-                <button
-                  className="btn btn-sm"
-                  disabled={unlocked || state.ap < 1 || state.money < m.cost}
-                  onClick={() => {
-                    const res = trainWithMentor(state, m.id);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, `🎓 Session 1-on-1 avec ${m.name} (+${m.statGain} ${m.statKey}) !`);
-                    notify(`Perk ${m.perkName} débloqué !`);
-                  }}
-                >
-                  {unlocked ? "✓ Perk acquis" : `Session (${formatMoney(m.cost)}, -1 AP)`}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {(() => {
+        const mentorElig = canTrainWithMentor(state);
+        return (
+          <div style={{ marginTop: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+              <strong>🎓 {pickLang(lang, { fr: "Mentors & Légendes 1-on-1", en: "1-on-1 Mentors & Legends", es: "Mentores y Leyendas 1-on-1", pt: "Mentores e Lendas 1-on-1", ru: "Наставники 1-на-1", de: "1-on-1 Mentoren & Legenden" })}</strong>
+              {!mentorElig.ok && <span className="tag">🔒 {mentorElig.reason}</span>}
+            </div>
+            <div className="grid-auto">
+              {MENTOR_DEFS.map((m) => {
+                const unlocked = (state.mentorPerks ?? []).includes(m.id);
+                return (
+                  <div key={m.id} className="schedule-box" style={{ marginBottom: 0, opacity: !unlocked && !mentorElig.ok ? 0.68 : 1 }}>
+                    <strong>{m.flag} {m.name} — {m.perkName}</strong>
+                    <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>+{m.statGain} {m.statKey}</div>
+                    <button
+                      className="btn btn-sm"
+                      disabled={unlocked || !mentorElig.ok || state.ap < 1 || state.money < m.cost}
+                      title={!mentorElig.ok ? mentorElig.reason : undefined}
+                      onClick={() => {
+                        const res = trainWithMentor(state, m.id);
+                        if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                        onUpdate(res.next, `🎓 Session 1-on-1 avec ${m.name} (+${m.statGain} ${m.statKey}) !`);
+                        notify(`Perk ${m.perkName} débloqué !`);
+                      }}
+                    >
+                      {unlocked
+                        ? "✓ Perk"
+                        : !mentorElig.ok
+                          ? `🔒 ${pickLang(lang, { fr: "Verrouillé", en: "Locked", es: "Bloqueado", pt: "Bloqueado", ru: "Закрыто", de: "Gesperrt" })}`
+                          : `Session (${formatMoney(m.cost)}, -1 AP)`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

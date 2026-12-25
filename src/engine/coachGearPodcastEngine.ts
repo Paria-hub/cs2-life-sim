@@ -7,7 +7,9 @@ export type GearSponsorId = "zowie" | "logitech" | "razer" | "wooting";
 export interface GearSponsorDef {
   id: GearSponsorId;
   name: string;
-  minElo: number;
+  minTier: 1 | 2 | 3;
+  requireTop20OrT1?: boolean;
+  requireStarter?: boolean;
   minSubs: number;
   monthlyPay: number;
   majorBonus: number;
@@ -16,14 +18,36 @@ export interface GearSponsorDef {
 }
 
 export const GEAR_SPONSORS: readonly GearSponsorDef[] = [
-  { id: "zowie", name: "ZOWIE BenQ", minElo: 1800, minSubs: 200, monthlyPay: 350, majorBonus: 2500, statKey: "aim", statBonus: 2 },
-  { id: "logitech", name: "Logitech G", minElo: 2100, minSubs: 500, monthlyPay: 650, majorBonus: 4500, statKey: "sense", statBonus: 2 },
-  { id: "razer", name: "Razer Esports", minElo: 2300, minSubs: 1200, monthlyPay: 950, majorBonus: 6500, statKey: "clutch", statBonus: 2 },
-  { id: "wooting", name: "Wooting", minElo: 2500, minSubs: 2500, monthlyPay: 1400, majorBonus: 9000, statKey: "aim", statBonus: 3 }
+  { id: "zowie", name: "ZOWIE BenQ", minTier: 3, minSubs: 25_000, monthlyPay: 350, majorBonus: 2500, statKey: "aim", statBonus: 2 },
+  { id: "logitech", name: "Logitech G", minTier: 2, minSubs: 60_000, monthlyPay: 650, majorBonus: 4500, statKey: "sense", statBonus: 2 },
+  { id: "razer", name: "Razer Esports", minTier: 1, requireTop20OrT1: true, minSubs: 120_000, monthlyPay: 950, majorBonus: 6500, statKey: "clutch", statBonus: 2 },
+  { id: "wooting", name: "Wooting", minTier: 1, requireStarter: true, minSubs: 250_000, monthlyPay: 1400, majorBonus: 9000, statKey: "aim", statBonus: 3 }
 ];
 
+export function canSignGearSponsor(state: PlayerState, def: GearSponsorDef): { ok: boolean; reason: string } {
+  const totalSubs = (state.ytSubs ?? 0) + (state.twitchSubs ?? 0);
+  const c = state.contract;
+  const teamRank = c ? (state.worldState?.teams?.[c.teamName]?.rank ?? 99) : 99;
+  const proOk = Boolean(
+    c &&
+      (def.requireStarter
+        ? c.tier === 1 && !c.benched
+        : def.requireTop20OrT1
+          ? c.tier === 1 || teamRank <= 20
+          : c.tier <= def.minTier)
+  );
+  const creatorOk = totalSubs >= def.minSubs;
+  if (proOk || creatorOk) return { ok: true, reason: "" };
+  const proLabel = def.requireStarter
+    ? "Pro T1 titulaire"
+    : def.requireTop20OrT1
+      ? "Pro T1 / Top 20 HLTV"
+      : `Pro T${def.minTier}+`;
+  return { ok: false, reason: `${proLabel} OU ${Math.round(def.minSubs / 1000)}k abos YT/Twitch` };
+}
+
 /**
- * LOT AL — Sign & tick Gear Sponsor Contracts (Zowie / Logitech / Razer / Wooting).
+ * LOT AL — Sign & tick Gear Sponsor Contracts (Pro OR major creator).
  */
 export function signGearSponsor(
   state: PlayerState,
@@ -31,12 +55,9 @@ export function signGearSponsor(
 ): { ok: boolean; next: PlayerState; msg: string } {
   const def = GEAR_SPONSORS.find((g) => g.id === id);
   if (!def) return { ok: false, next: state, msg: "Sponsor introuvable." };
-  const totalSubs = state.ytSubs + state.twitchSubs;
-  if (state.elo < def.minElo) {
-    return { ok: false, next: state, msg: `${def.minElo} Elo requis pour ${def.name}.` };
-  }
-  if (totalSubs < def.minSubs) {
-    return { ok: false, next: state, msg: `${def.minSubs} abonnés Twitch/YT requis.` };
+  const elig = canSignGearSponsor(state, def);
+  if (!elig.ok) {
+    return { ok: false, next: state, msg: `${def.name} requiert : ${elig.reason}.` };
   }
   const claimed = state.gearSponsorClaimed ?? [];
   const alreadyClaimedBonus = claimed.includes(def.id);
@@ -76,25 +97,41 @@ export function tickGearSponsorMonthly(state: PlayerState): { next: PlayerState;
   };
 }
 
+export function canAppearOnHltvConfirmed(state: PlayerState): { ok: boolean; reason: string } {
+  const isProT1T2 = Boolean(state.contract && state.contract.tier <= 2);
+  const isKnownGrinder = state.elo >= 2800 && state.fans >= 5000;
+  if (isProT1T2 || isKnownGrinder) return { ok: true, reason: "" };
+  return { ok: false, reason: "Pro T1/T2 OU ≥ 2 800 Elo + 5 000 fans" };
+}
+
 /**
- * LOT AM — HLTV Confirmed Podcast & Talk-Show.
+ * LOT AM — HLTV Confirmed Podcast & Talk-Show (Pro T1/T2 OR recognized 2800+ Elo & 5k+ fans).
  */
 export function appearOnPodcast(
   state: PlayerState,
   stance: "diplomat" | "analyst" | "trashtalk"
 ): { ok: boolean; next: PlayerState; msg: string } {
+  const elig = canAppearOnHltvConfirmed(state);
+  if (!elig.ok) {
+    return { ok: false, next: state, msg: `HLTV Confirmed réservé : ${elig.reason}.` };
+  }
   const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   if (state.podcastMonthKey === mk) {
     return { ok: false, next: state, msg: "Tu es déjà passé dans HLTV Confirmed ce mois-ci." };
   }
   const repDelta = stance === "diplomat" ? 3 : stance === "analyst" ? 4 : -2;
   const fanGain = stance === "trashtalk" ? 750 : stance === "analyst" ? 420 : 280;
+  const isT1 = Boolean(state.contract && state.contract.tier === 1);
   const quote =
     stance === "diplomat"
-      ? "Respect total pour la scène, on travaille dur pour le prochain Major."
+      ? (isT1
+          ? "Respect total pour la scène, on travaille dur pour le prochain Major."
+          : "Respect total pour la scène, on continue de progresser étape par étape.")
       : stance === "analyst"
         ? "Le veto et l'économie T-side décident de 70 % des BO3 actuels."
-        : "Beaucoup d'équipes Top 10 sont surcotées en LAN, on va le prouver.";
+        : (isT1
+            ? "Beaucoup d'équipes Top 10 sont surcotées en LAN, on va le prouver."
+            : "On mérite une chance contre le Top 20, on n'a peur de personne.");
 
   const post: SocialPost = {
     id: `pod-${mk}-${state.matchesPlayed}`,

@@ -241,8 +241,8 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               {formatMoney(treasury)}
             </div>
           </div>
-          <button className="btn btn-primary btn-sm" onClick={handleRefreshProposals}>
-            📩 {pickLang(lang, { fr: "Demander des tournois au Coach", en: "Request tournaments from Coach", es: "Pedir torneos al Coach", pt: "Pedir torneios ao Coach", ru: "Запросить турниры у тренера" })}
+          <button className="btn btn-primary btn-sm" disabled={!state.contract && !state.academy && !state.ownTeam} onClick={handleRefreshProposals}>
+            📩 {pickLang(lang, { fr: "Demander des tournois au Coach", en: "Request tournaments from Coach", es: "Pedir torneos al Coach", pt: "Pedir torneios ao Coach", ru: "Запросить турниры у тренера", de: "Turniere beim Coach anfragen" })}
           </button>
         </div>
       </div>
@@ -882,7 +882,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <button
                   type="button"
                   className="btn btn-sm"
-                  disabled={owned || state.money < u.cost}
+                  disabled={owned || (!state.ownTeam && !state.contract) || state.money < u.cost}
                   onClick={() => {
                     const res = buyGamingHouseUpgrade(state, u.id);
                     if (!res.ok) { notify(res.msg); return; }
@@ -890,7 +890,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     notify(res.msg);
                   }}
                 >
-                  {owned ? "✓ Installée" : "Installer"}
+                  {owned ? "✓ Installée" : (!state.ownTeam && !state.contract) ? "🔒 Org / Pro" : "Installer"}
                 </button>
               </div>
             );

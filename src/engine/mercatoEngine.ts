@@ -1,7 +1,8 @@
 import prospectsFile from "../../public/hltv-prospects.json";
-import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
+import { generateNewgensForYear } from "./regionalAndNewgenEngine";
 import { getTeamRosterForYear } from "../data/rostersByEra";
-import { getTeamTrophiesForYear } from "../data/teamHistory";
+import { getTeamTrophiesForYear, resolvePlayerEraState } from "../data/teamHistory";
 import { getMajorRosterLockStatus } from "./grandSlamAndCareerProEngine";
 import { buildCareerTimelineEntries } from "./captainAndTryoutEngine";
 import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
@@ -147,34 +148,78 @@ export interface EraProspectDef {
   minEraYear: number;
   ageNow: number;
   estimatedBuyout: number;
+  isNewgen?: boolean;
 }
 
-export function getEraProspects(year: number): EraProspectDef[] {
+export function getEraProspects(
+  year: number,
+  worldRosters?: Record<string, Array<{ name: string }>>,
+  worldTeams?: Record<string, { rank: number }>
+): EraProspectDef[] {
   const raw = Array.isArray((prospectsFile as { prospects?: unknown[] }).prospects)
     ? ((prospectsFile as { prospects: Array<Record<string, unknown>> }).prospects)
     : [];
+  const t1Names = new Set(getEraTeams(year).filter((t) => t.tier === 1).map((t) => t.name));
+  const isTop15Team = (teamName: string) =>
+    worldTeams && worldTeams[teamName] ? worldTeams[teamName]!.rank <= 15 : t1Names.has(teamName);
+  const playerCurrentTeam = new Map<string, string>();
+  if (worldRosters) {
+    for (const [teamName, roster] of Object.entries(worldRosters)) {
+      for (const m of roster) playerCurrentTeam.set(m.name.toLowerCase(), teamName);
+    }
+  }
+
   const out: EraProspectDef[] = [];
   for (const p of raw) {
     const minEraYear = typeof p.minEraYear === "number" ? p.minEraYear : 2025;
     const birthYear = typeof p.birthYear === "number" ? p.birthYear : 2008;
     const ageNow = year - birthYear;
-    if (year < minEraYear || ageNow < 15 || ageNow > 24) continue;
+    // Strict youth prodigy age: 15-19 only (never 22-24yo established stars)
+    if (year < minEraYear || ageNow < 15 || ageNow > 19) continue;
+    const name = String(p.name ?? "Prospect");
+    const liveTeam = playerCurrentTeam.get(name.toLowerCase());
+    // Exclude players already starting on a live Top 15 / Tier 1 roster
+    if (worldRosters && liveTeam && isTop15Team(liveTeam)) continue;
     const rating = typeof p.rating === "number" ? p.rating : 1.1;
     const potential = typeof p.potential === "number" ? p.potential : 1.25;
     const stars = ratingToStars(rating);
     const role = (["AWPer", "IGL", "Entry", "Lurker", "Support"].includes(String(p.role)) ? String(p.role) : "Entry") as RoleId;
     out.push({
-      name: String(p.name ?? "Prospect"),
+      name,
       flag: String(p.flag ?? "🌍"),
       birthYear,
       role,
-      team: String(p.team ?? "Academy"),
+      team: liveTeam ?? String(p.team ?? "Academy"),
       rating,
       potential,
       minEraYear,
       ageNow,
       estimatedBuyout: computePlayerBuyout(rating, potential, ageNow, stars, 24, year)
     });
+  }
+
+  if (year >= 2027 && out.length < 3) {
+    const existing = new Set(out.map((p) => p.name.toLowerCase()));
+    const newgens = generateNewgensForYear(year, "EU");
+    for (const ng of newgens) {
+      if (out.length >= 4) break;
+      if (existing.has(ng.name.toLowerCase())) continue;
+      const rating = Number(clamp(0.95 + (ng.potential - 70) * 0.008, 0.96, 1.16).toFixed(2));
+      const potential = Number(clamp(1.12 + (ng.potential - 70) * 0.009, 1.14, 1.35).toFixed(2));
+      out.push({
+        name: ng.name,
+        flag: ng.flag,
+        birthYear: year - ng.age,
+        role: ng.role,
+        team: "Academy / Newgen",
+        rating,
+        potential,
+        minEraYear: year,
+        ageNow: ng.age,
+        estimatedBuyout: computePlayerBuyout(rating, potential, ng.age, ratingToStars(rating), 24, year),
+        isNewgen: true
+      });
+    }
   }
   return out;
 }
@@ -183,6 +228,9 @@ export function scoutPlayerReport(
   state: PlayerState,
   targetName: string
 ): { ok: boolean; next: PlayerState; report?: ProMarketEntry; msg: string } {
+  if (!state.contract && !state.isCoach && !state.ownTeam) {
+    return { ok: false, next: state, msg: "Contrat Pro, Coach ou Structure requis pour envoyer un Scout." };
+  }
   if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis pour envoyer un Scout." };
   const budget = ensureOrgBudget(state);
   const cost = 500;
@@ -195,7 +243,7 @@ export function scoutPlayerReport(
   }
   let found = market[lower];
   if (!found) {
-    const prospect = getEraProspects(state.year).find((p) => p.name.toLowerCase() === lower);
+    const prospect = getEraProspects(state.year, state.worldState?.rosters, state.worldState?.teams).find((p) => p.name.toLowerCase() === lower);
     if (!prospect) return { ok: false, next: state, msg: `Joueur "${targetName}" introuvable pour cette ère (${state.year}).` };
     found = {
       name: prospect.name,
@@ -1079,12 +1127,8 @@ export function loanPlayerOut(
   };
   const nextMates = contract.teammates.map((m) => (m.id === mate.id ? fillerMate : m));
   let nextWorld = syncWorldRosterMove(state.worldState, mate.name, contract.teamName, destTeam.name, mate.role, mate.rating);
-  if (nextWorld?.rosters?.[contract.teamName] && nextWorld.rosters[contract.teamName]!.length < 5) {
-    nextWorld.rosters[contract.teamName] = [
-      ...nextWorld.rosters[contract.teamName]!,
-      { name: fillerName, flag: state.originFlag, role: mate.role, rating: 0.99 }
-    ];
-  }
+  nextWorld = normalizeWorldRosterToFive(nextWorld, contract.teamName, state.year, state.month, getProtectedLoanNames(state), state.originFlag, mate.role);
+  nextWorld = normalizeWorldRosterToFive(nextWorld, destTeam.name, state.year, state.month, new Set([mate.name.toLowerCase(), ...getProtectedLoanNames(state)]), state.originFlag, mate.role);
 
   const buyoutEstimate = prevMarket?.buyout ?? mateToValue(mate, market, state.year);
   const buyOptionPrice = withBuyOption ? Math.round(buyoutEstimate * 0.85) : undefined;
@@ -1983,6 +2027,9 @@ export function executeBuyoutOr2TeamTrade(
   for (const d of departing) {
     nextWorld = syncWorldRosterMove(nextWorld, d.name, contract.teamName, target.teamName, d.role, d.rating);
   }
+  const prot2 = new Set([state.name.toLowerCase(), target.name.toLowerCase(), ...sacrificedNames.map((n) => n.toLowerCase()), ...getProtectedLoanNames(state)]);
+  nextWorld = normalizeWorldRosterToFive(nextWorld, contract.teamName, state.year, state.month, prot2, state.originFlag, target.role);
+  nextWorld = normalizeWorldRosterToFive(nextWorld, target.teamName, state.year, state.month, prot2, state.originFlag, target.role);
   const cashBack =
     dealType === "full"
       ? Math.min(Math.max(0, tradeValue - target.buyout), Math.round(needsB.orgBudget * 0.4))
@@ -2179,6 +2226,10 @@ export function execute3TeamTrade(
   for (const d of departing) {
     nextWorld3 = syncWorldRosterMove(nextWorld3, d.name, contract.teamName, thirdTeamName, d.role, d.rating);
   }
+  const prot3 = new Set([state.name.toLowerCase(), target.name.toLowerCase(), bridge.name.toLowerCase(), ...departing.map((d) => d.name.toLowerCase()), ...getProtectedLoanNames(state)]);
+  nextWorld3 = normalizeWorldRosterToFive(nextWorld3, contract.teamName, state.year, state.month, prot3, state.originFlag, target.role);
+  nextWorld3 = normalizeWorldRosterToFive(nextWorld3, target.teamName, state.year, state.month, prot3, state.originFlag, bridge.role);
+  nextWorld3 = normalizeWorldRosterToFive(nextWorld3, thirdTeamName, state.year, state.month, prot3, state.originFlag, departing[0]?.role ?? "Support");
   const nextSellOnClauses3 = { ...(state.sellOnClauses ?? {}) };
   for (const d of departing) {
     delete nextSellOnClauses3[normClauseKey(d.name)];
@@ -2324,15 +2375,7 @@ export function evaluateSalaryCapCrunchMonthly(
     stars: 2
   };
   let nextWorld = syncWorldRosterMove(state.worldState, dumpable.mate.name, contract.teamName, "", dumpable.mate.role, dumpable.mate.rating);
-  if (nextWorld?.rosters?.[contract.teamName] && nextWorld.rosters[contract.teamName]!.length < 5) {
-    nextWorld = {
-      ...nextWorld,
-      rosters: {
-        ...nextWorld.rosters,
-        [contract.teamName]: [...nextWorld.rosters[contract.teamName]!, { name: subName, flag: state.originFlag, role: dumpable.mate.role, rating: 1.01 }]
-      }
-    };
-  }
+  nextWorld = normalizeWorldRosterToFive(nextWorld, contract.teamName, state.year, state.month, getProtectedLoanNames(state), state.originFlag, dumpable.mate.role);
   const dumpSellOn = settleSellOnClause(state, dumpable.mate.name, saleValue);
   const prevBudgetDump = ensureOrgBudget(state);
   const nextBudgetDump = clamp(prevBudgetDump + dumpSellOn.netPrice, 0, 50_000_000);
@@ -3199,4 +3242,280 @@ export function buildMercatoCsv(history: MercatoHistoryItem[] | undefined): stri
     return [csvSafeCell(date), csvSafeCell(m.mode), String(cash), csvSafeCell(m.summary)].join(",");
   });
   return [header, ...rows].join("\n");
+}
+
+// ── LOT HZ — Real HLTV Mercato Feed (zero fake OFFICIEL/BENCH, zero duplicate players) ──
+export interface HltvMercatoFeedItem {
+  id: string;
+  player: string;
+  from: string;
+  to: string;
+  tag: "OFFICIEL" | "PRÊT" | "RUMEUR" | "TRIAL";
+  note: string;
+  confidence?: number;
+  isReal: boolean;
+}
+
+export function buildRealHltvMercatoFeed(
+  state: PlayerState,
+  rumorSeed = 0
+): HltvMercatoFeedItem[] {
+  const items: HltvMercatoFeedItem[] = [];
+  const usedPlayers = new Set<string>();
+  const rosters = state.worldState?.rosters;
+
+  const findLiveTeam = (playerName: string): string | null => {
+    if (!rosters) return null;
+    for (const [tm, list] of Object.entries(rosters)) {
+      if (list.some((p) => p.name.toLowerCase() === playerName.toLowerCase())) return tm;
+    }
+    return null;
+  };
+
+  const knownNames = new Set<string>([state.name, ...PRO_PLAYERS.filter(isRealHltvPro).map((p) => p.name)]);
+  if (rosters) {
+    for (const list of Object.values(rosters)) {
+      for (const m of list) knownNames.add(m.name);
+    }
+  }
+  const escapeReg = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const extractPlayersFromSummary = (summary: string): string[] => {
+    const found: string[] = [];
+    for (const kn of knownNames) {
+      if (kn.length < 2) continue;
+      const re = new RegExp(`(^|[^A-Za-z0-9_])${escapeReg(kn)}($|[^A-Za-z0-9_])`, "i");
+      if (re.test(summary)) found.push(kn);
+    }
+    const regexHit = summary.match(/([A-Za-z0-9_.\-]{2,20})\s*(?:→|↔|\bprêté\b)/i)?.[1];
+    if (regexHit && !found.some((f) => f.toLowerCase() === regexHit.toLowerCase())) found.push(regexHit);
+    return found;
+  };
+
+  // 1. Real official transfers from state.mercatoHistory (most recent first)
+  for (const mv of (state.mercatoHistory ?? []).slice(0, 4)) {
+    const matched = extractPlayersFromSummary(mv.summary);
+    for (const mn of matched) usedPlayers.add(mn.toLowerCase());
+    items.push({
+      id: `real-${mv.id}`,
+      player: matched[0] ?? mv.mode.toUpperCase(),
+      from: mv.mode === "ai_trade" ? "IA ↔ IA" : mv.mode.toUpperCase(),
+      to: mv.summary,
+      tag: "OFFICIEL",
+      note: `${mv.summary}${mv.cashDelta ? ` (${mv.cashDelta >= 0 ? "+" : ""}${formatMoney(mv.cashDelta)})` : ""}`,
+      isReal: true
+    });
+  }
+
+  // 2. Real active loans (deduplicated against mercatoHistory)
+  for (const ln of (state.activeLoans ?? []).slice(0, 2)) {
+    if (items.length >= 6) break;
+    const pLow = ln.playerName.toLowerCase();
+    if (usedPlayers.has(pLow)) continue;
+    usedPlayers.add(pLow);
+    items.push({
+      id: `loan-${ln.playerName}-${ln.toTeam}`,
+      player: ln.playerName,
+      from: ln.fromTeam,
+      to: ln.toTeam,
+      tag: "PRÊT",
+      note: `Prêt actif (${ln.monthsLeft}m restants${ln.buyOptionPrice ? ` • OA ${formatMoney(ln.buyOptionPrice)}` : ""})`,
+      isReal: true
+    });
+  }
+
+  // 3. Pad to 4 items ONLY with non-contradictory RUMEUR / TRIAL (never fake OFFICIEL/BENCH)
+  const eraTeams = getEraTeams(state.year);
+  const eraNames = new Set(eraTeams.map((t) => t.name));
+  const pool = PRO_PLAYERS.filter(
+    (p) => isRealHltvPro(p) && p.eraStart <= state.year && p.eraEnd >= state.year
+  );
+  const teamPool = eraTeams.slice(0, Math.min(18, eraTeams.length));
+  const alt = (state.startYear ?? state.year) < 2026;
+  let cursor = Math.abs(rumorSeed * 7 + state.month * 3 + state.year);
+  let tries = 0;
+  while (items.length < 4 && pool.length > 0 && teamPool.length >= 2 && tries < pool.length * 2) {
+    tries++;
+    const pro = pool[cursor % pool.length]!;
+    cursor += 3;
+    const pKey = pro.name.toLowerCase();
+    if (usedPlayers.has(pKey)) continue;
+    usedPlayers.add(pKey);
+    const liveTeam = findLiveTeam(pro.name);
+    const resolvedEraTeam = resolvePlayerEraState(pro.name, pro.team, state.year, alt).displayTeam;
+    const fromTeam = liveTeam ?? (eraNames.has(resolvedEraTeam) ? resolvedEraTeam : resolvedEraTeam || "Free Agent");
+    const destCandidates = teamPool.filter((t) => t.name !== fromTeam);
+    if (destCandidates.length === 0) continue;
+    const dest = destCandidates[(cursor + tries) % destCandidates.length]!;
+    const isTrial = (cursor + tries) % 3 === 0;
+    const conf = 35 + ((cursor * 13 + tries * 17) % 50);
+    items.push({
+      id: `rumor-${state.year}-${rumorSeed}-${pro.id}`,
+      player: pro.name,
+      from: fromTeam,
+      to: dest.name,
+      tag: isTrial ? "TRIAL" : "RUMEUR",
+      confidence: isTrial ? undefined : conf,
+      note: isTrial
+        ? `Essai privé évoqué avec ${dest.name} (aucun transfert acté).`
+        : `Piste suivie par des insiders HLTV (fiabilité ${conf}% — non confirmé).`,
+      isReal: false
+    });
+  }
+  return items;
+}
+
+// ── LOT ID — Strict 5/5 Active Roster Rule (sell / kick / loan / bench) ──────
+export function getActiveRosterCount(state: PlayerState): number {
+  if (!state.contract) return 5;
+  if (state.contract.benched) return 4; // player on bench cannot queue as active 5
+  return Math.min(5, 1 + state.contract.teammates.length);
+}
+
+export function isPlayerRosterIncomplete(state: PlayerState): boolean {
+  return Boolean(state.contract && !state.contract.benched && state.contract.teammates.length < 4);
+}
+
+function normalizeWorldRosterToFive(
+  worldState: PlayerState["worldState"],
+  teamName: string,
+  year: number,
+  month: number,
+  protectedNames: Set<string>,
+  fallbackFlag = "🇪🇺",
+  fallbackRole: RoleId = "Entry"
+): PlayerState["worldState"] {
+  if (!worldState?.rosters?.[teamName]) return worldState;
+  const list = [...worldState.rosters[teamName]!];
+  while (list.length > 5) {
+    let dropIdx = list.findIndex((m) => m.name.startsWith("Academy ") && !protectedNames.has(m.name.toLowerCase()));
+    if (dropIdx === -1) {
+      let lowest = Infinity;
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i]!;
+        if (!protectedNames.has(m.name.toLowerCase()) && m.rating < lowest) {
+          lowest = m.rating;
+          dropIdx = i;
+        }
+      }
+    }
+    if (dropIdx === -1) break;
+    list.splice(dropIdx, 1);
+  }
+  const trimmedWorld = { ...worldState, rosters: { ...worldState.rosters, [teamName]: list } };
+  return ensureFiveActiveRoster(trimmedWorld, teamName, year, month, fallbackFlag, fallbackRole);
+}
+
+export function ensureFiveActiveRoster(
+  worldState: PlayerState["worldState"],
+  teamName: string,
+  year: number,
+  month: number,
+  fallbackFlag = "🇪🇺",
+  fallbackRole: RoleId = "Entry"
+): PlayerState["worldState"] {
+  if (!worldState?.rosters?.[teamName]) return worldState;
+  const list = [...worldState.rosters[teamName]!];
+  if (list.length >= 5) return worldState;
+  const clean = teamName.replace(/^Team\s+/i, "").replace(/[^A-Za-z0-9]/g, "");
+  const tag = clean.slice(0, 3).toUpperCase() || "CLB";
+  const allUsed = new Set(
+    Object.values(worldState.rosters).flatMap((r) => r.map((m) => m.name.toLowerCase()))
+  );
+  let seq = 1;
+  while (list.length < 5) {
+    let fillName = `Academy ${tag}-${month + 1}-${seq}`;
+    while (allUsed.has(fillName.toLowerCase())) {
+      seq++;
+      fillName = `Academy ${tag}-${month + 1}-${seq}`;
+    }
+    allUsed.add(fillName.toLowerCase());
+    list.push({
+      name: fillName,
+      flag: fallbackFlag,
+      role: fallbackRole,
+      rating: year <= 2016 ? 0.96 : 0.99
+    });
+    seq++;
+  }
+  return {
+    ...worldState,
+    rosters: {
+      ...worldState.rosters,
+      [teamName]: list
+    }
+  };
+}
+
+export function fillPlayerRosterEmergency(
+  state: PlayerState,
+  method: "academy" | "free_agent" | "standin"
+): { ok: boolean; next: PlayerState; msg: string } {
+  const c = state.contract;
+  if (!c) return { ok: false, next: state, msg: "Aucun contrat actif." };
+  if (c.teammates.length >= 4) {
+    return { ok: false, next: state, msg: "Effectif déjà complet (5/5)." };
+  }
+  const existing = new Set([state.name.toLowerCase(), ...c.teammates.map((m) => m.name.toLowerCase())]);
+  const tag = (c.teamName.replace(/^Team\s+/i, "").replace(/[^A-Za-z0-9]/g, "").slice(0, 3) || "CLB").toUpperCase();
+  let seq = 1;
+  const prefix = method === "academy" ? `Academy ${tag}` : method === "standin" ? `Stand-in ${tag}` : `FA ${tag}`;
+  let name = `${prefix}-${state.month + 1}-${seq}`;
+  while (existing.has(name.toLowerCase())) {
+    seq++;
+    name = `${prefix}-${state.month + 1}-${seq}`;
+  }
+  const role: RoleId = ALL_ROLES.find((r) => r !== state.role && !c.teammates.some((m) => m.role === r)) ?? "Support";
+  const rating = method === "free_agent" ? 1.03 : method === "academy" ? 0.99 : 0.97;
+  const affinity = method === "standin" ? 45 : method === "academy" ? 62 : 55;
+  const mate: Teammate = {
+    id: `${method === "standin" ? "standin" : method === "academy" ? "acad" : "fa"}_${state.year}_${state.month}_${seq}`,
+    name,
+    flag: state.originFlag,
+    role,
+    age: method === "academy" ? 17 : 21,
+    affinity,
+    rating
+  };
+  const nextMates = [...c.teammates, mate];
+  let nextWorld = state.worldState;
+  if (nextWorld?.rosters?.[c.teamName]) {
+    const cur = [...nextWorld.rosters[c.teamName]!];
+    if (!cur.some((r) => r.name.toLowerCase() === mate.name.toLowerCase())) {
+      cur.push({ name: mate.name, flag: mate.flag, role: mate.role, rating: mate.rating });
+      nextWorld = { ...nextWorld, rosters: { ...nextWorld.rosters, [c.teamName]: cur } };
+    }
+    nextWorld = normalizeWorldRosterToFive(
+      nextWorld,
+      c.teamName,
+      state.year,
+      state.month,
+      new Set([
+        state.name.toLowerCase(),
+        mate.name.toLowerCase(),
+        ...c.teammates.map((m) => m.name.toLowerCase()),
+        ...getProtectedLoanNames(state)
+      ]),
+      state.originFlag,
+      role
+    );
+  }
+  const trustDelta = method === "standin" ? -5 : 0;
+  return {
+    ok: true,
+    next: {
+      ...state,
+      worldState: nextWorld,
+      contract: {
+        ...c,
+        trust: clamp(c.trust + trustDelta, 0, 100),
+        teammates: nextMates
+      }
+    },
+    msg:
+      method === "academy"
+        ? `🎓 ${name} promu de l'Academy (5/5).`
+        : method === "standin"
+          ? `🚨 Stand-in ${name} appelé en urgence (5/5, -5 confiance/chimie).`
+          : `✍️ Agent libre ${name} signé à $0 buyout (5/5).`
+  };
 }

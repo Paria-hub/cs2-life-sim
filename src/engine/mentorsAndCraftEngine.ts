@@ -1,4 +1,4 @@
-import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
+import { getEraTeams, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getTeamRosterForYear } from "../data/rostersByEra";
 import { generateTeammates } from "./gameLogic";
 import { applyRosterLockOnTransfer } from "./grandSlamAndCareerProEngine";
@@ -25,8 +25,15 @@ export const MENTOR_DEFS: readonly MentorDef[] = [
   { id: "gla1ve", name: "gla1ve", flag: "🇩🇰", perkName: "IGL Anti-Strat", cost: 520, statKey: "sense", statGain: 3 }
 ];
 
+export function canTrainWithMentor(state: PlayerState): { ok: boolean; reason: string } {
+  if (state.contract || state.elo >= 1800 || state.fans >= 1500) return { ok: true, reason: "" };
+  return { ok: false, reason: "Pro OU ≥ 1 800 Elo OU ≥ 1 500 fans requis." };
+}
+
 export function trainWithMentor(state: PlayerState, mentorId: string): { ok: boolean; next: PlayerState; reason?: string } {
   if (state.banType || state.ended) return { ok: false, next: state, reason: "Carrière terminée ou bannie." };
+  const elig = canTrainWithMentor(state);
+  if (!elig.ok) return { ok: false, next: state, reason: elig.reason };
   const def = MENTOR_DEFS.find((m) => m.id === mentorId);
   if (!def) return { ok: false, next: state, reason: "Mentor inconnu." };
   const owned = state.mentorPerks ?? [];
@@ -123,9 +130,17 @@ export function respondIncomingOffer(state: PlayerState, accept: boolean): { ok:
     teammates
   };
 
+  const nextMetPros = { ...(state.metPros ?? {}) };
+  for (const m of teammates) {
+    const def = PRO_PLAYERS.find((p) => p.name.toLowerCase() === m.name.toLowerCase());
+    if (def && !nextMetPros[def.id]) {
+      nextMetPros[def.id] = { metAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`, source: "prac" };
+    }
+  }
   const signed: PlayerState = {
     ...state,
     academy: null,
+    metPros: nextMetPros,
     ownTeam: null,
     franchiseTeam: state.franchiseTeam === offer.teamName ? state.franchiseTeam : undefined,
     incomingOffer: null,

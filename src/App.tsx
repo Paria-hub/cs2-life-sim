@@ -22,6 +22,7 @@ const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) =>
 const SocialFeedTab = lazy(() => import("./components/tabs/SocialFeedTab").then((m) => ({ default: m.SocialFeedTab })));
 import { getHackusationStage, getPovCleanupDelta, recordBannedCareerInShame } from "./engine/integrityEngine";
 import { applyEseaLeagueResult } from "./engine/matchRoomEngine";
+import { isPlayerRosterIncomplete } from "./engine/mercatoEngine";
 import { appendSocialPosts, generateSocialPulse } from "./engine/socialFeedEngine";
 import { AdminModal } from "./components/modals/AdminModal";
 import { AuthModal } from "./components/modals/AuthModal";
@@ -1270,7 +1271,8 @@ export function App() {
                         rating,
                         eloDelta,
                         side: record.side,
-                        skipCoreStats: true
+                        skipCoreStats: true,
+                        lang
                       });
                       finalState = eseaRes.next;
                       eseaSuffix = ` • ESEA${eseaRes.promotedText}${eseaRes.demotedText}`;
@@ -1731,12 +1733,30 @@ export function App() {
           state={state}
           lang={lang}
           onPlayMatchRoom={(opp) => {
-            if (matchOpen) { notify("Un match est déjà en cours."); return; }
+            if (isPlayerRosterIncomplete(state)) {
+              notify(pickLang(lang, {
+                fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats avant de jouer.",
+                en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts before playing.",
+                es: "⚠️ Plantilla incompleta (4/5) — añade un 5.º jugador en Contratos.",
+                pt: "⚠️ Elenco incompleto (4/5) — adicione um 5.º jogador em Contratos.",
+                ru: "⚠️ Неполный состав (4/5) — добавь 5-го игрока в Контрактах.",
+                de: "⚠️ Unvollständiges Roster (4/5) — 5. Spieler in Verträge holen."
+              }));
+              return;
+            }
+            if (matchOpen) { notify(pickLang(lang, { fr: "Un match est déjà en cours.", en: "A match is already open.", es: "Ya hay un partido abierto.", pt: "Já há um jogo aberto.", ru: "Матч уже открыт.", de: "Ein Match läuft bereits." })); return; }
             const eseaSt = state.eseaState;
             const passOk = Boolean(eseaSt && eseaSt.passPlan !== "none" && eseaSt.passMonthsLeft > 0);
             const playerRow = eseaSt?.standings?.find((r) => r.isPlayer);
             if (!passOk || (playerRow && playerRow.wins + playerRow.losses >= 14)) {
-              notify("Pass ESEA actif et saison non terminée requis.");
+              notify(pickLang(lang, {
+                fr: "Pass ESEA actif et saison non terminée requis.",
+                en: "Active ESEA Pass and unfinished season required.",
+                es: "Pase ESEA activo y temporada sin terminar requeridos.",
+                pt: "Passe ESEA ativo e temporada em andamento requeridos.",
+                ru: "Нужен активный пропуск ESEA и незавершённый сезон.",
+                de: "Aktiver ESEA-Pass und laufende Saison erforderlich."
+              }));
               return;
             }
             if (state.ap <= 0) { notify("Plus d'AP ce mois-ci !"); return; }

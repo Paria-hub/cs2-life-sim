@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`101` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`105` Vitest tests, `0` build errors).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |
@@ -60,7 +60,7 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 
 ## 4. Quality, Testing & Release
 
-- **Unit Tests**: `npm test` (**Vitest**, `101/101` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–HY).
+- **Unit Tests**: `npm test` (**Vitest**, `105/105` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–IG).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
 
@@ -110,3 +110,4 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots HJ–HN (v0.0.1+ Strict JSON Types, `vs` Verdict, Season Summary & Offline `HofTab`):** strict primitive type check (`invalid_types`) + `\u061C`/`\u2060-\u2064`/`\uFEFF` strip + `Math.floor` (`parseCareerJsonExport`), overall score + win/loss deltas in JSON comparator (`HofTab`), 6-lang **`📅 Career · ${year}`** card (separate Majors/S-Tier) (`buildAnnualSeasonSnapshot` in `HofTab` & `StructureTab`), `HofTab` kept in main bundle for 100% offline PWA resilience, `99/99` Vitest, bundle **`350.15 kB` / `341.94 KiB < 360 KiB`**, revision `2026-12-26-r79`.
 - **Lots HO–HT (v0.0.1+ `100/100` Tests Milestone: Real 50/50 Knife Round, Halftime `CT↔T`, Copy Verdict & SW `v2`):** `resolveKnifeRoundEntry` (AI best-side pick on loss), one-shot MR12/MR15 halftime `CT ↔ T` swap (`$800`/`lossStreak` reset & `MAP_SIDE_BIAS_EXT` flip), `buildCareerCompareVerdictText` + **`📋 Copy Verdict`** (`HofTab`), `cs2-life-sim-pwa-v2` cache (`sw.js`), `Moves ${year}` tooltip (`StructureTab`) & E2E veto stability, **`100/100`** Vitest, bundle **`351.62 kB` / `343.38 KiB < 360 KiB`**, revision `2026-12-26-r80`.
 - **Lots HU–HY (v0.0.1+ `ESEA` MatchRoom, `startSide → endSide` / `HT` Trace & `MR3` Overtime):** `applyEseaLeagueResult` (`skipCoreStats`, `500M` cap, active-pass & `14/14` guard) + **`🎮 Play in MatchRoom`** (`EseaTab` → `App.tsx`, `clearPendingMatch` + `cancelSubmitRef` unmount guard, no double `eseaRankIdx` promotion, guarded tab/Skip/`Next Month`), `startSide` / `halftimeScore` (`0–29`) / `overtimePlayed` (`MatchRoom` + `FaceitTab` + `saveManager` sanitizing `eseaState` `wins+losses ≤ 14` & unique `isPlayer`), real `MR3` Overtime from `12–12` (`$10,000`, side swap every 3 rounds, ends `16–14`, pistol disabled in OT, `11–10` → `13–11`, monotonic `simulateHeadlessMatchToEnd`), 6-lang `Save AWP` tooltip & explicit `Copy Verdict` toast E2E, `101/101` Vitest, bundle **`354.07 kB` / `345.77 KiB < 360 KiB`**, revision `2026-12-26-r81`.
+- **Lots HZ–IG (v0.0.1+ Day-1 Realism Overhaul & Strict `5/5` Rule):** Real HLTV Mercato Feed (`buildRealHltvMercatoFeed`, zero fake `OFFICIAL`/`BENCH`, word-boundary dedup, real loans, `s1mple` synced to `NAVI`, authentic MR12 scores); `isRealHltvPro` (`Nexo` isolated in `Friends`, auto-unlock `metPros` on sign, legible stars); strict **`15–19`** `getEraProspects` (excludes Top 15/T1 starters, live teams, `2027+` `NEWGEN`); realistic **Gear Sponsors** (`Pro OR 25k–250k subs`), **`Seek Team`** capped at **`+250 Elo`** (6 langs), Day-1 gates on `HLTV Confirmed`, Insider Mode (no same-club leaks), PR, Charity, Mentors, Watch Party, `Twitch`/`Kick`/`Merch`, Stratbook, RMR, Media Day, Gaming House, HLTV Desk & **CS2 Anti-Cheat Demo Review**; readable Agent/Sponsor buttons (`btn btn-sm`, `majorsInTeam >= 0`); strict **`5/5`** parity (`getActiveRosterCount`, `normalizeWorldRosterToFive`, `fillPlayerRosterEmergency` synced with `worldState` + `teammates` protection, `4/5` match locks in `App`/`EseaTab`/`CompsTab`); `ESEA` `sub-tick` 6-lang & OT pistol banner; **`105/105`** Vitest, bundle **`362.55 kB` / `354.05 KiB < 360 KiB`**, Playwright **`20/20`**, revision `2026-12-26-r82`.

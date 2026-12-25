@@ -428,11 +428,18 @@ export function claimAnnualLoyaltyBonus(state: PlayerState): { ok: boolean; next
   };
 }
 
+export function canHostWatchParty(state: PlayerState): { ok: boolean; reason: string } {
+  if (state.contract || state.twitchSubs >= 200 || state.fans >= 1500) return { ok: true, reason: "" };
+  return { ok: false, reason: "Pro OU ≥ 200 subs Twitch OU ≥ 1 500 fans requis." };
+}
+
 // ── LOT DK — Watch Parties & Pro Video Collabs ───────────────────────────────
 export function hostMajorWatchParty(
   state: PlayerState,
   customRng?: () => number
 ): { ok: boolean; next: PlayerState; msg: string } {
+  const elig = canHostWatchParty(state);
+  if (!elig.ok) return { ok: false, next: state, msg: elig.reason };
   const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   if (state.watchPartyMonthKey === mk) {
     return { ok: false, next: state, msg: "Watch Party déjà organisée ce mois-ci." };

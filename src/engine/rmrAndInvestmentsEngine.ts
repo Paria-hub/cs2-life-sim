@@ -19,6 +19,12 @@ export const REAL_ESTATE_DEFS: readonly RealEstateDef[] = [
   { id: "gaming_house", name: "Gaming House T1", cost: 65000, monthlyIncome: 400, energyBonus: 12, desc: "+400 $/m, +12 ⚡/mois, +4 PRAC" }
 ];
 
+export function canPlayOpenQualifier(state: PlayerState): { ok: boolean; reason: string } {
+  const hasTeam = Boolean(state.contract || state.academy || state.ownTeam || state.customTeam.members.length >= 4);
+  if (hasTeam && state.elo >= 1800) return { ok: true, reason: "" };
+  return { ok: false, reason: "Équipe 5/5 (ou contrat) ET ≥ 1 800 Elo requis." };
+}
+
 export function playOpenQualifierMatch(state: PlayerState): {
   ok: boolean;
   won: boolean;
@@ -26,6 +32,8 @@ export function playOpenQualifierMatch(state: PlayerState): {
   reason?: string;
 } {
   if (state.banType || state.ended) return { ok: false, won: false, next: state, reason: "Carrière terminée ou bannie." };
+  const elig = canPlayOpenQualifier(state);
+  if (!elig.ok) return { ok: false, won: false, next: state, reason: elig.reason };
   if (state.ap < 1) return { ok: false, won: false, next: state, reason: "1 AP requis." };
 
   const halfYearKey = `${state.year}-H${state.month < 6 ? 1 : 2}`;
@@ -58,7 +66,14 @@ export function playOpenQualifierMatch(state: PlayerState): {
   };
 }
 
+export function canRunMajorMediaDay(state: PlayerState): { ok: boolean; reason: string } {
+  if (Boolean(state.contract && state.contract.tier <= 2) || Boolean(state.activeMajorBracket)) return { ok: true, reason: "" };
+  return { ok: false, reason: "Pro T1/T2 ou Major Bracket actif requis." };
+}
+
 export function runMajorMediaDay(state: PlayerState): { ok: boolean; next: PlayerState; reason?: string } {
+  const elig = canRunMajorMediaDay(state);
+  if (!elig.ok) return { ok: false, next: state, reason: elig.reason };
   const mk = getMonthKey(state.year, state.month);
   if (state.mediaDayMonthKey === mk) return { ok: false, next: state, reason: "Media Day déjà effectué ce mois." };
   if (state.ap < 1) return { ok: false, next: state, reason: "1 AP requis." };

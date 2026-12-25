@@ -3,6 +3,7 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { ESEA_OFFICIAL_RANKS, MAPS } from "../../data/gameData";
 import { applyEseaLeagueResult } from "../../engine/matchRoomEngine";
+import { isPlayerRosterIncomplete } from "../../engine/mercatoEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
 
@@ -51,7 +52,7 @@ const PASS_OFFERS: ReadonlyArray<{
     label: "ESEA League Pass — 1 mois",
     price: 12,
     duration: "1 mois",
-    perks: ["Accès ladder officiel 14 rangs", "Matchs de ligue EU/NA classés", "Serveurs 128-tick anti-cheat"]
+    perks: ["Accès ladder officiel 14 rangs", "Matchs de ligue EU/NA classés", "Serveurs sub-tick officiels + anti-cheat ESEA"]
   },
   {
     id: "season",
@@ -172,7 +173,25 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
 
   const runLeagueMatch = (simulated: boolean) => {
     if (!passActive) {
-      notify("Active un ESEA League Pass (1 mois ou Saison 3 mois) pour jouer en ligue.");
+      notify(pickLang(lang, {
+        fr: "Active un ESEA League Pass (1 mois ou Saison 3 mois) pour jouer en ligue.",
+        en: "Activate an ESEA League Pass (1 mo or 3 mo season) to play.",
+        es: "Activa un ESEA League Pass para jugar.",
+        pt: "Ative um ESEA League Pass para jogar.",
+        ru: "Активируйте ESEA League Pass для игры.",
+        de: "Aktiviere einen ESEA League Pass zum Spielen."
+      }));
+      return;
+    }
+    if (isPlayerRosterIncomplete(state)) {
+      notify(pickLang(lang, {
+        fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.",
+        en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.",
+        es: "⚠️ Plantilla incompleta (4/5) — añade un 5.º jugador.",
+        pt: "⚠️ Elenco incompleto (4/5) — adicione um 5.º jogador.",
+        ru: "⚠️ Неполный состав (4/5) — добавь 5-го игрока.",
+        de: "⚠️ Unvollständiges Roster (4/5) — 5. Spieler nötig."
+      }));
       return;
     }
     if (seasonFinished) {
@@ -218,13 +237,14 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
       rating,
       eloDelta,
       side,
-      simulated
+      simulated,
+      lang
     });
     onUpdate(res.next, `${res.log} (${formatDate(state)})`);
     notify(
       res.won
-        ? `✅ Victoire ESEA ${myRounds}-${oppRounds} vs ${chosenOpp.name}${res.promotedText}`
-        : `❌ Défaite ESEA ${myRounds}-${oppRounds} vs ${chosenOpp.name}${res.demotedText}`
+        ? `✅ ${pickLang(lang, { fr: "Victoire ESEA", en: "ESEA Win", es: "Victoria ESEA", pt: "Vitória ESEA", ru: "Победа ESEA", de: "ESEA-Sieg" })} ${myRounds}-${oppRounds} vs ${chosenOpp.name}${res.promotedText}`
+        : `❌ ${pickLang(lang, { fr: "Défaite ESEA", en: "ESEA Loss", es: "Derrota ESEA", pt: "Derrota ESEA", ru: "Поражение ESEA", de: "ESEA-Niederlage" })} ${myRounds}-${oppRounds} vs ${chosenOpp.name}${res.demotedText}`
     );
   };
 
@@ -423,7 +443,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
             {onPlayMatchRoom && (
               <button
                 className="btn btn-primary btn-sm"
-                disabled={!passActive || seasonFinished || state.ap <= 0 || state.stats.energy < 16}
+                disabled={!passActive || seasonFinished || state.ap <= 0 || state.stats.energy < 16 || isPlayerRosterIncomplete(state)}
                 onClick={() => {
                   const opps = standings.filter((t) => !t.isPlayer);
                   const chosen = opps[rand(0, opps.length - 1)];
@@ -442,20 +462,20 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
             )}
             <button
               className="btn btn-primary btn-sm"
-              disabled={!passActive || seasonFinished || state.ap <= 0}
+              disabled={!passActive || seasonFinished || state.ap <= 0 || isPlayerRosterIncomplete(state)}
               onClick={() => runLeagueMatch(false)}
             >
-              ▶ Jouer match de ligue (-1 AP)
+              ▶ {pickLang(lang, { fr: "Jouer match de ligue (-1 AP)", en: "Play league match (-1 AP)", es: "Jugar partido (-1 AP)", pt: "Jogar partida (-1 AP)", ru: "Сыграть матч (-1 AP)", de: "Ligamatch spielen (-1 AP)" })}
             </button>
             <button
               className="btn btn-sm"
-              disabled={!passActive || seasonFinished}
+              disabled={!passActive || seasonFinished || state.ap <= 0 || isPlayerRosterIncomplete(state)}
               onClick={() => runLeagueMatch(true)}
             >
-              ⚡ Simuler match
+              ⚡ {pickLang(lang, { fr: "Simuler match", en: "Sim match", es: "Simular partido", pt: "Simular partida", ru: "Симулировать", de: "Match simulieren" })}
             </button>
-            <button className="btn btn-sm" onClick={resetSeason}>
-              🔄 Nouvelle saison
+            <button className="btn btn-sm" disabled={!passActive || !seasonFinished} onClick={resetSeason}>
+              🔄 {pickLang(lang, { fr: "Nouvelle saison", en: "New season", es: "Nueva temporada", pt: "Nova temporada", ru: "Новый сезон", de: "Neue Saison" })}
             </button>
           </div>
         </div>

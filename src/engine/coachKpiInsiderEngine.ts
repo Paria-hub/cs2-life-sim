@@ -1,4 +1,4 @@
-import { getEraTeams, PRO_PLAYERS } from "../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS } from "../data/gameData";
 import type { PlayerState, RoleId, SocialPost } from "../types/game";
 import { appendSocialPosts } from "./socialFeedEngine";
 import { clamp } from "./utils";
@@ -112,6 +112,11 @@ export function evaluateCoachKpiMonthly(state: PlayerState): { next: PlayerState
   };
 }
 
+export function canPublishInsiderLeak(state: PlayerState): { ok: boolean; reason: string } {
+  if (state.contract || state.fans >= 1500 || state.elo >= 2000) return { ok: true, reason: "" };
+  return { ok: false, reason: "Pro OU ≥ 1 500 fans OU ≥ 2 000 Elo requis." };
+}
+
 /**
  * LOT AD — Insider / Esports Journalist Leaks on X Pulse.
  */
@@ -119,25 +124,36 @@ export function generateInsiderLeakChoices(
   state: PlayerState
 ): Array<{ id: string; headline: string; targetTeam: string; targetPlayer: string; confidence: "verified" | "risky" }> {
   const teams = getEraTeams(state.year).filter((t) => t.tier <= 2);
-  const pros = PRO_PLAYERS.filter((p) => state.year >= p.eraStart && state.year <= p.eraEnd);
-  const t1 = teams[0]?.name ?? "NAVI";
-  const t2 = teams[Math.min(2, teams.length - 1)]?.name ?? "G2 Esports";
-  const p1 = pros[0]?.name ?? "ZywOo";
-  const p2 = pros[Math.min(3, pros.length - 1)]?.name ?? "NiKo";
+  const pros = PRO_PLAYERS.filter((p) => isRealHltvPro(p) && state.year >= p.eraStart && state.year <= p.eraEnd);
+  const rosters = state.worldState?.rosters;
+  const findTeam = (playerName: string, fallback: string) => {
+    if (rosters) {
+      for (const [tm, list] of Object.entries(rosters)) {
+        if (list.some((m) => m.name.toLowerCase() === playerName.toLowerCase())) return tm;
+      }
+    }
+    return fallback;
+  };
+  const p1 = pros[0] ?? { name: "ZywOo", team: "Team Vitality" };
+  const p1Team = findTeam(p1.name, p1.team);
+  const t1 = teams.find((t) => t.name !== p1Team)?.name ?? "NAVI";
+  const p2 = pros.find((p) => p.name !== p1.name) ?? pros[1] ?? { name: "NiKo", team: "Falcons" };
+  const p2Team = findTeam(p2.name, p2.team);
+  const t2 = teams.find((t) => t.name !== p2Team && t.name !== t1)?.name ?? teams.find((t) => t.name !== p2Team)?.name ?? "G2 Esports";
   const mk = monthKeyOf(state);
   return [
     {
       id: `leak-${mk}-v`,
-      headline: `Sources confirm ${t1} in advanced talks with ${p1} ahead of next roster lock.`,
+      headline: `Sources confirm ${t1} in advanced talks with ${p1.name} ahead of next roster lock.`,
       targetTeam: t1,
-      targetPlayer: p1,
+      targetPlayer: p1.name,
       confidence: "verified"
     },
     {
       id: `leak-${mk}-r`,
-      headline: `BOMBSHELL: ${p2} considering shock buyout move to ${t2} — deal could collapse.`,
+      headline: `BOMBSHELL: ${p2.name} considering shock buyout move to ${t2} — deal could collapse.`,
       targetTeam: t2,
-      targetPlayer: p2,
+      targetPlayer: p2.name,
       confidence: "risky"
     }
   ];

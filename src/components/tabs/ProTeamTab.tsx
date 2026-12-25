@@ -4,7 +4,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { PRO_STAFF_ACTIONS } from "../../data/extraData";
 import { generateAmateurOpponent, getEseaPromotion } from "../../engine/betrayalEngine";
 import { generateMonthlyCoachKpi, getCoachKpiProgress } from "../../engine/coachKpiInsiderEngine";
-import { GEAR_SPONSORS, runHeadCoachPrep, signGearSponsor } from "../../engine/coachGearPodcastEngine";
+import { canSignGearSponsor, GEAR_SPONSORS, runHeadCoachPrep, signGearSponsor } from "../../engine/coachGearPodcastEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { OwnTeamState, PlayerState } from "../../types/game";
 
@@ -275,7 +275,9 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <input className="input" style={{ maxWidth: 220 }} value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder={pickLang(lang, { fr: "Nom de l'équipe", en: "Team name", es: "Nombre del equipo", pt: "Nome da equipa", ru: "Название команды" })} />
             <input className="input" style={{ maxWidth: 80 }} value={teamTag} onChange={(e) => setTeamTag(e.target.value.toUpperCase())} placeholder="TAG" maxLength={4} />
-            <button className="btn btn-primary" onClick={handleCreateOwnTeam}>{pickLang(lang, { fr: "Créer mon équipe", en: "Create my team", es: "Crear mi equipo", pt: "Criar minha equipa", ru: "Создать команду" })}</button>
+            <button className="btn btn-primary" disabled={Boolean(state.contract)} title={state.contract ? "Contrat pro actif" : undefined} onClick={handleCreateOwnTeam}>
+              {state.contract ? "🔒 " : ""}{pickLang(lang, { fr: "Créer mon équipe", en: "Create my team", es: "Crear mi equipo", pt: "Criar minha equipa", ru: "Создать команду", de: "Mein Team erstellen" })}
+            </button>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -421,22 +423,34 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
           <h2>🖱️ {pickLang(lang, { fr: "Sponsors Équipementiers", en: "Gear Sponsors", es: "Patrocinadores Hardware", pt: "Patrocinadores Hardware", ru: "Спонсоры девайсов", de: "Hardware-Sponsoren" })}</h2>
-          <span className="tag tag-gold">{state.gearSponsor ? `✅ ${state.gearSponsor.name}` : "Aucun contrat"}</span>
+          <span className="tag tag-gold">
+            {state.gearSponsor
+              ? `✅ ${state.gearSponsor.name}`
+              : pickLang(lang, { fr: "Aucun contrat", en: "No contract", es: "Sin contrato", pt: "Sem contrato", ru: "Нет контракта", de: "Kein Vertrag" })}
+          </span>
         </div>
         <div className="grid-auto">
           {GEAR_SPONSORS.map((gs) => {
             const active = state.gearSponsor?.id === gs.id;
+            const elig = canSignGearSponsor(state, gs);
             return (
-              <div key={gs.id} className="schedule-box" style={{ marginBottom: 0 }}>
-                <strong>{gs.name}</strong>
+              <div key={gs.id} className="schedule-box" style={{ marginBottom: 0, opacity: !active && !elig.ok ? 0.72 : 1 }}>
+                <strong>{!active && !elig.ok ? "🔒 " : ""}{gs.name}</strong>
                 <div className="muted" style={{ fontSize: 11.5 }}>
-                  +${gs.monthlyPay}/mois • Major +${gs.majorBonus} • +{gs.statBonus} {gs.statKey} ({gs.minElo} Elo, {gs.minSubs} subs)
+                  +${gs.monthlyPay}/{pickLang(lang, { fr: "m", en: "mo", es: "m", pt: "m", ru: "мес", de: "M" })} • Major +${gs.majorBonus} • +{gs.statBonus} {gs.statKey}
+                </div>
+                <div className="muted" style={{ fontSize: 10.5, marginTop: 2 }}>
+                  {elig.ok
+                    ? (active
+                        ? pickLang(lang, { fr: "✅ Contrat actif", en: "✅ Active deal", es: "✅ Contrato activo", pt: "✅ Contrato ativo", ru: "✅ Активен", de: "✅ Aktiv" })
+                        : pickLang(lang, { fr: "✅ Éligible", en: "✅ Eligible", es: "✅ Elegible", pt: "✅ Elegível", ru: "✅ Доступно", de: "✅ Berechtigt" }))
+                    : `🔒 ${elig.reason}`}
                 </div>
                 <button
                   type="button"
                   className={`btn btn-sm ${active ? "btn-primary" : ""}`}
                   style={{ marginTop: 8 }}
-                  disabled={active}
+                  disabled={active || !elig.ok}
                   onClick={() => {
                     const res = signGearSponsor(state, gs.id);
                     if (!res.ok) { notify(res.msg); return; }
@@ -444,7 +458,11 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     notify(res.msg);
                   }}
                 >
-                  {active ? "✅ Actif" : "Signer"}
+                  {active
+                    ? pickLang(lang, { fr: "✅ Actif", en: "✅ Active", es: "✅ Activo", pt: "✅ Ativo", ru: "✅ Активен", de: "✅ Aktiv" })
+                    : !elig.ok
+                      ? pickLang(lang, { fr: "🔒 Verrouillé", en: "🔒 Locked", es: "🔒 Bloqueado", pt: "🔒 Bloqueado", ru: "🔒 Закрыто", de: "🔒 Gesperrt" })
+                      : pickLang(lang, { fr: "Signer", en: "Sign", es: "Firmar", pt: "Assinar", ru: "Подписать", de: "Unterschreiben" })}
                 </button>
               </div>
             );

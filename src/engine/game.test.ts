@@ -46,7 +46,7 @@ import { FAMILY_ORIGINS, rollFamilyOrigin, rollStartingTrait, STARTING_TRAITS, t
 import { resolveTeamLogoFile, TEAM_ERA_LOGOS } from "../data/teamEraLogoManifest";
 import { TEAMS } from "../data/gameData";
 import { createNewCareer, generateTeammates } from "./gameLogic";
-import { ACADEMIES, ESEA_OFFICIAL_RANKS, getAvailableJobs, getEraTeams, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
+import { ACADEMIES, ESEA_OFFICIAL_RANKS, getAvailableJobs, getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
 import { ONLINE_CUPS } from "../data/tournamentsData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear, REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
 import { applyYearlyAgeDecline, calcMaxBetStake, checkHofObjectives, clampStatsToAgeCaps, getAgeStatCaps, getMonthlyLivingCost } from "./balanceEngine";
@@ -96,20 +96,24 @@ import {
   buildCareerEconomySummary,
   buildMercatoCsv,
   buildProMarketProfile,
+  buildRealHltvMercatoFeed,
   claimAgentAnnualGoal,
   claimCaptainRosterGoal,
   computePlayerBuyout,
   computeTeamMercatoNeeds,
   computeTeamValuationSummary,
+  ensureFiveActiveRoster,
   execute3TeamTrade,
   executeBuyoutOr2TeamTrade,
   extendTeammateContract,
+  fillPlayerRosterEmergency,
   findCompatibleThirdTeam,
   getCaptainRosterGoalProgress,
   getDeadlineDayStatus,
   getAgentAnnualGoal,
   getDefaultOrgBudget,
   getEraProspects,
+  isPlayerRosterIncomplete,
   loanPlayerOut,
   recallLoanEarly,
   requestDuoPackTransfer,
@@ -1404,8 +1408,13 @@ describe("QA Red-Team Regression Guards", () => {
     const eq = equipLoadoutSkin(tu.next, "rifleId", tu.next.skins[0]!.id);
     expect(eq.equippedLoadout?.rifleId).toBe(tu.next.skins[0]!.id);
 
-    // Lot C: Stratbook & Exclusive Stream Deal
-    const stRes = trainStratbookEntry(eq, "mirage_a_split");
+    // Lot C: Stratbook (requires team/contract) & Exclusive Stream Deal
+    const eqWithTeam: PlayerState = {
+      ...eq,
+      contract: { teamName: "TestT2", tier: 2, country: "🇫🇷", salary: 2500, yearsTotal: 1, monthsLeft: 12, monthsPlayed: 1, matchesInTeam: 2, trust: 70, benched: false, isTop5: false, minRating: 1, minMatches: 1, minPrac: 0, minChemistry: 0, majorsAtSign: 0, teammates: [] }
+    };
+    expect(trainStratbookEntry(eq, "mirage_a_split").ok).toBe(false);
+    const stRes = trainStratbookEntry(eqWithTeam, "mirage_a_split");
     expect(stRes.ok).toBe(true);
     const dealRes = signExclusiveStreamDeal(stRes.next, "Twitch");
     expect(dealRes.ok).toBe(true);
@@ -1422,8 +1431,15 @@ describe("QA Red-Team Regression Guards", () => {
     const c = createNewCareer({ name: "FantasyPro", originId: "eu", role: "IGL", startYear: 2026, birthYear: 2004, difficulty: "normal" });
     c.money = 50000;
 
-    // Lot E: Open Qualifier & Media Day
-    const oqRes = playOpenQualifierMatch(c);
+    // Lot E: Open Qualifier & Media Day (require team/Elo & T1/T2 or Major)
+    expect(playOpenQualifierMatch(c).ok).toBe(false);
+    expect(runMajorMediaDay(c).ok).toBe(false);
+    const cPro: PlayerState = {
+      ...c,
+      elo: 2000,
+      contract: { teamName: "TestT2", tier: 2, country: "🇪🇺", salary: 3000, yearsTotal: 1, monthsLeft: 12, monthsPlayed: 1, matchesInTeam: 2, trust: 70, benched: false, isTop5: false, minRating: 1, minMatches: 1, minPrac: 0, minChemistry: 0, majorsAtSign: 0, teammates: [] }
+    };
+    const oqRes = playOpenQualifierMatch(cPro);
     expect(oqRes.ok).toBe(true);
     const mdRes = runMajorMediaDay(oqRes.next);
     expect(mdRes.ok).toBe(true);
@@ -1510,7 +1526,7 @@ describe("QA Red-Team Regression Guards", () => {
     hard.hackusations = 1;
     expect(getHardcoreLegacyMultiplier(hard)).toBe(1.35);
 
-    const pr = runImageRedemptionPr(hard, "charity_stream");
+    const pr = runImageRedemptionPr({ ...hard, fans: 5500 }, "charity_stream");
     expect(pr.ok).toBe(true);
     expect(pr.next.suspicion).toBe(17);
     expect(pr.next.hackusations).toBe(0);
@@ -1707,14 +1723,14 @@ describe("QA Red-Team Regression Guards", () => {
     expect(coachPrep.ok).toBe(true);
     expect(coachPrep.next.pracLevel).toBeGreaterThan(coachCareer.pracLevel);
 
-    const gs = signGearSponsor({ ...coachPrep.next, elo: 2200, ytSubs: 600 }, "logitech");
+    const gs = signGearSponsor({ ...coachPrep.next, elo: 2200, ytSubs: 60_000 }, "logitech");
     expect(gs.ok).toBe(true);
     const gsTick = tickGearSponsorMonthly(gs.next);
     expect(gsTick.next.money).toBeGreaterThan(gs.next.money);
 
-    const pod = appearOnPodcast(gsTick.next, "analyst");
+    const pod = appearOnPodcast({ ...gsTick.next, elo: 2900, fans: 6000 }, "analyst");
     expect(pod.ok).toBe(true);
-    expect(pod.next.fans).toBeGreaterThan(gsTick.next.fans);
+    expect(pod.next.fans).toBeGreaterThan(6000);
 
     const cmpCode = buildCareerCompareCode(pod.next);
     const parsedCmp = parseCareerCompareCode(cmpCode);
@@ -1844,9 +1860,9 @@ describe("QA Red-Team Regression Guards", () => {
     expect(pf.totalValue).toBeGreaterThan(1000);
     expect(pf.goldCount).toBe(1);
 
-    const chRes = runCharityShowmatch({ ...sch.next, fans: 3000, ap: 2, suspicion: 20 });
+    const chRes = runCharityShowmatch({ ...sch.next, fans: 5500, ap: 2, suspicion: 20 });
     expect(chRes.ok).toBe(true);
-    expect(chRes.next.fans).toBe(3800);
+    expect(chRes.next.fans).toBe(6300);
     expect(chRes.next.suspicion).toBe(10);
     expect(runCharityShowmatch(chRes.next).ok).toBe(false);
 
@@ -2062,7 +2078,7 @@ describe("QA Red-Team Regression Guards", () => {
           : startLiveCoachBo3({ ...fuzzed, ap: 6, liveCoachMatch: undefined }).next;
         fuzzed = stepLiveCoachBo3(lc, lc.liveCoachMatch!.timeoutsLeft > 0).next;
       } else if (op === 3) {
-        fuzzed = tickGearSponsorMonthly(signGearSponsor({ ...fuzzed, elo: 2400 }, "zowie").next).next;
+        fuzzed = tickGearSponsorMonthly(signGearSponsor({ ...fuzzed, ytSubs: 30_000 }, "zowie").next).next;
       } else {
         saveToSlot(4, fuzzed);
         fuzzed = loadFromSlot(4)!;
@@ -5254,5 +5270,144 @@ describe("QA Red-Team Regression Guards", () => {
     );
     expect(skippedHalf.next.pistolR13Done).toBe(true);
     expect(isPistolWindowAvailable(skippedHalf.next)).toBeNull();
+  });
+
+  it("Lot HZ-IA (r82 — #102): Real HLTV Mercato feed (zero fake OFFICIEL/duplicates) & Nexo strictly excluded from real pros", () => {
+    const day1 = createNewCareer({ name: "Realist", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    const feedEmpty = buildRealHltvMercatoFeed(day1, 0);
+    expect(feedEmpty).toHaveLength(4);
+    expect(feedEmpty.some((x) => x.tag === "OFFICIEL")).toBe(false);
+    expect(feedEmpty.some((x) => x.player.toLowerCase() === "nexo")).toBe(false);
+    expect(new Set(feedEmpty.map((x) => x.player.toLowerCase())).size).toBe(feedEmpty.length);
+
+    const withMove: PlayerState = {
+      ...day1,
+      mercatoHistory: [{ id: "m1", year: 2027, month: 0, mode: "ai_trade", summary: "m0NESY → Team Spirit", cashDelta: 1_080_000 }]
+    };
+    const feedReal = buildRealHltvMercatoFeed(withMove, 2);
+    expect(feedReal[0]?.tag).toBe("OFFICIEL");
+    expect(feedReal[0]?.player).toBe("m0NESY");
+    expect(feedReal.filter((x) => x.player.toLowerCase() === "m0nesy")).toHaveLength(1);
+    expect(isRealHltvPro({ id: "duo_fr", team: "Ami Faceit" })).toBe(false);
+    expect(getRoleHeadToHeadComparison(day1).legendTeam).not.toContain("Ami Faceit");
+  });
+
+  it("Lot IB (r82 — #103): Scout Youth Prodigies strict 15-19 age, excludes T1 starters & uses live rosters / Newgens", () => {
+    const day1 = createNewCareer({ name: "ScoutCheck", originId: "FR", role: "Entry", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    const p2027 = getEraProspects(2027, day1.worldState?.rosters);
+    expect(p2027.length).toBeGreaterThan(0);
+    for (const p of p2027) {
+      expect(p.ageNow).toBeGreaterThanOrEqual(15);
+      expect(p.ageNow).toBeLessThanOrEqual(19);
+    }
+    const names = p2027.map((p) => p.name);
+    expect(names).not.toContain("m0NESY");
+    expect(names).not.toContain("b1t");
+    expect(names).not.toContain("donk");
+    expect(names).not.toContain("Jimpphat");
+    expect(names).not.toContain("kyousuke");
+    expect(p2027.every((p) => p.isNewgen)).toBe(true);
+  });
+
+  it("Lot IC (r82 — #104): Day-1 realism gates (Gear Sponsors OR rule, HLTV Confirmed, PR, Charity)", () => {
+    const day1 = createNewCareer({ name: "Rookie", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    // Rejected on Day 1 (1000 Elo, 120 fans, 85 subs, no contract)
+    expect(signGearSponsor(day1, "zowie").ok).toBe(false);
+    expect(signGearSponsor({ ...day1, elo: 2200, ytSubs: 600 }, "logitech").ok).toBe(false);
+    expect(appearOnPodcast(day1, "diplomat").ok).toBe(false);
+    expect(runImageRedemptionPr({ ...day1, money: 1000 }, "press_conf").ok).toBe(false);
+    expect(runImageRedemptionPr({ ...day1, money: 1000 }, "charity_stream").ok).toBe(false);
+    expect(runCharityShowmatch({ ...day1, fans: 2000 }).ok).toBe(false);
+
+    // Allowed via big creator OR pro contract
+    expect(signGearSponsor({ ...day1, ytSubs: 25_000 }, "zowie").ok).toBe(true);
+    expect(signGearSponsor({ ...day1, ytSubs: 60_000 }, "logitech").ok).toBe(true);
+    expect(signGearSponsor({ ...day1, ytSubs: 120_000 }, "razer").ok).toBe(true);
+    expect(signGearSponsor({ ...day1, ytSubs: 250_000 }, "wooting").ok).toBe(true);
+    expect(signGearSponsor({ ...day1, contract: { teamName: "TestT3", tier: 3, country: "🇫🇷", salary: 1000, yearsTotal: 1, monthsLeft: 12, monthsPlayed: 0, matchesInTeam: 0, trust: 70, benched: false, isTop5: false, minRating: 1, minMatches: 1, minPrac: 0, minChemistry: 0, majorsAtSign: 0, teammates: [] } }, "zowie").ok).toBe(true);
+    expect(appearOnPodcast({ ...day1, elo: 2800, fans: 5000 }, "analyst").ok).toBe(true);
+    expect(runImageRedemptionPr({ ...day1, money: 1000, hackusations: 20 }, "press_conf").ok).toBe(true);
+  });
+
+  it("Lot ID-IE (r82 — #105): Strict 5/5 active roster guard, ESEA 6-lang messages & OT 21-21 sudden death", () => {
+    const base = createNewCareer({ name: "Cap5", originId: "FR", role: "IGL", startYear: 2027, birthYear: 2004, difficulty: "normal" });
+    const fourOfFive: PlayerState = {
+      ...base,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 10_000, yearsTotal: 2, monthsLeft: 24,
+        monthsPlayed: 1, matchesInTeam: 5, trust: 70, benched: false, isTop5: true, minRating: 1, minMatches: 1,
+        minPrac: 0, minChemistry: 0, majorsAtSign: 0,
+        teammates: [
+          { id: "t1", name: "A", flag: "🇫🇷", role: "AWPer", age: 22, affinity: 60, rating: 1.2 },
+          { id: "t2", name: "B", flag: "🇫🇷", role: "Entry", age: 23, affinity: 60, rating: 1.1 },
+          { id: "t3", name: "C", flag: "🇫🇷", role: "Lurker", age: 24, affinity: 60, rating: 1.05 }
+        ]
+      }
+    };
+    expect(isPlayerRosterIncomplete(fourOfFive)).toBe(true);
+    const filled = fillPlayerRosterEmergency(fourOfFive, "standin");
+    expect(filled.ok).toBe(true);
+    expect(isPlayerRosterIncomplete(filled.next)).toBe(false);
+    expect(filled.next.contract!.teammates).toHaveLength(4);
+    expect(filled.next.contract!.trust).toBe(65);
+    const addedMateName = filled.next.contract!.teammates[3]!.name;
+    expect(filled.next.worldState?.rosters["Team Vitality"]?.some((r) => r.name === addedMateName)).toBe(true);
+    expect(filled.next.worldState?.rosters["Team Vitality"]).toHaveLength(5);
+
+    // Real AI TRADE & loan dedup in buildRealHltvMercatoFeed + Insider leak never targets player's own team
+    const richFeed = buildRealHltvMercatoFeed({
+      ...base,
+      mercatoHistory: [
+        { id: "ai1", year: 2027, month: 0, mode: "ai_trade", summary: "AI TRADE : m0NESY (Falcons) ↔ sh1ro (Team Spirit)", cashDelta: 0 },
+        { id: "ln1", year: 2027, month: 0, mode: "sell", summary: "PRÊT 6m : ropz prêté à G2 Esports", cashDelta: 0 }
+      ],
+      activeLoans: [{ playerName: "ropz", fromTeam: "Team Vitality", toTeam: "G2 Esports", monthsLeft: 6, originalRole: "Lurker", originalRating: 1.19 }]
+    }, 0);
+    expect(richFeed.filter((x) => x.player.toLowerCase() === "ropz")).toHaveLength(1);
+    expect(richFeed.filter((x) => x.player.toLowerCase() === "m0nesy")).toHaveLength(1);
+    // Short player name "Al" must NOT false-match inside "Falcons"
+    const shortFeed = buildRealHltvMercatoFeed({
+      ...base,
+      name: "Al",
+      mercatoHistory: [{ id: "wb1", year: 2027, month: 0, mode: "ai_trade", summary: "AI TRADE : m0NESY (Falcons) ↔ sh1ro (Team Spirit)", cashDelta: 0 }]
+    }, 0);
+    expect(shortFeed[0]?.player).not.toBe("Al");
+    const leaks = generateInsiderLeakChoices(base);
+    for (const lk of leaks) {
+      const liveClub = Object.entries(base.worldState?.rosters ?? {}).find(([, r]) => r.some((m) => m.name === lk.targetPlayer))?.[0];
+      expect(lk.targetTeam).not.toBe(liveClub);
+    }
+
+    // AI roster auto-fill to 5/5
+    const truncatedWorld = {
+      ...base.worldState!,
+      rosters: { ...base.worldState!.rosters, Falcons: (base.worldState!.rosters["Falcons"] ?? []).slice(0, 3) }
+    };
+    const repaired = ensureFiveActiveRoster(truncatedWorld, "Falcons", 2027, 0);
+    expect(repaired?.rosters["Falcons"]).toHaveLength(5);
+
+    // Sudden death 21-21 -> 22-21 / 21-22 & ESEA 6 languages
+    const mr12 = createHeadlessMatchState(base, () => 0.1);
+    const sdWin = simulateHeadlessMatchToEnd({ ...mr12, phase: "play" as const, us: 21, them: 21, overtimeActive: true }, base, () => 0.01);
+    expect(sdWin.record.score).toBe("22-21");
+    const sdLose = simulateHeadlessMatchToEnd({ ...mr12, phase: "play" as const, us: 21, them: 21, overtimeActive: true }, base, () => 0.99);
+    expect(sdLose.record.score).toBe("21-22");
+
+    const passState: PlayerState = {
+      ...base, eseaRankIdx: 2,
+      eseaState: { passPlan: "season", passMonthsLeft: 3, rankProgress: 60, seasonNumber: 1, standings: [] }
+    };
+    for (const lang of ["fr", "en", "es", "pt", "ru", "de"] as const) {
+      const res = applyEseaLeagueResult(passState, {
+        oppId: "opp_1", oppName: "Nordic Wolves", oppFlag: "🇸🇪", map: "Nuke",
+        myRounds: 13, oppRounds: 9, rating: 1.2, eloDelta: 20, side: "CT", skipCoreStats: true, lang, rng: () => 0.5
+      });
+      expect(res.promotedText.length).toBeGreaterThan(0);
+    }
+    const enExp = applyEseaLeagueResult({ ...passState, eseaState: { ...passState.eseaState!, passMonthsLeft: 0 } }, {
+      oppId: "opp_1", oppName: "Nordic Wolves", oppFlag: "🇸🇪", map: "Nuke",
+      myRounds: 13, oppRounds: 9, rating: 1.2, eloDelta: 20, side: "CT", lang: "en"
+    });
+    expect(enExp.log).toContain("expired");
   });
 });

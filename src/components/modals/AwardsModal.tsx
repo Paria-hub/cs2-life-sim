@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { getEraTeams, PRO_PLAYERS } from "../../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS } from "../../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear } from "../../data/rostersByEra";
 import { HISTORICAL_HLTV_AWARDS } from "../../data/teamHistory";
 import { formatMoney, formatStars, getCareerRating, getPlayerStars } from "../../engine/utils";
@@ -58,7 +58,7 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
     }
     if (rosterPool.length < 20) {
       for (const p of PRO_PLAYERS) {
-        if (seen.has(p.name)) continue;
+        if (!isRealHltvPro(p) || seen.has(p.name)) continue;
         seen.add(p.name);
         rosterPool.push({ name: p.name, team: p.team, flag: p.flag, role: p.role, rating: p.baseRating });
       }

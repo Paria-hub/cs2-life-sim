@@ -770,10 +770,13 @@ export function applyEseaLeagueResult(
     side: "CT" | "T";
     skipCoreStats?: boolean;
     simulated?: boolean;
+    lang?: "fr" | "en" | "es" | "pt" | "ru" | "de";
     rng?: () => number;
   }
 ): { next: PlayerState; log: string; won: boolean; promotedText: string; demotedText: string } {
   const rng = opts.rng ?? Math.random;
+  const lg = opts.lang ?? "fr";
+  const L = (m: { fr: string; en: string; es: string; pt: string; ru: string; de: string }) => m[lg] ?? m.fr;
   const won = opts.myRounds > opts.oppRounds;
   const roundDiff = opts.myRounds - opts.oppRounds;
   const playerTeamName =
@@ -788,7 +791,14 @@ export function applyEseaLeagueResult(
       won: false,
       promotedText: "",
       demotedText: "",
-      log: "Saison ESEA déjà terminée (14/14 matchs)."
+      log: L({
+        fr: "Saison ESEA déjà terminée (14/14 matchs).",
+        en: "ESEA season already finished (14/14 matches).",
+        es: "Temporada ESEA terminada (14/14 partidos).",
+        pt: "Temporada ESEA encerrada (14/14 jogos).",
+        ru: "Сезон ESEA завершён (14/14 матчей).",
+        de: "ESEA-Saison bereits beendet (14/14 Matches)."
+      })
     };
   }
   const passPlan = esea?.passPlan ?? "none";
@@ -799,7 +809,14 @@ export function applyEseaLeagueResult(
       won: false,
       promotedText: "",
       demotedText: "",
-      log: "Pass ESEA expiré ou inactif."
+      log: L({
+        fr: "Pass ESEA expiré ou inactif.",
+        en: "ESEA Pass expired or inactive.",
+        es: "Pase ESEA caducado o inactivo.",
+        pt: "Passe ESEA expirado ou inativo.",
+        ru: "Пропуск ESEA истёк или неактивен.",
+        de: "ESEA-Pass abgelaufen oder inaktiv."
+      })
     };
   }
   const seasonNumber = esea?.seasonNumber ?? 1;
@@ -868,11 +885,33 @@ export function applyEseaLeagueResult(
     return { ...team, wins: team.wins + sim.w, losses: team.losses + sim.l, rd: team.rd + sim.rd };
   });
 
-  const promotedText = nextRankIdx > rankIdx ? ` • 📈 Promotion ${ESEA_OFFICIAL_RANKS[nextRankIdx]} !` : "";
-  const demotedText = nextRankIdx < rankIdx ? ` • 📉 Descente ${ESEA_OFFICIAL_RANKS[nextRankIdx]}` : "";
+  const promotedText = nextRankIdx > rankIdx
+    ? L({
+        fr: ` • 📈 Promotion ${ESEA_OFFICIAL_RANKS[nextRankIdx]} !`,
+        en: ` • 📈 Promoted to ${ESEA_OFFICIAL_RANKS[nextRankIdx]}!`,
+        es: ` • 📈 Ascenso a ${ESEA_OFFICIAL_RANKS[nextRankIdx]}!`,
+        pt: ` • 📈 Promoção para ${ESEA_OFFICIAL_RANKS[nextRankIdx]}!`,
+        ru: ` • 📈 Повышение до ${ESEA_OFFICIAL_RANKS[nextRankIdx]}!`,
+        de: ` • 📈 Aufstieg in ${ESEA_OFFICIAL_RANKS[nextRankIdx]}!`
+      })
+    : "";
+  const demotedText = nextRankIdx < rankIdx
+    ? L({
+        fr: ` • 📉 Descente ${ESEA_OFFICIAL_RANKS[nextRankIdx]}`,
+        en: ` • 📉 Relegated to ${ESEA_OFFICIAL_RANKS[nextRankIdx]}`,
+        es: ` • 📉 Descenso a ${ESEA_OFFICIAL_RANKS[nextRankIdx]}`,
+        pt: ` • 📉 Rebaixamento para ${ESEA_OFFICIAL_RANKS[nextRankIdx]}`,
+        ru: ` • 📉 Понижение до ${ESEA_OFFICIAL_RANKS[nextRankIdx]}`,
+        de: ` • 📉 Abstieg in ${ESEA_OFFICIAL_RANKS[nextRankIdx]}`
+      })
+    : "";
   const cashBonus = won ? randIntWithRng(rng, 18, 45) : 0;
   const fansGain = won ? randIntWithRng(rng, 35, 95) : randIntWithRng(rng, 5, 20);
-  const modeTag = opts.skipCoreStats ? "ESEA LIVE" : opts.simulated ? "SIM" : "LIGUE";
+  const modeTag = opts.skipCoreStats
+    ? "ESEA LIVE"
+    : opts.simulated
+      ? "SIM"
+      : L({ fr: "LIGUE", en: "LEAGUE", es: "LIGA", pt: "LIGA", ru: "ЛИГА", de: "LIGA" });
   const matchRecord: MatchRecord = {
     date: `${String(state.day).padStart(2, "0")}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
     enemy: `${opts.oppFlag} ${opts.oppName}`,

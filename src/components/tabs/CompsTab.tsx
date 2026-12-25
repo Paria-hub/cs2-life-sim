@@ -5,6 +5,7 @@ import { COACH_DEFS, getLocalLansForPlayer, ONLINE_CUPS, type LocalLanDef, type 
 import { computeMapPoolWinrates, INTL_BOOTCAMPS, startIntlBootcamp } from "../../engine/realismMissionsExportEngine";
 import { findActiveNemesisRivalry } from "../../engine/captainAndTryoutEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
+import { isPlayerRosterIncomplete } from "../../engine/mercatoEngine";
 import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import {
   prepareLanTravel,
@@ -16,7 +17,7 @@ import {
   playNextMajorBracketMatch,
   startMajorBracket
 } from "../../engine/majorBracketEngine";
-import { playOpenQualifierMatch, runMajorMediaDay } from "../../engine/rmrAndInvestmentsEngine";
+import { canPlayOpenQualifier, canRunMajorMediaDay, playOpenQualifierMatch, runMajorMediaDay } from "../../engine/rmrAndInvestmentsEngine";
 import { inferRegionFromOrigin, playRegionalEvent, REGION_LABELS, REGIONAL_EVENTS, transferCompetitiveRegion } from "../../engine/regionalAndNewgenEngine";
 import { playAllStarShowmatch } from "../../engine/mentorsAndCraftEngine";
 import { adjustSeasonFatigue, skipMinorEventForRecovery } from "../../engine/grandSlamAndCareerProEngine";
@@ -86,6 +87,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const playOnline = (c: OnlineCupDef) => {
     if (state.ap <= 0) return;
+    if (isPlayerRosterIncomplete(state)) {
+      notify(pickLang(lang, { fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.", en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.", es: "⚠️ Plantilla incompleta (4/5).", pt: "⚠️ Elenco incompleto (4/5).", ru: "⚠️ Неполный состав (4/5).", de: "⚠️ Unvollständiges Roster (4/5)." }));
+      return;
+    }
     if (state.elo < c.minElo) { notify(`Elo insuffisant (${c.minElo}+ requis) !`); return; }
     if (state.pracLevel < c.minPrac) { notify(`PRAC insuffisant (${c.minPrac}% requis) !`); return; }
     const cost = state.contract ? 0 : c.entryFee;
@@ -111,6 +116,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const playLan = (lan: LocalLanDef & { isLocal: boolean; travelCost: number }) => {
     if (state.ap <= 0) return;
+    if (isPlayerRosterIncomplete(state)) {
+      notify(pickLang(lang, { fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.", en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.", es: "⚠️ Plantilla incompleta (4/5).", pt: "⚠️ Elenco incompleto (4/5).", ru: "⚠️ Неполный состав (4/5).", de: "⚠️ Unvollständiges Roster (4/5)." }));
+      return;
+    }
     if (state.elo < lan.minElo) { notify(`Elo insuffisant (${lan.minElo}+ requis) !`); return; }
     if (state.pracLevel < lan.minPrac) { notify(`PRAC insuffisant (${lan.minPrac}% requis) !`); return; }
     const comfortFee = travel === "comfort" ? 180 : 0;
@@ -208,6 +217,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 14} onClick={runPrac}>🎯 PRAC (-1 AP)</button>
           <button
             className="btn btn-sm"
+            disabled={!state.contract && !state.academy && !state.ownTeam}
             onClick={() => {
               const pool = getActiveMapPoolForDate(state.year, state.month);
               const res = startMajorBootcamp(state, "Major / IEM Prep", "Top Rival", pool.slice(0, 2));
@@ -216,10 +226,11 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify("Bootcamp Anti-Strat activé (+8% PRAC, bonus map) !");
             }}
           >
-            🏕️ Bootcamp Anti-Strat (-2 AP)
+            {(!state.contract && !state.academy && !state.ownTeam) ? "🔒 " : "🏕️ "}Bootcamp Anti-Strat (-2 AP)
           </button>
           <button
             className="btn btn-sm"
+            disabled={!state.contract && state.lansPlayed < 1}
             onClick={() => {
               const res = prepareLanTravel(state);
               if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
@@ -227,13 +238,14 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify("Voyage LAN & Visa validés !");
             }}
           >
-            ✈️ Prep Visa / Jetlag
+            {(!state.contract && state.lansPlayed < 1) ? "🔒 " : "✈️ "}Prep Visa / Jetlag
           </button>
           {INTL_BOOTCAMPS.map((b) => (
             <button
               key={b.region}
               type="button"
               className="btn btn-sm"
+              disabled={(!state.contract && !state.ownTeam) || state.money < b.cost}
               onClick={() => {
                 const res = startIntlBootcamp(state, b.region);
                 if (!res.ok) { notify(res.msg); return; }
@@ -242,7 +254,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               }}
               title={b.label}
             >
-              🌍 {b.region} (${b.cost})
+              {(!state.contract && !state.ownTeam) ? "🔒 " : "🌍 "}{b.region} (${b.cost})
             </button>
           ))}
         </div>
@@ -294,8 +306,8 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
                     Elo {c.minElo}+ • PRAC {c.minPrac}% • Frais : {cost === 0 ? "Gratuit" : formatMoney(cost)} • Prix : {formatMoney(c.prize)}
                   </div>
-                  <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok} onClick={() => playOnline(c)}>
-                    {lockLabel}
+                  <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok || isPlayerRosterIncomplete(state)} onClick={() => playOnline(c)}>
+                    {isPlayerRosterIncomplete(state) ? "⚠️ 4/5" : lockLabel}
                   </button>
                 </div>
               );
@@ -328,8 +340,8 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <div className="muted" style={{ fontSize: 11.5 }}>
                     Entrée : {entry === 0 ? "Prise en charge" : formatMoney(entry)} • Voyage : {travelFee === 0 ? "0 $" : formatMoney(travelFee)} • Prix : {formatMoney(lan.prize)}
                   </div>
-                  <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok} onClick={() => playLan(lan)}>
-                    {lockLabel}
+                  <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok || isPlayerRosterIncomplete(state)} onClick={() => playLan(lan)}>
+                    {isPlayerRosterIncomplete(state) ? "⚠️ 4/5" : lockLabel}
                   </button>
                 </div>
               );
@@ -357,15 +369,19 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           {(!state.activeMajorBracket || state.activeMajorBracket.stage === "done") ? (
             <button
               className="btn btn-primary btn-sm"
-              disabled={state.ap < 1}
+              disabled={state.ap < 1 || isPlayerRosterIncomplete(state) || (!state.contract && !state.openQualifierState?.qualified)}
               onClick={() => {
+                if (isPlayerRosterIncomplete(state)) {
+                  notify(pickLang(lang, { fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.", en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.", es: "⚠️ Plantilla incompleta (4/5).", pt: "⚠️ Elenco incompleto (4/5).", ru: "⚠️ Неполный состав (4/5).", de: "⚠️ Unvollständiges Roster (4/5)." }));
+                  return;
+                }
                 const res = startMajorBracket(state, `CS Major ${state.year}`);
                 if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
                 onUpdate(res.next, `🏆 Entrée en Phase Suisse du CS Major ${state.year} (-1 AP) !`);
                 notify("Major Bracket lancé !");
               }}
             >
-              🏆 Lancer Major Bracket (-1 AP)
+              {(!state.contract && !state.openQualifierState?.qualified) ? "🔒 " : "🏆 "}Lancer Major Bracket (-1 AP)
             </button>
           ) : (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -408,7 +424,12 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </label>
               <button
                 className="btn btn-primary btn-sm"
+                disabled={isPlayerRosterIncomplete(state) || state.ap < 1}
                 onClick={() => {
+                  if (isPlayerRosterIncomplete(state)) {
+                    notify(pickLang(lang, { fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.", en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.", es: "⚠️ Plantilla incompleta (4/5).", pt: "⚠️ Elenco incompleto (4/5).", ru: "⚠️ Неполный состав (4/5).", de: "⚠️ Unvollständiges Roster (4/5)." }));
+                    return;
+                  }
                   const res = playNextMajorBracketMatch(state, undefined, {
                     preferredMap: preferredMap || undefined,
                     tacticalTimeout: !state.activeMajorBracket?.timeoutUsed && tacticalTimeout
@@ -552,7 +573,13 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
           <button
             className="btn btn-sm"
+            disabled={!canPlayOpenQualifier(state).ok || isPlayerRosterIncomplete(state) || state.ap < 1}
+            title={!canPlayOpenQualifier(state).ok ? canPlayOpenQualifier(state).reason : undefined}
             onClick={() => {
+              if (isPlayerRosterIncomplete(state)) {
+                notify("⚠️ Effectif incomplet (4/5).");
+                return;
+              }
               const res = playOpenQualifierMatch(state);
               if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
               const oq = res.next.openQualifierState;
@@ -560,10 +587,12 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify(oq?.qualified ? "✅ Qualifié RMR / Major !" : res.won ? "Victoire Open Qualifier !" : "Défaite Open Qualifier");
             }}
           >
-            🎯 Open Qualifier RMR (-1 AP){state.openQualifierState ? ` (${state.openQualifierState.wins}W-${state.openQualifierState.losses}L)` : ""}
+            {!canPlayOpenQualifier(state).ok ? "🔒 " : "🎯 "}Open Qualifier RMR (-1 AP){state.openQualifierState ? ` (${state.openQualifierState.wins}W-${state.openQualifierState.losses}L)` : ""}
           </button>
           <button
             className="btn btn-sm"
+            disabled={!canRunMajorMediaDay(state).ok || state.ap < 1}
+            title={!canRunMajorMediaDay(state).ok ? canRunMajorMediaDay(state).reason : undefined}
             onClick={() => {
               const res = runMajorMediaDay(state);
               if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
@@ -571,10 +600,11 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify("Media Day Major validé !");
             }}
           >
-            📸 Media Day Major (-1 AP)
+            {!canRunMajorMediaDay(state).ok ? "🔒 " : "📸 "}Media Day Major (-1 AP)
           </button>
           <button
             className="btn btn-sm"
+            disabled={(!state.contract || state.contract.tier > 2) || state.ap < 1}
             onClick={() => {
               const res = playAllStarShowmatch(state);
               if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
@@ -624,7 +654,12 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </div>
               <button
                 className="btn btn-primary btn-sm"
+                disabled={isPlayerRosterIncomplete(state) || state.elo < ev.minElo || state.ap < 1}
                 onClick={() => {
+                  if (isPlayerRosterIncomplete(state)) {
+                    notify("⚠️ Effectif incomplet (4/5).");
+                    return;
+                  }
                   const res = playRegionalEvent(state, ev.id);
                   if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
                   onUpdate(res.next, `🌍 ${ev.name} : ${res.won ? "Victoire" : "Défaite"} (+${formatMoney(res.prize)})`);

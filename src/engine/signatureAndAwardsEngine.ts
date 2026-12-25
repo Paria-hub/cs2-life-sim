@@ -1,4 +1,4 @@
-import { getEraTeams, PRO_PLAYERS } from "../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS } from "../data/gameData";
 import { getTeamRosterForYear } from "../data/rostersByEra";
 import { getPlayerSnapshotForYear, resolvePlayerEraState } from "../data/teamHistory";
 import { stepSeededRng, randIntWithRng } from "./seedRngEngine";
@@ -166,7 +166,7 @@ export function buildHltvYearTop20(
   }
 
   for (const pro of PRO_PLAYERS) {
-    if (pro.id === "duo_fr" || pro.team === "Ami Faceit") continue;
+    if (!isRealHltvPro(pro)) continue;
     if (targetYear < pro.eraStart || targetYear > pro.eraEnd) continue;
     const resolved = resolvePlayerEraState(pro.name, pro.team, targetYear, alt);
     if (resolved.retired) continue;

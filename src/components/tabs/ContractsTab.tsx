@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
-import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
+import { getEraTeams, isRealHltvPro, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
 import { buildBetrayalDM, syncBetrayedTeamsProgression } from "../../engine/betrayalEngine";
@@ -35,7 +35,7 @@ import {
   hireAgent,
   signBrandSponsor
 } from "../../engine/proCareerEngine";
-import { PRESET_STRATS, trainStratbookEntry } from "../../engine/tacticsAndMediaEngine";
+import { canTrainStratbook, PRESET_STRATS, trainStratbookEntry } from "../../engine/tacticsAndMediaEngine";
 import { resolveLockerDrama } from "../../engine/coachLiveAndGearEngine";
 import { respondIncomingOffer } from "../../engine/mentorsAndCraftEngine";
 import { triggerEarlyContractExtension } from "../../engine/coachRosterMgmtEngine";
@@ -60,6 +60,7 @@ import {
   ensureOrgBudget,
   executeBuyoutOr2TeamTrade,
   execute3TeamTrade,
+  fillPlayerRosterEmergency,
   findCompatibleThirdTeam,
   getAgentAnnualGoal,
   getAgentMercatoPerks,
@@ -68,6 +69,7 @@ import {
   getEraProspects,
   getLoanRecallFee,
   getTeamCapSnapshot,
+  isPlayerRosterIncomplete,
   loanPlayerOut,
   recallLoanEarly,
   renegotiatePlayerContract,
@@ -207,7 +209,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     const isTop5 = team.rank <= 5;
 
     const eraProsInTeam = PRO_PLAYERS.filter(
-      (p) => p.team === team.name && state.year >= p.eraStart && state.year <= p.eraEnd
+      (p) => isRealHltvPro(p) && p.team === team.name && state.year >= p.eraStart && state.year <= p.eraEnd
     );
     const replacedTeamPro =
       eraProsInTeam.find((p) => p.role === state.role) ??
@@ -269,6 +271,14 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ? `T'as vraiment cru pouvoir prendre ma place chez ${team.name} ? Les fans vont vite réclamer mon retour. On se revoit sur le serveur.`
       : `Bien joué pour la signature chez ${team.name}... Profite bien tant que ça dure, je compte bien te fumer au prochain tournoi.`;
 
+    const nextMetPros = { ...(state.metPros ?? {}) };
+    const realTeamForMet = getTeamRosterForYear(team.name, state.year) ?? [];
+    for (const rp of realTeamForMet) {
+      const def = PRO_PLAYERS.find((p) => p.name.toLowerCase() === rp.name.toLowerCase());
+      if (def && !nextMetPros[def.id]) {
+        nextMetPros[def.id] = { metAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`, source: "prac" };
+      }
+    }
     const newDM: RivalDM = {
       id: `dm_${Date.now()}_${rand(100, 999)}`,
       name: rivalName,
@@ -320,6 +330,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ownTeam: isBetrayal ? null : state.ownTeam,
       franchiseTeam: state.franchiseTeam === team.name ? state.franchiseTeam : undefined,
       contract: newContract,
+      metPros: nextMetPros,
       worldState: nextWorld,
       displacedPros: nextDisplacedPros,
       betrayedTeams: nextBetrayedTeams,
@@ -639,7 +650,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
           {/* Box Top 5 Mondial */}
           {contract.isTop5 && (() => {
-            const majorsInTeam = state.majorsWon - contract.majorsAtSign;
+            const majorsInTeam = Math.max(0, state.majorsWon - contract.majorsAtSign);
             const okMajors = majorsInTeam >= 2;
             const okRating = careerRating >= 1.16;
             const okChem = chemistry >= 70;
@@ -1407,9 +1418,36 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         );
       })()}
 
-      {/* LOT EC — Scout Historique & Prospects */}
+      {/* LOT ID — Alerte Effectif incomplet (4/5) + 3 actions d'urgence */}
+      {isPlayerRosterIncomplete(state) && state.contract && (
+        <div className="card" style={{ borderLeft: "3px solid #ef4444", background: "rgba(239,68,68,0.08)" }} role="alert">
+          <strong style={{ color: "#fca5a5" }}>
+            ⚠️ {pickLang(lang, {
+              fr: `Effectif incomplet (${1 + state.contract.teammates.length}/5) — 5 joueurs requis pour jouer`,
+              en: `Incomplete roster (${1 + state.contract.teammates.length}/5) — 5 players required to play`,
+              es: `Plantilla incompleta (${1 + state.contract.teammates.length}/5) — se requieren 5 jugadores`,
+              pt: `Elenco incompleto (${1 + state.contract.teammates.length}/5) — 5 jogadores obrigatórios`,
+              ru: `Неполный состав (${1 + state.contract.teammates.length}/5) — нужно 5 игроков`,
+              de: `Unvollständiges Roster (${1 + state.contract.teammates.length}/5) — 5 Spieler nötig`
+            })}
+          </strong>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => applyEngineAction(fillPlayerRosterEmergency(state, "academy"))}>
+              🎓 {pickLang(lang, { fr: "Promouvoir Academy", en: "Promote Academy", es: "Subir Academia", pt: "Promover Academy", ru: "Из академии", de: "Academy hochziehen" })}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(fillPlayerRosterEmergency(state, "free_agent"))}>
+              ✍️ {pickLang(lang, { fr: "Agent Libre ($0)", en: "Free Agent ($0)", es: "Agente Libre ($0)", pt: "Agente Livre ($0)", ru: "Свободный ($0)", de: "Free Agent ($0)" })}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(fillPlayerRosterEmergency(state, "standin"))}>
+              🚨 {pickLang(lang, { fr: "Stand-in urgence (-5 conf.)", en: "Emergency stand-in (-5 trust)", es: "Stand-in urgente (-5 conf.)", pt: "Stand-in urgente (-5 conf.)", ru: "Стенд-ин (-5 дов.)", de: "Notfall-Stand-in (-5 Vertr.)" })}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* LOT EC — Scout Historique & Prospects (15-19 ans, non-T1) */}
       {(() => {
-        const prospects = getEraProspects(state.year).slice(0, 6);
+        const prospects = getEraProspects(state.year, state.worldState?.rosters, state.worldState?.teams).slice(0, 6);
         if (prospects.length === 0) return null;
         const scoutedNames = state.scoutedPlayerNames ?? [];
         return (
@@ -1425,12 +1463,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
               <h3 style={{ margin: 0, fontSize: 14.5, overflowWrap: "anywhere" }}>
                 🔎 {pickLang(lang, {
-                  fr: `Scout Jeunes Prodiges (${state.year})`,
-                  en: `Scout Youth Prodigies (${state.year})`,
-                  es: `Ojear Jóvenes Prodigios (${state.year})`,
-                  pt: `Observar Jovens Prodígios (${state.year})`,
-                  ru: `Скаутинг талантов (${state.year})`,
-                  de: `Nachwuchs-Scout (${state.year})`
+                  fr: `Scout Jeunes Prodiges (${state.year} · 15–19 ans)`,
+                  en: `Scout Youth Prodigies (${state.year} · 15–19 y/o)`,
+                  es: `Ojear Jóvenes Prodigios (${state.year} · 15–19 a)`,
+                  pt: `Observar Jovens Prodígios (${state.year} · 15–19 a)`,
+                  ru: `Скаутинг талантов (${state.year} · 15–19 лет)`,
+                  de: `Nachwuchs-Scout (${state.year} · 15–19 J.)`
                 })}
               </h3>
               <span className="tag" style={{ maxWidth: "100%", boxSizing: "border-box" }}>
@@ -1459,6 +1497,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   >
                     <div style={{ flex: "1 1 160px", minWidth: 0, overflowWrap: "anywhere", fontSize: 12 }}>
                       <strong>{p.flag} {p.name}</strong>{" "}
+                      {p.isNewgen && <span className="tag tag-gold" style={{ fontSize: 9.5, marginRight: 4 }}>NEWGEN</span>}
                       <span className="muted">{p.ageNow}a • {p.role} • {p.team}</span>
                       {isScouted && (
                         <div style={{ marginTop: 2, fontSize: 11.5, color: "#4ade80", overflowWrap: "anywhere" }}>
@@ -1470,10 +1509,11 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       type="button"
                       className={`btn btn-sm ${isScouted ? "" : "btn-primary"}`}
                       style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
-                      disabled={state.ap < 1 || isScouted}
+                      disabled={state.ap < 1 || isScouted || (!state.contract && !state.isCoach && !state.ownTeam)}
+                      title={!state.contract && !state.isCoach && !state.ownTeam ? "Pro, Coach ou Structure requis" : undefined}
                       onClick={() => applyEngineAction(scoutPlayerReport(state, p.name))}
                     >
-                      {isScouted ? "✓ Scouté" : "Scout ($500 · 1 AP)"}
+                      {isScouted ? "✓ Scouté" : (!state.contract && !state.isCoach && !state.ownTeam) ? "🔒 Pro / Org" : "Scout ($500 · 1 AP)"}
                     </button>
                   </div>
                 );
@@ -2000,7 +2040,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </div>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className={`btn btn-sm ${state.elo >= 2800 && !alreadyRolledThisMonth && !state.banType && !state.ended ? "btn-primary" : ""}`}
                 disabled={state.elo < 2800 || alreadyRolledThisMonth || Boolean(state.banType || state.ended)}
                 onClick={() => {
                   const res = rollStandInOffer(state);
@@ -2012,7 +2052,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   notify(res.msg);
                 }}
               >
-                🔍 Chercher un appel Stand-in
+                {state.elo < 2800 ? "🔒 " : "🔍 "}Chercher un appel Stand-in
               </button>
             </div>
             {state.pendingStandIn && (
@@ -2247,11 +2287,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   : pickLang(lang, { fr: "Agence Tier 1", en: "Tier 1 Agency", es: "Agencia Tier 1", pt: "Agência Tier 1", ru: "Агентство Tier 1", de: "Tier-1-Agentur" });
             const commLabel = pickLang(lang, { fr: "comm.", en: "cut", es: "com.", pt: "com.", ru: "ком.", de: "Prov." });
             const negLabel = pickLang(lang, { fr: "négo", en: "raise", es: "mej.", pt: "aum.", ru: "ЗП", de: "Geh." });
+            const cannotHire = owned || state.elo < ag.minElo || state.money < ag.signCost;
             return (
               <button
                 key={ag.tier}
-                className="btn-secondary"
-                disabled={owned}
+                className={`btn btn-sm ${owned ? "btn-primary" : ""}`}
+                disabled={cannotHire}
                 onClick={() => {
                   const res = hireAgent(state, ag.tier);
                   if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
@@ -2318,8 +2359,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   Min {sp.minFans.toLocaleString()} fans • {sp.minStreams} stream(s)/mois • {sp.months} mois
                 </div>
                 <button
-                  className="btn-secondary"
-                  disabled={Boolean(active)}
+                  className={`btn btn-sm ${active ? "btn-primary" : ""}`}
+                  disabled={Boolean(active) || state.fans < sp.minFans}
                   onClick={() => {
                     const res = signBrandSponsor(state, sp.id);
                     if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
@@ -2423,7 +2464,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>{st.map}</div>
                 <button
                   className="btn btn-sm"
-                  disabled={lvl >= 5 || state.ap < 1}
+                  disabled={!canTrainStratbook(state).ok || state.ap < 1 || state.stats.energy < 10 || lvl >= 5}
+                  title={!canTrainStratbook(state).ok ? canTrainStratbook(state).reason : undefined}
                   onClick={() => {
                     const res = trainStratbookEntry(state, st.id);
                     if (!res.ok) { notify(res.reason ?? "Impossible"); return; }

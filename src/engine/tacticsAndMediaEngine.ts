@@ -8,10 +8,17 @@ export const PRESET_STRATS: ReadonlyArray<{ id: string; name: string; map: strin
   { id: "ancient_mid", name: "Ancient Mid Take", map: "Ancient" }
 ];
 
+export function canTrainStratbook(state: PlayerState): { ok: boolean; reason: string } {
+  if (state.contract || state.academy || state.ownTeam || state.customTeam.members.length >= 4) return { ok: true, reason: "" };
+  return { ok: false, reason: "Équipe 5/5, Academy ou contrat requis." };
+}
+
 export function trainStratbookEntry(
   state: PlayerState,
   stratId: string
 ): { ok: boolean; next: PlayerState; reason?: string } {
+  const elig = canTrainStratbook(state);
+  if (!elig.ok) return { ok: false, next: state, reason: elig.reason };
   const preset = PRESET_STRATS.find((p) => p.id === stratId);
   if (!preset) return { ok: false, next: state, reason: "Strat inconnue." };
   if (state.ap < 1) return { ok: false, next: state, reason: "1 AP requis." };

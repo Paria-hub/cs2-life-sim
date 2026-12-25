@@ -5,9 +5,9 @@ import { getMonthKey } from "../../engine/socialEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import { signExclusiveStreamDeal } from "../../engine/tacticsAndMediaEngine";
 import { activateVipFanClub, dropTeamMerchBatch } from "../../engine/merchAndFanClubEngine";
-import { runCharityShowmatch } from "../../engine/charityAndPortfolioEngine";
+import { canRunCharityShowmatch, runCharityShowmatch } from "../../engine/charityAndPortfolioEngine";
 import { claimTwitchPartnerPayout } from "../../engine/replayAnalysisEngine";
-import { hostMajorWatchParty } from "../../engine/captainAndTryoutEngine";
+import { canHostWatchParty, hostMajorWatchParty } from "../../engine/captainAndTryoutEngine";
 import { getFullYearEvents } from "../../data/eventCalendar";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
@@ -294,7 +294,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <button
               type="button"
               className="btn btn-sm"
-              disabled={state.merchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              disabled={state.merchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` || (state.fans < 5000 && !state.ownTeam?.org)}
               onClick={() => {
                 const res = dropTeamMerchBatch(state);
                 if (!res.ok) { notify(res.msg); return; }
@@ -302,12 +302,12 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(res.msg);
               }}
             >
-              👕 Drop Merch (5k+ fans)
+              {(state.fans < 5000 && !state.ownTeam?.org) ? "🔒" : "👕"} Drop Merch (5k+ fans)
             </button>
             <button
               type="button"
               className={`btn btn-sm ${state.vipFanClub ? "btn-primary" : ""}`}
-              disabled={Boolean(state.vipFanClub)}
+              disabled={Boolean(state.vipFanClub) || state.fans < 10000}
               onClick={() => {
                 const res = activateVipFanClub(state);
                 if (!res.ok) { notify(res.msg); return; }
@@ -315,12 +315,13 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(res.msg);
               }}
             >
-              {state.vipFanClub ? "🌟 Fan Club VIP Actif" : "🌟 Ouvrir Fan Club VIP (10k+ fans)"}
+              {state.vipFanClub ? "🌟 Fan Club VIP Actif" : `${state.fans < 10000 ? "🔒" : "🌟"} Ouvrir Fan Club VIP (10k+ fans)`}
             </button>
             <button
               type="button"
               className="btn btn-sm"
-              disabled={state.charityYear === state.year || state.ap < 1}
+              disabled={state.charityYear === state.year || state.ap < 1 || !canRunCharityShowmatch(state).ok}
+              title={!canRunCharityShowmatch(state).ok ? canRunCharityShowmatch(state).reason : undefined}
               onClick={() => {
                 const res = runCharityShowmatch(state);
                 if (!res.ok) { notify(res.msg); return; }
@@ -328,12 +329,12 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(res.msg);
               }}
             >
-              💖 Showmatch Caritatif (1×/an)
+              {!canRunCharityShowmatch(state).ok ? "🔒" : "💖"} Showmatch Caritatif (1×/an)
             </button>
             <button
               type="button"
               className="btn btn-sm"
-              disabled={state.twitchPartnerMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              disabled={state.twitchPartnerMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` || state.twitchSubs < 500}
               onClick={() => {
                 const res = claimTwitchPartnerPayout(state);
                 if (!res.ok) { notify(res.msg); return; }
@@ -341,7 +342,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(res.msg);
               }}
             >
-              🟣 Partenaire Twitch (500+ subs)
+              {state.twitchSubs < 500 ? "🔒" : "🟣"} Partenaire Twitch (500+ subs)
             </button>
           </div>
           <button
@@ -402,7 +403,8 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            disabled={state.watchPartyMonthKey === monthKey || state.ap < 1}
+            disabled={state.watchPartyMonthKey === monthKey || state.ap < 1 || !canHostWatchParty(state).ok}
+            title={!canHostWatchParty(state).ok ? canHostWatchParty(state).reason : undefined}
             onClick={() => {
               const res = hostMajorWatchParty(state);
               if (!res.ok) { notify(res.msg); return; }
@@ -410,7 +412,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify(res.msg);
             }}
           >
-            {state.watchPartyMonthKey === monthKey ? "✓ Faite ce mois" : "📺 Lancer (-1 AP)"}
+            {state.watchPartyMonthKey === monthKey ? "✓ Faite ce mois" : !canHostWatchParty(state).ok ? "🔒 Pro / 200 subs / 1.5k fans" : "📺 Lancer (-1 AP)"}
           </button>
         </div>
       </div>
@@ -609,23 +611,25 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <div style={{ display: "flex", gap: 8 }}>
               <button
                 className="btn btn-sm"
+                disabled={state.twitchSubs < 1500 && state.fans < 6000}
                 onClick={() => {
                   const res = signExclusiveStreamDeal(state, "Twitch");
                   if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
                   onUpdate(res.next, "📺 Contrat exclusif Twitch signé (1 400 $/mois, 6 mois) !");
                 }}
               >
-                Twitch (1 400 $/m)
+                {(state.twitchSubs < 1500 && state.fans < 6000) ? "🔒 " : ""}Twitch (1 400 $/m)
               </button>
               <button
-                className="btn btn-primary btn-sm"
+                className={`btn btn-sm ${(state.twitchSubs >= 3000 || state.fans >= 12000) ? "btn-primary" : ""}`}
+                disabled={state.twitchSubs < 3000 && state.fans < 12000}
                 onClick={() => {
                   const res = signExclusiveStreamDeal(state, "Kick");
                   if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
                   onUpdate(res.next, "📺 Contrat exclusif Kick signé (2 200 $/mois, 6 mois) !");
                 }}
               >
-                Kick (2 200 $/m)
+                {(state.twitchSubs < 3000 && state.fans < 12000) ? "🔒 " : ""}Kick (2 200 $/m)
               </button>
             </div>
           )}

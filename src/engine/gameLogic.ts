@@ -1,4 +1,4 @@
-import { ORIGINS, PRO_PLAYERS } from "../data/gameData";
+import { isRealHltvPro, ORIGINS, PRO_PLAYERS } from "../data/gameData";
 import { CREATOR_ROLES, type FamilyOriginDef, type TraitDef } from "../data/creatorData";
 import type { Difficulty, PlayerState, RoleId, Teammate } from "../types/game";
 import { clamp, getFaceitLvl, pingGlobalStatRpc, rand } from "./utils";
@@ -156,6 +156,6 @@ export function createNewCareer(opts: {
 }
 
 export function pickRivalPro(year: number) {
-  const pool = PRO_PLAYERS.filter((p) => year >= p.eraStart && year <= p.eraEnd);
-  return pool[rand(0, Math.max(0, pool.length - 1))] ?? PRO_PLAYERS[0];
+  const pool = PRO_PLAYERS.filter((p) => isRealHltvPro(p) && year >= p.eraStart && year <= p.eraEnd);
+  return pool[rand(0, Math.max(0, pool.length - 1))] ?? PRO_PLAYERS.find(isRealHltvPro) ?? PRO_PLAYERS[0];
 }
