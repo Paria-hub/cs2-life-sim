@@ -654,6 +654,95 @@ export function tickActiveLoans(state: PlayerState): { next: PlayerState; return
   };
 }
 
+export function recallLoanEarly(
+  state: PlayerState,
+  playerName: string
+): { ok: boolean; next: PlayerState; msg: string } {
+  const contract = state.contract;
+  if (!contract || !state.captainRank) {
+    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour rappeler un prêt." };
+  }
+  const lock = getMajorRosterLockStatus(state.year, state.month);
+  if (lock.locked) {
+    return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}) : rappel bloqué.` };
+  }
+  const loans = state.activeLoans ?? [];
+  const target = loans.find((l) => l.playerName.toLowerCase() === playerName.toLowerCase());
+  if (!target) return { ok: false, next: state, msg: `${playerName} n'est pas en prêt actif.` };
+  if (contract.teamName !== target.fromTeam) {
+    return { ok: false, next: state, msg: `Seul ${target.fromTeam} peut rappeler ${target.playerName}.` };
+  }
+  const fee = 15_000;
+  const budget = ensureOrgBudget(state);
+  if (budget < fee) {
+    return { ok: false, next: state, msg: `Budget org insuffisant (${formatMoney(fee)} requis pour rupture de prêt).` };
+  }
+
+  const key = target.playerName.toLowerCase();
+  const market = { ...(state.proMarket ?? {}) };
+  const entry = market[key];
+  const nextRating = entry?.rating ?? target.originalRating;
+  if (entry) market[key] = { ...entry, teamName: target.fromTeam };
+
+  let nextWorld = state.worldState;
+  if (nextWorld?.rosters?.[target.fromTeam] && target.fillerName) {
+    nextWorld = {
+      ...nextWorld,
+      rosters: {
+        ...nextWorld.rosters,
+        [target.fromTeam]: nextWorld.rosters[target.fromTeam]!.filter((m) => m.name !== target.fillerName)
+      }
+    };
+  }
+  nextWorld = syncWorldRosterMove(nextWorld, target.playerName, target.toTeam, target.fromTeam, target.originalRole, nextRating);
+
+  let nextMates = [...contract.teammates];
+  if (contract.teamName === target.fromTeam) {
+    const fillIdx = target.fillerName
+      ? nextMates.findIndex((m) => m.name === target.fillerName)
+      : nextMates.findIndex((m) => m.name.startsWith("Academy "));
+    const backMate: Teammate = {
+      id: `loanrec_${key}_${state.year}`,
+      name: target.playerName,
+      flag: target.originalFlag ?? state.originFlag,
+      role: target.originalRole,
+      age: entry?.age ?? 20,
+      affinity: target.originalAffinity ?? 65,
+      rating: nextRating
+    };
+    if (fillIdx >= 0) nextMates[fillIdx] = backMate;
+    else if (nextMates.length < 4) nextMates.push(backMate);
+  }
+
+  const remaining = loans.filter((l) => l.playerName.toLowerCase() !== key);
+  const summary = `RAPPEL PRÊT : ${target.playerName} rapatrié de ${target.toTeam} (indemnité ${formatMoney(fee)})`;
+  return {
+    ok: true,
+    next: {
+      ...state,
+      worldState: nextWorld,
+      orgBudget: budget - fee,
+      proMarket: market,
+      activeLoans: remaining,
+      mercatoHistory: appendHistory(state, "counter", summary),
+      socialFeed: appendSocialPosts(state.socialFeed, [{
+        id: `loan-rec-${state.year}-${state.month}-${target.playerName}`,
+        author: "HLTV Confirmed",
+        handle: "@HLTVorg",
+        role: "journalist",
+        verified: true,
+        category: "mercato",
+        text: `🔙 ${summary}`,
+        likes: 610,
+        retweets: 94,
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+      }]),
+      contract: { ...contract, teammates: nextMates }
+    },
+    msg: `🔙 ${summary}`
+  };
+}
+
 export function signFreeAgent(
   state: PlayerState,
   playerName: string,
@@ -859,6 +948,9 @@ export function executeBuyoutOr2TeamTrade(
   if (!target || target.teamName === contract.teamName || target.teamName === "Agent Libre") {
     return { ok: false, next: state, msg: "Joueur cible introuvable dans une autre équipe (utilise la carte Agents Libres pour les $0 buyout)." };
   }
+  if ((state.activeLoans ?? []).some((l) => l.playerName.toLowerCase() === target.name.toLowerCase())) {
+    return { ok: false, next: state, msg: `${target.name} est actuellement en prêt — utilise Rappel de Prêt.` };
+  }
 
   const budget = ensureOrgBudget(state);
   const cleanCash = Number.isFinite(cashOffer) ? Math.max(0, Math.round(cashOffer)) : 0;
@@ -998,13 +1090,14 @@ export function findCompatibleThirdTeam(
   const mySending = (state.contract?.teammates ?? []).filter((m) => sendIds.includes(m.id));
   const myRoles = new Set(mySending.map((m) => m.role));
 
+  const loanedNames = new Set((state.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
   for (const t of getEraTeams(state.year)) {
     if (t.name === myTeam || t.name === target.teamName) continue;
     const needsC = computeTeamMercatoNeeds(state, t.name, market);
     const wantsOurs = myRoles.size === 0 || [...myRoles].some((r) => needsC.neededRoles.includes(r));
     if (!wantsOurs) continue;
     const bridge = Object.values(market).find(
-      (p) => p.teamName === t.name && needsB.neededRoles.includes(p.role) && p.name !== target.name
+      (p) => p.teamName === t.name && needsB.neededRoles.includes(p.role) && p.name !== target.name && !loanedNames.has(p.name.toLowerCase())
     );
     if (bridge) return { teamName: t.name, sendToB: bridge };
   }
@@ -1038,6 +1131,9 @@ export function execute3TeamTrade(
   ) {
     return { ok: false, next: state, msg: "Les 3 équipes doivent être distinctes et valides." };
   }
+  if ((state.activeLoans ?? []).some((l) => l.playerName.toLowerCase() === target.name.toLowerCase())) {
+    return { ok: false, next: state, msg: `${target.name} est actuellement en prêt — impossible de l'inclure dans un trade.` };
+  }
   const budget = ensureOrgBudget(state);
   const cleanCash = Number.isFinite(cashOffer) ? Math.max(0, Math.round(cashOffer)) : 0;
   if (cleanCash > budget) {
@@ -1050,9 +1146,10 @@ export function execute3TeamTrade(
   }
 
   const needsB = computeTeamMercatoNeeds(state, target.teamName, market);
+  const loanedNames3 = new Set((state.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
   const bridge = Object.values(market).find(
-    (p) => p.teamName === thirdTeamName && needsB.neededRoles.includes(p.role) && p.name !== target.name
-  ) ?? Object.values(market).find((p) => p.teamName === thirdTeamName && p.name !== target.name);
+    (p) => p.teamName === thirdTeamName && needsB.neededRoles.includes(p.role) && p.name !== target.name && !loanedNames3.has(p.name.toLowerCase())
+  ) ?? Object.values(market).find((p) => p.teamName === thirdTeamName && p.name !== target.name && !loanedNames3.has(p.name.toLowerCase()));
   if (!bridge) return { ok: false, next: state, msg: `${thirdTeamName} n'a aucun joueur compatible pour ${target.teamName}.` };
 
   const tradeValue = departing.reduce((sum, m) => sum + mateToValue(m, market, state.year), 0);

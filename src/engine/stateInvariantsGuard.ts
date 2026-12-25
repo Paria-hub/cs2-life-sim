@@ -37,7 +37,7 @@ export function deriveCareerPhase(state: PlayerState): CareerLifecyclePhase {
 export function assertCareerInvariants(state: PlayerState): InvariantViolation[] {
   const out: InvariantViolation[] = [];
 
-  if (!Number.isFinite(state.elo) || state.elo < 100 || state.elo > 6000) {
+  if (!Number.isFinite(state.elo) || state.elo < 100 || state.elo > 5000) {
     out.push({ code: "ELO_BOUNDS", message: `Elo hors bornes: ${state.elo}` });
   }
   if (!Number.isFinite(state.money) || state.money < 0) {

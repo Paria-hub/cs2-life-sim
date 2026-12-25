@@ -272,8 +272,8 @@ export function startProTryout(
   }
   const team = getEraTeams(state.year).find((t) => t.name === teamName && t.tier <= 2);
   if (!team) return { ok: false, next: state, msg: "Équipe T1/T2 introuvable pour cette ère." };
-  const minElo = team.tier === 1 ? 2350 : 1950;
-  if (state.elo < minElo) return { ok: false, next: state, msg: `${minElo}+ Elo requis pour un Tryout ${team.name}.` };
+  const minElo = team.tier === 1 ? 3100 : 2800;
+  if (state.elo < minElo) return { ok: false, next: state, msg: `${minElo}+ Elo FACEIT requis pour un Tryout ${team.name} (T${team.tier}).` };
 
   const rule = TIER_CONTRACT_RULES[team.tier];
   const baseSalary = Math.round((rule.salaryRange[0] + rule.salaryRange[1]) * 0.5);

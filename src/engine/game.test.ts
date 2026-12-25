@@ -97,6 +97,7 @@ import {
   getDefaultOrgBudget,
   getEraProspects,
   loanPlayerOut,
+  recallLoanEarly,
   requestDuoPackTransfer,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
@@ -2235,7 +2236,7 @@ describe("QA Red-Team Regression Guards", () => {
     const lowElo = createNewCareer({ name: "LowElo", originId: "FR", role: "AWPer", startYear: 2026, birthYear: 2006, difficulty: "normal", runSeed: "CV-1" });
     expect(rollStandInOffer(lowElo).ok).toBe(false);
 
-    const highFree = { ...lowElo, elo: 2350, ap: 6, stats: { ...lowElo.stats, aim: 85, sense: 84, rep: 50 } };
+    const highFree = { ...lowElo, elo: 3200, ap: 6, stats: { ...lowElo.stats, aim: 85, sense: 84, rep: 50 } };
     const rolled = rollStandInOffer(highFree);
     expect(rolled.ok).toBe(true);
     expect(rolled.next.pendingStandIn?.teamName).toBeDefined();
@@ -2546,7 +2547,7 @@ describe("QA Red-Team Regression Guards", () => {
     expect(claimAnnualLoyaltyBonus(loyal.next).ok).toBe(false);
 
     // LOT DJ: Pro Tryout (3 matches -> +15% salary bonus on success)
-    const freeAgent: PlayerState = { ...base, ap: 6, elo: 2500, contract: null, attitudeScore: 80 };
+    const freeAgent: PlayerState = { ...base, ap: 6, elo: 3200, contract: null, attitudeScore: 80 };
     const started = startProTryout(freeAgent, "Team Vitality");
     expect(started.ok).toBe(true);
     const m1 = playTryoutMatch(started.next, () => 0.1);
@@ -2622,7 +2623,7 @@ describe("QA Red-Team Regression Guards", () => {
     expect(rivWin.next.socialFeed?.[0]?.category).toBe("drama");
 
     // LOT DQ: Failed Tryout locks same-month retry via lastTryoutMonthKey
-    const trStart = startProTryout({ ...base, ap: 6, elo: 2500, contract: null, attitudeScore: 80 }, "Team Vitality");
+    const trStart = startProTryout({ ...base, ap: 6, elo: 3200, contract: null, attitudeScore: 80 }, "Team Vitality");
     expect(trStart.ok).toBe(true);
     const f1 = playTryoutMatch(trStart.next, () => 0.99);
     const f2 = playTryoutMatch(f1.next, () => 0.99);
@@ -3105,5 +3106,98 @@ describe("QA Red-Team Regression Guards", () => {
     const migratedV9 = migrateRawSaveRecord({ schemaVersion: 9, name: "OldV9" });
     expect(migratedV9.schemaVersion).toBe(10);
     expect(migratedV9.activeLoans).toEqual([]);
+  });
+
+  it("Lots EU-EZ (r66): FACEIT Elo 5000 cap (2800 T2/T3, 3100 T1), recallLoanEarly, loaned buyout guard & double-expiry unique fillers", () => {
+    const base = createNewCareer({ name: "EloPro", originId: "FR", role: "AWPer", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    // LOT EU: Calibrated FACEIT Elo thresholds (T2/T3 >= 2800, T1 >= 3100, max 5000)
+    expect(rollStandInOffer({ ...base, elo: 2799 }).ok).toBe(false);
+    expect(rollStandInOffer({ ...base, elo: 2850 }).ok).toBe(true);
+    expect(rollStandInOffer({ ...base, elo: 2850 }).msg).toContain("T2/T3");
+    expect(rollStandInOffer({ ...base, elo: 3150 }).msg).toContain("T1");
+    expect(startProTryout({ ...base, elo: 2799, contract: null }, "Team Vitality").ok).toBe(false);
+    expect(startProTryout({ ...base, elo: 3000, contract: null }, "Team Vitality").ok).toBe(false);
+    expect(startProTryout({ ...base, elo: 3150, contract: null }, "Team Vitality").ok).toBe(true);
+    // saveManager accepts up to 5000 Elo
+    saveToSlot(2, { ...base, elo: 4950 });
+    expect(loadFromSlot(2)?.elo).toBe(4950);
+
+    // LOT EV: Loan player -> block buyout/3-team trade -> recallLoanEarly ($15k fee, 5/5 clean restore)
+    const t2Team = getEraTeams(2026).find((t) => t.tier >= 2 && t.name !== "Team Vitality")!;
+    const stCap: PlayerState = {
+      ...base,
+      month: 2,
+      elo: 3300,
+      captainRank: true,
+      orgBudget: 2_500_000,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 18, trust: 78, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "r_1", name: "KidA", flag: "🇫🇷", role: "Entry", age: 18, affinity: 70, rating: 1.06 },
+          { id: "r_2", name: "Mate2", flag: "🇩🇰", role: "Support", age: 24, affinity: 60, rating: 1.11 },
+          { id: "r_3", name: "Mate3", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 60, rating: 1.14 },
+          { id: "r_4", name: "Mate4", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 60, rating: 1.18 }
+        ]
+      }
+    };
+    const loaned = loanPlayerOut(stCap, "KidA", t2Team.name, 6);
+    expect(loaned.ok).toBe(true);
+    expect(executeBuyoutOr2TeamTrade(loaned.next, "KidA", ["r_2"], 500_000).ok).toBe(false);
+    expect(execute3TeamTrade(loaned.next, "KidA", "Team Spirit", ["r_2"], 500_000).ok).toBe(false);
+    // S3/S4 guards: recallLoanEarly rejects non-captain, broke org, and wrong club
+    expect(recallLoanEarly({ ...loaned.next, captainRank: false }, "KidA").ok).toBe(false);
+    expect(recallLoanEarly({ ...loaned.next, orgBudget: 1000 }, "KidA").ok).toBe(false);
+    // S2 #3: winning a T2/T3 Stand-in at 2850 Elo must NOT award a Tier 1 contract
+    const t2StandIn = rollStandInOffer({ ...base, elo: 2850, ap: 6 });
+    expect(t2StandIn.ok).toBe(true);
+    const t2Won = resolveStandInTournament(t2StandIn.next, "carry");
+    if (t2Won.wonTitle) expect(t2Won.next.incomingOffer?.tier).toBeGreaterThanOrEqual(2);
+    // S2 #4: bridge player in 3-team trade must never select a loaned player
+    const onlyLoanedAtThird = {
+      ...loaned.next,
+      proMarket: {
+        kida: loaned.next.proMarket!.kida!,
+        otherstar: { name: "OtherStar", teamName: "Team Spirit", role: "AWPer" as const, age: 22, rating: 1.2, potential: 1.28, peakAge: 24, declineAge: 30, formTrend: "rising" as const, contractMonthsLeft: 24, salary: 5000, buyout: 500_000, stars: 4 }
+      }
+    };
+    const bridgeRes = execute3TeamTrade(onlyLoanedAtThird, "OtherStar", t2Team.name, ["r_2"], 600_000);
+    if (bridgeRes.ok) {
+      expect(bridgeRes.next.proMarket?.kida?.teamName).toBe(t2Team.name);
+      expect(bridgeRes.next.mercatoHistory?.[0]?.summary).not.toContain("KidA");
+    }
+    const recalled = recallLoanEarly(loaned.next, "KidA");
+    expect(recalled.ok).toBe(true);
+    expect(recalled.next.orgBudget).toBe(2_500_000 - 15_000);
+    expect(recalled.next.activeLoans).toHaveLength(0);
+    expect(recalled.next.contract?.teammates.some((m) => m.name === "KidA")).toBe(true);
+    expect(recalled.next.contract?.teammates.some((m) => m.name.startsWith("Academy "))).toBe(false);
+
+    // LOT EY (S4 r65): Double expiry on same team same month produces strictly unique Academy fillers
+    const dbl = tickProPlayerDevelopment({
+      ...stCap,
+      proMarket: {
+        ex1: { name: "Ex1", teamName: "Team Spirit", role: "Entry", age: 23, rating: 1.1, potential: 1.15, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 1, salary: 3000, buyout: 200_000, stars: 3 },
+        ex2: { name: "Ex2", teamName: "Team Spirit", role: "Support", age: 23, rating: 1.1, potential: 1.15, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 1, salary: 3000, buyout: 200_000, stars: 3 }
+      },
+      worldState: {
+        ...initWorldState(2026, 2),
+        rosters: {
+          "Team Spirit": [
+            { name: "Ex1", flag: "🇷🇺", role: "Entry", rating: 1.1 },
+            { name: "Ex2", flag: "🇷🇺", role: "Support", rating: 1.1 },
+            { name: "Keep1", flag: "🇷🇺", role: "AWPer", rating: 1.2 },
+            { name: "Keep2", flag: "🇷🇺", role: "IGL", rating: 1.0 },
+            { name: "Keep3", flag: "🇷🇺", role: "Lurker", rating: 1.1 }
+          ]
+        }
+      }
+    }, () => 0.1);
+    const spRoster = dbl.worldState!.rosters!["Team Spirit"]!;
+    expect(spRoster).toHaveLength(5);
+    expect(new Set(spRoster.map((m) => m.name)).size).toBe(5);
   });
 });

@@ -9,7 +9,7 @@ import type { PlayerState, SocialPost } from "../types/game";
 // ── LOT CV — Emergency Stand-In T1/Major Engine ──────────────────────────────
 export function rollStandInOffer(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
   if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée." };
-  if (state.elo < 2200) return { ok: false, next: state, msg: "2200+ Elo requis pour un appel Stand-in T1." };
+  if (state.elo < 2800) return { ok: false, next: state, msg: "2800+ Elo FACEIT requis (T2/T3) • 3100+ Elo pour un Stand-in T1." };
   if (state.contract && state.contract.tier === 1) {
     return { ok: false, next: state, msg: "Tu es déjà sous contrat Tier 1 !" };
   }
@@ -19,9 +19,12 @@ export function rollStandInOffer(state: PlayerState): { ok: boolean; next: Playe
   }
 
   const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 17 + 41);
-  const t1Teams = getEraTeams(state.year).filter((t) => t.tier === 1 && t.name !== state.contract?.teamName);
-  const pickedTeam = t1Teams[randIntWithRng(rng, 0, Math.max(0, t1Teams.length - 1))]?.name ?? "Team Vitality";
-  const evPool = getFullYearEvents(state.year).filter((e) => e.category === "stier" || e.category === "major");
+  const isT1Eligible = state.elo >= 3100;
+  const poolTeams = getEraTeams(state.year).filter(
+    (t) => (isT1Eligible ? t.tier === 1 : t.tier >= 2) && t.name !== state.contract?.teamName
+  );
+  const pickedTeam = poolTeams[randIntWithRng(rng, 0, Math.max(0, poolTeams.length - 1))]?.name ?? (isT1Eligible ? "Team Vitality" : "Mix T2");
+  const evPool = getFullYearEvents(state.year).filter((e) => (isT1Eligible ? e.category === "stier" || e.category === "major" : e.category === "stier" || e.category === "stage"));
   const pickedEvent = evPool[randIntWithRng(rng, 0, Math.max(0, evPool.length - 1))]?.name ?? `IEM ${state.year}`;
 
   return {
@@ -31,7 +34,7 @@ export function rollStandInOffer(state: PlayerState): { ok: boolean; next: Playe
       lastStandInMonthKey: mk,
       pendingStandIn: { teamName: pickedTeam, eventName: pickedEvent, monthKey: mk }
     },
-    msg: `🚨 Appel d'urgence Stand-in : ${pickedTeam} t'invite pour ${pickedEvent} !`
+    msg: `🚨 Appel d'urgence Stand-in ${isT1Eligible ? "T1" : "T2/T3"} : ${pickedTeam} t'invite pour ${pickedEvent} !`
   };
 }
 
@@ -56,15 +59,16 @@ export function resolveStandInTournament(
   const fansDelta = wonTitle ? 4500 : 900;
   const repDelta = wonTitle ? 10 : 3;
 
-  const t1Team = getEraTeams(state.year).find((t) => t.name === offer.teamName);
-  const t1Rule = TIER_CONTRACT_RULES[1];
-  const directT1Offer =
-    wonTitle && t1Team
+  const pickedTeamDef = getEraTeams(state.year).find((t) => t.name === offer.teamName);
+  const teamTier = (pickedTeamDef?.tier ?? 2) as 1 | 2 | 3;
+  const tierRule = TIER_CONTRACT_RULES[teamTier];
+  const directOffer =
+    wonTitle && pickedTeamDef
       ? {
-          teamName: t1Team.name,
-          tier: 1 as const,
-          country: t1Team.country,
-          salary: clamp(Math.round((t1Rule.salaryRange[0] + t1Rule.salaryRange[1]) * 0.6), t1Rule.salaryRange[0], t1Rule.salaryRange[1]),
+          teamName: pickedTeamDef.name,
+          tier: teamTier,
+          country: pickedTeamDef.country,
+          salary: clamp(Math.round((tierRule.salaryRange[0] + tierRule.salaryRange[1]) * 0.6), tierRule.salaryRange[0], tierRule.salaryRange[1]),
           months: 12,
           expiresMonthKey: `${state.year}-${String(state.month + 1).padStart(2, "0")}`
         }
@@ -77,11 +81,11 @@ export function resolveStandInTournament(
     pendingStandIn: null,
     lastStandInMonthKey: offer.monthKey,
     standInChampionCount: (state.standInChampionCount ?? 0) + (wonTitle ? 1 : 0),
-    sTierWins: state.sTierWins + (wonTitle ? 1 : 0),
+    sTierWins: state.sTierWins + (wonTitle && teamTier === 1 ? 1 : 0),
     money: Math.round((state.money + prize) * 100) / 100,
     totalEarned: Math.round((state.totalEarned + prize) * 100) / 100,
     fans: state.fans + fansDelta,
-    incomingOffer: directT1Offer,
+    incomingOffer: directOffer,
     stats: {
       ...state.stats,
       rep: clamp(state.stats.rep + repDelta),
@@ -103,7 +107,7 @@ export function resolveStandInTournament(
     next: nextState,
     wonTitle,
     msg: wonTitle
-      ? `🦸 STAND-IN CHAMPION avec ${offer.teamName} (${offer.eventName}) ! +$${prize}, +${repDelta} Rép, offre T1 reçue !`
+      ? `🦸 STAND-IN CHAMPION avec ${offer.teamName} (${offer.eventName}) ! +$${prize}, +${repDelta} Rép, offre T${teamTier} reçue !`
       : `Stand-in honorable avec ${offer.teamName} (${rating} R • +$${prize}, +${fansDelta} fans)`
   };
 }

@@ -58,6 +58,7 @@ import {
   getDeadlineDayStatus,
   getEraProspects,
   loanPlayerOut,
+  recallLoanEarly,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
   signFreeAgent,
@@ -1396,14 +1397,43 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </button>
             </div>
             {loans.length > 0 && (
-              <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
                 {loans.map((l) => (
-                  <div key={l.playerName} className="muted" style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>
-                    🔄 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft} mois restants)
+                  <div key={l.playerName} className="muted" style={{ fontSize: 11.5, overflowWrap: "anywhere", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                    <span>
+                      🔄 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft} mois restants)
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ padding: "2px 7px", fontSize: 10.5 }}
+                      disabled={getMajorRosterLockStatus(state.year, state.month).locked || ensureOrgBudget(state) < 15_000}
+                      onClick={() => applyEngineAction(recallLoanEarly(state, l.playerName))}
+                    >
+                      🔙 Rappeler ($15k)
+                    </button>
                   </div>
                 ))}
               </div>
             )}
+          </div>
+        );
+      })()}
+
+      {/* LOT EX — Alerte Post-Roster Lock si Bench ou Kick */}
+      {(() => {
+        const lockInfo = getMajorRosterLockStatus(state.year, state.month);
+        if (!lockInfo.locked || (state.contract && !state.contract.benched)) return null;
+        return (
+          <div className="card" style={{ borderLeft: "3px solid #f59e0b", background: "rgba(245,158,11,0.08)", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+            <div style={{ fontWeight: 700, fontSize: 13 }}>
+              🔒 ROSTER LOCK actif ({lockInfo.upcomingMajorName ?? "Major"})
+            </div>
+            <div className="muted" style={{ fontSize: 12, marginTop: 2, overflowWrap: "anywhere" }}>
+              {state.contract?.benched
+                ? "Sur le banc pendant le lock : tu conserves 45% de ton salaire. Regagne confiance/forme ou attends l'après-Major pour un transfert."
+                : "Agent libre pendant le lock : tout Tryout ou transfert maintenant te rendra inéligible pour ce Major. Vise un Stand-in d'urgence (2800+ T2 / 3100+ T1) ou un pré-contrat pour l'après-Major."}
+            </div>
           </div>
         );
       })()}
@@ -1418,7 +1448,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h3 style={{ margin: 0 }}>🎯 Tryouts Pro (3 Matchs)</h3>
                 <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
-                  Tente un essai T1 (2350+ Elo) ou T2 (1950+ Elo) : 2W/3 &amp; 1.08+ R moy. pour signer (+15% bonus).
+                  Tente un essai T1 (3100+ Elo) ou T2 (2800+ Elo) : 2W/3 &amp; 1.08+ R moy. pour signer (+15% bonus).
                 </div>
               </div>
               {pending && (
@@ -1455,7 +1485,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             ) : (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {tryoutTeams.slice(0, 12).map((team) => {
-                  const minElo = team.tier === 1 ? 2350 : 1950;
+                  const minElo = team.tier === 1 ? 3100 : 2800;
                   const locked = state.elo < minElo || Boolean(state.banType || state.ended);
                   return (
                     <button
@@ -1543,7 +1573,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="card" style={{ padding: "12px 16px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <strong>🚨 Appel Stand-In d&apos;Urgence T1 (Elo ≥ 2200)</strong>
+                <strong>🚨 Appel Stand-In d&apos;Urgence (2800+ T2/T3 • 3100+ T1)</strong>
                 {(state.standInChampionCount ?? 0) > 0 && (
                   <span className="tag tag-gold">🦸 {state.standInChampionCount}× Stand-in Champion</span>
                 )}
@@ -1551,7 +1581,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                disabled={state.elo < 2200 || alreadyRolledThisMonth || Boolean(state.banType || state.ended)}
+                disabled={state.elo < 2800 || alreadyRolledThisMonth || Boolean(state.banType || state.ended)}
                 onClick={() => {
                   const res = rollStandInOffer(state);
                   if (!res.ok) {

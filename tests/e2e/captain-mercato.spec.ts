@@ -10,7 +10,7 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
       const save = {
         schemaVersion: 10,
         name: "CapE2E",
-        originId: "FR",
+        origin: "FR",
         originFlag: "🇫🇷",
         role: "IGL",
         difficulty: "normal",
@@ -19,11 +19,10 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
         month: 2,
         day: 1,
         age: 21,
-        birthYear: 2005,
         ap: 6,
         money: 5000,
         totalEarned: 25000,
-        elo: 2700,
+        elo: 3250,
         fans: 45000,
         ytSubs: 5000,
         twitchSubs: 800,
@@ -43,7 +42,7 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
         attitudeScore: 88,
         orgBudget: 2500000,
         lastFaceitLvlForSkipAp: 10,
-        skipAp: { day: 1, week: 1, month: 1 },
+        skipAp: { month: 1, week: 1, year: 1 },
         eseaRankIdx: 12,
         stats: { aim: 84, sense: 86, mental: 82, clutch: 80, energy: 90, health: 92, form: 85, rep: 68 },
         contract: {
@@ -119,6 +118,11 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/Scout Jeunes Prodiges/i)).toBeVisible();
     await expect(page.getByText(/Agents Libres \(\$0 Buyout\)/i)).toBeVisible();
     await expect(page.getByText(/Prêts 6 mois/i)).toBeVisible();
+    await page.getByRole("button", { name: /Prêter \(6m\)/i }).click();
+    const recallBtn = page.getByRole("button", { name: /Rappeler \(\$15k\)/i }).first();
+    await expect(recallBtn).toBeVisible();
+    await recallBtn.click();
+    await expect(page.getByRole("button", { name: /Rappeler \(\$15k\)/i })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
     const structureTab = page.getByRole("tab", { name: /Structure|Estructura|Estrutura|Структура|Struktur/i }).first();

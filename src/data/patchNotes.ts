@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r65";
+export const PATCH_REVISION = "2026-12-26-r66";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Prêts 6 mois, Fillers Academy Uniques, E2E Capitaine & Audit Économique 2013–2027 : Prête un jeune vers une équipe T2/T3 (progression accélérée +0.008 R/mois, retour automatique) ; fillers Academy uniques avec badge ACAD dans HltvTab ; suite Playwright dédiée Capitaine/Mercato (16/16) ; audit ratios buyout/budget 2013–2027, migration v10 & verrous maintenus.",
-        "6-Month Loans, Unique Academy Fillers, Captain E2E & 2013–2027 Economy Audit: Loan young players to T2/T3 teams (accelerated +0.008 R/mo growth, auto-return); unique Academy fillers with ACAD badge in HltvTab; dedicated Captain/Mercato Playwright suite (16/16); 2013–2027 buyout/budget ratio check, v10 migration & locks kept.",
-        "Préstamos de 6 meses, Fillers Academia Únicos, E2E Capitán y Auditoría Económica: Presta jóvenes a equipos T2/T3 (+0.008 R/mes y retorno auto); badge ACAD en HltvTab; E2E Capitán (16/16); migración v10 y bloqueos.",
-        "Empréstimos de 6 meses, Fillers Academia Únicos, E2E Capitão e Auditoria Econômica: Empreste jovens para times T2/T3 (+0.008 R/mês e retorno auto); selo ACAD no HltvTab; E2E Capitão (16/16); migração v10 e bloqueios.",
-        "Аренда на 6 месяцев, Уникальные игроки Академии, E2E Капитана и Аудит Экономики: Отдавайте молодых в аренду в T2/T3 (+0.008 R/мес, авто-возврат); бейдж ACAD в HltvTab; E2E Капитана (16/16); миграция v10 и замки.",
-        "6-Monats-Leihen, Eindeutige Academy-Filler, Kapitäns-E2E & Wirtschafts-Audit: Verleihe Talente an T2/T3 (+0.008 R/Monat, Auto-Rückkehr); ACAD-Badge im HltvTab; Kapitäns-E2E (16/16); v10-Migration & Sperren."
+        "Calibrage Elo FACEIT 5000, Rappel de Prêt, Filtres Mercato & Roster Lock : Plafond FACEIT porté à 5000 Elo (Stand-in & Tryouts : 2800+ T2/T3, 3100+ T1) ; rappel de prêt d'urgence ($15k, retour propre 5/5) et blocage rachat joueur prêté ; sous-filtres Mercato sur 𝕏 Pulse (Tous / Trades / Prêts / Agents Libres / Watchlist) ; alerte 🔒 ROSTER LOCK bench/kick ; tests double expiration et verrous maintenus.",
+        "FACEIT 5000 Elo Calibration, Loan Recall, Mercato Filters & Roster Lock: FACEIT cap raised to 5000 Elo (Stand-in & Tryouts: 2800+ T2/T3, 3100+ T1); emergency loan recall ($15k, clean 5/5 return) & buyout guard on loaned players; Mercato sub-filters in 𝕏 Pulse (All / Trades / Loans / Free Agents / Watchlist); 🔒 ROSTER LOCK bench/kick alert; double-expiry tests & locks kept.",
+        "Calibración Elo FACEIT 5000, Rescate de Préstamo, Filtros Mercato y Roster Lock: Límite 5000 Elo (2800+ T2/T3, 3100+ T1); rescate de préstamo ($15k); subfiltros Mercato en 𝕏 Pulse; alerta 🔒 ROSTER LOCK y bloqueos.",
+        "Calibração Elo FACEIT 5000, Retorno de Empréstimo, Filtros Mercato e Roster Lock: Teto 5000 Elo (2800+ T2/T3, 3100+ T1); retorno antecipado ($15k); subfiltros Mercato no 𝕏 Pulse; alerta 🔒 ROSTER LOCK e bloqueios.",
+        "Калибровка Elo FACEIT 5000, Отзыв аренды, Фильтры Меркато и Roster Lock: Лимит 5000 Elo (2800+ T2/T3, 3100+ T1); срочный отзыв аренды ($15k); подфильтры в 𝕏 Pulse; баннер 🔒 ROSTER LOCK и замки.",
+        "FACEIT-5000-Elo-Kalibrierung, Leih-Rückruf, Mercato-Filter & Roster Lock: Limit 5000 Elo (2800+ T2/T3, 3100+ T1); Leih-Rückruf ($15k); Mercato-Unterfilter auf 𝕏 Pulse; 🔒 ROSTER LOCK-Hinweis & Sperren."
       )
     ]
   },

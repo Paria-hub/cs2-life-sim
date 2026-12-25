@@ -1079,7 +1079,7 @@ export function App() {
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
                 onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, nemesisSocialPost, interviewFx }) => {
-                  const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
+                  const nextElo = Math.max(500, Math.min(5000, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
                   const enc = rollPostMatchEncounter({ ...state, elo: nextElo }, "faceit");
@@ -1846,7 +1846,7 @@ export function App() {
             commit({
               ...state,
               pendingEventId: undefined,
-              elo: Math.max(500, Math.min(4100, state.elo + (fx.elo ?? 0))),
+              elo: Math.max(500, Math.min(5000, state.elo + (fx.elo ?? 0))),
               money: Math.max(0, Math.round((state.money + (fx.money ?? 0)) * 100) / 100),
               totalEarned: (fx.money ?? 0) > 0 ? state.totalEarned + (fx.money ?? 0) : state.totalEarned,
               stats: {

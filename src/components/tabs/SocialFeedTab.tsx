@@ -28,11 +28,24 @@ type FilterId = "all" | SocialPost["category"];
 
 export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [filter, setFilter] = useState<FilterId>("all");
+  const [mercatoSubFilter, setMercatoSubFilter] = useState<"all" | "trade" | "loan" | "fa" | "watchlist">("all");
   const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const posts = state.socialFeed && state.socialFeed.length > 0 ? state.socialFeed : generateSocialPulse(state, monthKey);
   const goats = getEraGoatCandidates(state.year);
 
-  const visible = filter === "all" ? posts : posts.filter((p) => p.category === filter);
+  const baseVisible = filter === "all" ? posts : posts.filter((p) => p.category === filter);
+  const visible =
+    filter !== "mercato" || mercatoSubFilter === "all"
+      ? baseVisible
+      : baseVisible.filter((p) => {
+          const txt = p.text.toLowerCase();
+          if (mercatoSubFilter === "trade") {
+            return txt.includes("trade") || txt.includes("buyout") || txt.includes("sources") || txt.includes("swap") || txt.includes("mercato") || txt.includes("↔") || txt.includes("⇄") || txt.includes("roster mania");
+          }
+          if (mercatoSubFilter === "loan") return txt.includes("prêt") || txt.includes("loan");
+          if (mercatoSubFilter === "fa") return txt.includes("agent libre") || txt.includes("fin de contrat");
+          return txt.includes("watchlist") || p.author === "Scout Alert";
+        });
   const alreadyRefreshed = state.socialRefreshMonthKey === monthKey;
 
   const refreshFeed = () => {
@@ -218,6 +231,27 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             );
           })}
         </div>
+        {filter === "mercato" && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+            {([
+              ["all", "Tous"],
+              ["trade", "Trades"],
+              ["loan", "Prêts"],
+              ["fa", "Agents Libres"],
+              ["watchlist", "Watchlist"]
+            ] as const).map(([subId, subLabel]) => (
+              <button
+                key={subId}
+                type="button"
+                className={`btn btn-sm ${mercatoSubFilter === subId ? "btn-primary" : ""}`}
+                style={{ fontSize: 11, padding: "3px 8px" }}
+                onClick={() => setMercatoSubFilter(subId)}
+              >
+                {subLabel}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

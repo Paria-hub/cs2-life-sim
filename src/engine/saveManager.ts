@@ -262,7 +262,7 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
     month,
     year: safeInt(raw.year, 2027, 2013, 2100),
     difficulty: raw.difficulty === "hard" ? "hard" : "normal",
-    elo: safeInt(raw.elo, 1000, 100, 6000),
+    elo: safeInt(raw.elo, 1000, 100, 5000),
     money: Math.round(safeNum(raw.money, 280, 0, 100_000_000) * 100) / 100,
     totalEarned: Math.round(safeNum(raw.totalEarned, 280, 0, 500_000_000) * 100) / 100,
     fans: safeInt(raw.fans, 120, 0, 50_000_000),
