@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`76` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`77` tests Vitest, `0` erreur de build).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |
@@ -60,7 +60,7 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 
 ## 4. Qualité, Tests & Déploiement
 
-- **Tests unitaires** : `npm test` (**Vitest**, `76/76` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Grand Slam/MatchRoom V2).
+- **Tests unitaires** : `npm test` (**Vitest**, `77/77` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–CY).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
 
@@ -84,3 +84,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots CJ–CM (v0.0.1+ Architecte Senior & QA Niveau 2) :** Injection de dépendances PRNG seedé (`runSeed` + `rngStep`) dans `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts` et `MatchRoom.tsx` ; FSM explicite `CareerLifecyclePhase` + garde d'invariants `stateInvariantsGuard.ts` vérifiés sur 1000 étapes ; suite Playwright E2E Niveau 2 `desktop-1280` + `mobile-360/390/430` (`full-career-qa.spec.ts`) ; code-splitting `i18n-pack` (chunk principal `400.73 kB` / `391.33 KiB`), panneau `Diagnostic QA & Telemetry Health` dans `AdminModal.tsx`, et révision `2026-12-25-r53`.
 - **Lots CN–CQ (v0.0.1+ Blindage Final & Architecture Headless) :** Extraction headless de `MatchRoom` vers `matchRoomEngine.ts` + `MatchReplayTrace` F5 ; pipeline de migrations versionné (`v0→v1→v2`) + compaction quota multi-slots dans `saveManager.ts` ; soak test Vitest **240 mois (20 ans `2013→2033`)** + garde anti-duplication mercato dans `worldSim.ts` (`ROSTER_COUNT === 32`) ; CI gate budget bundle (`scripts/check-bundle-budget.mjs`), audit clavier `Tab/Escape` + résilience offline PWA, verrouillage temporaire `Hard/Realism+` & `Coach` sur `StartScreen.tsx`, et révision `2026-12-25-r54`.
 - **Lots CR–CU (v0.0.1+ Contenu Pro : Grand Slam, Roster Lock, MatchRoom V2 & Scrims) :** Traqueur **CS Grand Slam ($1M / $200k joueur sur 4/10 titres)**, règle **Valve Major Roster Lock** (2 mois pré-Major) et **Clause Franchise Player** dans `grandSlamAndCareerProEngine.ts` & `ContractsTab` ; **Pistol Rounds R1/R13** (*Dualies Rush* / *USP Kevlar*), option **Save AWP** et **Timeline visuelle Round-par-Round** dans `MatchRoom` & `FaceitTab` ; **Fatigue de tournée** + Skip C-Tier (`CompsTab`) & **Team Scrim ciblé par Map** ; **Médailles HLTV MVP nominatives** dans la Vitrine HoF et sur la Carte HLTV PNG (verrous `Difficile`/`Coach`/`5 Défis Carrières` maintenus), build `< 400 KiB` (`356.71 kB` / `348.35 KiB`), révision `2026-12-25-r56`.
+- **Lots CV–CY (v0.0.1+ Stand-In T1, Derbies par Ère, Pins Valve & Duel de Poste) :** **Appel Stand-in d'Urgence T1** (`rollStandInOffer` / `resolveStandInTournament`, badge Stand-in Champion + offre T1 directe) ; **Derbies Historiques par Ère** (*NiP vs FNATIC*, *Astralis vs Liquid*, *NAVI vs FaZe*, *Vitality vs Spirit*…) avec bonus momentum `+4` dans `MatchRoom` & Fanbase ×2 sur `𝕏 Pulse` ; **Valve Genuine Pins ($25)** (`CasesTab`), **Duel de Poste Head-to-Head** sans spoiler futur (`HltvTab` / `HofTab`), **Top 3 Highlights** (`1v4 Clutch`/`Ace`/Carte PNG) ; finitions S4 CR–CU (Grand Slam filtré par club, `openQualifierState.halfYearKey`, trace R13/R16 synchronisée), persistance `v4` (`saveManager.ts`), verrous stricts `Hard/Coach/5 Défis` préservés, build `< 400 KiB` (`359.83 kB` / `351.40 KiB`), révision `2026-12-25-r57`.

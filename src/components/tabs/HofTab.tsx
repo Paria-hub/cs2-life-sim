@@ -11,6 +11,7 @@ import { buildCareerCompareCode, parseCareerCompareCode, type CareerCompareSnaps
 import { claimCommunityBounty, COMMUNITY_BOUNTIES } from "../../engine/bountiesPickemAudioEngine";
 import { buildTrophyCabinetSummary, getIntegrityBadge } from "../../engine/overwatchAndUpgradesEngine";
 import { getEraLegendsComparison } from "../../engine/academyScholarshipEngine";
+import { getRoleHeadToHeadComparison } from "../../engine/standInDerbyPinsEngine";
 import { loadUnlockedPerks, PRESTIGE_PERKS, unlockPrestigePerk } from "../../engine/prestigePerksEngine";
 import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
@@ -417,7 +418,10 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         {(() => {
           const cab = buildTrophyCabinetSummary(state);
           const eraCmp = getEraLegendsComparison(state);
+          const h2h = getRoleHeadToHeadComparison(state);
           const mvpMedals = state.namedMvpMedals ?? [];
+          const pins = state.genuinePins ?? [];
+          const highlights = state.careerHighlights ?? [];
           return (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
@@ -427,9 +431,49 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
                 <span className="tag">⭐ {cab.mvps} MVPs</span>
                 <span className="tag">🧠 {cab.coachAwards} Coach Awards</span>
                 <span className="tag">🪙 {cab.pickemCoins} Pick&apos;Em Coins</span>
+                {(state.standInChampionCount ?? 0) > 0 && (
+                  <span className="tag tag-gold">🦸 Stand-in Champion ×{state.standInChampionCount}</span>
+                )}
+                {(state.seasonDerbyWins ?? 0) > 0 && (
+                  <span className="tag">⚔️ Derbies : {state.seasonDerbyWins}</span>
+                )}
                 {state.franchiseTeam && <span className="tag tag-ok">🛡️ Franchise: {state.franchiseTeam}</span>}
                 <span className={`tag ${eraCmp.beatsTop1 ? "tag-ok" : ""}`}>⚔️ vs {eraCmp.top1Name}: {eraCmp.playerRating.toFixed(2)} / {eraCmp.top1Rating.toFixed(2)} R</span>
               </div>
+              <div className="row" style={{ fontSize: 12, padding: "6px 10px", flexWrap: "wrap", gap: 6 }}>
+                <strong>⚔️ Duel de Poste ({h2h.role})</strong>
+                <span>
+                  <span className={`tag ${h2h.beatsLegend ? "tag-ok" : ""}`} style={{ marginRight: 6 }}>
+                    {h2h.playerRating} R • {h2h.playerKd} K/D • {h2h.playerMajors} Majors
+                  </span>
+                  vs{" "}
+                  <strong>
+                    {h2h.legendFlag} {h2h.legendName} ({h2h.legendRating} R, {h2h.legendKd} K/D, {h2h.legendMajors ?? 0} Majors)
+                  </strong>
+                </span>
+              </div>
+              {pins.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", fontSize: 11.5 }}>
+                  <strong>📌 Pins Valve :</strong>
+                  {pins.map((pin) => (
+                    <span key={pin.id} className={`tag ${pin.rarity === "gold" ? "tag-gold" : ""}`}>
+                      {pin.icon} {pin.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {highlights.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11.5 }}>
+                  <strong>🎬 Top Highlights</strong>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {highlights.map((hl, idx) => (
+                      <span key={`${hl.year}-${hl.label}-${idx}`} className="tag tag-gold">
+                        {hl.label} ({hl.year}{hl.map ? ` • ${hl.map}` : ""}) • {hl.rating.toFixed(2)} R
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               {mvpMedals.length > 0 && (
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 11 }}>
                   {mvpMedals.slice(0, 8).map((m) => (

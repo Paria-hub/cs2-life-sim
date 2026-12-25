@@ -617,17 +617,23 @@ export function downloadHltvCareerCardPng(state: PlayerState): boolean {
     ctx.fillText(`BANNED: ${state.banType}`, 36, 422);
   } else {
     const topMvp = state.namedMvpMedals?.[0];
+    const topHighlight = state.careerHighlights?.[0]?.label;
+    const standInCount = state.standInChampionCount ?? 0;
+    const pinsCount = state.genuinePins?.length ?? 0;
     const extraLine = [
       (state.grandSlamWins ?? 0) > 0 ? `GRAND SLAM x${state.grandSlamWins}` : "",
       state.franchiseTeam ? `FRANCHISE: ${state.franchiseTeam}` : "",
-      topMvp ? `MVP ${topMvp.eventName} (${topMvp.year})` : ""
+      topMvp ? `MVP ${topMvp.eventName} (${topMvp.year})` : "",
+      standInCount > 0 ? `STAND-IN x${standInCount}` : "",
+      pinsCount > 0 ? `PINS x${pinsCount}` : "",
+      topHighlight ?? ""
     ]
       .filter(Boolean)
       .join(" • ");
     if (extraLine) {
       ctx.fillStyle = "#fbbf24";
       ctx.font = "bold 13px monospace";
-      ctx.fillText(extraLine.slice(0, 74), 36, 402);
+      ctx.fillText(extraLine.slice(0, 92), 36, 402, 728);
     }
     ctx.fillStyle = "#22c55e";
     ctx.font = "bold 16px monospace";

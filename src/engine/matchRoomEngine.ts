@@ -2,6 +2,7 @@ import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type 
 import { computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "./integrityEngine";
 import { computeNextTeamCash, getBuyTypeWinBonus, type BuyType } from "./matchEconAndHardeningEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
+import { findActiveDerby, getDerbyRivalForTeam } from "./standInDerbyPinsEngine";
 import { calcOfficialFaceitElo, clamp } from "./utils";
 import type { MatchRecord, PlayerState } from "../types/game";
 
@@ -25,6 +26,8 @@ export interface HeadlessMatchState {
   pickedMap: string;
   side: "CT" | "T";
   oppElo: number;
+  oppTeamName?: string;
+  derbyLabel?: string;
   allies: LobbyPlayer[];
   opps: LobbyPlayer[];
   teamCash: number;
@@ -39,6 +42,40 @@ export interface HeadlessMatchState {
 }
 
 export type PistolStrategy = "dualies_rush" | "usp_kevlar";
+
+function tryFinalizeRound(
+  updated: HeadlessMatchState,
+  prevRounds: MatchReplayTraceRound[],
+  traceRound: MatchReplayTraceRound,
+  player: PlayerState,
+  won: boolean,
+  rng: () => number
+): { finalUs: number; finalThem: number; fin: ReturnType<typeof finalizeHeadlessMatch> } | null {
+  const rWin = updated.eraRules.roundsToWin;
+  const otStart = updated.eraRules.otStart;
+  const nUs = updated.us;
+  const nThem = updated.them;
+  let finalUs: number | null = null;
+  let finalThem: number | null = null;
+  if (nUs >= rWin && nUs > nThem) {
+    finalUs = rWin;
+    finalThem = Math.min(rWin - 2, nThem);
+  } else if (nThem >= rWin && nThem > nUs) {
+    finalUs = Math.min(rWin - 2, nUs);
+    finalThem = rWin;
+  } else if (nUs >= otStart && nThem >= otStart) {
+    const otWin = otStart + 4;
+    const otLose = otStart + 2;
+    finalUs = won ? otWin : otLose;
+    finalThem = won ? otLose : otWin;
+  }
+  if (finalUs === null || finalThem === null) return null;
+  const synced: HeadlessMatchState = {
+    ...updated,
+    rounds: [...prevRounds.slice(-11), { ...traceRound, us: finalUs, them: finalThem }]
+  };
+  return { finalUs, finalThem, fin: finalizeHeadlessMatch(synced, player, finalUs, finalThem, rng) };
+}
 
 export function isPistolWindowAvailable(m: HeadlessMatchState): "R1" | "R13" | "R16" | null {
   if (m.phase !== "play") return null;
@@ -74,7 +111,6 @@ export function resolveHeadlessPistolRound(
   const pct = clamp(Math.round(48 + (player.stats.aim - 50) * 0.4 + roleBoost), 22, 85);
   const won = rng() * 100 < pct;
   const rWin = m.eraRules.roundsToWin;
-  const otStart = m.eraRules.otStart;
   const rawUs = m.us + (won ? 2 : 0);
   const rawThem = m.them + (won ? 0 : 2);
   const nUs = Math.min(rawUs, rWin + 4);
@@ -99,21 +135,15 @@ export function resolveHeadlessPistolRound(
     pistolR13Done: tag !== "R1" ? true : m.pistolR13Done,
     rounds: [...m.rounds.slice(-11), traceRound]
   };
-  if (nUs >= rWin && nUs > nThem) {
-    const fin = finalizeHeadlessMatch(updated, player, rWin, Math.min(rWin - 2, nThem), rng);
-    return { tag, won, log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${rWin}-${Math.min(rWin - 2, nThem)}`, next: fin.next, finished: fin };
-  }
-  if (nThem >= rWin && nThem > nUs) {
-    const fin = finalizeHeadlessMatch(updated, player, Math.min(rWin - 2, nUs), rWin, rng);
-    return { tag, won, log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${Math.min(rWin - 2, nUs)}-${rWin}`, next: fin.next, finished: fin };
-  }
-  if (nUs >= otStart && nThem >= otStart) {
-    const otWin = otStart + 4;
-    const otLose = otStart + 2;
-    const fU = won ? otWin : otLose;
-    const fT = won ? otLose : otWin;
-    const fin = finalizeHeadlessMatch(updated, player, fU, fT, rng);
-    return { tag, won, log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${fU}-${fT}`, next: fin.next, finished: fin };
+  const done = tryFinalizeRound(updated, m.rounds, traceRound, player, won, rng);
+  if (done) {
+    return {
+      tag,
+      won,
+      log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${done.finalUs}-${done.finalThem}`,
+      next: done.fin.next,
+      finished: done.fin
+    };
   }
   return {
     tag,
@@ -129,6 +159,11 @@ export function createHeadlessMatchState(player: PlayerState, rng?: () => number
   const eraRules = getMatchRulesForDate(player.year, player.month);
   const eraPool = getActiveMapPoolForDate(player.year, player.month);
   const oppElo = Math.max(500, player.elo + nextInt(-140, 140));
+  const rivalTeam = getDerbyRivalForTeam(player.contract?.teamName, player.year);
+  const activeDerby =
+    rivalTeam && prng() < 0.35
+      ? findActiveDerby(player.contract?.teamName, rivalTeam, player.year)
+      : null;
 
   return {
     phase: "veto",
@@ -137,6 +172,7 @@ export function createHeadlessMatchState(player: PlayerState, rng?: () => number
     pickedMap: eraPool[0] ?? "Mirage",
     side: "CT",
     oppElo,
+    ...(activeDerby && rivalTeam ? { oppTeamName: rivalTeam, derbyLabel: activeDerby.label } : {}),
     allies: [
       { name: player.name, flag: player.originFlag, elo: player.elo, isYou: true },
       { name: "Kairo12", flag: "🇫🇷", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
@@ -186,7 +222,7 @@ export function finalizeHeadlessMatch(
   finalUs: number,
   finalThem: number,
   rng: () => number
-): { next: HeadlessMatchState; record: MatchRecord; eloDelta: number; rating: number; trace: MatchReplayTrace } {
+): { next: HeadlessMatchState; record: MatchRecord; eloDelta: number; rating: number; trace: MatchReplayTrace; derbyLabel?: string } {
   const won = finalUs > finalThem;
   const rating = Number((won ? 1.08 + rng() * 0.42 : 0.72 + rng() * 0.34).toFixed(2));
   const finalScoreboard = m.allies
@@ -210,7 +246,7 @@ export function finalizeHeadlessMatch(
   };
   const record: MatchRecord = {
     date: `${player.day}/${String(player.month + 1).padStart(2, "0")}/${player.year}`,
-    enemy: `Mix ${m.oppElo}`,
+    enemy: m.oppTeamName ?? `Mix ${m.oppElo}`,
     map: m.pickedMap,
     score: `${finalUs}-${finalThem}`,
     won,
@@ -223,7 +259,8 @@ export function finalizeHeadlessMatch(
     record,
     eloDelta,
     rating,
-    trace
+    trace,
+    derbyLabel: m.derbyLabel
   };
 }
 
@@ -264,6 +301,7 @@ export function resolveHeadlessMatchRound(
   const fatiguePenalty = Math.round((player.seasonFatigue ?? 0) * 0.08);
   const buyBonus = getBuyTypeWinBonus(opts.buyType);
   const cheatBonus = cheatImpact?.winBoost ?? 0;
+  const derbyBonus = m.derbyLabel ? 4 : 0;
   const pct = clamp(
     Math.round(
       50 +
@@ -277,6 +315,7 @@ export function resolveHeadlessMatchRound(
         opts.timeoutBonus +
         buyBonus +
         cheatBonus +
+        derbyBonus +
         opts.bonus
     ),
     15,
@@ -308,37 +347,9 @@ export function resolveHeadlessMatchRound(
     rounds: [...m.rounds.slice(-11), traceRound]
   };
 
-  const rWin = m.eraRules.roundsToWin;
-  const otStart = m.eraRules.otStart;
-  if (nUs >= rWin && nUs > nThem) {
-    const fT = Math.min(rWin - 2, nThem);
-    const synced: HeadlessMatchState = {
-      ...updated,
-      rounds: [...m.rounds.slice(-11), { ...traceRound, us: rWin, them: fT }]
-    };
-    const fin = finalizeHeadlessMatch(synced, player, rWin, fT, rng);
-    return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
-  }
-  if (nThem >= rWin && nThem > nUs) {
-    const fU = Math.min(rWin - 2, nUs);
-    const synced: HeadlessMatchState = {
-      ...updated,
-      rounds: [...m.rounds.slice(-11), { ...traceRound, us: fU, them: rWin }]
-    };
-    const fin = finalizeHeadlessMatch(synced, player, fU, rWin, rng);
-    return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
-  }
-  if (nUs >= otStart && nThem >= otStart) {
-    const otWin = otStart + 4;
-    const otLose = otStart + 2;
-    const fU = wonRound ? otWin : otLose;
-    const fT = wonRound ? otLose : otWin;
-    const synced: HeadlessMatchState = {
-      ...updated,
-      rounds: [...m.rounds.slice(-11), { ...traceRound, us: fU, them: fT }]
-    };
-    const fin = finalizeHeadlessMatch(synced, player, fU, fT, rng);
-    return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
+  const done = tryFinalizeRound(updated, m.rounds, traceRound, player, wonRound, rng);
+  if (done) {
+    return { next: done.fin.next, wonRound, pct, finished: done.fin, cheatImpact };
   }
   return { next: updated, wonRound, pct, cheatImpact };
 }

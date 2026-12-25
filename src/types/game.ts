@@ -341,6 +341,12 @@ export interface PlayerState {
   seasonFatigue?: number;
   fatigueSkipMonthKey?: string;
   majorRosterLockedUntil?: string;
+  pendingStandIn?: { teamName: string; eventName: string; monthKey: string } | null;
+  lastStandInMonthKey?: string;
+  standInChampionCount?: number;
+  seasonDerbyWins?: number;
+  genuinePins?: Array<{ id: string; name: string; icon: string; rarity: "rare" | "mythic" | "gold" }>;
+  careerHighlights?: Array<{ kind: string; label: string; rating: number; year: number; map?: string }>;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";

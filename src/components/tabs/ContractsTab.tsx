@@ -29,6 +29,7 @@ import { resolveLockerDrama } from "../../engine/coachLiveAndGearEngine";
 import { respondIncomingOffer } from "../../engine/mentorsAndCraftEngine";
 import { triggerEarlyContractExtension } from "../../engine/coachRosterMgmtEngine";
 import { applyRosterLockOnTransfer, claimFranchisePlayerClause, getMajorRosterLockStatus, runTeamMapScrim } from "../../engine/grandSlamAndCareerProEngine";
+import { getDerbyRivalForTeam, resolveStandInTournament, rollStandInOffer } from "../../engine/standInDerbyPinsEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -324,7 +325,14 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <span className="tag">Tier {contract.tier}</span>
                   {contract.isTop5 && <span className="tag tag-gold">TOP 5 MONDIAL</span>}
                   {state.franchiseTeam === contract.teamName && <span className="tag tag-ok">⭐ FRANCHISE</span>}
+                  {contract.tier === 1 && (state.standInChampionCount ?? 0) > 0 && (
+                    <span className="tag tag-gold">🦸 {state.standInChampionCount}× Stand-in Champion</span>
+                  )}
                   {contract.benched && <span className="tag tag-ko">BANC</span>}
+                  {(() => {
+                    const rival = getDerbyRivalForTeam(contract.teamName, state.year);
+                    return rival ? <span className="tag tag-gold">⚔️ Rival Classico : {rival}</span> : null;
+                  })()}
                   {(() => {
                     const lk = getMajorRosterLockStatus(state.year, state.month);
                     return lk.locked ? (
@@ -495,6 +503,90 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         </div>
       )}
+
+      {/* Appel Stand-In d'Urgence T1 */}
+      {(!state.contract || state.contract.tier >= 2) && (() => {
+        const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+        const alreadyRolledThisMonth =
+          state.pendingStandIn?.monthKey === currentMonthKey || state.lastStandInMonthKey === currentMonthKey;
+        return (
+          <div className="card" style={{ padding: "12px 16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <strong>🚨 Appel Stand-In d&apos;Urgence T1 (Elo ≥ 2200)</strong>
+                {(state.standInChampionCount ?? 0) > 0 && (
+                  <span className="tag tag-gold">🦸 {state.standInChampionCount}× Stand-in Champion</span>
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={state.elo < 2200 || alreadyRolledThisMonth || Boolean(state.banType || state.ended)}
+                onClick={() => {
+                  const res = rollStandInOffer(state);
+                  if (!res.ok) {
+                    notify(res.msg);
+                    return;
+                  }
+                  onUpdate(res.next, res.msg);
+                  notify(res.msg);
+                }}
+              >
+                🔍 Chercher un appel Stand-in
+              </button>
+            </div>
+            {state.pendingStandIn && (
+              <div className="schedule-box" style={{ marginTop: 10, marginBottom: 0, borderLeftColor: "var(--gold, #f59e0b)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <TeamLogo teamName={state.pendingStandIn.teamName} size={24} year={state.year} />
+                    <div>
+                      <strong>{state.pendingStandIn.teamName}</strong> — <span>{state.pendingStandIn.eventName}</span>
+                      <div className="muted" style={{ fontSize: 11.5 }}>
+                        Tournoi Stand-in ({state.pendingStandIn.monthKey}) • -1 AP &amp; -14 ⚡
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={state.ap < 1}
+                      onClick={() => {
+                        const res = resolveStandInTournament(state, "disciplined");
+                        if (!res.ok) {
+                          notify(res.msg);
+                          return;
+                        }
+                        onUpdate(res.next, res.msg);
+                        notify(res.msg);
+                      }}
+                    >
+                      🛡️ Jouer Discipliné (-1 AP)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={state.ap < 1}
+                      onClick={() => {
+                        const res = resolveStandInTournament(state, "carry");
+                        if (!res.ok) {
+                          notify(res.msg);
+                          return;
+                        }
+                        onUpdate(res.next, res.msg);
+                        notify(res.msg);
+                      }}
+                    >
+                      🔥 Carry Solo (-1 AP)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Grille des Offres */}
       <div className="card">

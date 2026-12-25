@@ -100,6 +100,17 @@ import { claimAcademyScholarship, getEraLegendsComparison } from "./academySchol
 import { computeSkinPortfolioValue, runCharityShowmatch } from "./charityAndPortfolioEngine";
 import { getTrustFactorStatus, loadUnlockedPerks } from "./prestigePerksEngine";
 import { getNationalEloRank, runMentalResetSession } from "./mentalCoachEngine";
+import {
+  applyDerbyOutcome,
+  ERA_DERBIES,
+  findActiveDerby,
+  getDerbyRivalForTeam,
+  getRoleHeadToHeadComparison,
+  openGenuinePinCapsule,
+  recordCareerHighlight,
+  resolveStandInTournament,
+  rollStandInOffer
+} from "./standInDerbyPinsEngine";
 import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSummary } from "./replayAnalysisEngine";
 import {
   applyHeadlessVetoBan,
@@ -2161,5 +2172,101 @@ describe("QA Red-Team Regression Guards", () => {
     expect(restored.namedMvpMedals?.[0]?.eventName).toBe("IEM Cologne");
     expect(restored.seasonFatigue).toBe(30);
     expect(restored.fatigueSkipMonthKey).toBeDefined();
+  });
+
+  it("supports Lot CV-CY: Emergency T1 Stand-in, Historical Derbies, Genuine Pins, Role H2H, Top 3 Highlights, R13 Trace sync & F5 v4 persistence", () => {
+    // Lot CV: Stand-in T1 emergency callup (requires 2200+ Elo, Free Agent or T2)
+    const lowElo = createNewCareer({ name: "LowElo", originId: "FR", role: "AWPer", startYear: 2026, birthYear: 2006, difficulty: "normal", runSeed: "CV-1" });
+    expect(rollStandInOffer(lowElo).ok).toBe(false);
+
+    const highFree = { ...lowElo, elo: 2350, ap: 6, stats: { ...lowElo.stats, aim: 85, sense: 84, rep: 50 } };
+    const rolled = rollStandInOffer(highFree);
+    expect(rolled.ok).toBe(true);
+    expect(rolled.next.pendingStandIn?.teamName).toBeDefined();
+    expect(rollStandInOffer(rolled.next).ok).toBe(false); // once per month
+
+    const standInRes = resolveStandInTournament(rolled.next, "carry");
+    expect(standInRes.ok).toBe(true);
+    expect(standInRes.next.pendingStandIn).toBeNull();
+    // S2 regression guard: once a stand-in is completed in month mk, rollStandInOffer stays blocked until next month
+    expect(rollStandInOffer({ ...standInRes.next, contract: null, ap: 6 }).ok).toBe(false);
+    if (standInRes.wonTitle) {
+      expect(standInRes.next.standInChampionCount).toBe(1);
+      expect(standInRes.next.incomingOffer?.tier).toBe(1);
+    }
+
+    // Lot CW: Historical Derbies by Era + canonical team names (NAVI, FNATIC) + 2x fanbase + back-to-back social posts
+    for (const d of ERA_DERBIES) {
+      const namesAtStart = new Set(getEraTeams(d.minYear).map((t) => t.name));
+      expect(namesAtStart.has(d.teamA)).toBe(true);
+      expect(namesAtStart.has(d.teamB)).toBe(true);
+    }
+    const classicDerby = findActiveDerby("Ninjas in Pyjamas", "FNATIC", 2014);
+    expect(classicDerby).not.toBeNull();
+    expect(getDerbyRivalForTeam("NAVI", 2024)).toBe("FaZe Clan");
+    expect(getDerbyRivalForTeam("FaZe Clan", 2024)).toBe("NAVI");
+    expect(findActiveDerby("Ninjas in Pyjamas", "FNATIC", 2026)).toBeNull();
+    expect(getDerbyRivalForTeam("Team Vitality", 2026)).toBe("Team Spirit");
+    const afterDerby1 = applyDerbyOutcome(standInRes.next, classicDerby!.label, true);
+    const afterDerby = applyDerbyOutcome(afterDerby1, "El Classico CS (NAVI vs FaZe)", false);
+    expect(afterDerby.seasonDerbyWins).toBe(1);
+    expect((afterDerby.socialFeed?.length ?? 0) - (standInRes.next.socialFeed?.length ?? 0)).toBe(2);
+    expect(afterDerby.socialFeed?.[1]?.text ?? afterDerby.socialFeed?.[0]?.text).toContain("CLASSICO REMPORTÉ");
+
+    // Lot CX: Genuine Valve Pins ($25 + dupe refund $12), Role Head-to-Head (era-accurate orgs, no future spoilers) & Top 3 Highlights
+    const pinRoll1 = openGenuinePinCapsule({ ...afterDerby, money: 100 }, () => 0.01);
+    expect(pinRoll1.ok).toBe(true);
+    expect(pinRoll1.next.genuinePins).toHaveLength(1);
+    const pinDup = openGenuinePinCapsule(pinRoll1.next, () => 0.01);
+    expect(pinDup.duplicateRefund).toBe(12);
+    expect(pinDup.next.genuinePins).toHaveLength(1);
+
+    const h2h2015Awp = getRoleHeadToHeadComparison({ ...pinDup.next, year: 2015, role: "AWPer" });
+    expect(h2h2015Awp.legendName).not.toBe("ZywOo");
+    const h2h2015Entry = getRoleHeadToHeadComparison({ ...pinDup.next, year: 2015, role: "Entry" });
+    expect(h2h2015Entry.legendName).toBe("NiKo");
+    expect(h2h2015Entry.legendTeam).toBe("MOUZ");
+    const h2h2015Igl = getRoleHeadToHeadComparison({ ...pinDup.next, year: 2015, role: "IGL" });
+    expect(h2h2015Igl.legendTeam).toBe("Luminosity");
+    const h2h2017Lurker = getRoleHeadToHeadComparison({ ...pinDup.next, year: 2017, role: "Lurker" });
+    expect(h2h2017Lurker.legendTeam).toBe("SK Gaming");
+    const h2h2026 = getRoleHeadToHeadComparison({ ...pinDup.next, year: 2026, role: "AWPer" });
+    expect(h2h2026.role).toBe("AWPer");
+    expect(h2h2026.legendTeam).toBe("Team Vitality");
+
+    let hl = pinDup.next;
+    for (let i = 0; i < 5; i++) {
+      hl = recordCareerHighlight(hl, { kind: "Ace", label: `Ace #${i}`, rating: 1.2 + i * 0.05, year: 2026, map: "Mirage" });
+    }
+    expect(hl.careerHighlights).toHaveLength(3);
+    expect(hl.careerHighlights![0]!.rating).toBeGreaterThanOrEqual(hl.careerHighlights![2]!.rating);
+
+    // Lot CY S4 fixes: R13 pistol finish syncs trace pill & openQualifier halfYearKey enforced on Major bracket
+    const r13End = resolveHeadlessPistolRound(
+      { ...createHeadlessMatchState(hl, stepSeededRng("CV-1", 3)), phase: "play", us: 12, them: 10 },
+      hl,
+      "dualies_rush",
+      () => 0.1
+    );
+    expect(r13End.next.phase).toBe("interview");
+    const lastPill = r13End.next.trace?.rounds[r13End.next.trace.rounds.length - 1];
+    expect(`${lastPill?.us}-${lastPill?.them}`).toBe(r13End.next.trace?.finalScore);
+
+    const staleOq = {
+      ...hl,
+      ap: 6,
+      elo: 2300,
+      majorRosterLockedUntil: "CS Major 2026",
+      openQualifierState: { id: "oq-old", halfYearKey: "2025-H1", wins: 3, losses: 0, qualified: true, eliminated: false }
+    };
+    expect(startMajorBracket(staleOq, "CS Major 2026").ok).toBe(false);
+
+    // F5 persistence round-trip v4 across all Lot CV-CY fields
+    saveToSlot(4, hl);
+    const f5Loaded = loadFromSlot(4)!;
+    expect(f5Loaded.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(f5Loaded.seasonDerbyWins).toBe(1);
+    expect(f5Loaded.genuinePins).toHaveLength(1);
+    expect(f5Loaded.careerHighlights).toHaveLength(3);
   });
 });

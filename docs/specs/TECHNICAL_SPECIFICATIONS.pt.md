@@ -21,7 +21,7 @@
 
 ## 2. Arquitetura Técnica, TypeScript e PWA
 
-Desenvolvido em **Vite + React 18 + TypeScript estrito** (`76` testes Vitest, `0` erros) com **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Desenvolvido em **Vite + React 18 + TypeScript estrito** (`77` testes Vitest, `0` erros) com **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **TypeScript estrito**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ ativos.
 - **PWA instalável (Android / iOS / PC)**: `manifest.webmanifest`, ícones PNG `192×192` e `512×512`, Service Worker (`public/sw.js`) com modo offline, botão `📲 Instalar` e layout responsivo móvel (`≤ 640px`, `safe-area-inset-*`).
@@ -33,7 +33,7 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`76` testes Vitest, `0
 1. **Criador e 4 Slots**: 8 eras (`2013–2027+`), 6 regiões, 6 funções (incl. `Coach` secreto), spins persistidos contra F5.
 2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 cenários Função × Mapa, sistema de integridade), `FACEIT`, `ESEA`, `LAN / Cups`, `Estrutura` e `Academias`.
 3. **Cenário HLTV e Mídia**: Top 32 anual + Arquivo histórico de dezembro, `480/480` rosters reais, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Caixas`, `Mercado Negro` e `Hall of Fame`.
-4. **6 Idiomas e QA**: Suporte integral **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`76/76` PASS) + CI/CD GitHub Pages.
+4. **6 Idiomas e QA**: Suporte integral **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`77/77` PASS) + CI/CD GitHub Pages.
 
 
 ---
@@ -55,3 +55,4 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`76` testes Vitest, `0
 - **Lotes CJ–CM (v0.0.1+ Arquitetura Sênior & QA Nível 2):** Injeção de dependências PRNG determinístico (`runSeed` + `rngStep`) em `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts` e `MatchRoom.tsx`; FSM explícita `CareerLifecyclePhase` + `stateInvariantsGuard.ts` (fuzzing 1000 passos); suíte Playwright E2E Nível 2 (`desktop-1280` + mobile, `full-career-qa.spec.ts`); code-splitting `i18n-pack` (bundle principal `400.73 kB` / `391.33 KiB`); painel QA Diagnostics em `AdminModal.tsx` e revisão `2026-12-25-r53`.
 - **Lotes CN–CQ (v0.0.1+ Blindagem Final & MatchRoom Headless):** Extração pura `matchRoomEngine.ts` + `MatchReplayTrace` F5; migrações versionadas (`v0→v1→v2`) e compactação de cota em `saveManager.ts`; soak test **240 meses (`2013→2033`)** + guarda anti-duplicação mercato em `worldSim.ts`; script CI budget `scripts/check-bundle-budget.mjs`, E2E teclado `Tab/Escape` + offline PWA, bloqueio temporário de `Hard/Realism+` e `Coach` em `StartScreen.tsx`, revisão `2026-12-25-r54`.
 - **Lotes CR–CU (v0.0.1+ Conteúdo Pro: Grand Slam, Roster Lock, MatchRoom V2 & Scrims):** Circuito **CS Grand Slam ($1M / $200k em 4/10 títulos)**, regra **Valve Major Roster Lock** (2m pré-Major) e **Cláusula Franchise Player**; **Pistol Rounds R1/R13**, opção **Save AWP** e **Timeline visual** (`MatchRoom` & `FaceitTab`); **Fadiga de turnê** + Skip C-Tier & **Team Scrim por Mapa**; **Medalhas MVP HLTV nominais** na Vitrina e Cartão PNG (`Hard`/`Coach`/`5 Desafios` bloqueados), bundle `< 400 KiB` (`356.71 kB` / `348.35 KiB`), revisão `2026-12-25-r56`.
+- **Lotes CV–CY (v0.0.1+ Stand-In T1, Clássicos Históricos, Genuine Pins & Duelo por Função):** Convocação **Stand-In T1** (`rollStandInOffer` / `resolveStandInTournament`); **Clássicos por Era** (`NiP vs Fnatic`, `NAVI vs FaZe`, `Vitality vs Spirit`… momentum +4 & Fanbase ×2); **Valve Genuine Pins ($25)**, **Duelo por Função HLTV** e **Top 3 Highlights** (`CasesTab`, `HltvTab`, `HofTab`, PNG); ajustes S4 CR–CU, persistência `v4`, bloqueios `Hard/Coach/5 Desafios`, bundle `< 400 KiB` (`359.64 kB` / `351.21 KiB`), revisão `2026-12-25-r57`.

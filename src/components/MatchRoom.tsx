@@ -32,6 +32,7 @@ interface Props {
     won: boolean;
     rating: number;
     replayTrace?: PlayerState["lastMatchTrace"];
+    derbyLabel?: string;
     cheatSuspicionDelta?: number;
     cheatHackDelta?: number;
     cheatMentalDelta?: number;
@@ -120,13 +121,15 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     trace: PlayerState["lastMatchTrace"],
     suspDelta = accumSusp,
     hackDelta = accumHack,
-    mentalDelta = accumMental
+    mentalDelta = accumMental,
+    derbyLabel = hm.derbyLabel
   ) => {
     pendingResultRef.current = {
       won,
       eloDelta,
       rating,
       replayTrace: trace,
+      derbyLabel,
       cheatSuspicionDelta: onCheatTick ? 0 : suspDelta,
       cheatHackDelta: onCheatTick ? 0 : hackDelta,
       cheatMentalDelta: onCheatTick ? 0 : mentalDelta,
@@ -199,7 +202,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
 
     if (res.finished) {
       const f = res.finished;
-      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, nextSusp, nextHack, nextMental);
+      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, nextSusp, nextHack, nextMental, f.derbyLabel);
       return;
     }
 
@@ -239,7 +242,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     setLog((prev) => [res.log, ...prev].slice(0, 6));
     if (res.finished) {
       const f = res.finished;
-      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace);
+      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, accumSusp, accumHack, accumMental, f.derbyLabel);
     }
   };
 
@@ -247,7 +250,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     if (cheatActive || accumSusp > 0) return;
     const fin = simulateHeadlessMatchToEnd(hm, state, getRng());
     setHm(fin.next);
-    queuePendingCompletion(fin.record, fin.eloDelta, fin.record.won, fin.rating, fin.trace);
+    queuePendingCompletion(fin.record, fin.eloDelta, fin.record.won, fin.rating, fin.trace, accumSusp, accumHack, accumMental, fin.derbyLabel);
   };
 
   const completeWithInterview = (tone: "humble" | "confident" | "trash") => {
@@ -273,6 +276,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       eloDelta: fin.eloDelta,
       rating: fin.rating,
       replayTrace: fin.trace,
+      derbyLabel: fin.derbyLabel,
       cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
       cheatHackDelta: onCheatTick ? 0 : accumHack,
       cheatMentalDelta: onCheatTick ? 0 : accumMental,
@@ -283,12 +287,19 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     });
   };
 
-  const { eraRules, pickedMap, side, us, them, allies, opps, remainingMaps, phase, teamCash, lossStreak, finalScoreboard } = hm;
+  const { eraRules, pickedMap, side, us, them, allies, opps, remainingMaps, phase, teamCash, lossStreak, finalScoreboard, derbyLabel } = hm;
 
   return (
     <div className="schedule-box" style={{ borderColor: "var(--accent)", marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-        <strong>🎮 MATCH ROOM 5v5 [{eraRules.engineLabel} {eraRules.format}] — {pickedMap} ({side}) • {us} : {them}</strong>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <strong>🎮 MATCH ROOM 5v5 [{eraRules.engineLabel} {eraRules.format}] — {pickedMap} ({side}) • {us} : {them}</strong>
+          {derbyLabel && (
+            <span className="tag tag-gold" style={{ fontSize: 11 }}>
+              ⚔️ CLASSICO DERBY : {derbyLabel}
+            </span>
+          )}
+        </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           <select
             className="select"

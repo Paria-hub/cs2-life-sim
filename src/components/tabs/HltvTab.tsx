@@ -27,6 +27,7 @@ import { buildCareerStatsCsv, buildCareerStatsJson, computeMapPoolWinrates } fro
 import { computeAdvancedCareerMetrics } from "../../engine/coachRosterMgmtEngine";
 import { filterRecentMatches } from "../../engine/merchAndFanClubEngine";
 import { getNationalEloRank } from "../../engine/mentalCoachEngine";
+import { getDerbyRivalForTeam, getRoleHeadToHeadComparison } from "../../engine/standInDerbyPinsEngine";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -673,6 +674,85 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           })}
         </div>
       </div>
+
+      {/* Duel de Poste, Classico, Pins & Career Highlights */}
+      {(() => {
+        const h2h = getRoleHeadToHeadComparison(state);
+        const currentTeamName = state.contract?.teamName ?? state.ownTeam?.name ?? state.academy?.parentTeam;
+        const derbyRival = getDerbyRivalForTeam(currentTeamName, state.year);
+        const pins = state.genuinePins ?? [];
+        const highlights = state.careerHighlights ?? [];
+        return (
+          <div className="card" style={{ padding: "12px 16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+              <strong style={{ fontSize: 12, color: "var(--accent)", textTransform: "uppercase" }}>
+                ⚔️ Duel de Poste ({h2h.role}) &amp; Pins / Highlights
+              </strong>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                {derbyRival && currentTeamName && (
+                  <span className="tag tag-gold">
+                    ⚔️ Rival Classico : {derbyRival} ({currentTeamName}
+                    {(state.seasonDerbyWins ?? 0) > 0 ? ` • ${state.seasonDerbyWins}W` : ""})
+                  </span>
+                )}
+                <span className={`tag ${h2h.beatsLegend ? "tag-ok" : ""}`}>
+                  {h2h.beatsLegend ? `👑 Devant ${h2h.legendName}` : `🎯 Chasse à ${h2h.legendName}`}
+                </span>
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+              <div style={{ padding: "8px 10px", borderRadius: 6, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, marginBottom: 4, gap: 6 }}>
+                  <span><strong>{state.originFlag} {state.name}</strong></span>
+                  <span className="muted">vs</span>
+                  <span><strong>{h2h.legendFlag} {h2h.legendName}</strong> ({h2h.legendTeam})</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontFamily: "var(--mono)" }}>
+                  <span>R {h2h.playerRating.toFixed(2)} • K/D {h2h.playerKd.toFixed(2)} • {h2h.playerMajors}🏆</span>
+                  <span>R {h2h.legendRating.toFixed(2)} • K/D {h2h.legendKd.toFixed(2)} • {h2h.legendMajors}🏆</span>
+                </div>
+              </div>
+              <div style={{ padding: "8px 10px", borderRadius: 6, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+                <div style={{ fontSize: 11.5, marginBottom: 4 }}>
+                  <strong>📌 Genuine Pins ({pins.length})</strong>
+                </div>
+                {pins.length === 0 ? (
+                  <div className="muted" style={{ fontSize: 11.5 }}>Aucun pin débloqué.</div>
+                ) : (
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                    {pins.map((pin) => (
+                      <span
+                        key={pin.id}
+                        className={`tag ${pin.rarity === "gold" ? "tag-gold" : pin.rarity === "mythic" ? "tag-ok" : ""}`}
+                        style={{ fontSize: 10.5 }}
+                      >
+                        {pin.icon} {pin.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div style={{ padding: "8px 10px", borderRadius: 6, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+                <div style={{ fontSize: 11.5, marginBottom: 4 }}>
+                  <strong>🌟 Career Highlights ({highlights.length}/3)</strong>
+                </div>
+                {highlights.length === 0 ? (
+                  <div className="muted" style={{ fontSize: 11.5 }}>Aucun highlight enregistré.</div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11.5 }}>
+                    {highlights.map((hl, idx) => (
+                      <div key={`${hl.label}-${hl.year}-${idx}`} style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                        <span>{hl.label} ({hl.year}{hl.map ? ` • ${hl.map}` : ""})</span>
+                        <strong style={{ fontFamily: "var(--mono)" }}>{hl.rating.toFixed(2)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Calendrier S-Tier / Major & Médailles Pick'Em */}
       <div className="card" style={{ padding: "12px 16px" }}>

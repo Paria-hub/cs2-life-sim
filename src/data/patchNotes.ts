@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-25-r56";
+export const PATCH_REVISION = "2026-12-25-r57";
 
 const item = (
   type: PatchItemType,
@@ -54,30 +54,30 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     items: [
       item(
         "new",
-        "Carrière Pro & Endgame : Circuit CS Grand Slam ($1M / $200k bonus joueur sur 4 titres/10), Règle Valve Major Roster Lock (2 mois pré-Major), Clause Franchise Player, Agents esport (3 paliers), Sponsors personnels, Buyouts T1 & bench, Stickers Major, Roster Mania, Mode Propriétaire de Structure & Gaming House.",
-        "Pro Career & Endgame: CS Grand Slam Circuit ($1M / $200k player share for 4/10 titles), Valve Major Roster Lock rule (2m pre-Major), Franchise Player Clause, Esports Agents (3 tiers), Brand Sponsors, T1 Buyouts & benching, Major Stickers, Roster Mania, Org Owner Mode & Gaming House.",
-        "Carrera Pro y Endgame: Circuito Grand Slam ($1M), Regla Major Roster Lock, Cláusula Franchise Player, Agentes, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Club propio y Gaming House.",
-        "Carreira Pro e Endgame: Circuito Grand Slam ($1M), Regra Major Roster Lock, Cláusula Franchise Player, Agentes, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Org própria e Gaming House.",
-        "Про-карьера: CS Grand Slam ($1M), Правило Major Roster Lock, Контракт Franchise Player, Агенты, Спонсоры, Выкуп T1, Стикеры, Roster Mania, Своя организация и Игровой дом.",
-        "Pro-Karriere & Endgame: CS Grand Slam ($1M), Major Roster-Lock-Regel, Franchise Player Klausel, Esports-Agenten, Sponsoren, T1-Buyouts, Major-Sticker, Roster Mania, Eigene Org & Gaming House."
+        "Carrière Pro & Endgame : Appel Stand-in d'Urgence T1 (2200+ Elo, badge Stand-in Champion + offre T1), Circuit CS Grand Slam ($1M / $200k joueur sur 4/10 titres), Règle Valve Major Roster Lock (2 mois pré-Major + halfYearKey), Clause Franchise Player, Agents esport (3 paliers), Sponsors personnels, Buyouts T1 & bench, Stickers Major, Roster Mania, Mode Propriétaire de Structure & Gaming House.",
+        "Pro Career & Endgame: Emergency T1 Stand-in Callup (2200+ Elo, Stand-in Champion + T1 offer), CS Grand Slam Circuit ($1M / $200k player share for 4/10 titles), Valve Major Roster Lock (2m pre-Major + halfYearKey), Franchise Player Clause, Esports Agents (3 tiers), Brand Sponsors, T1 Buyouts & benching, Major Stickers, Roster Mania, Org Owner Mode & Gaming House.",
+        "Carrera Pro y Endgame: Llamada Stand-in T1, Circuito Grand Slam ($1M), Regla Major Roster Lock, Cláusula Franchise Player, Agentes, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Club propio y Gaming House.",
+        "Carreira Pro e Endgame: Convocação Stand-in T1, Circuito Grand Slam ($1M), Regra Major Roster Lock, Cláusula Franchise Player, Agentes, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Org própria e Gaming House.",
+        "Про-карьера: Экстренный Stand-in в T1, CS Grand Slam ($1M), Правило Major Roster Lock, Контракт Franchise Player, Агенты, Спонсоры, Выкуп T1, Стикеры, Roster Mania, Своя организация и Игровой дом.",
+        "Pro-Karriere & Endgame: Notfall T1 Stand-in, CS Grand Slam ($1M), Major Roster-Lock, Franchise Player Klausel, Esports-Agenten, Sponsoren, T1-Buyouts, Major-Sticker, Roster Mania, Eigene Org & Gaming House."
       ),
       item(
         "new",
-        "Compétition & Match Room V2 : Pistol Rounds R1/R13 (Dualies Rush vs USP Kevlar), Option Save AWP, Timeline visuelle Round-par-Round (FaceitTab), Fatigue de Tournée & Skip C-Tier, Scrim Team ciblé par Map, Open Qualifiers RMR, Major Live Bracket (Swiss + Playoffs BO3/BO5 + OT), FPL/Rank S, Bootcamp Anti-Strat, Stratbook, Super-Duo, Calls IGL & Interviews.",
-        "Compete & Match Room V2: R1/R13 Pistol Rounds (Dualies Rush vs USP Kevlar), Save AWP BuyType, Round-by-Round Timeline (FaceitTab), Tourney Fatigue & Skip C-Tier, Map-Targeted Team Scrim, RMR Open Qualifiers, Major Live Bracket (Swiss + Playoffs BO3/BO5 + OT), FPL/Rank S, Anti-Strat Bootcamp, Stratbook, Super-Duo, IGL Calls & Interviews.",
-        "Competición y Match Room V2: Rondas de Pistolas R1/R13, Opción Save AWP, Timeline Ronda a Ronda, Fatiga y Skip C-Tier, Scrim por Mapa, Open Qualifiers RMR, Bracket de Major, FPL/Rank S, Bootcamp, Stratbook y Entrevistas.",
-        "Competição e Match Room V2: Pistol Rounds R1/R13, Save AWP, Timeline Round-a-Round, Fadiga & Skip C-Tier, Scrim por Mapa, Open Qualifiers RMR, Bracket de Major, FPL/Rank S, Bootcamp e Entrevistas.",
-        "Турниры и Match Room V2: Пистолетные раунды R1/R13, Опция Save AWP, Таймлайн раундов, Усталость и пропуск C-Tier, Скрим карт, RMR, Сетка Мейджора, FPL/Rank S, Буткемп и Стратбук.",
-        "Wettkampf & Match Room V2: Pistol-Runden R1/R13, Save AWP, Runden-Timeline, Turnier-Ermüdung & Skip, Team Map-Scrim, RMR Qualifiers, Major Bracket, FPL/Rank S, Bootcamp & Stratbook."
+        "Compétition & Match Room V2 : Derbies & Classicos Historiques par ère (NiP vs Fnatic, NAVI vs FaZe, Vitality vs Spirit… bonus momentum & Fanbase ×2), Pistol Rounds R1/R13/R16, Option Save AWP, Timeline visuelle Round-par-Round (FaceitTab), Fatigue de Tournée & Skip C-Tier, Scrim Team ciblé par Map, Open Qualifiers RMR, Major Live Bracket & FPL/Rank S.",
+        "Compete & Match Room V2: Era-Adaptive Historical Derbies & Classicos (NiP vs Fnatic, NAVI vs FaZe, Vitality vs Spirit… momentum + 2x Fanbase), R1/R13/R16 Pistol Rounds, Save AWP BuyType, Round-by-Round Timeline (FaceitTab), Tourney Fatigue & Skip C-Tier, Map-Targeted Team Scrim, RMR Open Qualifiers, Major Live Bracket & FPL/Rank S.",
+        "Competición y Match Room V2: Derbis Históricos por era (momentum + Fanbase ×2), Rondas de Pistolas R1/R13/R16, Opción Save AWP, Timeline Ronda a Ronda, Fatiga y Skip C-Tier, Scrim por Mapa, Open Qualifiers RMR y Bracket de Major.",
+        "Competição e Match Room V2: Clássicos Históricos por era (momentum + Fanbase ×2), Pistol Rounds R1/R13/R16, Save AWP, Timeline Round-a-Round, Fadiga & Skip C-Tier, Scrim por Mapa, Open Qualifiers RMR e Bracket de Major.",
+        "Турниры и Match Room V2: Исторические дерби по эпохам, Пистолетные раунды R1/R13/R16, Опция Save AWP, Таймлайн раундов, Усталость и пропуск C-Tier, Скрим карт, RMR и Сетка Мейджора.",
+        "Wettkampf & Match Room V2: Historische Derbys nach Ära, Pistol-Runden R1/R13/R16, Save AWP, Runden-Timeline, Turnier-Ermüdung & Skip, Team Map-Scrim, RMR Qualifiers & Major Bracket."
       ),
       item(
         "new",
-        "Scène, Skins & Trophées : Médailles HLTV MVP nominatives (Vitrine & Carte HLTV PNG), Scènes Régionales, Newgens 2027+, HLTV Fantasy (1M$), Skins 2.0 (Float/StatTrak™/Loadout/Trade-Up/Capsules Stickers), Mentors 1-on-1, Offres Entrantes, All-Star Showmatch & 5 Défis Historiques.",
-        "Scene, Skins & Trophies: Named HLTV MVP Medals (Trophy Cabinet & HLTV PNG Card), Regional Scenes, 2027+ Newgens, HLTV Fantasy ($1M), Skins 2.0 (Float/StatTrak™/Loadout/Trade-Up/Sticker Capsules), 1-on-1 Mentors, Incoming Offers, All-Star Showmatch & 5 Historical Challenges.",
-        "Escena, Skins y Trofeos: Medallas MVP HLTV nominativas (Vitrina y Tarjeta HLTV), Escenas Regionales, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, Mentores 1-on-1, Ofertas Entrantes, All-Star y 5 Desafíos.",
-        "Cenário, Skins e Troféus: Medalhas MVP HLTV nominais (Vitrina e Cartão HLTV), Cenários Regionais, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, Mentores 1-on-1, Ofertas Entrantes, All-Star e 5 Desafios.",
-        "Сцена и Трофеи: Именные медали HLTV MVP (Витрина и Карта HLTV), Регионы, Ньюгены 2027+, HLTV Fantasy ($1M), Скины 2.0, Наставники 1-on-1, Входящие офферы, All-Star и 5 челленджей.",
-        "Szene, Skins & Trophäen: Namentliche HLTV-MVP-Medaillen (Vitrine & HLTV-Karte), Regionale Szenen, Newgens 2027+, HLTV Fantasy ($1M), Skins 2.0, Mentoren, All-Star & 5 Challenges."
+        "Scène, Skins & Trophées : Collection Valve Genuine Pins ($25), Duel de Poste Head-to-Head vs Légende HLTV de l'ère, Top 3 Highlights Légendaires (Vitrine & Carte PNG), Médailles HLTV MVP nominatives, Scènes Régionales, Newgens 2027+, HLTV Fantasy (1M$) & Skins 2.0.",
+        "Scene, Skins & Trophies: Genuine Collectible Valve Pins ($25), Role Head-to-Head vs Era Legend, Top 3 Legendary Highlights (Trophy Cabinet & PNG Card), Named HLTV MVP Medals, Regional Scenes, 2027+ Newgens, HLTV Fantasy ($1M) & Skins 2.0.",
+        "Escena, Skins y Trofeos: Valve Genuine Pins ($25), Duelo por Rol HLTV, Top 3 Highlights, Medallas MVP HLTV nominativas, Escenas Regionales, Newgens 2027+, HLTV Fantasy ($1M) y Skins 2.0.",
+        "Cenário, Skins e Troféus: Valve Genuine Pins ($25), Duelo por Função HLTV, Top 3 Highlights, Medalhas MVP HLTV nominais, Cenários Regionais, Newgens 2027+, HLTV Fantasy ($1M) e Skins 2.0.",
+        "Сцена и Трофеи: Коллекционные пины Valve ($25), Дуэль по роли HLTV, Топ-3 хайлайта, Именные медали MVP HLTV, Регионы, Ньюгены 2027+, HLTV Fantasy ($1M) и Скины 2.0.",
+        "Szene, Skins & Trophäen: Valve Genuine Pins ($25), Rollen-Duell vs Ära-Legende, Top 3 Highlights, Namentliche HLTV-MVP-Medaillen, Regionale Szenen, Newgens 2027+, HLTV Fantasy ($1M) & Skins 2.0."
       ),
       item(
         "new",

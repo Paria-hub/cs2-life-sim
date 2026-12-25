@@ -40,6 +40,8 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const activeCoach = COACH_DEFS.find((c) => c.id === activeCoachId) ?? null;
   const coachesUnlocked = state.elo >= COACH_MIN_ELO;
   const localLans = getLocalLansForPlayer(state.origin);
+  const currentTeam = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
+  const slamCount = (state.grandSlamProgress ?? []).filter((g) => g.won && g.teamName === currentTeam).length;
 
   const visibleOnline = ONLINE_CUPS.filter((c) => (levelFilter === "ALL" || c.level === levelFilter) && (!c.minYear || state.year >= c.minYear));
   const visibleLans = localLans.filter((l) => levelFilter === "ALL" || l.level === levelFilter);
@@ -165,8 +167,14 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span className="tag tag-ok">PRAC : {state.pracLevel}%</span>
           <span className="tag tag-gold" title="Gagne 4 Big Events/Majors sur 10 pour $200,000 bonus joueur ($1M Grand Slam)">
-            🏆 Grand Slam {(state.grandSlamProgress ?? []).filter((g) => g.won).length}/4{(state.grandSlamWins ?? 0) > 0 ? ` (${state.grandSlamWins}×)` : ""}
+            🏆 Grand Slam {slamCount}/4{(state.grandSlamWins ?? 0) > 0 ? ` (${state.grandSlamWins}×)` : ""}
           </span>
+          {(state.seasonDerbyWins ?? 0) > 0 && (
+            <span className="tag">⚔️ Derbies: {state.seasonDerbyWins}</span>
+          )}
+          {(state.standInChampionCount ?? 0) > 0 && (
+            <span className="tag">🦸 Stand-in: {state.standInChampionCount}</span>
+          )}
           <span className={`tag ${(state.seasonFatigue ?? 0) >= 60 ? "tag-ko" : ""}`}>
             🩺 Fatigue {state.seasonFatigue ?? 0}%
           </span>

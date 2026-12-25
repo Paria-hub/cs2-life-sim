@@ -17,6 +17,7 @@ import { startLiveCoachBo3, stepLiveCoachBo3 } from "../../engine/coachLiveAndGe
 import { buyGamingHouseUpgrade, GAMING_HOUSE_UPGRADES } from "../../engine/overwatchAndUpgradesEngine";
 import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "../../engine/grandSlamAndCareerProEngine";
+import { applyDerbyOutcome, findActiveDerby, getDerbyRivalForTeam } from "../../engine/standInDerbyPinsEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -70,7 +71,12 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       notify("Plus d'AP disponible aujourd'hui (1 AP requis).");
       return;
     }
-    if (prop.tier === "MAJOR" && state.majorRosterLockedUntil && !state.openQualifierState?.qualified) {
+    const currentHalfYearKey = `${state.year}-H${state.month < 6 ? 1 : 2}`;
+    const oqQualified = Boolean(
+      state.openQualifierState?.qualified &&
+      state.openQualifierState.halfYearKey === currentHalfYearKey
+    );
+    if (prop.tier === "MAJOR" && state.majorRosterLockedUntil && !oqQualified) {
       notify(`⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}) : gagne d'abord l'Open Qualifier / RMR dans Compétitions !`);
       return;
     }
@@ -156,15 +162,27 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       const gsRes = recordGrandSlamEventResult(finalNext, prop.eventName, teamLabel, wonSTier);
       finalNext = gsRes.next;
       if (gsRes.message) extraTag += ` • ${gsRes.message}`;
-      if (isMajor && wonMajor && finalNext.majorRosterLockedUntil) {
+      if (isMajor && finalNext.majorRosterLockedUntil) {
         finalNext = { ...finalNext, majorRosterLockedUntil: undefined };
+      }
+      const derbyRival = getDerbyRivalForTeam(state.contract?.teamName, state.year);
+      const propMentionsOtherMatchup =
+        /\bvs\b/i.test(prop.eventName) &&
+        (!derbyRival || !prop.eventName.toLowerCase().includes(derbyRival.toLowerCase()));
+      const activeDerby =
+        derbyRival && !propMentionsOtherMatchup
+          ? findActiveDerby(state.contract?.teamName, derbyRival, state.year)
+          : null;
+      if (activeDerby) {
+        finalNext = applyDerbyOutcome(finalNext, activeDerby.label, wonSTier);
+        extraTag += ` • ⚔️ ${activeDerby.label}`;
       }
     }
     onUpdate(
       finalNext,
       won
         ? `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut)} perso, +${formatMoney(orgCut)} structure)${extraTag}`
-        : `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut)}).`
+        : `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut)}).${extraTag}`
     );
     notify(won ? `🏆 Victoire : ${prop.eventName} !` : `Éliminé de ${prop.eventName}.`);
   };
@@ -244,6 +262,9 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               const playerPays = !state.contract;
               const cost = playerPays ? p.entryFee + p.travelCost : 0;
               const canAccept = state.ap > 0 && state.money >= cost;
+              const pIsSTierOrMajor = p.tier === "T1" || p.tier === "MAJOR";
+              const pRival = pIsSTierOrMajor ? getDerbyRivalForTeam(state.contract?.teamName, state.year) : null;
+              const pDerby = pRival ? findActiveDerby(state.contract?.teamName, pRival, state.year) : null;
               return (
                 <div key={p.id} className="schedule-box" style={{ marginBottom: 0, borderColor: p.tier === "MAJOR" || p.tier === "MAJOR_QUAL" ? "var(--gold)" : undefined }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
@@ -253,6 +274,11 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
                     {p.location} • {p.minReqLabel}
                   </div>
+                  {pDerby && (
+                    <div style={{ marginTop: 4 }}>
+                      <span className="tag">⚔️ {pDerby.label}</span>
+                    </div>
+                  )}
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
                     Frais : <strong>{cost === 0 ? "Pris en charge / Gratuit" : formatMoney(cost)}</strong> • Cashprize : <strong style={{ color: "var(--green)" }}>{formatMoney(p.prize)}</strong>
                   </div>

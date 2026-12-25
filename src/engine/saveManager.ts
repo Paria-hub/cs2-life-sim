@@ -6,7 +6,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -132,6 +132,19 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
       seasonFatigue: typeof raw.seasonFatigue === "number" ? raw.seasonFatigue : 0,
       grandSlamWins: typeof raw.grandSlamWins === "number" ? raw.grandSlamWins : 0,
       schemaVersion: 3
+    })
+  },
+  {
+    fromVersion: 3,
+    toVersion: 4,
+    migrate: (raw) => ({
+      ...raw,
+      lastStandInMonthKey: typeof raw.lastStandInMonthKey === "string" ? raw.lastStandInMonthKey : undefined,
+      standInChampionCount: typeof raw.standInChampionCount === "number" ? raw.standInChampionCount : 0,
+      seasonDerbyWins: typeof raw.seasonDerbyWins === "number" ? raw.seasonDerbyWins : 0,
+      genuinePins: Array.isArray(raw.genuinePins) ? raw.genuinePins : [],
+      careerHighlights: Array.isArray(raw.careerHighlights) ? raw.careerHighlights : [],
+      schemaVersion: 4
     })
   }
 ];
@@ -755,6 +768,40 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
     seasonFatigue: typeof raw.seasonFatigue === "number" ? safeInt(raw.seasonFatigue, 0, 0, 100) : undefined,
     fatigueSkipMonthKey: typeof raw.fatigueSkipMonthKey === "string" ? raw.fatigueSkipMonthKey.slice(0, 10) : undefined,
     majorRosterLockedUntil: typeof raw.majorRosterLockedUntil === "string" ? raw.majorRosterLockedUntil.slice(0, 48) : undefined,
+    pendingStandIn:
+      raw.pendingStandIn && typeof raw.pendingStandIn === "object" && !Array.isArray(raw.pendingStandIn)
+        ? {
+            teamName: safeStr((raw.pendingStandIn as Record<string, unknown>).teamName, "Team", 40),
+            eventName: safeStr((raw.pendingStandIn as Record<string, unknown>).eventName, "Event", 64),
+            monthKey: safeStr((raw.pendingStandIn as Record<string, unknown>).monthKey, "", 12)
+          }
+        : null,
+    lastStandInMonthKey: typeof raw.lastStandInMonthKey === "string" ? raw.lastStandInMonthKey.slice(0, 12) : undefined,
+    standInChampionCount: typeof raw.standInChampionCount === "number" ? safeInt(raw.standInChampionCount, 0, 0, 100) : undefined,
+    seasonDerbyWins: typeof raw.seasonDerbyWins === "number" ? safeInt(raw.seasonDerbyWins, 0, 0, 500) : undefined,
+    genuinePins: Array.isArray(raw.genuinePins)
+      ? (raw.genuinePins as unknown[])
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+          .slice(0, 12)
+          .map((p) => ({
+            id: safeStr(p.id, "pin", 32),
+            name: safeStr(p.name, "Genuine Pin", 48),
+            icon: safeStr(p.icon, "📌", 12),
+            rarity: (p.rarity === "gold" || p.rarity === "mythic" ? p.rarity : "rare") as "rare" | "mythic" | "gold"
+          }))
+      : undefined,
+    careerHighlights: Array.isArray(raw.careerHighlights)
+      ? (raw.careerHighlights as unknown[])
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+          .slice(0, 3)
+          .map((h) => ({
+            kind: safeStr(h.kind, "Highlight", 32),
+            label: safeStr(h.label, "Highlight", 96),
+            rating: safeNum(h.rating, 1.0, 0.1, 4.0),
+            year: safeInt(h.year, 2026, 2013, 2100),
+            ...(typeof h.map === "string" && h.map.trim().length > 0 ? { map: safeStr(h.map, "Mirage", 24) } : {})
+          }))
+      : undefined,
     lastMatchTrace:
       raw.lastMatchTrace && typeof raw.lastMatchTrace === "object" && !Array.isArray(raw.lastMatchTrace)
         ? (() => {

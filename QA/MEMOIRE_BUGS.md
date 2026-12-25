@@ -4,7 +4,8 @@ Les erreurs qui reviennent dans **ce** projet. L'IA cherche celles du haut en pr
 
 | Erreur type | Vue | Où | Comment la chercher | Test qui la bloque |
 |---|:-:|---|---|---|
-| | | *Vide : se remplit avec les bugs confirmés.* | | |
+| Noms d'équipes non alignés avec `gameData.ts` (`FNATIC`/`NAVI`) | 1 | `standInDerbyPinsEngine.ts` (`ERA_DERBIES`) | Comparer chaque table d'équipes aux noms de `getEraTeams(year)` | `game.test.ts` (`for (const d of ERA_DERBIES)`) |
+| Cooldown mensuel effacé lors de la résolution d'une action | 1 | `standInDerbyPinsEngine.ts` (`pendingStandIn`) | Vérifier qu'une clé `*MonthKey` distincte survit à `pending* = null` | `game.test.ts` (`lastStandInMonthKey` après `resolveStandInTournament`) |
 
 ## Tenir la mémoire
 

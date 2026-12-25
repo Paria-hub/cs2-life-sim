@@ -7,6 +7,7 @@ import { equipLoadoutSkin, rollSkinMetadata } from "../../engine/skinsEngine";
 import { applyStickerToSkin, openTeamStickerCapsule } from "../../engine/mentorsAndCraftEngine";
 import { getSkinMarketSellPrice } from "../../engine/marketAndDeskEngine";
 import { computeSkinPortfolioValue } from "../../engine/charityAndPortfolioEngine";
+import { GENUINE_PIN_DEFS, openGenuinePinCapsule } from "../../engine/standInDerbyPinsEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -443,6 +444,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   };
 
   const totalInv = state.skins.reduce((acc, s) => acc + s.value, 0);
+  const ownedPinIds = new Set((state.genuinePins ?? []).map((p) => p.id));
 
   return (
     <div className="card">
@@ -503,6 +505,58 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           ))}
         </div>
       )}
+
+      {/* Valve Genuine Collectible Pins ($25) */}
+      <div className="schedule-box" style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <div>
+            <strong>📌 Valve Genuine Collectible Pins ($25)</strong>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Débloqués : <strong>{ownedPinIds.size}/{GENUINE_PIN_DEFS.length}</strong> • Doublon recyclé (+$12)
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={state.money < 25}
+            onClick={() => {
+              const res = openGenuinePinCapsule(state);
+              if (!res.ok) {
+                notify(res.msg);
+                return;
+              }
+              onUpdate(res.next, res.msg);
+              notify(res.msg);
+            }}
+          >
+            📌 Ouvrir Capsule Genuine Pin ($25)
+          </button>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 6 }}>
+          {GENUINE_PIN_DEFS.map((pin) => {
+            const unlocked = ownedPinIds.has(pin.id);
+            const rarityTag = pin.rarity === "gold" ? "tag-gold" : pin.rarity === "mythic" ? "tag-ok" : "";
+            return (
+              <div
+                key={pin.id}
+                className="row"
+                style={{
+                  opacity: unlocked ? 1 : 0.55,
+                  borderColor: unlocked ? "rgba(250, 204, 21, 0.35)" : "var(--border)",
+                  gap: 6
+                }}
+              >
+                <span style={{ fontSize: 12 }}>
+                  {unlocked ? pin.icon : "🔒"} <strong>{pin.name}</strong>
+                </span>
+                <span className={`tag ${unlocked ? rarityTag : ""}`} style={{ fontSize: 10 }}>
+                  {unlocked ? `✓ ${pin.rarity.toUpperCase()}` : "Verrouillé"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
         <strong>

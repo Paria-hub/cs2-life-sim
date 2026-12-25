@@ -57,6 +57,7 @@ import { runMentalResetSession } from "./engine/mentalCoachEngine";
 import { runPostMajorMercatoTransfer } from "./engine/matchEconAndHardeningEngine";
 import { tickGamingHouseUpgradesMonthly } from "./engine/overwatchAndUpgradesEngine";
 import { tickVipFanClubMonthly } from "./engine/merchAndFanClubEngine";
+import { applyDerbyOutcome, recordCareerHighlight } from "./engine/standInDerbyPinsEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -924,7 +925,7 @@ export function App() {
                   commit(bannedState, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
-                onComplete={({ record, eloDelta, won, rating, replayTrace, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, interviewFx }) => {
+                onComplete={({ record, eloDelta, won, rating, replayTrace, derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, interviewFx }) => {
                   const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
@@ -987,7 +988,18 @@ export function App() {
                     fans: state.fans + scenarioFanDelta,
                     recentMatches: [record, ...state.recentMatches].slice(0, 14)
                   }, "match", 1);
-                  commit(withMatchMission, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}`, kind: won ? "good" : "bad" });
+                  let finalState = derbyLabel ? applyDerbyOutcome(withMatchMission, derbyLabel, won) : withMatchMission;
+                  if (rating >= 1.28) {
+                    const kind = rating >= 1.38 ? "Ace" : "1v4 Clutch";
+                    finalState = recordCareerHighlight(finalState, {
+                      kind,
+                      label: `${kind} sur ${record.map} (${record.score})`,
+                      rating,
+                      year: state.year,
+                      map: record.map
+                    });
+                  }
+                  commit(finalState, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}`, kind: won ? "good" : "bad" });
                   notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}`);
                 }}
               />

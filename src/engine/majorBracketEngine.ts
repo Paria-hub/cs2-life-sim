@@ -35,7 +35,10 @@ export function startMajorBracket(state: PlayerState, majorName: string): { ok: 
   if (!state.contract && !(state.ownTeam && state.ownTeam.tier > 0) && state.elo < 1800) {
     return { ok: false, next: state, reason: "Équipe Pro/Org ou 1800+ Elo requis pour le Major Bracket." };
   }
-  if (state.majorRosterLockedUntil && !state.openQualifierState?.qualified) {
+  const qualifiedThisHalf = Boolean(
+    state.openQualifierState?.qualified && state.openQualifierState.halfYearKey === halfYearKey
+  );
+  if (state.majorRosterLockedUntil && !qualifiedThisHalf) {
     return {
       ok: false,
       next: state,
