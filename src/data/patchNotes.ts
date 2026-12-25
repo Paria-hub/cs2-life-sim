@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-25-r42";
+export const PATCH_REVISION = "2026-12-25-r43";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + validation stricte), Économie MatchRoom (Loss Bonus $1400-$3400, Full/Force/Eco), Mercato IA Post-Major, Sound Design CS2 & Audio LAN Arena, Accessibilité modales (ARIA), Rôle Head Coach jouable, Pick'Em Playoffs BO3 Live (Diamant), Défis Communautaires, Sponsors Équipementiers (anti-cumul), Podcast HLTV Confirmed, Comparateur Ami + Badge Realism+ (1.35× HoF), Missions du Jour & Streaks, Bootcamp International, Export CSV/JSON + Map Pool Winrate, KPI Coach, Mode Insider 𝕏 Pulse & Maps Workshop.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + strict validation), MatchRoom Economy (Loss Bonus $1400-$3400, Full/Force/Eco), Post-Major AI Mercato, CS2 Sound & LAN Arena Audio, Modal Accessibility (ARIA), Playable Head Coach Role, Pick'Em Playoffs BO3 Live (Diamond), Community Bounties, Gear Sponsors (anti-exploit), HLTV Confirmed Podcast, Friend Comparator + Realism+ Badge (1.35× HoF), Daily Missions & Streaks, International Bootcamp, CSV/JSON Export + Map Pool Winrate, Coach KPI, X Pulse Insider Mode & Role Workshop Maps.",
-        "Técnica y PWA: Alemán (DE), Cloud Save (checksum), Economía MatchRoom (Loss Bonus), Mercato IA Post-Major, Sonido CS2 & Arena, Accesibilidad ARIA, Rol Head Coach, Pick'Em BO3, Bounties, Sponsors Hardware, Podcast HLTV Confirmed, Comparador + Realism+, Misiones Diarias y Export CSV/JSON.",
-        "Técnica e PWA: Alemão (DE), Cloud Save (checksum), Economia MatchRoom (Loss Bonus), Mercato IA Pós-Major, Som CS2 & Arena, Acessibilidade ARIA, Função Head Coach, Pick'Em BO3, Bounties, Patrocinadores Hardware, Podcast HLTV Confirmed, Comparador + Realism+ e Export CSV/JSON.",
-        "Техника и PWA: Немецкий (DE), Облако (checksum), Экономика MatchRoom (Loss Bonus), ИИ-Меркато, Звуки CS2 и Арены, Доступность ARIA, Роль Head Coach, Pick'Em BO3, Задания сообщества, Спонсоры девайсов, Подкаст HLTV Confirmed, Сравнение карьер + Realism+ и Экспорт CSV/JSON.",
-        "Technik & PWA: Deutsch (DE), Cloud-Save (Checksum), MatchRoom-Ökonomie (Loss Bonus), Post-Major KI-Mercato, CS2-Sound & LAN-Arena, ARIA-Barrierefreiheit, Head Coach, Pick'Em BO3, Community-Bounties, Hardware-Sponsoren, HLTV Confirmed Podcast & CSV/JSON-Export."
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + rétro-compatibilité branchés dans saveManager), Économie MatchRoom (Loss Bonus $1400-$3400, Full/Force/Eco), Mercato IA Post-Major, Sound Design CS2 & Audio LAN Arena, Accessibilité modales (ARIA), Rôle Head Coach jouable (+ProTeamTab), Pick'Em Playoffs BO3 Live (Diamant), Défis Communautaires, Sponsors Équipementiers (anti-cumul), Podcast HLTV Confirmed, Comparateur Ami + Badge Realism+ (1.35× HoF), Missions du Jour, Bootcamp International, Export CSV/JSON + Map Pool Winrate & E2E Playwright étendu.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + backward compat wired in saveManager), MatchRoom Economy (Loss Bonus $1400-$3400, Full/Force/Eco), Post-Major AI Mercato, CS2 Sound & LAN Arena Audio, Modal Accessibility (ARIA), Playable Head Coach (+ProTeamTab), Pick'Em Playoffs BO3 Live (Diamond), Community Bounties, Gear Sponsors (anti-exploit), HLTV Confirmed Podcast, Friend Comparator + Realism+ Badge (1.35× HoF), Daily Missions, International Bootcamp, CSV/JSON Export + Map Pool Winrate & extended Playwright E2E.",
+        "Técnica y PWA: Alemán (DE), Cloud Save (checksum en saveManager), Economía MatchRoom (Loss Bonus), Mercato IA, Sonido CS2 & Arena, ARIA, Head Coach (+ProTeamTab), Pick'Em BO3, Bounties, Sponsors Hardware, Podcast HLTV Confirmed, Comparador + Realism+ y E2E Playwright.",
+        "Técnica e PWA: Alemão (DE), Cloud Save (checksum em saveManager), Economia MatchRoom (Loss Bonus), Mercato IA, Som CS2 & Arena, ARIA, Head Coach (+ProTeamTab), Pick'Em BO3, Bounties, Patrocinadores Hardware, Podcast HLTV Confirmed, Comparador + Realism+ e E2E Playwright.",
+        "Техника и PWA: Немецкий (DE), Облако (checksum в saveManager), Экономика MatchRoom, ИИ-Меркато, Звуки CS2 и Арены, ARIA, Head Coach (+ProTeamTab), Pick'Em BO3, Задания сообщества, Спонсоры девайсов, Подкаст HLTV Confirmed, Сравнение карьер + Realism+ и E2E Playwright.",
+        "Technik & PWA: Deutsch (DE), Cloud-Save (Checksum in saveManager), MatchRoom-Ökonomie, Post-Major KI-Mercato, CS2-Sound & LAN-Arena, ARIA, Head Coach (+ProTeamTab), Pick'Em BO3, Community-Bounties, Hardware-Sponsoren, HLTV Confirmed Podcast & Playwright E2E."
       )
     ]
   },

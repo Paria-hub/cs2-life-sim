@@ -1,6 +1,7 @@
 import type { PlayerState, RoleId, SaveSlotSummary } from "../types/game";
 import { clampStatsToAgeCaps } from "./balanceEngine";
 import { SUPABASE_CONFIG } from "../data/gameData";
+import { unwrapCloudSaveEnvelope, wrapCloudSaveEnvelope } from "./matchEconAndHardeningEngine";
 import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
@@ -546,7 +547,7 @@ export async function syncSlotsToCloud(
     for (let slot = 1; slot <= MAX_SAVE_SLOTS; slot++) {
       const local = loadFromSlot(slot);
       if (!local) continue;
-      const payload = { ...local, cloudSyncedAt: now };
+      const payload = wrapCloudSaveEnvelope({ ...local, cloudSyncedAt: now });
       const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/cloud_saves`, {
         method: "POST",
         headers: {
@@ -593,8 +594,11 @@ export async function pullSlotsFromCloud(
     let pulled = 0;
     for (const row of rows) {
       if (typeof row.slot !== "number" || row.slot < 1 || row.slot > MAX_SAVE_SLOTS || !row.payload) continue;
-      const rawTs = typeof row.payload._savedAt === "number" && Number.isFinite(row.payload._savedAt) ? row.payload._savedAt : 0;
-      const sanitized = normalizeLegacySave(row.payload);
+      const isEnveloped = row.payload.v === 1 && typeof row.payload.checksum === "string";
+      const unwrapped = isEnveloped ? unwrapCloudSaveEnvelope(row.payload) : null;
+      if (isEnveloped && !unwrapped) continue;
+      const sanitized = normalizeLegacySave((unwrapped ?? row.payload) as Record<string, unknown>);
+      const rawTs = typeof sanitized._savedAt === "number" && Number.isFinite(sanitized._savedAt) ? sanitized._savedAt : 0;
       const local = loadFromSlot(row.slot);
       if (!local || rawTs >= (local._savedAt ?? 0)) {
         saveToSlot(row.slot, sanitized);
@@ -628,7 +632,7 @@ export async function syncSingleSlotToCloud(
       body: JSON.stringify({
         user_id: userId,
         slot,
-        payload: { ...local, cloudSyncedAt: now },
+        payload: wrapCloudSaveEnvelope({ ...local, cloudSyncedAt: now }),
         updated_at: new Date(now).toISOString()
       })
     });
@@ -658,7 +662,10 @@ export async function previewCloudSaves(
     const out: CloudSlotComparison[] = [];
     for (const row of rows) {
       if (typeof row.slot !== "number" || row.slot < 1 || row.slot > MAX_SAVE_SLOTS || !row.payload) continue;
-      const cloud = normalizeLegacySave(row.payload);
+      const isEnveloped = row.payload.v === 1 && typeof row.payload.checksum === "string";
+      const unwrapped = isEnveloped ? unwrapCloudSaveEnvelope(row.payload) : null;
+      if (isEnveloped && !unwrapped) continue;
+      const cloud = normalizeLegacySave((unwrapped ?? row.payload) as Record<string, unknown>);
       const local = loadFromSlot(row.slot);
       out.push({
         slot: row.slot,

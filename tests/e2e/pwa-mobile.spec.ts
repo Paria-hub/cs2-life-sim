@@ -39,4 +39,27 @@ test.describe("Mobile & PWA E2E (360px-430px)", () => {
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
+
+  test("supports Realism+ Coach flow -> MatchRoom -> HLTV Map Pool -> HoF Bounties", async ({ page }) => {
+    await page.goto("./");
+    const coachBtn = page.getByRole("button", { name: /Coach/i }).first();
+    await coachBtn.click();
+    const diffSelect = page.locator("#cs2-diff");
+    await diffSelect.selectOption("hard");
+
+    const startBtn = page.getByRole("button", { name: /Lancer la carrière|Start Career|Karriere starten/i }).first();
+    await startBtn.click();
+    await expect(page.getByText(/Head Coach Prep/i)).toBeVisible();
+
+    const faceitBtn = page.getByRole("button", { name: /Lancer Match FACEIT|Start FACEIT Match/i }).first();
+    await faceitBtn.click();
+    await expect(page.getByText(/MATCH ROOM 5v5/i)).toBeVisible();
+    await page.getByRole("button", { name: /Quitter|Leave/i }).click();
+
+    await page.getByRole("tab", { name: /HLTV/i }).first().click();
+    await expect(page.getByRole("button", { name: /CSV/i })).toBeVisible();
+
+    await page.getByRole("tab", { name: /HoF/i }).first().click();
+    await expect(page.getByText(/Community Bounties|Défis Communautaires/i)).toBeVisible();
+  });
 });

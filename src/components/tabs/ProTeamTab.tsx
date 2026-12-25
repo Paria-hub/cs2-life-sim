@@ -4,7 +4,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { PRO_STAFF_ACTIONS } from "../../data/extraData";
 import { generateAmateurOpponent, getEseaPromotion } from "../../engine/betrayalEngine";
 import { generateMonthlyCoachKpi, getCoachKpiProgress } from "../../engine/coachKpiInsiderEngine";
-import { GEAR_SPONSORS, signGearSponsor } from "../../engine/coachGearPodcastEngine";
+import { GEAR_SPONSORS, runHeadCoachPrep, signGearSponsor } from "../../engine/coachGearPodcastEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { OwnTeamState, PlayerState } from "../../types/game";
 
@@ -191,6 +191,29 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {state.isCoach && (
+        <div className="card" style={{ borderColor: "rgba(56,189,248,0.4)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div>
+              <strong>🧠 {pickLang(lang, { fr: "Head Coach — Préparation Tactique", en: "Head Coach — Tactical Prep", es: "Head Coach — Prep Táctica", pt: "Head Coach — Prep Tática", ru: "Head Coach — Тактика", de: "Head Coach — Taktik" })}</strong>
+              <div className="muted" style={{ fontSize: 12 }}>+8% PRAC, +2 Sense, +$140 honoraires (-1 AP)</div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              disabled={state.ap < 1}
+              onClick={() => {
+                const res = runHeadCoachPrep(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              🧠 Prep Tactique (-1 AP)
+            </button>
+          </div>
+        </div>
+      )}
       {state.contract && (() => {
         const kpi = state.coachKpi;
         const prog = getCoachKpiProgress(state);
