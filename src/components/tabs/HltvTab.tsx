@@ -29,7 +29,7 @@ import { filterRecentMatches } from "../../engine/merchAndFanClubEngine";
 import { getNationalEloRank } from "../../engine/mentalCoachEngine";
 import { getDerbyRivalForTeam, getRoleHeadToHeadComparison } from "../../engine/standInDerbyPinsEngine";
 import { buildHltvYearTop20, getMajorCoinProgress } from "../../engine/signatureAndAwardsEngine";
-import { getTeamCapSnapshot } from "../../engine/mercatoEngine";
+import { buildProMarketProfile, getTeamCapSnapshot } from "../../engine/mercatoEngine";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -337,6 +337,7 @@ const BET_STAKES = [50, 100, 250, 500] as const;
 export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, onOpenAwards }: HltvTabProps) {
   const isFr = lang === "fr";
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
+  const [capCrunchOnly, setCapCrunchOnly] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
   const [matches, setMatches] = useState<SimulatedMatch[]>(() =>
     state.recentProMatches && state.recentProMatches.length > 0
@@ -463,8 +464,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     () => getSortedWorldTeams(liveWorld, state.year),
     [liveWorld, state.year]
   );
-  const displayedRankingTeams = useMemo(
-    () =>
+  const displayedRankingTeams = useMemo(() => {
+    const baseList =
       rankingYear === state.year
         ? eraTeams
         : getEraTeams(rankingYear).map((t) => ({
@@ -472,9 +473,11 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             rankDelta: 0,
             form: [] as Array<"W" | "L">,
             streak: 0
-          })),
-    [rankingYear, state.year, eraTeams]
-  );
+          }));
+    if (!capCrunchOnly || rankingYear !== state.year) return baseList;
+    const marketOnce = buildProMarketProfile(state);
+    return baseList.filter((t) => getTeamCapSnapshot(state, t.name, marketOnce).capStatus === "crunch");
+  }, [rankingYear, state, eraTeams, capCrunchOnly]);
   const fixtures = useMemo(
     () => generateFixtures(eraTeams, state.year, fixtureSeq),
     [eraTeams, state.year, fixtureSeq]
@@ -906,10 +909,38 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                className={`btn btn-sm ${capCrunchOnly && rankingYear === state.year ? "btn-primary" : ""}`}
+                style={{ padding: "3px 8px", fontSize: 11 }}
+                disabled={rankingYear !== state.year}
+                onClick={() => setCapCrunchOnly((v) => !v)}
+              >
+                {pickLang(lang, {
+                  fr: "💸 Cap Crunch",
+                  en: "💸 Cap Crunch",
+                  es: "💸 Cap Crunch",
+                  pt: "💸 Cap Crunch",
+                  ru: "💸 Кризис кэпа",
+                  de: "💸 Cap Crunch"
+                })}
+              </button>
             </div>
             <span className="tag">T1: #1–15 • T2: #16–26 • T3: #27–32</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 540, overflowY: "auto", paddingRight: 2 }}>
+            {displayedRankingTeams.length === 0 && (
+              <div className="muted" style={{ fontSize: 12, padding: 8 }}>
+                {pickLang(lang, {
+                  fr: "Aucun club en Cap Crunch actuellement.",
+                  en: "No clubs currently in Cap Crunch.",
+                  es: "Ningún club en Cap Crunch ahora.",
+                  pt: "Nenhum clube em Cap Crunch agora.",
+                  ru: "Нет клубов в кризисе кэпа.",
+                  de: "Derzeit kein Team im Cap Crunch."
+                })}
+              </div>
+            )}
             {displayedRankingTeams.map((team) => {
               const displayRank = team.rank;
               const tierClass = team.tier === 1 ? "tag-gold" : team.tier === 2 ? "tag-ok" : "";
@@ -1484,7 +1515,14 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                       const capSnap = getTeamCapSnapshot(state, selectedTeam.name);
                       return (
                         <span className={`tag ${capSnap.capStatus === "crunch" ? "tag-ko" : capSnap.capStatus === "luxury" ? "tag-gold" : "tag-ok"}`}>
-                          Cap : {capSnap.capUsagePct}%
+                          {pickLang(lang, {
+                            fr: `Cap : ${capSnap.capUsagePct}%`,
+                            en: `Cap: ${capSnap.capUsagePct}%`,
+                            es: `Cap: ${capSnap.capUsagePct}%`,
+                            pt: `Cap: ${capSnap.capUsagePct}%`,
+                            ru: `Кэп: ${capSnap.capUsagePct}%`,
+                            de: `Cap: ${capSnap.capUsagePct}%`
+                          })}
                         </span>
                       );
                     })()}

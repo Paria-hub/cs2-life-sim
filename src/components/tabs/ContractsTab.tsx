@@ -60,6 +60,7 @@ import {
   findCompatibleThirdTeam,
   getDeadlineDayStatus,
   getEraProspects,
+  getLoanRecallFee,
   loanPlayerOut,
   recallLoanEarly,
   renegotiatePlayerContract,
@@ -1485,10 +1486,17 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       type="button"
                       className="btn btn-sm"
                       style={{ padding: "2px 7px", fontSize: 10.5 }}
-                      disabled={getMajorRosterLockStatus(state.year, state.month).locked || ensureOrgBudget(state) < 15_000}
+                      disabled={getMajorRosterLockStatus(state.year, state.month).locked || ensureOrgBudget(state) < getLoanRecallFee(state.year)}
                       onClick={() => applyEngineAction(recallLoanEarly(state, l.playerName))}
                     >
-                      {pickLang(lang, { fr: "🔙 Rappeler ($15k)", en: "🔙 Recall ($15k)", es: "🔙 Recuperar ($15k)", pt: "🔙 Chamar ($15k)", ru: "🔙 Отозвать ($15k)", de: "🔙 Rückhol. ($15k)" })}
+                      {pickLang(lang, {
+                        fr: `🔙 Rappeler (${formatMoney(getLoanRecallFee(state.year))})`,
+                        en: `🔙 Recall (${formatMoney(getLoanRecallFee(state.year))})`,
+                        es: `🔙 Recuperar (${formatMoney(getLoanRecallFee(state.year))})`,
+                        pt: `🔙 Chamar (${formatMoney(getLoanRecallFee(state.year))})`,
+                        ru: `🔙 Отозвать (${formatMoney(getLoanRecallFee(state.year))})`,
+                        de: `🔙 Rückhol. (${formatMoney(getLoanRecallFee(state.year))})`
+                      })}
                     </button>
                   </div>
                 ))}

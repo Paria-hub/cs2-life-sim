@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r70";
+export const PATCH_REVISION = "2026-12-26-r71";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Salaires & Salary Cap Adaptés par Ère (2013–2027+), Parité 5/5 Trade Forcé, Renégociation & Primes Org : Multiplicateur historique de salaires (0.35× en 2013 → 1.15× en 2025+) appliqué aux marchés, caps et primes ; parité 5/5 stricte sur trade forcé et Salary Cap bloquant tout buyout sans départ (y compris échelonné) ; badge Cap : X% dans HLTV, renégociation joueur (+15% salaire / +24m & prime), dotations org S-Tier/Major injectées dans orgBudget & bandeau 🏆 Bonus Cap.",
-        "Era-Scaled Salaries & Caps (2013–2027+), Strict 5/5 Force Trade, Renegotiation & Org Prize Money: Historical salary multiplier (0.35× in 2013 → 1.15× in 2025+) across markets, caps & bonuses; strict 5/5 on forced trade & Salary Cap blocking all dry buyouts (incl. installment); Cap: X% tag in HLTV modal, player renegotiation (+15% raise / +24m bonus), S-Tier/Major org prize money injected into orgBudget & 🏆 Cap Bonus banner.",
-        "Salarios y Cap por Era (2013–2027+), 5/5 Trade Forzado, Renegociación y Premios Org: Multiplicador histórico salarial (0.35× → 1.15×); 5/5 estricto en trade forzado y Salary Cap en todo buyout sin salida; etiqueta Cap: X% en HLTV, renegociación (+15% / +24m), premios org en orgBudget y bono 🏆 Bonus Cap.",
-        "Salários e Cap por Era (2013–2027+), 5/5 Troca Forçada, Renegociação e Prêmios Org: Multiplicador histórico salarial (0.35× → 1.15×); 5/5 estrito na troca forçada e Salary Cap em todo buyout sem saída; selo Cap: X% no HLTV, renegociação (+15% / +24m), prêmios org no orgBudget e selo 🏆 Bonus Cap.",
-        "Зарплаты и Кэп по Эрам (2013–2027+), 5/5 Принуд. Трейд, Переговоры и Призовые: Исторический множитель зарплат (0.35× → 1.15×); строгие 5/5 при трейде и Salary Cap на любой buyout без обмена; бейдж Cap: X% в HLTV, пересмотр контракта (+15% / +24м), призовые S-Tier/Major в orgBudget и баннер 🏆 Bonus Cap.",
-        "Ära-Gehälter & Caps (2013–2027+), 5/5 Zwangs-Trade, Nachverhandlung & Org-Preisgeld: Historischer Gehaltsfaktor (0.35× → 1.15×); strikte 5/5 beim Zwangs-Trade & Salary Cap bei jedem Buyout ohne Abgang; Cap: X% im HLTV-Modal, Nachverhandlung (+15% / +24M), S-Tier/Major-Preisgeld im orgBudget & 🏆 Cap-Bonus-Banner."
+        "Frais de Rappel par Ère, Bonus Trophées Clubs IA, Filtre Cap Crunch (-15% Buyout) & Brèves Inflation : Indemnité de rupture de prêt scalée par ère (5 250 $ en 2014 → 15 000 $ en 2026+) ; Salary Cap IA majoré selon les vrais trophées historiques/simulés ; puce 💸 Cap Crunch dans HLTV (rabais opportuniste -15% buyout sur clubs en crise) ; brèves 𝕏 Pulse historiques (2015, 2017, 2020, 2023 CS2, 2025+).",
+        "Era-Scaled Recall Fees, AI Trophy Cap Boost, Cap Crunch Filter (-15% Buyout) & Inflation Briefs: Loan recall fee scaled by era (5,250 $ in 2014 → 15,000 $ in 2026+); AI Salary Cap boosted by historical/simulated trophies; 💸 Cap Crunch chip in HLTV (opportunistic -15% buyout discount on stressed orgs); historical 𝕏 Pulse inflation briefs (2015, 2017, 2020, 2023 CS2, 2025+).",
+        "Tarifa de Retorno por Era, Bono Trofeos IA, Filtro Cap Crunch (-15%) y Noticias de Inflación: Coste de ruptura escalado por era; Salary Cap IA con trofeos reales/simulados; filtro 💸 Cap Crunch en HLTV (descuento -15% en buyout); breves 𝕏 Pulse históricas (2015–2025+).",
+        "Taxa de Retorno por Era, Bônus Troféus IA, Filtro Cap Crunch (-15%) e Notas de Inflação: Custo de retorno escalado por era; Salary Cap IA com troféus reais/simulados; filtro 💸 Cap Crunch no HLTV (desconto -15% em buyout); notas 𝕏 Pulse históricas (2015–2025+).",
+        "Комиссия отзыва по Эре, Бонус трофеев ИИ, Фильтр Cap Crunch (-15%) и Хроника инфляции: Комиссия отзыва аренды по эре; кэп ИИ с учётом реальных/симулированных трофеев; фильтр 💸 Cap Crunch в HLTV (скидка -15%); исторические посты 𝕏 Pulse (2015–2025+).",
+        "Ära-Rückholgebühr, KI-Trophäen-Cap-Bonus, Cap-Crunch-Filter (-15%) & Inflations-News: Rückholgebühr nach Ära; KI-Salary-Cap mit historischen/simulierten Trophäen; 💸 Cap Crunch-Filter im HLTV (-15% Buyout-Rabatt); historische 𝕏 Pulse-Meldungen (2015–2025+)."
       )
     ]
   },

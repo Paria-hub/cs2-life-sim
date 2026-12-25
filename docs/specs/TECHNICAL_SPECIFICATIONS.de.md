@@ -23,7 +23,7 @@
 
 ## 2. Technische Architektur, TypeScript & PWA
 
-Entwickelt mit **Vite + React 18 + striktem TypeScript** (`77` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Entwickelt mit **Vite + React 18 + striktem TypeScript** (`91` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Striktes TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — alle ✅ aktiv.
 - **Installierbare PWA (Android / iOS / PC)**: `manifest.webmanifest`, PNG-Icons `192×192` & `512×512`, Service Worker (`public/sw.js`) für Offline-Spiel, `📲 Install`-Button und mobiles Responsive-Design (`≤ 640px`, `safe-area-inset-*`).
@@ -35,7 +35,7 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`77` Vitest-Tests, `0`
 1. **Charakter-Creator & 4 Speicherplätze**: 8 Ären (`2013–2027+`), 6 Regionen, 6 Rollen (inkl. geheimem `Coach`), F5-geschützte Spins.
 2. **Wettkampf**: `5v5 Match Room` (Veto, Knife, 48 Rolle × Map-Szenarien, Integritätssystem), `FACEIT`, `ESEA`, `LAN / Cups`, `Struktur` & `Akademien`.
 3. **HLTV-Szene & Medien**: Jährliche Top 32 + Dezember-HLTV-Archiv, `480/480` echte Roster, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cases`, `Schwarzmarkt` & `Hall of Fame`.
-4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU / DE`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`77/77` PASS) & GitHub Pages CI/CD.
+4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU / DE`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`91/91` PASS) & GitHub Pages CI/CD.
 
 
 ---
@@ -71,4 +71,5 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`77` Vitest-Tests, `0`
 - **Lots FA–FE (v0.0.1+ Leih-Kaufoption 85%, Roster-Mania-Schutz & 6-Sprachen-i18n):** FM-Kaufoption (`85%`), Leihspieler-Schutz in `runRosterManiaIfBreak`/`runPostMajorMercatoTransfer`, 6-Sprachen-i18n für Unterfilter & `🔒 ROSTER LOCK`, `v11`-Migration, Revision `2026-12-26-r67`.
 - **Lots FF–FJ (v0.0.1+ Badge, Gegenangebot +10%, FFP & HLTV-Leihen):** `while`-Schleife (`7→5`), Badge `Option X $`, `counterLoanBuyOption` (`+10%`), **FFP**-Balken (`Gesund`/`Knapp`/`Rot`), `netMercatoBalance`, Filter in `StructureTab` & Leihen im `HltvTab`; Revision `2026-12-26-r68`.
 - **Lots FK–FP (v0.0.1+ Dynamischer Salary Cap, Trade Block / Salary Dump, Schulden & Kabinen-Drama):** `getStructureSalaryCap` (Tier/Ära/Trophäen), `evaluateSalaryCapCrunchMonthly` (Trade Block `-20%` / Zwangs-Trade oder Salary Dump), Anzeige & Löschung `pendingInstallmentDebt`, RNG bei `+10%`, `resolveMercatoDrama` & 6-Sprachen-i18n; Revision `2026-12-26-r69`.
-- **Lots FQ–FU (v0.0.1+ Ära-Gehälter 2013–2027+, `5/5` Zwangs-Trade, Nachverhandlung & Preisgeld):** `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), strikte `5/5` in `force_trade`, projizierter Salary Cap für alle Buyouts ohne Abgang, `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24M`), Preisgeld in `orgBudget` & `🏆 Cap-Bonus`; Bundle `371.07 kB` / `362.37 KiB`, Revision `2026-12-26-r70`.
+- **Lots FQ–FU (v0.0.1+ Ära-Gehälter 2013–2027+, `5/5` Zwangs-Trade, Nachverhandlung & Preisgeld):** `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), strikte `5/5` in `force_trade`, projizierter Salary Cap für alle Buyouts ohne Abgang, `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24M`), Preisgeld in `orgBudget` & `🏆 Cap-Bonus`; Revision `2026-12-26-r70`.
+- **Lots FV–FZ (v0.0.1+ Ära-Rückholgebühr, KI-Trophäen-Cap, `Cap Crunch`-Filter `-15%` & Inflations-News):** `getLoanRecallFee` nach Ära, KI-Trophäen in `getTeamCapSnapshot`, Filter `💸 Cap Crunch` (`HltvTab`), `-15%` Buyout-Rabatt bei Krise & historische `𝕏 Pulse`-Meldungen (`2015–2025+`); `91/91` Vitest, Bundle `370.89 kB` / `362.20 KiB`, Revision `2026-12-26-r71`.

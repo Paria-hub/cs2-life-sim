@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`77` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`91` Vitest tests, `0` build errors).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |
@@ -60,7 +60,7 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 
 ## 4. Quality, Testing & Release
 
-- **Unit Tests**: `npm test` (**Vitest**, `77/77` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–CY).
+- **Unit Tests**: `npm test` (**Vitest**, `91/91` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–FZ).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
 
@@ -98,4 +98,5 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots FA–FE (v0.0.1+ Loan Buy Option 85%, Roster Mania Protection & 6-Language Mercato i18n):** FM-style **85% loan buy option** (`pendingLoanBuyOption` / `resolveLoanBuyOption`); `activeLoans ∪ pendingLoanBuyOption` excluded from `runRosterManiaIfBreak` & `runPostMajorMercatoTransfer`; 6-language `pickLang` on Mercato sub-filters & `🔒 ROSTER LOCK` alert; `v11` migration, revision `2026-12-26-r67`.
 - **Lots FF–FJ (v0.0.1+ Option Badge & +10% Counter, Financial Fair-Play, Filterable Ledger & HLTV Loans):** `while (...length > 5)` multi-loan trim (`7→5`), `Option X $` badge & `counterLoanBuyOption` (`+10%`); **FFP** ratio (`Healthy` / `Tight >75%` / `Red >90%`) blocking deficit dry buyouts; `netMercatoBalance` & filter chips (`StructureTab`) + active loans (`📤`/`📥`) in `HltvTab` team modal; revision `2026-12-26-r68`.
 - **Lots FK–FP (v0.0.1+ Dynamic Salary Cap, Trade Block / Salary Dump, Debt Alert, RNG Counter & Locker Drama):** `getStructureSalaryCap` (Tier × Era × Trophies), `evaluateSalaryCapCrunchMonthly` (**Trade Block** `-20%` paycut / **forced trade** or **Salary Dump** of pricey teammate), installment debt alert & purge (`applyClubChangeReset`), seeded RNG on `counterLoanBuyOption`, `resolveMercatoDrama`, 6-lang i18n polish; revision `2026-12-26-r69`.
-- **Lots FQ–FU (v0.0.1+ Era-Scaled Salaries & Caps 2013–2027+, Strict `5/5` Force Trade, Renegotiation & Org Prize Money):** Historical `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`) across **all** salaries, offers, tryouts, promotions, caps & prizes; strict `5/5` on `force_trade`, projected `Salary Cap` blocking all dry buyouts (`full/installment/resale_clause`), `Cap: X%` tag (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), S-Tier/Major org prize money in `orgBudget` & `🏆 Cap Bonus` banner; bundle `371.07 kB` / `362.37 KiB < 400 KiB`, revision `2026-12-26-r70`.
+- **Lots FQ–FU (v0.0.1+ Era-Scaled Salaries & Caps 2013–2027+, Strict `5/5` Force Trade, Renegotiation & Org Prize Money):** Historical `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`) across **all** salaries, offers, tryouts, promotions, caps & prizes; strict `5/5` on `force_trade`, projected `Salary Cap` blocking all dry buyouts (`full/installment/resale_clause`), `Cap: X%` tag (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), S-Tier/Major org prize money in `orgBudget` & `🏆 Cap Bonus` banner; revision `2026-12-26-r70`.
+- **Lots FV–FZ (v0.0.1+ Era Recall Fees, AI Trophy Cap Boost, `Cap Crunch` `-15%` Buyout & Inflation Briefs):** `getLoanRecallFee` (`5,250 $` in 2014 → `15,000 $` in 2026+), historical/simulated AI trophy boost in `getTeamCapSnapshot`, **`💸 Cap Crunch`** filter (`HltvTab`) + **`-15%`** buyout discount on stressed sellers, historical **`𝕏 Pulse`** inflation briefs (`2015/2017/2020/2023/2025+`), `91/91` Vitest, bundle `370.89 kB` / `362.20 KiB < 400 KiB`, revision `2026-12-26-r71`.

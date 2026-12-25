@@ -1,6 +1,7 @@
 import prospectsFile from "../../public/hltv-prospects.json";
 import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getTeamRosterForYear } from "../data/rostersByEra";
+import { getTeamTrophiesForYear } from "../data/teamHistory";
 import { getMajorRosterLockStatus } from "./grandSlamAndCareerProEngine";
 import { buildCareerTimelineEntries } from "./captainAndTryoutEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
@@ -265,18 +266,50 @@ export function getStructureSalaryCap(
   return Math.round(base * eraSalaryMult * trophyBonus);
 }
 
+export function getLoanRecallFee(year: number): number {
+  return Math.max(2_500, Math.round(15_000 * (year >= 2024 ? 1 : computeEraSalaryMultiplier(year))));
+}
+
+export function getEraInflationNewsForDate(year: number, month: number): string | null {
+  if (month !== 0) return null;
+  if (year === 2015) return "📈 ÉCONOMIE 2015 : Les Majors explosent en audience — salaires & caps passent à ×0.55 (+57% vs 2013-2014).";
+  if (year === 2017) return "📈 ÉCONOMIE 2017 : Vague VC & ligues franchisées (ELEAGUE/ECS) — salaires pro ×0.80 (+45% vs 2016).";
+  if (year === 2020) return "📈 ÉCONOMIE 2020 : Boom online mondial & records de buyouts — salaires pro ×0.95 (ère Astralis/NAVI).";
+  if (year === 2023) return "📈 ÉCONOMIE 2023 : Arrivée de CS2 & VRS — base de référence 1.00× sur les salaires et dotations.";
+  if (year === 2025) return "📈 ÉCONOMIE 2025+ : Marché des superstars T1 (Falcons/Vitality/Spirit) — salaires & caps à 1.15× !";
+  return null;
+}
+
 export function getTeamCapSnapshot(
   state: PlayerState,
-  teamName: string
-): { monthlyPayroll: number; salaryCap: number; capUsagePct: number; capStatus: "under" | "luxury" | "crunch" } {
+  teamName: string,
+  marketInput?: Record<string, ProMarketEntry>
+): { monthlyPayroll: number; salaryCap: number; capUsagePct: number; capStatus: "under" | "luxury" | "crunch"; trophyCount: number } {
   if (state.contract?.teamName === teamName) {
     const v = computeTeamValuationSummary(state);
-    return { monthlyPayroll: v.monthlyPayroll, salaryCap: v.salaryCap, capUsagePct: v.capUsagePct, capStatus: v.capStatus };
+    return {
+      monthlyPayroll: v.monthlyPayroll,
+      salaryCap: v.salaryCap,
+      capUsagePct: v.capUsagePct,
+      capStatus: v.capStatus,
+      trophyCount: state.majorsWon + state.sTierWins
+    };
   }
   const team = getEraTeams(state.year).find((t) => t.name === teamName);
   const tier = (team?.tier ?? 3) as 1 | 2 | 3;
-  const salaryCap = getStructureSalaryCap(tier, state.year, 0, 0);
-  const market = buildProMarketProfile(state);
+  const histTrophies = getTeamTrophiesForYear(teamName, state.year).filter((t) => t.year < (state.startYear ?? state.year));
+  const simTrophies = (state.worldState?.simulatedTrophies ?? []).filter((t) => t.winnerTeam === teamName && t.year <= state.year);
+  const seenTrophies = new Set<string>();
+  const allTrophies = [...histTrophies, ...simTrophies].filter((t) => {
+    const k = `${t.year}-${t.kind}-${t.event.toLowerCase()}`;
+    if (seenTrophies.has(k)) return false;
+    seenTrophies.add(k);
+    return true;
+  });
+  const aiMajors = allTrophies.filter((t) => t.kind === "major").length;
+  const aiSTier = Math.max(0, allTrophies.length - aiMajors);
+  const salaryCap = getStructureSalaryCap(tier, state.year, aiMajors, aiSTier);
+  const market = marketInput ?? buildProMarketProfile(state);
   const fallbackSal = Math.round(3000 * computeEraSalaryMultiplier(state.year));
   const liveRoster = state.worldState?.rosters?.[teamName];
   const names = liveRoster && liveRoster.length > 0
@@ -286,7 +319,7 @@ export function getTeamCapSnapshot(
   const capUsagePct = Math.min(250, Math.round((monthlyPayroll / Math.max(1, salaryCap)) * 100));
   const capStatus: "under" | "luxury" | "crunch" =
     capUsagePct >= 115 ? "crunch" : capUsagePct > 100 ? "luxury" : "under";
-  return { monthlyPayroll, salaryCap, capUsagePct, capStatus };
+  return { monthlyPayroll, salaryCap, capUsagePct, capStatus, trophyCount: allTrophies.length };
 }
 
 export function renegotiatePlayerContract(
@@ -319,7 +352,8 @@ export function renegotiatePlayerContract(
     }
     const market = { ...buildProMarketProfile(state) };
     const pKey = state.name.toLowerCase();
-    if (market[pKey]) market[pKey] = { ...market[pKey]!, salary: raised };
+    const newBuyout = computeBuyoutClause(raised, contract.monthsLeft, contract.tier);
+    if (market[pKey]) market[pKey] = { ...market[pKey]!, salary: raised, buyout: newBuyout };
     return {
       ok: true,
       next: {
@@ -329,7 +363,7 @@ export function renegotiatePlayerContract(
         contract: {
           ...contract,
           salary: raised,
-          buyoutClause: computeBuyoutClause(raised, contract.monthsLeft, contract.tier),
+          buyoutClause: newBuyout,
           trust: clamp(contract.trust - 4, 0, 100)
         }
       },
@@ -341,19 +375,30 @@ export function renegotiatePlayerContract(
   }
   const tierBonus = contract.tier === 1 ? 15_000 : contract.tier === 2 ? 6_000 : 2_000;
   const signingBonus = Math.round(tierBonus * eraMult);
+  const curOrgBudget = ensureOrgBudget(state);
+  if (curOrgBudget < signingBonus) {
+    return { ok: false, next: state, msg: `Budget org insuffisant pour la prime (${formatMoney(signingBonus)} requis).` };
+  }
   const newMonths = contract.monthsLeft + 24;
+  const newBuyoutExt = computeBuyoutClause(contract.salary, newMonths, contract.tier);
+  const marketExt = { ...buildProMarketProfile(state) };
+  const pKeyExt = state.name.toLowerCase();
+  if (marketExt[pKeyExt]) {
+    marketExt[pKeyExt] = { ...marketExt[pKeyExt]!, contractMonthsLeft: newMonths, buyout: newBuyoutExt };
+  }
   return {
     ok: true,
     next: {
       ...state,
+      proMarket: marketExt,
       money: Math.round((state.money + signingBonus) * 100) / 100,
       totalEarned: Math.round((state.totalEarned + signingBonus) * 100) / 100,
-      orgBudget: Math.max(0, ensureOrgBudget(state) - signingBonus),
+      orgBudget: curOrgBudget - signingBonus,
       contract: {
         ...contract,
         monthsLeft: newMonths,
         yearsTotal: Math.max(contract.yearsTotal, Math.ceil(newMonths / 12)),
-        buyoutClause: computeBuyoutClause(contract.salary, newMonths, contract.tier),
+        buyoutClause: newBuyoutExt,
         trust: clamp(contract.trust + 6, 0, 100)
       }
     },
@@ -1140,7 +1185,7 @@ export function recallLoanEarly(
   if (contract.teamName !== target.fromTeam) {
     return { ok: false, next: state, msg: `Seul ${target.fromTeam} peut rappeler ${target.playerName}.` };
   }
-  const fee = 15_000;
+  const fee = getLoanRecallFee(state.year);
   const budget = ensureOrgBudget(state);
   if (budget < fee) {
     return { ok: false, next: state, msg: `Budget org insuffisant (${formatMoney(fee)} requis pour rupture de prêt).` };
@@ -1467,7 +1512,12 @@ export function executeBuyoutOr2TeamTrade(
   const totalOffer = tradeValue + cleanCash;
   const needMatched = departing.length === 0 || departing.some((m) => needsB.neededRoles.includes(m.role));
 
+  const sellerCap = getTeamCapSnapshot(state, target.teamName, market);
+  const isCapCrunchSeller = sellerCap.capStatus === "crunch";
+  const capCrunchMult = isCapCrunchSeller ? 0.85 : 1;
   const requiredFactor = dealType === "installment" ? 0.85 : dealType === "resale_clause" ? 0.8 : 0.92;
+  const combinedFactor = Math.max(0.75, requiredFactor * capCrunchMult);
+  const effectiveThreshold = Math.round(target.buyout * combinedFactor);
   const dealLabel =
     dealType === "installment"
       ? "Paiement échelonné (-15%)"
@@ -1475,7 +1525,7 @@ export function executeBuyoutOr2TeamTrade(
         ? "Clause revente (-20%, +10% salaire)"
         : "Buyout sec";
 
-  if (departing.length > 0 && !needMatched && totalOffer < target.buyout * 1.18) {
+  if (departing.length > 0 && !needMatched && totalOffer < target.buyout * 1.18 * capCrunchMult) {
     return {
       ok: false,
       next: state,
@@ -1483,11 +1533,11 @@ export function executeBuyoutOr2TeamTrade(
       msg: `${target.teamName} refuse : ils cherchent ${needsB.neededRoles.join("/")} — essaie un Trade à 3 Équipes !`
     };
   }
-  if (totalOffer < target.buyout * requiredFactor) {
+  if (totalOffer < effectiveThreshold) {
     return {
       ok: false,
       next: state,
-      msg: `Offre trop basse (${formatMoney(totalOffer)} < seuil ${formatMoney(Math.round(target.buyout * requiredFactor))} en ${dealLabel}).`
+      msg: `Offre trop basse (${formatMoney(totalOffer)} < seuil ${formatMoney(effectiveThreshold)} en ${dealLabel}${isCapCrunchSeller ? " / rabais Cap Crunch -15%" : ""}).`
     };
   }
 
@@ -1532,10 +1582,11 @@ export function executeBuyoutOr2TeamTrade(
 
   const mode: MercatoHistoryItem["mode"] = departing.length > 0 ? "2team" : "buyout";
   const yearsLeft = Math.max(1, Math.round(target.contractMonthsLeft / 12));
+  const crunchTag = isCapCrunchSeller ? " [rabais Cap Crunch -15%]" : "";
   const summary =
     departing.length > 0
-      ? `2-Team Trade (${dealLabel}) : ${target.name} (${target.stars}★, contrat hérité ${yearsLeft}a / ${target.contractMonthsLeft}m) ↔ ${sacrificedNames.join(" + ")} + ${formatMoney(cleanCash)}`
-      : `${dealLabel} : ${target.name} (${target.stars}★, ${formatMoney(cleanCash)}, contrat hérité ${target.contractMonthsLeft}m)`;
+      ? `2-Team Trade (${dealLabel}${crunchTag}) : ${target.name} (${target.stars}★, contrat hérité ${yearsLeft}a / ${target.contractMonthsLeft}m) ↔ ${sacrificedNames.join(" + ")} + ${formatMoney(cleanCash)}`
+      : `${dealLabel}${crunchTag} : ${target.name} (${target.stars}★, ${formatMoney(cleanCash)}, contrat hérité ${target.contractMonthsLeft}m)`;
 
   const post: SocialPost = {
     id: `mercato-2t-${state.year}-${state.month}-${target.name}-${state.fans}`,
@@ -1985,7 +2036,7 @@ export function resolveMercatoDrama(
         formTrend: "rising",
         contractMonthsLeft: 18,
         salary: Math.max(500, Math.round(getStructureSalaryCap(contract.tier, state.year, 0, 0) * 0.1)),
-        buyout: Math.round(15_000 * computeEraSalaryMultiplier(state.year)),
+        buyout: Math.round(15_000 * computeEraBuyoutMultiplier(state.year)),
         stars: 2
       };
     }
@@ -2122,6 +2173,26 @@ export function tickAutonomousAiMercato(
   const loanTick = tickActiveLoans(state);
   let working: PlayerState = { ...tickProPlayerDevelopment(loanTick.next, rng), rngStep: (state.rngStep ?? 0) + 1 };
   const news: string[] = loanTick.returnedNames.map((n) => `RETOUR PRÊT : ${n}`);
+  // 0a. LOT FX: Historical esport inflation pulse on key era transitions
+  const inflationNews = getEraInflationNewsForDate(working.year, working.month);
+  if (inflationNews && !(working.socialFeed ?? []).some((p) => p.id === `era-inf-${working.year}`)) {
+    news.push(inflationNews);
+    working = {
+      ...working,
+      socialFeed: appendSocialPosts(working.socialFeed, [{
+        id: `era-inf-${working.year}`,
+        author: "HLTV Business",
+        handle: "@HLTVorg",
+        role: "journalist",
+        verified: true,
+        category: "mercato",
+        text: inflationNews,
+        likes: 2450,
+        retweets: 590,
+        date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
+      }])
+    };
+  }
   // 0b. LOT FG/FK: Deduct monthly installment debt + notify news & socialFeed
   if ((working.pendingInstallmentDebt ?? 0) > 0 && working.contract) {
     const debt = working.pendingInstallmentDebt!;

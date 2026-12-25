@@ -105,6 +105,8 @@ import {
   applyClubChangeReset,
   counterLoanBuyOption,
   evaluateSalaryCapCrunchMonthly,
+  getEraInflationNewsForDate,
+  getLoanRecallFee,
   getStructureSalaryCap,
   getTeamCapSnapshot,
   renegotiatePlayerContract,
@@ -3723,5 +3725,114 @@ describe("QA Red-Team Regression Guards", () => {
     expect(win26.next.orgBudget).toBe(500_000 + Math.round(250_000 * 1.15));
     expect(win14.next.orgBudget).toBe(500_000 + Math.round(250_000 * 0.35));
     expect(win26.message).toMatch(/dotation org/i);
+  });
+
+  it("Lots FV-FZ (r71): Era loan recall fee, AI club trophy cap boost, Cap Crunch -15% buyout discount & inflation briefs", () => {
+    // 1. Era-scaled recall fee (5250 in 2014 vs 15000 in 2026)
+    expect(getLoanRecallFee(2014)).toBe(5_250);
+    expect(getLoanRecallFee(2026)).toBe(15_000);
+    const c14 = createNewCareer({ name: "Rec14", originId: "SE", role: "AWPer", startYear: 2014, birthYear: 1995, difficulty: "normal" });
+    const t2_14 = getEraTeams(2014).find((t) => t.tier >= 2 && t.name !== "FNATIC")!;
+    const stRec14: PlayerState = {
+      ...c14,
+      month: 4,
+      captainRank: true,
+      orgBudget: 20_000,
+      worldState: initWorldState(2014, 4),
+      contract: {
+        teamName: "FNATIC", tier: 1, country: "🇸🇪", salary: 2_000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "r_1", name: "Kid14", flag: "🇸🇪", role: "Entry", age: 18, affinity: 65, rating: 1.06 },
+          { id: "r_2", name: "M2", flag: "🇸🇪", role: "Support", age: 23, affinity: 65, rating: 1.08 },
+          { id: "r_3", name: "M3", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 65, rating: 1.1 },
+          { id: "r_4", name: "M4", flag: "🇸🇪", role: "IGL", age: 24, affinity: 65, rating: 1.04 }
+        ]
+      }
+    };
+    const loaned14 = loanPlayerOut(stRec14, "Kid14", t2_14.name, 6);
+    expect(loaned14.ok).toBe(true);
+    const rec14 = recallLoanEarly(loaned14.next, "Kid14");
+    expect(rec14.ok).toBe(true);
+    expect(rec14.next.orgBudget).toBe(20_000 - 5_250);
+
+    // 2. AI club trophy cap boost (Astralis 2019 & FNATIC 2016 kind==="major" without "major" word in event)
+    const c19 = createNewCareer({ name: "Cap19", originId: "DK", role: "AWPer", startYear: 2019, birthYear: 1998, difficulty: "normal" });
+    const astSnap = getTeamCapSnapshot({ ...c19, worldState: initWorldState(2019, 0) }, "Astralis");
+    expect(astSnap.trophyCount).toBeGreaterThan(0);
+    expect(astSnap.salaryCap).toBeGreaterThan(getStructureSalaryCap(1, 2019, 0, 0));
+    const c16 = createNewCareer({ name: "Cap16", originId: "SE", role: "AWPer", startYear: 2016, birthYear: 1996, difficulty: "normal" });
+    const fncSnap = getTeamCapSnapshot({ ...c16, worldState: initWorldState(2016, 0) }, "FNATIC");
+    // FNATIC won 3 Majors 2013-2015 (DHW13, Katowice15, Cologne15) -> +45% cap bonus via t.kind === "major"
+    expect(fncSnap.salaryCap).toBeGreaterThanOrEqual(getStructureSalaryCap(1, 2016, 3, 0));
+
+    // S3 #4: combined floor prevents stacking resale_clause (0.80) * Cap Crunch (0.85) = 0.68x
+    // and S4 #1: extend blocked when orgBudget < signingBonus
+    const c26 = createNewCareer({ name: "Disc26", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const negLowBudget = renegotiatePlayerContract({
+      ...c26,
+      orgBudget: 1_000,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 5_000, yearsTotal: 1,
+        monthsLeft: 10, monthsPlayed: 2, matchesInTeam: 5, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: []
+      }
+    }, "extend");
+    expect(negLowBudget.ok).toBe(false);
+
+    // 3. Cap Crunch -15% opportunistic buyout discount
+    const crunchClub = getEraTeams(2026).find((t) => t.tier === 3 && t.name !== "Team Vitality")!;
+    const crunchWorld = initWorldState(2026, 2);
+    crunchWorld.rosters[crunchClub.name] = [
+      { name: "CrStar", flag: "🇪🇺", role: "Entry", rating: 1.15 },
+      { name: "Cr2", flag: "🇪🇺", role: "Support", rating: 1.05 },
+      { name: "Cr3", flag: "🇪🇺", role: "Lurker", rating: 1.05 },
+      { name: "Cr4", flag: "🇪🇺", role: "AWPer", rating: 1.05 },
+      { name: "Cr5", flag: "🇪🇺", role: "IGL", rating: 1.05 }
+    ];
+    const discSt: PlayerState = {
+      ...c26,
+      month: 2,
+      captainRank: true,
+      orgBudget: 2_000_000,
+      worldState: crunchWorld,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 5_000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "d_1", name: "Dm1", flag: "🇫🇷", role: "Support", age: 23, affinity: 65, rating: 1.06 },
+          { id: "d_2", name: "Dm2", flag: "🇩🇰", role: "Lurker", age: 23, affinity: 65, rating: 1.06 },
+          { id: "d_3", name: "Dm3", flag: "🇸🇪", role: "AWPer", age: 23, affinity: 65, rating: 1.06 }
+        ]
+      },
+      proMarket: {
+        crstar: { name: "CrStar", teamName: crunchClub.name, role: "Entry", age: 22, rating: 1.15, potential: 1.22, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 10_000, buyout: 200_000, stars: 4 },
+        cr2: { name: "Cr2", teamName: crunchClub.name, role: "Support", age: 23, rating: 1.05, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 5_000, buyout: 80_000, stars: 2 },
+        cr3: { name: "Cr3", teamName: crunchClub.name, role: "Lurker", age: 23, rating: 1.05, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 5_000, buyout: 80_000, stars: 2 },
+        cr4: { name: "Cr4", teamName: crunchClub.name, role: "AWPer", age: 23, rating: 1.05, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 5_000, buyout: 80_000, stars: 2 },
+        cr5: { name: "Cr5", teamName: crunchClub.name, role: "IGL", age: 23, rating: 1.05, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 5_000, buyout: 80_000, stars: 2 }
+      }
+    };
+    expect(getTeamCapSnapshot(discSt, crunchClub.name).capStatus).toBe("crunch");
+    // 200k * 0.92 * 0.85 = 156,400 (< normal 184,000 threshold!)
+    const discBuy = executeBuyoutOr2TeamTrade(discSt, "CrStar", [], 160_000, "full");
+    expect(discBuy.ok).toBe(true);
+    expect(discBuy.msg).toMatch(/Cap Crunch -15%/i);
+    // Floor 0.75x prevents stacking resale_clause (0.80) * Cap Crunch (0.85) = 0.68x (140k < 150k)
+    expect(executeBuyoutOr2TeamTrade(discSt, "CrStar", [], 140_000, "resale_clause").ok).toBe(false);
+
+    // 4. Era inflation Pulse briefs (idempotent)
+    for (const yr of [2015, 2017, 2020, 2023, 2025]) {
+      expect(getEraInflationNewsForDate(yr, 0)).toBeTruthy();
+      expect(getEraInflationNewsForDate(yr, 3)).toBeNull();
+    }
+    expect(getEraInflationNewsForDate(2026, 0)).toBeNull();
+    const infTick1 = tickAutonomousAiMercato({ ...c26, year: 2025, month: 0 }, () => 0.99);
+    expect(infTick1.news.some((n) => n.includes("ÉCONOMIE 2025+"))).toBe(true);
+    const infTick2 = tickAutonomousAiMercato(infTick1.next, () => 0.99);
+    expect((infTick2.next.socialFeed ?? []).filter((p) => p.id === "era-inf-2025")).toHaveLength(1);
   });
 });

@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`371.20 kB` / `362.50 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`370.89 kB` / `362.19 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -65,6 +65,8 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-055 | P1 | Dette Échelonnée, RNG `+10%` & Vestiaire (`2026-12-26-r69`) | Alerte `💳 Dette échelonnée` + `applyClubChangeReset` (`App.tsx`), risque RNG seedé `counterLoanBuyOption`, `resolveMercatoDrama` & i18n 6 langues | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-056 | P0 | Salaires & Caps par Ère `2013–2027+` (`2026-12-26-r70`) | `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), plancher `getDefaultOrgBudget` Sain (`<= 75%` en `2014 T3`) & dotations org bornées `[0, 50M]` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-057 | P0 | `force_trade` `5/5`, Renégociation & Cap HLTV (`2026-12-26-r70`) | `force_trade` `5/5` + parité `teammates`/`worldState`, Cap sur `installment`/`resale_clause`, cooldown `1×/semestre` `raise`, `Cap : X%` (`HltvTab`) & E2E `Trade Block` `360px` | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-058 | P0 | Frais Rappel Ère & Bonus Trophées IA (`2026-12-26-r71`) | `getLoanRecallFee` (`5 250 $ → 15 000 $`), `t.kind === "major"` dédupliqué dans `getTeamCapSnapshot` & `Cap : X%` 6 langues | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-059 | P1 | Filtre `Cap Crunch` `-15%` & Brèves Inflation (`2026-12-26-r71`) | Puce `💸 Cap Crunch` (`HltvTab`, mémoïsée 1×, live only), plancher combiné `0.75×` buyout & posts `era-inf-${year}` (`2015–2025+`) | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 

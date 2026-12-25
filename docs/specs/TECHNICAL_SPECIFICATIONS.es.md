@@ -22,7 +22,7 @@
 
 ## 2. Arquitectura Técnica, TypeScript y PWA
 
-Basado en **Vite + React 18 + TypeScript estricto** (`77` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Basado en **Vite + React 18 + TypeScript estricto** (`91` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **TypeScript estricto**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ activos.
 - **PWA instalable (Android / iOS / PC)**: `manifest.webmanifest`, iconos PNG `192×192` y `512×512`, Service Worker (`public/sw.js`) con modo sin conexión, botón `📲 Instalar` en pantalla de inicio, metaetiquetas Apple y diseño responsive móvil (`≤ 640px`, `safe-area-inset-*`).
@@ -34,7 +34,7 @@ Basado en **Vite + React 18 + TypeScript estricto** (`77` tests Vitest, `0` erro
 1. **Creador y 4 Ranuras**: 8 eras (`2013–2027+`), 6 regiones, 6 roles (incl. `Coach` secreto), spins persistentes contra F5.
 2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 escenarios Rol × Mapa, sistema de integridad), `FACEIT`, `ESEA`, `LAN / Cups`, `Estructura` y `Academias`.
 3. **Escena HLTV y Medios**: Top 32 por año + Archivo histórico de diciembre, `480/480` rosters reales, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cajas`, `Mercado Negro` y `Hall of Fame`.
-4. **6 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`77/77` PASS) + despliegue automático en GitHub Pages.
+4. **6 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`91/91` PASS) + despliegue automático en GitHub Pages.
 
 
 ---
@@ -70,4 +70,5 @@ Basado en **Vite + React 18 + TypeScript estricto** (`77` tests Vitest, `0` erro
 - **Lots FA–FE (v0.0.1+ Opción de Compra 85%, Protección Roster Mania e i18n 6 Idiomas):** Opción de compra FM (`85%`), protección cedidos en `runRosterManiaIfBreak`/`runPostMajorMercatoTransfer`, i18n 6 idiomas en subfiltros y `🔒 ROSTER LOCK`, migración `v11`, revisión `2026-12-26-r67`.
 - **Lots FF–FJ (v0.0.1+ Insignia, Contraoferta +10%, FFP y Préstamos HLTV):** Bucle `while` (`7→5`), insignia `Option X $`, `counterLoanBuyOption` (`+10%`), barra **FFP** (`Sano`/`Ajustado`/`Rojo`), `netMercatoBalance`, filtros en `StructureTab` y préstamos en `HltvTab`; revisión `2026-12-26-r68`.
 - **Lots FK–FP (v0.0.1+ Salary Cap Dinámico, Trade Block / Salary Dump, Deuda y Drama Vestuario):** `getStructureSalaryCap` (Tier/Era/Trofeos), `evaluateSalaryCapCrunchMonthly` (Trade Block `-20%` / traspaso forzado o Salary Dump), alerta y purga `pendingInstallmentDebt`, RNG en contraoferta `+10%`, `resolveMercatoDrama` e i18n 6 idiomas; revisión `2026-12-26-r69`.
-- **Lots FQ–FU (v0.0.1+ Salarios por Era 2013–2027+, `5/5` Trade Forzado, Renegociación y Premios Org):** `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), `5/5` estricto en `force_trade`, Salary Cap proyectado en todo buyout sin salida, etiqueta `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), premios org en `orgBudget` y bono `🏆 Bonus Cap`; bundle `371.07 kB` / `362.37 KiB`, revisión `2026-12-26-r70`.
+- **Lots FQ–FU (v0.0.1+ Salarios por Era 2013–2027+, `5/5` Trade Forzado, Renegociación y Premios Org):** `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), `5/5` estricto en `force_trade`, Salary Cap proyectado en todo buyout sin salida, etiqueta `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), premios org en `orgBudget` y bono `🏆 Bonus Cap`; revisión `2026-12-26-r70`.
+- **Lots FV–FZ (v0.0.1+ Tarifa Retorno Era, Bono Trofeos IA, Filtro `Cap Crunch` `-15%` y Noticias Inflación):** `getLoanRecallFee` por era, trofeos IA en `getTeamCapSnapshot`, filtro `💸 Cap Crunch` (`HltvTab`), descuento `-15%` buyout en crisis y breves `𝕏 Pulse` históricas (`2015–2025+`); `91/91` Vitest, bundle `370.89 kB` / `362.20 KiB`, revisión `2026-12-26-r71`.

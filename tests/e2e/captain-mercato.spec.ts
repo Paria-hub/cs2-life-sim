@@ -121,10 +121,10 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await page.getByLabel(/Option achat \(85%\)|Buy option \(85%\)/i).check();
     await page.getByRole("button", { name: /Prêter \(6m\)/i }).click();
     await expect(page.getByText(/Option [\d\s\u202f\u00a0]+\$/i).first()).toBeVisible();
-    const recallBtn = page.getByRole("button", { name: /Rappeler \(\$15k\)|Recall \(\$15k\)/i }).first();
+    const recallBtn = page.getByRole("button", { name: /Rappeler \(15[\s\u202f\u00a0]000 \$\)|Recall \(15[\s\u202f\u00a0]000 \$\)/i }).first();
     await expect(recallBtn).toBeVisible();
     await recallBtn.click();
-    await expect(page.getByRole("button", { name: /Rappeler \(\$15k\)|Recall \(\$15k\)/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Rappeler \(15[\s\u202f\u00a0]000 \$\)|Recall \(15[\s\u202f\u00a0]000 \$\)/i })).toHaveCount(0);
     await expect(page.getByText(/Valeur \/ Salaire|Value \/ Salary/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
@@ -167,10 +167,11 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
 
     // Verify HLTV team modal displays Cap: X% and active/pending loans without overflow
     await page.getByRole("tab", { name: /HLTV/i }).first().click();
+    await expect(page.getByRole("button", { name: /Cap Crunch|Кризис кэпа/i })).toBeVisible();
     const teamRow = page.getByRole("button", { name: /Team Vitality/i }).first();
     await expect(teamRow).toBeVisible();
     await teamRow.click();
-    await expect(page.getByText(/Cap : \d+%/i)).toBeVisible();
+    await expect(page.getByText(/Cap\s?:\s*\d+%|Кэп:\s*\d+%/i)).toBeVisible();
     await expect(page.getByText(/Prêts actifs|Active loans/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 

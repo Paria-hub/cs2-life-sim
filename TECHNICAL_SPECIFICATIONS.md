@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`77` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`91` tests Vitest, `0` erreur de build).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |
@@ -60,7 +60,7 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 
 ## 4. Qualité, Tests & Déploiement
 
-- **Tests unitaires** : `npm test` (**Vitest**, `77/77` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–CY).
+- **Tests unitaires** : `npm test` (**Vitest**, `91/91` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–FZ).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
 
@@ -98,4 +98,5 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots FA–FE (v0.0.1+ Option d'Achat de Prêt 85%, Protection Roster Mania & i18n Mercato 6 Langues) :** Option d'achat **FM-style (`85%` buyout)** sur prêt 6 mois (`pendingLoanBuyOption` / `resolveLoanBuyOption` Vendre ou Refuser & rapatrier `5/5`) ; exclusion `activeLoans ∪ pendingLoanBuyOption` dans `runRosterManiaIfBreak` et `runPostMajorMercatoTransfer` ; traduction **6 langues** des sous-filtres Mercato (`SocialFeedTab`) & alerte **`🔒 ROSTER LOCK`** (`ContractsTab`) ; migration `v11`, révision `2026-12-26-r67`.
 - **Lots FF–FJ (v0.0.1+ Badge & Contre-Offre +10%, Fair-Play Financier, Journal Filtrable & Prêts HLTV) :** Boucle `while (...length > 5)` multi-prêts (`7→5`), badge `Option X $` sur prêts actifs & `counterLoanBuyOption` (`+10%`) ; ratio **FFP** (`annualPayroll / orgBudget` : `Sain` / `Tendu >75%` / `Rouge >90%`) bloquant les buyouts secs en déficit sévère ; `netMercatoBalance` & filtres (`Tous/Buyouts/Ventes/3-Équipes/IA`) dans `StructureTab` + prêts entrants/sortants (`📤`/`📥`) dans le modal `HltvTab` ; révision `2026-12-26-r68`.
 - **Lots FK–FP (v0.0.1+ Salary Cap Dynamique, Trade Block / Salary Dump, Dette Échelonnée, RNG & Vestiaire Mercato) :** `getStructureSalaryCap` (Tier × Ère × Trophées), `evaluateSalaryCapCrunchMonthly` (**Trade Block** avec baisse `-20%` / **trade forcé**, ou **Salary Dump** de coéquipier cher si le joueur performe), alerte & purge `pendingInstallmentDebt` (`applyClubChangeReset` + `App.tsx commit`), risque RNG seedé sur `counterLoanBuyOption`, `resolveMercatoDrama` (`reassure/trophies/defend/paycut/force_trade`), i18n 6 langues `StructureTab`/`ContractsTab` ; révision `2026-12-26-r69`.
-- **Lots FQ–FU (v0.0.1+ Salaires & Caps par Ère 2013–2027+, Trade Forcé `5/5`, Renégociation & Primes Org) :** Multiplicateur historique `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`) sur **tous** les salaires, offres, tryouts, promotions, caps et primes ; parité `5/5` stricte sur `force_trade`, garde `Salary Cap` projeté sur **tout** buyout sans départ (`full/installment/resale_clause`), tag `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), dotations org S-Tier/Major dans `orgBudget` & bandeau `🏆 Bonus Cap` (`StructureTab`) ; bundle `371.07 kB` / `362.37 KiB < 400 KiB`, révision `2026-12-26-r70`.
+- **Lots FQ–FU (v0.0.1+ Salaires & Caps par Ère 2013–2027+, Trade Forcé `5/5`, Renégociation & Primes Org) :** Multiplicateur historique `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`) sur **tous** les salaires, offres, tryouts, promotions, caps et primes ; parité `5/5` stricte sur `force_trade`, garde `Salary Cap` projeté sur **tout** buyout sans départ (`full/installment/resale_clause`), tag `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), dotations org S-Tier/Major dans `orgBudget` & bandeau `🏆 Bonus Cap` (`StructureTab`) ; révision `2026-12-26-r70`.
+- **Lots FV–FZ (v0.0.1+ Frais Rappel par Ère, Bonus Trophées IA, Filtre `Cap Crunch` `-15%` & Brèves Inflation) :** `getLoanRecallFee` (`5 250 $` en 2014 → `15 000 $` en 2026+), bonus trophées historiques/simulés IA dans `getTeamCapSnapshot`, filtre **`💸 Cap Crunch`** (`HltvTab`) + rabais buyout **`-15%`** sur club vendeur en crise, brèves **`𝕏 Pulse`** historiques (`2015/2017/2020/2023/2025+`), `91/91` Vitest, bundle `370.89 kB` / `362.20 KiB < 400 KiB`, révision `2026-12-26-r71`.
