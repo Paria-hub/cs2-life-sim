@@ -138,9 +138,10 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await page.getByRole("button", { name: /^Tous$|^All$/i }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
-    // Verify live pendingLoanBuyOption banner (including Counter +10%) at current viewport without overflow
+    // Verify live pendingLoanBuyOption banner (including Counter +10%) & Trade Block drama at current viewport without overflow
     await page.evaluate(() => {
       const raw = JSON.parse(localStorage.getItem("cs2_life_sim_slot_1") || "{}");
+      raw.onTradeBlock = true;
       raw.pendingLoanBuyOption = {
         playerName: "LoanStar",
         fromTeam: "Team Vitality",
@@ -149,19 +150,27 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
         originalRole: "Entry",
         originalRating: 1.09
       };
+      raw.pendingMercatoDrama = {
+        kind: "trade_block",
+        title: "⚠️ TRADE BLOCK — E2E",
+        detail: "Direction sous pression."
+      };
       localStorage.setItem("cs2_life_sim_slot_1", JSON.stringify(raw));
     });
     await page.reload();
     await page.getByRole("button", { name: /^LOAD$|^CHARGER$|^CARGAR$|^CARREGAR$|^ЗАГРУЗИТЬ$/i }).first().click();
     await page.getByRole("tab", { name: /Contracts|Contrats|Contratos|Контракты|Verträge/i }).first().click();
     await expect(page.getByRole("button", { name: /Contre-offre \(\+10%\)|Counter \(\+10%\)/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Baisse salaire \(-20%\)|Take -20% paycut/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Trade forcé|Force trade/i })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
-    // Verify HLTV team modal displays active/pending loans without overflow
+    // Verify HLTV team modal displays Cap: X% and active/pending loans without overflow
     await page.getByRole("tab", { name: /HLTV/i }).first().click();
     const teamRow = page.getByRole("button", { name: /Team Vitality/i }).first();
     await expect(teamRow).toBeVisible();
     await teamRow.click();
+    await expect(page.getByText(/Cap : \d+%/i)).toBeVisible();
     await expect(page.getByText(/Prêts actifs|Active loans/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 

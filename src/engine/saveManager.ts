@@ -1050,6 +1050,7 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
     pendingInstallmentDebt: typeof raw.pendingInstallmentDebt === "number" && Number.isFinite(raw.pendingInstallmentDebt) && raw.pendingInstallmentDebt > 0
       ? safeInt(raw.pendingInstallmentDebt, 0, 0, 50_000_000)
       : 0,
+    lastRenegotiationKey: typeof raw.lastRenegotiationKey === "string" ? raw.lastRenegotiationKey.slice(0, 16) : undefined,
     onTradeBlock: Boolean(raw.onTradeBlock),
     pendingMercatoDrama: (() => {
       const d = raw.pendingMercatoDrama;

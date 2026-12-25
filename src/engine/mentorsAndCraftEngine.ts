@@ -4,7 +4,7 @@ import { generateTeammates } from "./gameLogic";
 import { applyRosterLockOnTransfer } from "./grandSlamAndCareerProEngine";
 import { computeBuyoutClause } from "./proCareerEngine";
 import { getMonthKey } from "./socialEngine";
-import { clamp, formatMoney, getCareerRating, rand } from "./utils";
+import { clamp, formatMoney, getCareerRating, getEraScaledSalaryRange, rand } from "./utils";
 import type { Contract, PlayerState } from "../types/game";
 
 // ── Lot U: Mentors & Retired Legends 1-on-1 ─────────────────────────────────
@@ -65,7 +65,8 @@ export function rollIncomingTeamOffer(state: PlayerState): PlayerState {
   if (!team) return { ...state, incomingOffer: null };
 
   const rule = TIER_CONTRACT_RULES[targetTier];
-  const salary = clamp(Math.round((rule.salaryRange[0] + rule.salaryRange[1]) * 0.55), rule.salaryRange[0], rule.salaryRange[1]);
+  const eraRange = getEraScaledSalaryRange(rule.salaryRange, state.year);
+  const salary = clamp(Math.round((eraRange[0] + eraRange[1]) * 0.55), eraRange[0], eraRange[1]);
   return {
     ...state,
     incomingOffer: {

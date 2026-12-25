@@ -1,7 +1,7 @@
 import { getFullYearEvents } from "../data/eventCalendar";
 import { MAPS } from "../data/gameData";
 import type { PlayerState } from "../types/game";
-import { clamp, getCareerRating } from "./utils";
+import { clamp, computeEraBuyoutMultiplier, computeEraSalaryMultiplier, getCareerRating } from "./utils";
 
 /**
  * LOT CR — Official CS Grand Slam ($1,000,000 pool / $200,000 player share):
@@ -26,27 +26,40 @@ export function recordGrandSlamEventResult(
   ].slice(-10);
   const winsInWindow = nextWindow.filter((e) => e.won && e.teamName === teamName).length;
 
+  const eraSalMult = computeEraSalaryMultiplier(state.year);
+  const eraOrgMult = computeEraBuyoutMultiplier(state.year);
+  const tierBase = state.contract?.tier === 1 ? 1_850_000 : state.contract?.tier === 2 ? 520_000 : 120_000;
+  const prevOrgBudget = typeof state.orgBudget === "number" && Number.isFinite(state.orgBudget)
+    ? state.orgBudget
+    : Math.round(tierBase * eraOrgMult);
+  const isMajorEvent = /major/i.test(eventName);
+  const orgPrizeInjection = wonTitle ? Math.round((isMajorEvent ? 250_000 : 90_000) * eraSalMult) : 0;
+  const nextOrgBudget = clamp(Math.round(prevOrgBudget + orgPrizeInjection), 0, 50_000_000);
+
   if (winsInWindow >= 4 && wonTitle) {
-    const payout = 200_000;
+    const payout = Math.round(200_000 * eraSalMult);
     return {
       next: {
         ...state,
         money: Math.round((state.money + payout) * 100) / 100,
         totalEarned: Math.round((state.totalEarned + payout) * 100) / 100,
+        orgBudget: nextOrgBudget,
         fans: state.fans + 18000,
         grandSlamWins: (state.grandSlamWins ?? 0) + 1,
         grandSlamProgress: [],
         stats: { ...state.stats, rep: clamp(state.stats.rep + 8) }
       },
       wonGrandSlam: true,
-      message: `🏆💰 CS GRAND SLAM ($1M) REMPORTÉ avec ${teamName} ! (+$200,000 part joueur, +18k fans)`
+      message: `🏆💰 CS GRAND SLAM REMPORTÉ avec ${teamName} ! (+${payout.toLocaleString("fr-FR")} $ part joueur, +${orgPrizeInjection.toLocaleString("fr-FR")} $ dotation org, +18k fans)`
     };
   }
 
   return {
-    next: { ...state, grandSlamProgress: nextWindow },
+    next: { ...state, grandSlamProgress: nextWindow, ...(wonTitle ? { orgBudget: nextOrgBudget } : {}) },
     wonGrandSlam: false,
-    message: wonTitle ? `🥇 Grand Slam : ${winsInWindow}/4 titres (${nextWindow.length}/10 events)` : undefined
+    message: wonTitle
+      ? `🥇 Grand Slam : ${winsInWindow}/4 titres (${nextWindow.length}/10 events) • +${orgPrizeInjection.toLocaleString("fr-FR")} $ dotation org`
+      : undefined
   };
 }
 

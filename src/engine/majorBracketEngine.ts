@@ -3,7 +3,7 @@ import { getActiveMapPoolForDate, getMatchRulesForDate } from "../data/mapPoolsB
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "./grandSlamAndCareerProEngine";
 import { grantMajorSticker } from "./proCareerEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
-import { clamp, getCareerRating } from "./utils";
+import { clamp, computeEraSalaryMultiplier, getCareerRating } from "./utils";
 import type { MajorBracketMatch, MajorBracketState, PlayerState } from "../types/game";
 
 function simulateMapScore(winProb: number, regTarget: number, rng: () => number): { us: number; them: number; ot: number; won: boolean } {
@@ -199,8 +199,8 @@ export function playNextMajorBracketMatch(
     majorsWon: champion ? state.majorsWon + 1 : state.majorsWon,
     mvps: mvpEarned ? state.mvps + 1 : state.mvps,
     fans: state.fans + (champion ? 12000 : sim.won ? 900 : 150),
-    money: champion ? Math.round((state.money + 100000) * 100) / 100 : state.money,
-    totalEarned: champion ? Math.round((state.totalEarned + 100000) * 100) / 100 : state.totalEarned
+    money: champion ? Math.round((state.money + 100000 * computeEraSalaryMultiplier(state.year)) * 100) / 100 : state.money,
+    totalEarned: champion ? Math.round((state.totalEarned + 100000 * computeEraSalaryMultiplier(state.year)) * 100) / 100 : state.totalEarned
   };
 
   if (stage === "done") {

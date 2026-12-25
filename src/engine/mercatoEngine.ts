@@ -5,7 +5,8 @@ import { getMajorRosterLockStatus } from "./grandSlamAndCareerProEngine";
 import { buildCareerTimelineEntries } from "./captainAndTryoutEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
-import { clamp, formatMoney, getCareerRating } from "./utils";
+import { clamp, computeEraBuyoutMultiplier, computeEraSalaryMultiplier, formatMoney, getCareerRating, getEraScaledSalaryRange } from "./utils";
+import { computeBuyoutClause } from "./proCareerEngine";
 import type { PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
 
 export type ProMarketEntry = NonNullable<PlayerState["proMarket"]>[string];
@@ -148,7 +149,7 @@ export function scoutPlayerReport(
       declineAge: 30,
       formTrend: "rising",
       contractMonthsLeft: 24,
-      salary: 2200,
+      salary: Math.round(2200 * computeEraSalaryMultiplier(state.year)),
       buyout: prospect.estimatedBuyout,
       stars: ratingToStars(prospect.rating)
     };
@@ -195,7 +196,7 @@ export function extendTeammateContract(
     declineAge: 30,
     formTrend: "prime" as const,
     contractMonthsLeft: 6,
-    salary: 3500,
+    salary: Math.round(3500 * computeEraSalaryMultiplier(state.year)),
     buyout: mateToValue(mate, market, state.year),
     stars: ratingToStars(mate.rating)
   };
@@ -259,9 +260,105 @@ export function getStructureSalaryCap(
   sTierWins = 0
 ): number {
   const base = tier === 1 ? 48_000 : tier === 2 ? 24_000 : 12_000;
-  const eraMult = computeEraBuyoutMultiplier(year);
+  const eraSalaryMult = computeEraSalaryMultiplier(year);
   const trophyBonus = 1 + Math.min(0.6, Math.max(0, majorsWon) * 0.15 + Math.min(6, Math.max(0, sTierWins)) * 0.05);
-  return Math.round(base * (0.45 + 0.55 * eraMult) * trophyBonus);
+  return Math.round(base * eraSalaryMult * trophyBonus);
+}
+
+export function getTeamCapSnapshot(
+  state: PlayerState,
+  teamName: string
+): { monthlyPayroll: number; salaryCap: number; capUsagePct: number; capStatus: "under" | "luxury" | "crunch" } {
+  if (state.contract?.teamName === teamName) {
+    const v = computeTeamValuationSummary(state);
+    return { monthlyPayroll: v.monthlyPayroll, salaryCap: v.salaryCap, capUsagePct: v.capUsagePct, capStatus: v.capStatus };
+  }
+  const team = getEraTeams(state.year).find((t) => t.name === teamName);
+  const tier = (team?.tier ?? 3) as 1 | 2 | 3;
+  const salaryCap = getStructureSalaryCap(tier, state.year, 0, 0);
+  const market = buildProMarketProfile(state);
+  const fallbackSal = Math.round(3000 * computeEraSalaryMultiplier(state.year));
+  const liveRoster = state.worldState?.rosters?.[teamName];
+  const names = liveRoster && liveRoster.length > 0
+    ? liveRoster.map((p) => p.name)
+    : (getTeamRosterForYear(teamName, state.year) ?? []).map((p) => p.name);
+  const monthlyPayroll = names.reduce((sum, n) => sum + (market[n.toLowerCase()]?.salary ?? fallbackSal), 0);
+  const capUsagePct = Math.min(250, Math.round((monthlyPayroll / Math.max(1, salaryCap)) * 100));
+  const capStatus: "under" | "luxury" | "crunch" =
+    capUsagePct >= 115 ? "crunch" : capUsagePct > 100 ? "luxury" : "under";
+  return { monthlyPayroll, salaryCap, capUsagePct, capStatus };
+}
+
+export function renegotiatePlayerContract(
+  state: PlayerState,
+  mode: "raise" | "extend"
+): { ok: boolean; next: PlayerState; msg: string } {
+  const contract = state.contract;
+  if (!contract || contract.benched || state.onTradeBlock) {
+    return { ok: false, next: state, msg: "Renégociation impossible (sans contrat, banc ou sur le Trade Block)." };
+  }
+  const val = computeTeamValuationSummary(state);
+  const eraMult = computeEraSalaryMultiplier(state.year);
+  const negKey = `${state.year}-H${state.month < 6 ? 1 : 2}`;
+  if (mode === "raise") {
+    if (state.lastRenegotiationKey === negKey) {
+      return { ok: false, next: state, msg: "Augmentation déjà négociée ce semestre (1×/6 mois)." };
+    }
+    const rating = getCareerRating(state);
+    if (rating < 1.15 || val.capUsagePct >= 90 || contract.trust < 60) {
+      return {
+        ok: false,
+        next: state,
+        msg: `Conditions requises : Rating ≥ 1.15 (${rating.toFixed(2)}), Cap < 90% (${val.capUsagePct}%), Trust ≥ 60 (${contract.trust}).`
+      };
+    }
+    const maxAllowed = Math.max(contract.salary, Math.round(val.salaryCap * 0.35));
+    const raised = Math.min(maxAllowed, Math.round(contract.salary * 1.15));
+    if (raised <= contract.salary) {
+      return { ok: false, next: state, msg: "Plafond individuel du Salary Cap déjà atteint (35%)." };
+    }
+    const market = { ...buildProMarketProfile(state) };
+    const pKey = state.name.toLowerCase();
+    if (market[pKey]) market[pKey] = { ...market[pKey]!, salary: raised };
+    return {
+      ok: true,
+      next: {
+        ...state,
+        proMarket: market,
+        lastRenegotiationKey: negKey,
+        contract: {
+          ...contract,
+          salary: raised,
+          buyoutClause: computeBuyoutClause(raised, contract.monthsLeft, contract.tier),
+          trust: clamp(contract.trust - 4, 0, 100)
+        }
+      },
+      msg: `💰 Augmentation signée : ${formatMoney(contract.salary)} → ${formatMoney(raised)}/mois !`
+    };
+  }
+  if (contract.monthsLeft > 12) {
+    return { ok: false, next: state, msg: `Prolongation disponible uniquement si ≤ 12 mois restants (${contract.monthsLeft}m).` };
+  }
+  const tierBonus = contract.tier === 1 ? 15_000 : contract.tier === 2 ? 6_000 : 2_000;
+  const signingBonus = Math.round(tierBonus * eraMult);
+  const newMonths = contract.monthsLeft + 24;
+  return {
+    ok: true,
+    next: {
+      ...state,
+      money: Math.round((state.money + signingBonus) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + signingBonus) * 100) / 100,
+      orgBudget: Math.max(0, ensureOrgBudget(state) - signingBonus),
+      contract: {
+        ...contract,
+        monthsLeft: newMonths,
+        yearsTotal: Math.max(contract.yearsTotal, Math.ceil(newMonths / 12)),
+        buyoutClause: computeBuyoutClause(contract.salary, newMonths, contract.tier),
+        trust: clamp(contract.trust + 6, 0, 100)
+      }
+    },
+    msg: `✍️ Contrat prolongé (+24m) ! Prime joueur : +${formatMoney(signingBonus)}.`
+  };
 }
 
 function sumHistoryNetBalance(history: MercatoHistoryItem[]): number {
@@ -312,7 +409,7 @@ export function computeTeamValuationSummary(state: PlayerState): {
   for (const m of mates) {
     const entry = market[m.name.toLowerCase()];
     totalValue += entry ? entry.buyout : mateToValue(m, market, state.year);
-    monthlyPayroll += entry?.salary ?? 3000;
+    monthlyPayroll += entry?.salary ?? Math.round(3000 * computeEraSalaryMultiplier(state.year));
     const ml = entry?.contractMonthsLeft ?? 18;
     if (ml <= 6) expiringSoon.push({ name: m.name, monthsLeft: ml });
   }
@@ -368,14 +465,7 @@ export function computeTeamValuationSummary(state: PlayerState): {
   };
 }
 
-export function computeEraBuyoutMultiplier(year: number): number {
-  if (year <= 2014) return 0.16;
-  if (year <= 2016) return 0.28;
-  if (year <= 2019) return 0.48;
-  if (year <= 2022) return 0.72;
-  if (year <= 2024) return 0.88;
-  return 1.05;
-}
+export { computeEraBuyoutMultiplier };
 
 export function ratingToStars(rating: number): number {
   if (rating >= 1.24) return 5;
@@ -388,7 +478,8 @@ export function ratingToStars(rating: number): number {
 export function getDefaultOrgBudget(tier: 1 | 2 | 3, year: number): number {
   const mult = computeEraBuyoutMultiplier(year);
   const base = tier === 1 ? 1_850_000 : tier === 2 ? 520_000 : 120_000;
-  return Math.round(base * mult);
+  const minHealthy = Math.round(getStructureSalaryCap(tier, year, 0, 0) * 12 * 1.45);
+  return Math.max(Math.round(base * mult), minHealthy);
 }
 
 export function ensureOrgBudget(state: PlayerState): number {
@@ -438,7 +529,8 @@ export function buildProMarketProfile(state: PlayerState): Record<string, ProMar
       const contractMonthsLeft = randIntWithRng(rng, 12, 36);
       const stars = ratingToStars(p.rating);
       const salaryRule = TIER_CONTRACT_RULES[team.tier as 1 | 2 | 3] ?? TIER_CONTRACT_RULES[3];
-      const salary = Math.round(salaryRule.salaryRange[0] + (stars / 5) * (salaryRule.salaryRange[1] - salaryRule.salaryRange[0]));
+      const eraRange = getEraScaledSalaryRange(salaryRule.salaryRange, state.year);
+      const salary = Math.round(eraRange[0] + (stars / 5) * (eraRange[1] - eraRange[0]));
       const formTrend: ProMarketEntry["formTrend"] = age < peakAge ? "rising" : age >= declineAge ? "declining" : "prime";
       result[key] = {
         name: p.name,
@@ -607,7 +699,7 @@ export function loanPlayerOut(
           declineAge: 30,
           formTrend: "rising",
           contractMonthsLeft: 18,
-          salary: 2800,
+          salary: Math.round(2800 * computeEraSalaryMultiplier(state.year)),
           buyout: mateToValue(mate, market, state.year),
           stars: ratingToStars(mate.rating)
         }
@@ -1193,7 +1285,7 @@ export function signFreeAgent(
           declineAge: 30,
           formTrend: "prime",
           contractMonthsLeft: 0,
-          salary: 3000,
+          salary: Math.round(3000 * computeEraSalaryMultiplier(state.year)),
           buyout: 0,
           stars: ratingToStars(departing.rating)
         };
@@ -1342,18 +1434,21 @@ export function executeBuyoutOr2TeamTrade(
   if (departing.length === 0 && contract.teammates.length >= 4) {
     return { ok: false, next: state, msg: "Effectif 5/5 plein : vends ou trade 1–2 joueurs pour faire de la place." };
   }
-  if (dealType === "full" && departing.length === 0 && cleanCash > 0) {
+  if (departing.length === 0 && cleanCash > 0) {
     const curVal = computeTeamValuationSummary(state);
-    if (curVal.capStatus !== "under") {
+    const projectedCapPayroll = curVal.monthlyPayroll + target.salary;
+    if (curVal.capStatus !== "under" || projectedCapPayroll > curVal.salaryCap) {
       return {
         ok: false,
         next: state,
-        msg: `Salary Cap atteint (${formatMoney(curVal.monthlyPayroll)} / ${formatMoney(curVal.salaryCap)} — ${curVal.capUsagePct}%). Trade/prête un joueur avant un buyout sec.`
+        msg: `Salary Cap atteint (${formatMoney(projectedCapPayroll)} / ${formatMoney(curVal.salaryCap)} projeté). Trade/prête un joueur avant tout buyout sans départ.`
       };
     }
+  }
+  if (dealType === "full" && departing.length === 0 && cleanCash > 0) {
     const projectedPayroll =
       contract.salary +
-      contract.teammates.reduce((s, m) => s + (market[m.name.toLowerCase()]?.salary ?? 3000), 0) +
+      contract.teammates.reduce((s, m) => s + (market[m.name.toLowerCase()]?.salary ?? Math.round(3000 * computeEraSalaryMultiplier(state.year))), 0) +
       target.salary;
     const remainingBudget = budget - cleanCash;
     const projectedRatio = (projectedPayroll * 12) / Math.max(1, remainingBudget);
@@ -1694,7 +1789,7 @@ export function evaluateSalaryCapCrunchMonthly(
   const protectedNames = getProtectedLoanNames(state);
   const dumpable = contract.teammates
     .filter((m) => !m.name.startsWith("Academy ") && !m.id.startsWith("loanfill_") && !m.id.startsWith("acad_") && !protectedNames.has(m.name.toLowerCase()))
-    .map((m) => ({ mate: m, sal: market[m.name.toLowerCase()]?.salary ?? 3000, buyout: market[m.name.toLowerCase()]?.buyout ?? mateToValue(m, market, state.year) }))
+    .map((m) => ({ mate: m, sal: market[m.name.toLowerCase()]?.salary ?? Math.round(3000 * computeEraSalaryMultiplier(state.year)), buyout: market[m.name.toLowerCase()]?.buyout ?? mateToValue(m, market, state.year) }))
     .sort((a, b) => b.sal - a.sal)[0];
   if (!dumpable) return { next: state, log: null };
 
@@ -1835,14 +1930,93 @@ export function resolveMercatoDrama(
       };
     }
     const destCap = getStructureSalaryCap(dest.tier, state.year, 0, 0);
-    const liveDestRoster = state.worldState?.rosters?.[dest.name];
-    const destRoster = (liveDestRoster && liveDestRoster.length > 0
-      ? liveDestRoster
+    const playerSalaryNext = Math.max(800, Math.min(contract.salary, Math.round(destCap * 0.22)));
+    const nextMarket: Record<string, ProMarketEntry> = { ...buildProMarketProfile(state) };
+    const pKey = state.name.toLowerCase();
+    nextMarket[pKey] = nextMarket[pKey]
+      ? { ...nextMarket[pKey]!, teamName: dest.name, salary: playerSalaryNext }
+      : {
+          name: state.name,
+          teamName: dest.name,
+          role: state.role,
+          age: state.age,
+          rating: getCareerRating(state),
+          potential: Number(Math.min(1.42, getCareerRating(state) + 0.06).toFixed(2)),
+          peakAge: 24,
+          declineAge: 30,
+          formTrend: "prime",
+          contractMonthsLeft: 18,
+          salary: playerSalaryNext,
+          buyout: computeBuyoutClause(playerSalaryNext, 18, dest.tier),
+          stars: ratingToStars(getCareerRating(state))
+        };
+    let nextWorld = syncWorldRosterMove(state.worldState, state.name, contract.teamName, dest.name, state.role, getCareerRating(state));
+    const protectedNames = getProtectedLoanNames(state);
+    // Strict 5/5 on old club: insert unique Academy filler(s) while < 5
+    while (nextWorld?.rosters?.[contract.teamName] && nextWorld.rosters[contract.teamName]!.length < 5) {
+      const oldClean = contract.teamName.replace(/^Team\s+/i, "").replace(/[^A-Za-z0-9]/g, "");
+      const oldTag = oldClean.slice(0, 3).toUpperCase() || "CLB";
+      const allUsed = new Set(Object.values(nextWorld.rosters).flatMap((r) => r.map((m) => m.name.toLowerCase())));
+      let seq = 1;
+      let fillName = `Academy ${oldTag}-FT-${state.month + 1}-${seq}`;
+      while (allUsed.has(fillName.toLowerCase())) {
+        seq++;
+        fillName = `Academy ${oldTag}-FT-${state.month + 1}-${seq}`;
+      }
+      nextWorld = {
+        ...nextWorld,
+        rosters: {
+          ...nextWorld.rosters,
+          [contract.teamName]: [
+            ...nextWorld.rosters[contract.teamName]!,
+            { name: fillName, flag: state.originFlag, role: state.role, rating: 0.99 }
+          ]
+        }
+      };
+      nextMarket[fillName.toLowerCase()] = {
+        name: fillName,
+        teamName: contract.teamName,
+        role: state.role,
+        age: 18,
+        rating: 0.99,
+        potential: 1.12,
+        peakAge: 23,
+        declineAge: 28,
+        formTrend: "rising",
+        contractMonthsLeft: 18,
+        salary: Math.max(500, Math.round(getStructureSalaryCap(contract.tier, state.year, 0, 0) * 0.1)),
+        buyout: Math.round(15_000 * computeEraSalaryMultiplier(state.year)),
+        stars: 2
+      };
+    }
+    // Strict 5/5 on new club: trim weakest non-protected player other than the incoming player FIRST
+    while (nextWorld?.rosters?.[dest.name] && nextWorld.rosters[dest.name]!.length > 5) {
+      const curList = [...nextWorld.rosters[dest.name]!];
+      const cut = curList
+        .map((m, idx) => ({ m, idx }))
+        .filter(({ m }) => m.name.toLowerCase() !== pKey && !protectedNames.has(m.name.toLowerCase()))
+        .sort((a, b) => a.m.rating - b.m.rating)[0];
+      if (!cut) break;
+      nextWorld = {
+        ...nextWorld,
+        rosters: {
+          ...nextWorld.rosters,
+          [dest.name]: curList.filter((_, i) => i !== cut.idx)
+        }
+      };
+      const cutKey = cut.m.name.toLowerCase();
+      if (nextMarket[cutKey]) {
+        nextMarket[cutKey] = { ...nextMarket[cutKey]!, teamName: "Agent Libre", buyout: 0, contractMonthsLeft: 0 };
+      }
+    }
+    // Build contract.teammates AFTER trim so it matches worldState.rosters[dest.name] & proMarket 100%
+    const finalDestRoster = (nextWorld?.rosters?.[dest.name] && nextWorld.rosters[dest.name]!.length > 0
+      ? nextWorld.rosters[dest.name]!
       : (getTeamRosterForYear(dest.name, state.year) ?? [])).filter(
-      (p) => p.name.toLowerCase() !== state.name.toLowerCase()
+      (p) => p.name.toLowerCase() !== pKey
     ).slice(0, 4);
-    const newMates: Teammate[] = destRoster.length > 0
-      ? destRoster.map((p, idx) => ({
+    const newMates: Teammate[] = finalDestRoster.length > 0
+      ? finalDestRoster.map((p, idx) => ({
           id: `ft_${dest.short.toLowerCase()}_${idx}`,
           name: p.name,
           flag: p.flag,
@@ -1852,13 +2026,6 @@ export function resolveMercatoDrama(
           rating: p.rating
         }))
       : [0, 1, 2, 3].map((idx) => makeFillerMate(state, ALL_ROLES[idx % ALL_ROLES.length]!, idx));
-    const playerSalaryNext = Math.max(800, Math.min(contract.salary, Math.round(destCap * 0.22)));
-    const nextMarket: Record<string, ProMarketEntry> = { ...buildProMarketProfile(state) };
-    const pKey = state.name.toLowerCase();
-    if (nextMarket[pKey]) {
-      nextMarket[pKey] = { ...nextMarket[pKey]!, teamName: dest.name, salary: playerSalaryNext };
-    }
-    const nextWorld = syncWorldRosterMove(state.worldState, state.name, contract.teamName, dest.name, state.role, getCareerRating(state));
     const msg = `🚨 TRADE FORCÉ : ${contract.teamName} t'envoie chez ${dest.name} (${dest.tier === 1 ? "T1" : dest.tier === 2 ? "T2" : "T3"}).`;
     const moved = applyClubChangeReset(contract.teamName, {
       ...state,

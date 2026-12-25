@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`371.23 kB` / `362.52 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`371.20 kB` / `362.50 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -63,6 +63,8 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-053 | P1 | Journal Filtrable & Prêts HLTV (`2026-12-26-r68`) | Puces `Tous/Buyouts/Ventes/3-Équipes/IA`, `Balance nette mercato` (`StructureTab`), prêts `📤`/`📥` (`HltvTab` modal) & E2E `360px` | 🤖 `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-054 | P0 | Salary Cap, Trade Block & Salary Dump (`2026-12-26-r69`) | `getStructureSalaryCap` (Tier/Ère/Trophées), `evaluateSalaryCapCrunchMonthly`, baisse `-20%` / `force_trade` (sync `worldState`/`proMarket` & purge dette) ou `Salary Dump` unique | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-055 | P1 | Dette Échelonnée, RNG `+10%` & Vestiaire (`2026-12-26-r69`) | Alerte `💳 Dette échelonnée` + `applyClubChangeReset` (`App.tsx`), risque RNG seedé `counterLoanBuyOption`, `resolveMercatoDrama` & i18n 6 langues | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-056 | P0 | Salaires & Caps par Ère `2013–2027+` (`2026-12-26-r70`) | `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), plancher `getDefaultOrgBudget` Sain (`<= 75%` en `2014 T3`) & dotations org bornées `[0, 50M]` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-057 | P0 | `force_trade` `5/5`, Renégociation & Cap HLTV (`2026-12-26-r70`) | `force_trade` `5/5` + parité `teammates`/`worldState`, Cap sur `installment`/`resale_clause`, cooldown `1×/semestre` `raise`, `Cap : X%` (`HltvTab`) & E2E `Trade Block` `360px` | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 

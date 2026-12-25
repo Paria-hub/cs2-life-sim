@@ -12,6 +12,7 @@ import {
   formatMoney,
   formatStars,
   getCareerRating,
+  getEraScaledSalaryRange,
   getMarketValueByStars,
   getPlayerStars,
   rand
@@ -61,6 +62,7 @@ import {
   getEraProspects,
   loanPlayerOut,
   recallLoanEarly,
+  renegotiatePlayerContract,
   resolveLoanBuyOption,
   resolveMercatoDrama,
   resolvePendingMercatoProposal,
@@ -188,7 +190,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const handleSign = (team: TeamDef) => {
     const rules = TIER_CONTRACT_RULES[team.tier];
-    const [minSal, maxSal] = rules.salaryRange;
+    const [minSal, maxSal] = getEraScaledSalaryRange(rules.salaryRange, state.year);
     const starFactor = (playerStars - 1) / 4;
     const baseSalary = Math.round(minSal + (maxSal - minSal) * starFactor * 0.75 + rand(0, Math.round((maxSal - minSal) * 0.25)));
     const salary = Math.min(maxSal, Math.max(minSal, baseSalary));
@@ -1512,6 +1514,16 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   : `${capVal.capUsagePct}% Cap`}
               </span>
             </div>
+            {!state.onTradeBlock && !state.contract.benched && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(renegotiatePlayerContract(state, "raise"))}>
+                  {pickLang(lang, { fr: "💰 +15% Salaire", en: "💰 +15% Raise", es: "💰 +15% Salario", pt: "💰 +15% Salário", ru: "💰 +15% ЗП", de: "💰 +15% Gehalt" })}
+                </button>
+                <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(renegotiatePlayerContract(state, "extend"))}>
+                  {pickLang(lang, { fr: "✍️ +24m & Prime", en: "✍️ +24m & Bonus", es: "✍️ +24m y Prima", pt: "✍️ +24m e Bônus", ru: "✍️ +24м и Бонус", de: "✍️ +24M & Bonus" })}
+                </button>
+              </div>
+            )}
             {drama && (
               <div className="schedule-box" style={{ marginTop: 8, marginBottom: 0, borderLeft: "3px solid #ef4444" }}>
                 <div style={{ fontSize: 12.5, fontWeight: 800, overflowWrap: "anywhere" }}>{drama.title}</div>
@@ -1804,6 +1816,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div className="grid-auto">
           {getEraTeams(state.year).map((team) => {
             const rules = TIER_CONTRACT_RULES[team.tier];
+            const eraSalRange = getEraScaledSalaryRange(rules.salaryRange, state.year);
             const isCurrent = contract?.teamName === team.name;
             const isTop5 = team.rank <= 5;
             const reqElo = team.tier === 1 ? 2850 : team.tier === 2 ? 2250 : 1650;
@@ -1820,7 +1833,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       {isTop5 && <span className="tag tag-gold">#{team.rank}</span>}
                     </div>
                     <div className="muted" style={{ fontSize: 12 }}>
-                      {formatMoney(rules.salaryRange[0])} – {formatMoney(rules.salaryRange[1])}/mois • {rules.minYears}–{rules.maxYears} ans
+                      {formatMoney(eraSalRange[0])} – {formatMoney(eraSalRange[1])}/mois • {rules.minYears}–{rules.maxYears} ans
                     </div>
                   </div>
                 </div>

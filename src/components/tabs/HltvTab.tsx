@@ -29,6 +29,7 @@ import { filterRecentMatches } from "../../engine/merchAndFanClubEngine";
 import { getNationalEloRank } from "../../engine/mentalCoachEngine";
 import { getDerbyRivalForTeam, getRoleHeadToHeadComparison } from "../../engine/standInDerbyPinsEngine";
 import { buildHltvYearTop20, getMajorCoinProgress } from "../../engine/signatureAndAwardsEngine";
+import { getTeamCapSnapshot } from "../../engine/mercatoEngine";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -1479,6 +1480,14 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     <span className="tag tag-gold">#{selectedTeam.rank} HLTV</span>
                     <span className={`tag ${selectedTeam.tier === 1 ? "tag-ok" : ""}`}>Tier {selectedTeam.tier}</span>
                     <span className="tag">{selectedTeam.hltvPoints ?? 0} pts HLTV</span>
+                    {(() => {
+                      const capSnap = getTeamCapSnapshot(state, selectedTeam.name);
+                      return (
+                        <span className={`tag ${capSnap.capStatus === "crunch" ? "tag-ko" : capSnap.capStatus === "luxury" ? "tag-gold" : "tag-ok"}`}>
+                          Cap : {capSnap.capUsagePct}%
+                        </span>
+                      );
+                    })()}
                     {(() => {
                       const nemNames = (state.nemesisNames ?? []).map((n) => n.toLowerCase());
                       const seedNames = (getTeamRosterForYear(selectedTeam.name, state.year) ?? []).map((p) => p.name.toLowerCase());

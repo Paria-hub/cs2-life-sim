@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r69";
+export const PATCH_REVISION = "2026-12-26-r70";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Salary Cap Dynamique, Cap Crunch (Trade Block / Salary Dump), Dette Échelonnée, Contre-Offre RNG & Vestiaire Mercato : Plafond salarial adaptatif par Tier/Ère/Trophées (Taxe de luxe & Cap Crunch). Si tu coûtes trop cher sans gagner, mise sur le Trade Block (baisse salaire -20% ou trade forcé) ; si tu performes, la structure fait un Salary Dump de tes coéquipiers chers. Dette échelonnée affichée & purgée au changement de club, contre-offre +10% avec risque RNG seedé, scénarios de vestiaire & finitions i18n 6 langues.",
-        "Dynamic Salary Cap, Cap Crunch (Trade Block / Salary Dump), Installment Debt, RNG Counter & Mercato Locker Drama: Adaptive cap per Tier/Era/Trophies (Luxury Tax & Cap Crunch). Overpaid without trophies triggers Trade Block (-20% paycut or forced trade); strong stars stay while org executes Salary Dump of pricey teammates. Installment debt alert & purge on club change, seeded RNG on +10% counter, mercato locker choices & 6-lang i18n polish.",
-        "Salary Cap Dinámico, Cap Crunch (Trade Block / Salary Dump), Deuda a Plazos, Contraoferta RNG y Vestuario: Tope salarial por Tier/Era/Trofeos. Si cuestas demasiado sin títulos, Trade Block (bajar -20% o traspaso forzado); si rindes, Salary Dump de compañeros. Alerta y purga de deuda al cambiar de club, RNG en contraoferta +10% e i18n 6 idiomas.",
-        "Salary Cap Dinâmico, Cap Crunch (Trade Block / Salary Dump), Dívida Parcelada, Contraproposta RNG e Vestiário: Teto salarial por Tier/Era/Troféus. Se custar caro sem títulos, Trade Block (-20% ou troca forçada); se render, Salary Dump de companheiros. Alerta e baixa de dívida ao trocar de clube, RNG na contraproposta +10% e i18n 6 idiomas.",
-        "Динамический Salary Cap, Cap Crunch (Trade Block / Salary Dump), Долг рассрочки, RNG контрпредложения и раздевалка: Потолок по Tier/Эре/Трофеям. При низкой отдаче — Trade Block (-20% зп или принудительный трейд); при сильной игре — Salary Dump дорогих тиммейтов. Алерт и сброс долга при смене клуба, RNG на +10% и i18n 6 языков.",
-        "Dynamischer Salary Cap, Cap Crunch (Trade Block / Salary Dump), Ratenschuld, RNG-Gegenangebot & Kabinen-Drama: Deckel nach Tier/Ära/Trophäen. Zu teuer ohne Titel → Trade Block (-20% oder Zwangs-Trade); starke Stars bleiben per Salary Dump. Schulden-Anzeige & Löschung bei Vereinswechsel, RNG bei +10% & 6-Sprachen-i18n."
+        "Salaires & Salary Cap Adaptés par Ère (2013–2027+), Parité 5/5 Trade Forcé, Renégociation & Primes Org : Multiplicateur historique de salaires (0.35× en 2013 → 1.15× en 2025+) appliqué aux marchés, caps et primes ; parité 5/5 stricte sur trade forcé et Salary Cap bloquant tout buyout sans départ (y compris échelonné) ; badge Cap : X% dans HLTV, renégociation joueur (+15% salaire / +24m & prime), dotations org S-Tier/Major injectées dans orgBudget & bandeau 🏆 Bonus Cap.",
+        "Era-Scaled Salaries & Caps (2013–2027+), Strict 5/5 Force Trade, Renegotiation & Org Prize Money: Historical salary multiplier (0.35× in 2013 → 1.15× in 2025+) across markets, caps & bonuses; strict 5/5 on forced trade & Salary Cap blocking all dry buyouts (incl. installment); Cap: X% tag in HLTV modal, player renegotiation (+15% raise / +24m bonus), S-Tier/Major org prize money injected into orgBudget & 🏆 Cap Bonus banner.",
+        "Salarios y Cap por Era (2013–2027+), 5/5 Trade Forzado, Renegociación y Premios Org: Multiplicador histórico salarial (0.35× → 1.15×); 5/5 estricto en trade forzado y Salary Cap en todo buyout sin salida; etiqueta Cap: X% en HLTV, renegociación (+15% / +24m), premios org en orgBudget y bono 🏆 Bonus Cap.",
+        "Salários e Cap por Era (2013–2027+), 5/5 Troca Forçada, Renegociação e Prêmios Org: Multiplicador histórico salarial (0.35× → 1.15×); 5/5 estrito na troca forçada e Salary Cap em todo buyout sem saída; selo Cap: X% no HLTV, renegociação (+15% / +24m), prêmios org no orgBudget e selo 🏆 Bonus Cap.",
+        "Зарплаты и Кэп по Эрам (2013–2027+), 5/5 Принуд. Трейд, Переговоры и Призовые: Исторический множитель зарплат (0.35× → 1.15×); строгие 5/5 при трейде и Salary Cap на любой buyout без обмена; бейдж Cap: X% в HLTV, пересмотр контракта (+15% / +24м), призовые S-Tier/Major в orgBudget и баннер 🏆 Bonus Cap.",
+        "Ära-Gehälter & Caps (2013–2027+), 5/5 Zwangs-Trade, Nachverhandlung & Org-Preisgeld: Historischer Gehaltsfaktor (0.35× → 1.15×); strikte 5/5 beim Zwangs-Trade & Salary Cap bei jedem Buyout ohne Abgang; Cap: X% im HLTV-Modal, Nachverhandlung (+15% / +24M), S-Tier/Major-Preisgeld im orgBudget & 🏆 Cap-Bonus-Banner."
       )
     ]
   },

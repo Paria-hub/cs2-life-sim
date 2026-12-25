@@ -345,6 +345,21 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             </div>
           </div>
         </div>
+        {(state.majorsWon > 0 || state.sTierWins > 0) && (
+          <div className="schedule-box" style={{ marginBottom: 0, borderLeft: "3px solid var(--gold, #f59e0b)", background: "rgba(245,158,11,0.08)", fontSize: 12, fontWeight: 700, overflowWrap: "anywhere" }}>
+            {(() => {
+              const bonusPct = Math.min(60, state.majorsWon * 15 + Math.min(6, state.sTierWins) * 5);
+              return pickLang(lang, {
+                fr: `🏆 Bonus Cap +${bonusPct}% débloqué (${state.majorsWon} Major / ${state.sTierWins} S-Tier)`,
+                en: `🏆 Cap Bonus +${bonusPct}% unlocked (${state.majorsWon} Major / ${state.sTierWins} S-Tier)`,
+                es: `🏆 Bono Cap +${bonusPct}% desbloqueado (${state.majorsWon} Major / ${state.sTierWins} S-Tier)`,
+                pt: `🏆 Bônus Cap +${bonusPct}% desbloqueado (${state.majorsWon} Major / ${state.sTierWins} S-Tier)`,
+                ru: `🏆 Бонус кэпа +${bonusPct}% открыт (${state.majorsWon} Major / ${state.sTierWins} S-Tier)`,
+                de: `🏆 Cap-Bonus +${bonusPct}% freigeschaltet (${state.majorsWon} Major / ${state.sTierWins} S-Tier)`
+              });
+            })()}
+          </div>
+        )}
         {valuation.pendingInstallmentDebt > 0 && (
           <div className="schedule-box" style={{ marginBottom: 0, borderLeft: "3px solid #f59e0b", background: "rgba(245,158,11,0.08)", fontSize: 12, overflowWrap: "anywhere" }}>
             {pickLang(lang, {

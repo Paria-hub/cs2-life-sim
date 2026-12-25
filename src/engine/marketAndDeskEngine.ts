@@ -1,6 +1,6 @@
 import { getEraTeams } from "../data/gameData";
 import { getMonthKey } from "./socialEngine";
-import { clamp, rand } from "./utils";
+import { clamp, computeEraSalaryMultiplier, rand } from "./utils";
 import type { PlayerState } from "../types/game";
 
 // ── Lot Y: Dynamic Steam Skin Market ─────────────────────────────────────────
@@ -86,7 +86,7 @@ export function requestAcademyLoan(state: PlayerState): { ok: boolean; next: Pla
     ok: true,
     next: {
       ...state,
-      academyLoan: { teamName: dest.name, tier: 2, monthsLeft: 3, salary: 1350 }
+      academyLoan: { teamName: dest.name, tier: 2, monthsLeft: 3, salary: Math.round(1350 * computeEraSalaryMultiplier(state.year)) }
     }
   };
 }

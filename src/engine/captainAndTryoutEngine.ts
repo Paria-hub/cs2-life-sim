@@ -4,7 +4,7 @@ import { getTeamRosterForYear } from "../data/rostersByEra";
 import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
-import { clamp, formatMoney, getCareerRating } from "./utils";
+import { clamp, formatMoney, getCareerRating, getEraScaledSalaryRange } from "./utils";
 import type { PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
 
 // ── LOT DN — Captain Power: Kick/Trade Teammates & Coach + Backlash ──────────
@@ -276,7 +276,8 @@ export function startProTryout(
   if (state.elo < minElo) return { ok: false, next: state, msg: `${minElo}+ Elo FACEIT requis pour un Tryout ${team.name} (T${team.tier}).` };
 
   const rule = TIER_CONTRACT_RULES[team.tier];
-  const baseSalary = Math.round((rule.salaryRange[0] + rule.salaryRange[1]) * 0.5);
+  const eraRange = getEraScaledSalaryRange(rule.salaryRange, state.year);
+  const baseSalary = Math.round((eraRange[0] + eraRange[1]) * 0.5);
   return {
     ok: true,
     next: {

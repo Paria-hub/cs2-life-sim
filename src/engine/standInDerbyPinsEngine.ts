@@ -3,7 +3,7 @@ import { getEraTeams, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData"
 import { getPlayerSnapshotForYear, resolvePlayerEraState } from "../data/teamHistory";
 import { stepSeededRng, randIntWithRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
-import { clamp, getCareerRating } from "./utils";
+import { clamp, getCareerRating, getEraScaledSalaryRange } from "./utils";
 import type { PlayerState, SocialPost } from "../types/game";
 
 // ── LOT CV — Emergency Stand-In T1/Major Engine ──────────────────────────────
@@ -62,13 +62,14 @@ export function resolveStandInTournament(
   const pickedTeamDef = getEraTeams(state.year).find((t) => t.name === offer.teamName);
   const teamTier = (pickedTeamDef?.tier ?? 2) as 1 | 2 | 3;
   const tierRule = TIER_CONTRACT_RULES[teamTier];
+  const eraRange = getEraScaledSalaryRange(tierRule.salaryRange, state.year);
   const directOffer =
     wonTitle && pickedTeamDef
       ? {
           teamName: pickedTeamDef.name,
           tier: teamTier,
           country: pickedTeamDef.country,
-          salary: clamp(Math.round((tierRule.salaryRange[0] + tierRule.salaryRange[1]) * 0.6), tierRule.salaryRange[0], tierRule.salaryRange[1]),
+          salary: clamp(Math.round((eraRange[0] + eraRange[1]) * 0.6), eraRange[0], eraRange[1]),
           months: 12,
           expiresMonthKey: `${state.year}-${String(state.month + 1).padStart(2, "0")}`
         }

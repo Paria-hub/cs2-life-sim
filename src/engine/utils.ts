@@ -10,6 +10,31 @@ export function formatMoney(n: number): string {
   return Number.isInteger(r) ? `${r.toLocaleString("fr-FR")} $` : `${r.toFixed(2)} $`;
 }
 
+/** Historical CS:GO -> CS2 salary multiplier (2013 early orgs vs 2025+ superstar market). */
+export function computeEraSalaryMultiplier(year: number): number {
+  if (year <= 2014) return 0.35;
+  if (year <= 2016) return 0.55;
+  if (year <= 2019) return 0.8;
+  if (year <= 2022) return 0.95;
+  if (year <= 2024) return 1.0;
+  return 1.15;
+}
+
+export function getEraScaledSalaryRange(baseRange: readonly [number, number], year: number): [number, number] {
+  const mult = computeEraSalaryMultiplier(year);
+  return [Math.max(250, Math.round(baseRange[0] * mult)), Math.max(400, Math.round(baseRange[1] * mult))];
+}
+
+/** Historical CS:GO -> CS2 buyout & org budget multiplier (2013–2027+). */
+export function computeEraBuyoutMultiplier(year: number): number {
+  if (year <= 2014) return 0.16;
+  if (year <= 2016) return 0.28;
+  if (year <= 2019) return 0.48;
+  if (year <= 2022) return 0.72;
+  if (year <= 2024) return 0.88;
+  return 1.05;
+}
+
 export function getFaceitLvl(elo: number): number {
   if (elo >= 2001) return 10;
   if (elo >= 1751) return 9;

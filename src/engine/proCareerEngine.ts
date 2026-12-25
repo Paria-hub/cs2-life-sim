@@ -3,7 +3,7 @@ import { getActiveMapPoolForDate } from "../data/mapPoolsByEra";
 import { getTeamRosterForYear } from "../data/rostersByEra";
 import { getMonthKey } from "./socialEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
-import { calcPlayerHype, clamp, formatMoney, getCareerRating, rand } from "./utils";
+import { calcPlayerHype, clamp, computeEraSalaryMultiplier, formatMoney, getCareerRating, getEraScaledSalaryRange, rand } from "./utils";
 import { applyRosterLockOnTransfer } from "./grandSlamAndCareerProEngine";
 import { ensureWorldState } from "./worldSim";
 import type {
@@ -116,7 +116,9 @@ export function checkMidSeasonBuyoutAndBench(state: PlayerState): {
       const buyer = t1Teams[rand(0, Math.max(0, t1Teams.length - 1))];
       if (buyer) {
         const rule = TIER_CONTRACT_RULES[1];
-        const newSalary = clamp(Math.round(nextContract.salary * 1.45), rule.salaryRange[0], 28000);
+        const eraRange = getEraScaledSalaryRange(rule.salaryRange, state.year);
+        const eraCap = Math.round(28000 * computeEraSalaryMultiplier(state.year));
+        const newSalary = clamp(Math.round(nextContract.salary * 1.45), eraRange[0], eraCap);
         const buyerRoster = getTeamRosterForYear(buyer.name, state.year);
         const newMates = buyerRoster && buyerRoster.length >= 4
           ? buyerRoster.slice(0, 4).map((p, i) => ({

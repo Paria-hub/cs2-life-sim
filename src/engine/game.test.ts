@@ -3,8 +3,10 @@ import {
   calcOfficialFaceitElo,
   calcPlayerHype,
   calcTeamChemistry,
+  computeEraSalaryMultiplier,
   formatMoney,
   formatStars,
+  getEraScaledSalaryRange,
   getFaceitLvl,
   getMarketValueByStars,
   getPlayerStars
@@ -104,6 +106,8 @@ import {
   counterLoanBuyOption,
   evaluateSalaryCapCrunchMonthly,
   getStructureSalaryCap,
+  getTeamCapSnapshot,
+  renegotiatePlayerContract,
   resolveLoanBuyOption,
   resolveMercatoDrama,
   resolvePendingMercatoProposal,
@@ -3605,5 +3609,119 @@ describe("QA Red-Team Regression Guards", () => {
     expect(cntRngFail.ok).toBe(true);
     expect(cntRngFail.accepted).toBe(false);
     expect(cntRngFail.next.rngStep).toBe((debtSt.rngStep ?? 0) + 1);
+  });
+
+  it("Lots FQ-FU (r70): Era salary scaling, strict 5/5 force_trade, Cap on installment/resale, Cap Snapshot, renegotiation & org prize money", () => {
+    // 1. Era-authentic salary & cap scaling (2013-2014 vs 2018 vs 2026+)
+    expect(computeEraSalaryMultiplier(2014)).toBeLessThan(computeEraSalaryMultiplier(2018));
+    expect(computeEraSalaryMultiplier(2018)).toBeLessThan(computeEraSalaryMultiplier(2026));
+    const t1Range2014 = getEraScaledSalaryRange(TIER_CONTRACT_RULES[1].salaryRange, 2014);
+    const t1Range2026 = getEraScaledSalaryRange(TIER_CONTRACT_RULES[1].salaryRange, 2026);
+    expect(t1Range2014[1]).toBeLessThan(t1Range2026[0]);
+
+    const c2014 = createNewCareer({ name: "Era14", originId: "SE", role: "AWPer", startYear: 2014, birthYear: 1995, difficulty: "normal" });
+    const c2026 = createNewCareer({ name: "Era26", originId: "FR", role: "AWPer", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const mkt14 = Object.values(buildProMarketProfile({ ...c2014, worldState: initWorldState(2014, 0) }));
+    const mkt26 = Object.values(buildProMarketProfile({ ...c2026, worldState: initWorldState(2026, 0) }));
+    const avg14 = mkt14.reduce((s, p) => s + p.salary, 0) / Math.max(1, mkt14.length);
+    const avg26 = mkt26.reduce((s, p) => s + p.salary, 0) / Math.max(1, mkt26.length);
+    expect(avg14).toBeLessThan(avg26 * 0.5);
+
+    // 2. force_trade strict 5/5 on both old and new clubs
+    const vitWorld = initWorldState(2026, 2);
+    vitWorld.rosters["Team Vitality"] = [
+      { name: "FtPlayer", flag: "🇫🇷", role: "IGL", rating: 0.98 },
+      { name: "V2", flag: "🇫🇷", role: "Entry", rating: 1.1 },
+      { name: "V3", flag: "🇩🇰", role: "Support", rating: 1.05 },
+      { name: "V4", flag: "🇸🇪", role: "Lurker", rating: 1.04 },
+      { name: "V5", flag: "🇵🇱", role: "AWPer", rating: 1.12 }
+    ];
+    const tbState: PlayerState = {
+      ...c2026,
+      name: "FtPlayer",
+      role: "IGL",
+      onTradeBlock: true,
+      pendingMercatoDrama: { kind: "trade_block", title: "Trade Block", detail: "Overpaid" },
+      worldState: vitWorld,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 18_000, yearsTotal: 2,
+        monthsLeft: 18, monthsPlayed: 8, matchesInTeam: 10, trust: 55, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "v2", name: "V2", flag: "🇫🇷", role: "Entry", age: 23, affinity: 60, rating: 1.1 },
+          { id: "v3", name: "V3", flag: "🇩🇰", role: "Support", age: 24, affinity: 60, rating: 1.05 },
+          { id: "v4", name: "V4", flag: "🇸🇪", role: "Lurker", age: 24, affinity: 60, rating: 1.04 },
+          { id: "v5", name: "V5", flag: "🇵🇱", role: "AWPer", age: 23, affinity: 60, rating: 1.12 }
+        ]
+      }
+    };
+    const ft = resolveMercatoDrama(tbState, "force_trade");
+    expect(ft.ok).toBe(true);
+    const destName = ft.next.contract!.teamName;
+    expect(ft.next.worldState!.rosters!["Team Vitality"]!).toHaveLength(5);
+    expect(ft.next.worldState!.rosters![destName]!).toHaveLength(5);
+    expect(ft.next.worldState!.rosters![destName]!.some((m) => m.name === "FtPlayer")).toBe(true);
+    // contract.teammates strictly matches surviving worldState.rosters[destName] (S2 #2)
+    const survivingNames = new Set(ft.next.worldState!.rosters![destName]!.filter((m) => m.name !== "FtPlayer").map((m) => m.name));
+    expect(ft.next.contract!.teammates.every((m) => survivingNames.has(m.name))).toBe(true);
+
+    // 3. Salary Cap blocks installment & resale_clause dry buyouts over cap
+    const rival = getEraTeams(2026).find((t) => t.name !== "Team Vitality")!.name;
+    const overCapDry: PlayerState = {
+      ...tbState,
+      onTradeBlock: false,
+      pendingMercatoDrama: null,
+      captainRank: true,
+      orgBudget: 2_000_000,
+      contract: { ...tbState.contract!, salary: 25_000, teammates: tbState.contract!.teammates.slice(0, 3) },
+      proMarket: {
+        v2: { name: "V2", teamName: "Team Vitality", role: "Entry", age: 23, rating: 1.1, potential: 1.15, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 14_000, buyout: 200_000, stars: 3 },
+        v3: { name: "V3", teamName: "Team Vitality", role: "Support", age: 24, rating: 1.05, potential: 1.1, peakAge: 25, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 12_000, buyout: 180_000, stars: 3 },
+        v4: { name: "V4", teamName: "Team Vitality", role: "Lurker", age: 24, rating: 1.04, potential: 1.1, peakAge: 25, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 12_000, buyout: 180_000, stars: 3 },
+        capstar: { name: "CapStar", teamName: rival, role: "AWPer", age: 22, rating: 1.18, potential: 1.25, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 10_000, buyout: 200_000, stars: 4 }
+      }
+    };
+    expect(executeBuyoutOr2TeamTrade(overCapDry, "CapStar", [], 200_000, "installment").msg).toMatch(/Salary Cap/i);
+    expect(executeBuyoutOr2TeamTrade(overCapDry, "CapStar", [], 200_000, "resale_clause").msg).toMatch(/Salary Cap/i);
+
+    // 4. getTeamCapSnapshot & renegotiatePlayerContract
+    const snap = getTeamCapSnapshot(tbState, rival);
+    expect(snap.salaryCap).toBeGreaterThan(0);
+    expect(snap.capUsagePct).toBeGreaterThan(0);
+
+    const negState: PlayerState = {
+      ...c2026,
+      matchesPlayed: 15,
+      ratingSum: 18.6, // 1.24 avg
+      worldState: initWorldState(2026, 2),
+      contract: {
+        ...tbState.contract!,
+        salary: 5_000,
+        monthsLeft: 10,
+        trust: 75,
+        teammates: tbState.contract!.teammates.map((m) => ({ ...m, rating: 1.08 }))
+      }
+    };
+    expect(renegotiatePlayerContract({ ...negState, onTradeBlock: true }, "raise").ok).toBe(false);
+    const raiseRes = renegotiatePlayerContract(negState, "raise");
+    expect(raiseRes.ok).toBe(true);
+    expect(raiseRes.next.contract!.salary).toBe(5_750);
+    // Cooldown prevents spamming raise twice in the same semester (S2 #1)
+    expect(renegotiatePlayerContract(raiseRes.next, "raise").ok).toBe(false);
+    const extRes = renegotiatePlayerContract({ ...negState, orgBudget: 500_000 }, "extend");
+    expect(extRes.ok).toBe(true);
+    expect(extRes.next.contract!.monthsLeft).toBe(34);
+    expect(extRes.next.orgBudget!).toBeLessThan(500_000);
+    expect(extRes.next.money).toBeGreaterThan(negState.money);
+
+    // 2014 T3 default orgBudget stays FFP Healthy at 100% Cap (S3 #2)
+    expect(getStructureSalaryCap(3, 2014, 0, 0) * 12 / getDefaultOrgBudget(3, 2014)).toBeLessThanOrEqual(0.75);
+
+    // 5. Major / S-Tier trophy prize-money injected into orgBudget (era-scaled)
+    const win26 = recordGrandSlamEventResult({ ...c2026, orgBudget: 500_000, contract: negState.contract }, "BLAST.tv Major 2026", "Team Vitality", true);
+    const win14 = recordGrandSlamEventResult({ ...c2014, orgBudget: 500_000, contract: negState.contract }, "ESL One Major 2014", "Ninjas in Pyjamas", true);
+    expect(win26.next.orgBudget).toBe(500_000 + Math.round(250_000 * 1.15));
+    expect(win14.next.orgBudget).toBe(500_000 + Math.round(250_000 * 0.35));
+    expect(win26.message).toMatch(/dotation org/i);
   });
 });

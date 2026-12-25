@@ -10,6 +10,7 @@ import {
   clamp,
   formatMoney,
   getCareerRating,
+  getEraScaledSalaryRange,
   rand
 } from "../../engine/utils";
 import type { AcademyDef, AcademyTournamentDef, Contract, PlayerState } from "../../types/game";
@@ -411,7 +412,8 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
     const promoTier: 2 | 3 = acad.parentTier === 3 ? 3 : 2;
     const rules = TIER_CONTRACT_RULES[promoTier];
-    const salary = rand(rules.salaryRange[0], rules.salaryRange[1]);
+    const eraRange = getEraScaledSalaryRange(rules.salaryRange, state.year);
+    const salary = rand(eraRange[0], eraRange[1]);
     const years = rules.minYears;
     const parentTeamDef = TEAMS.find((t) => t.name === acad.parentTeam);
 
