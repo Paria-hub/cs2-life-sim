@@ -12,6 +12,7 @@ import { claimCommunityBounty, COMMUNITY_BOUNTIES } from "../../engine/bountiesP
 import { buildTrophyCabinetSummary, getIntegrityBadge } from "../../engine/overwatchAndUpgradesEngine";
 import { getEraLegendsComparison } from "../../engine/academyScholarshipEngine";
 import { getRoleHeadToHeadComparison } from "../../engine/standInDerbyPinsEngine";
+import { buildHltvYearTop20 } from "../../engine/signatureAndAwardsEngine";
 import { loadUnlockedPerks, PRESTIGE_PERKS, unlockPrestigePerk } from "../../engine/prestigePerksEngine";
 import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
@@ -315,16 +316,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
           ⚖️ {pickLang(lang, { fr: "Comparateur vs Légendes HLTV", en: "Career vs HLTV Legends", es: "Comparador vs Leyendas", pt: "Comparador vs Lendas", ru: "Сравнение с легендами", de: "Vergleich vs HLTV-Legenden" })}
         </strong>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 6, fontSize: 12 }}>
-          {[
-            { name: "🇫🇷 ZywOo", rating: 1.34, majors: 3, mvps: 20 },
-            { name: "🇺🇦 s1mple", rating: 1.25, majors: 1, mvps: 21 },
-            { name: "🇧🇦 NiKo", rating: 1.20, majors: 0, mvps: 9 },
-            { name: "🇩🇰 dev1ce", rating: 1.18, majors: 4, mvps: 19 }
-          ].map((leg) => (
+          {buildHltvYearTop20(state).entries.filter((e) => !e.isPlayer).slice(0, 4).map((leg) => (
             <div key={leg.name} className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
-              <strong>{leg.name}</strong>
+              <strong>{leg.flag} {leg.name} ({leg.team})</strong>
               <span className="muted">
-                Rating: <strong>{rating.toFixed(2)}</strong> vs {leg.rating.toFixed(2)} • Majors: <strong>{state.majorsWon}</strong> vs {leg.majors}
+                Rating: <strong>{rating.toFixed(2)}</strong> vs {leg.rating.toFixed(2)} • MVPs: <strong>{state.mvps}</strong> vs {leg.mvps}
               </span>
             </div>
           ))}

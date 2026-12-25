@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`359.83 kB` / `351.40 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`373.83 kB` / `365.07 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -19,7 +19,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-009 | P1 | FSM & Invariants Carrière | `deriveCareerPhase` + `assertCareerInvariants` sur fuzzing 1000 transitions | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-010 | P1 | Anti-Exploit Gear & Integrity | Non-cumul sponsors équipementiers, Overwatch & Ban définitif `ended=true` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-011 | P0 | Headless MatchRoom & Trace | Moteur pur `matchRoomEngine.ts` + persistance F5 `MatchReplayTrace` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
-| REG-012 | P0 | Migrations & Quota Storage | Pipeline versionné `v0→v1→v2→v3→v4`, compaction `logs`/`feed` & garde `ROSTER_COUNT === 32` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-012 | P0 | Migrations & Quota Storage | Pipeline versionné `v0→v1→v2→v3→v4→v5`, compaction `logs`/`feed` & garde `ROSTER_COUNT === 32` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-013 | P0 | Soak Test 240 mois (20 ans) | Simulation continue `2013→2033` sans doublon roster, NaN ni désynchro HLTV | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-014 | P0 | Verrou Hard/Coach/Défis & Offline A11y | `Coach`, `Hard/Realism+` & `#cs2-challenge` (5 Défis) `disabled` sur `StartScreen`, `Tab/Escape` & mode offline | 🤖 `full-career-qa.spec.ts` + `pwa-mobile.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-015 | P1 | Budget Build CI | Verification automatique chunk principal `< 400 KiB` et `i18n-pack` en CI | 🤖 `scripts/check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
@@ -33,6 +33,11 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-023 | P1 | Valve Genuine Pins & Highlights | Capsule Pins `$25` (recyclage doublons `$12`) + Top 3 Highlights PNG (`CasesTab`, `HofTab`) | 🤖 `game.test.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-024 | P1 | Duel de Poste Head-to-Head | Comparaison joueur vs légende HLTV de même rôle sans spoiler futur (`HltvTab`, `HofTab`) | 🤖 `game.test.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-025 | P0 | Finitions S4 CR–CU (`2026-12-25-r57`) | Badge Grand Slam filtré par équipe, trace R13 sync & `openQualifier.halfYearKey` requis | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-026 | P0 | Signature Merch & Clauses Pro (`2026-12-26-r58`) | `launchSignatureDrop` (15k+ fans), royalties/spikes, clauses Prime MVP & Anti-Poach | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-027 | P0 | Team Chemistry 2.0 (`chemistryAndAttitudeEngine`) | Matrice rôles/ancienneté/barrière, Cohésion 1×/mois, Mini-Bootcamp & impact MatchRoom | 🤖 `game.test.ts` + `MatchRoom` | ✅ PASS (2026-12-25) |
+| REG-028 | P0 | Comportement, Dialogues & Bench/Kick Star | Promotion Capitaine OU Avertissement → Bench comportemental → Kick (Rating 1.3+) + Rédemption | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-029 | P0 | MatchRoom V3 Highlights & Top 20 HLTV | `detectRoundHighlight` (Clutch 1v3/1v4, Ace, Ninja, Eco Win) + `buildHltvYearTop20` borné ère | 🤖 `game.test.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-030 | P1 | Autographes, Souvenirs & Mobile UX | `mintPlayerAutograph`, `openPlayoffSouvenirDrop`, Coin Major, `.fm-mobile-strip` & filtres `𝕏` | 🤖 `game.test.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 

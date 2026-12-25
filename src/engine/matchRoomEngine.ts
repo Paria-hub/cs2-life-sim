@@ -1,4 +1,5 @@
 import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
+import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
 import { computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "./integrityEngine";
 import { computeNextTeamCash, getBuyTypeWinBonus, type BuyType } from "./matchEconAndHardeningEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
@@ -18,6 +19,8 @@ export interface LobbyPlayer {
 
 export type MatchReplayTrace = NonNullable<PlayerState["lastMatchTrace"]>;
 export type MatchReplayTraceRound = MatchReplayTrace["rounds"][number];
+export type RoundHighlightKind = "Clutch 1v3" | "Clutch 1v4" | "Ace" | "Ninja Defuse" | "Eco Win";
+export type RoundHighlight = NonNullable<MatchReplayTraceRound["highlight"]>;
 
 export interface HeadlessMatchState {
   phase: "veto" | "knife" | "play" | "interview";
@@ -28,6 +31,7 @@ export interface HeadlessMatchState {
   oppElo: number;
   oppTeamName?: string;
   derbyLabel?: string;
+  chemBonusPct: number;
   allies: LobbyPlayer[];
   opps: LobbyPlayer[];
   teamCash: number;
@@ -36,6 +40,7 @@ export interface HeadlessMatchState {
   them: number;
   pistolR1Done?: boolean;
   pistolR13Done?: boolean;
+  highlights: RoundHighlight[];
   rounds: MatchReplayTraceRound[];
   finalScoreboard: LobbyPlayer[];
   trace?: MatchReplayTrace;
@@ -164,6 +169,7 @@ export function createHeadlessMatchState(player: PlayerState, rng?: () => number
     rivalTeam && prng() < 0.35
       ? findActiveDerby(player.contract?.teamName, rivalTeam, player.year)
       : null;
+  const chemV2 = computeTeamChemistryV2(player);
 
   return {
     phase: "veto",
@@ -172,6 +178,7 @@ export function createHeadlessMatchState(player: PlayerState, rng?: () => number
     pickedMap: eraPool[0] ?? "Mirage",
     side: "CT",
     oppElo,
+    chemBonusPct: chemV2.matchBonusPct,
     ...(activeDerby && rivalTeam ? { oppTeamName: rivalTeam, derbyLabel: activeDerby.label } : {}),
     allies: [
       { name: player.name, flag: player.originFlag, elo: player.elo, isYou: true },
@@ -191,6 +198,7 @@ export function createHeadlessMatchState(player: PlayerState, rng?: () => number
     lossStreak: 0,
     us: 0,
     them: 0,
+    highlights: [],
     rounds: [],
     finalScoreboard: []
   };
@@ -216,13 +224,63 @@ export function applyHeadlessVetoBan(
   return m;
 }
 
+export function detectRoundHighlight(
+  player: PlayerState,
+  buyType: BuyType,
+  wonRound: boolean,
+  rng: () => number
+): RoundHighlight | undefined {
+  if (!wonRound) return undefined;
+  const utilityScore = clamp(
+    player.stats.clutch * 0.65 +
+      (player.workshopProgress?.refrag_utility ?? 0) * 0.25 +
+      (player.role === "Support" || player.role === "IGL" ? 8 : 0),
+    0,
+    100
+  );
+  const prob = clamp(
+    0.06 +
+      (player.stats.aim + player.stats.sense + utilityScore - 135) * 0.0013 +
+      (buyType === "eco" || buyType === "force" ? 0.04 : 0),
+    0.05,
+    0.26
+  );
+  if (rng() >= prob) return undefined;
+
+  const roll = rng();
+  if ((buyType === "eco" || buyType === "force") && roll < 0.42) {
+    return {
+      kind: "Eco Win",
+      label: buyType === "eco" ? "💸 Eco Win héroïque (Deagle/P250)" : "💸 Force-Buy Win décisif"
+    };
+  }
+  if (roll < 0.28) {
+    return { kind: "Clutch 1v3", label: "⚡ Clutch 1v3 sous haute pression" };
+  }
+  if (roll < 0.5) {
+    return { kind: "Clutch 1v4", label: "🔥 Clutch 1v4 monumental" };
+  }
+  if (roll < 0.78) {
+    return { kind: "Ace", label: "💥 ACE (5K) dévastateur !" };
+  }
+  return { kind: "Ninja Defuse", label: "🥷 Ninja Defuse dans la smoke !" };
+}
+
 export function finalizeHeadlessMatch(
   m: HeadlessMatchState,
   player: PlayerState,
   finalUs: number,
   finalThem: number,
   rng: () => number
-): { next: HeadlessMatchState; record: MatchRecord; eloDelta: number; rating: number; trace: MatchReplayTrace; derbyLabel?: string } {
+): {
+  next: HeadlessMatchState;
+  record: MatchRecord;
+  eloDelta: number;
+  rating: number;
+  trace: MatchReplayTrace;
+  highlights?: RoundHighlight[];
+  derbyLabel?: string;
+} {
   const won = finalUs > finalThem;
   const rating = Number((won ? 1.08 + rng() * 0.42 : 0.72 + rng() * 0.34).toFixed(2));
   const finalScoreboard = m.allies
@@ -235,6 +293,8 @@ export function finalizeHeadlessMatch(
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
 
   const eloDelta = calcOfficialFaceitElo(player.elo, m.oppElo, won);
+  const roundHighlights = m.rounds.filter((r) => Boolean(r.highlight)).map((r) => r.highlight!);
+  const accumulatedHighlights = (m.highlights && m.highlights.length > 0 ? m.highlights : roundHighlights).slice(0, 6);
   const trace: MatchReplayTrace = {
     map: m.pickedMap,
     side: m.side,
@@ -242,6 +302,7 @@ export function finalizeHeadlessMatch(
     won,
     eloDelta,
     rating,
+    highlights: accumulatedHighlights,
     rounds: m.rounds.slice(-12)
   };
   const record: MatchRecord = {
@@ -255,11 +316,12 @@ export function finalizeHeadlessMatch(
     side: m.side
   };
   return {
-    next: { ...m, us: finalUs, them: finalThem, phase: "interview", finalScoreboard, trace },
+    next: { ...m, us: finalUs, them: finalThem, phase: "interview", highlights: accumulatedHighlights, finalScoreboard, trace },
     record,
     eloDelta,
     rating,
     trace,
+    highlights: accumulatedHighlights,
     derbyLabel: m.derbyLabel
   };
 }
@@ -280,6 +342,7 @@ export function resolveHeadlessMatchRound(
   next: HeadlessMatchState;
   wonRound: boolean;
   pct: number;
+  highlight?: RoundHighlight;
   finished?: ReturnType<typeof finalizeHeadlessMatch>;
   cheatImpact?: ReturnType<typeof computeCheatRoundImpact>;
   banTriggered?: { banType: BanReasonType; summary: string };
@@ -295,6 +358,15 @@ export function resolveHeadlessMatchRound(
     return { next: m, wonRound: false, pct: 0, cheatImpact, banTriggered: { banType: cheatImpact.banType, summary } };
   }
 
+  const chemV2 = computeTeamChemistryV2(player);
+  const currentMonthKey = `${player.year}-${String(player.month + 1).padStart(2, "0")}`;
+  const bootcampBonus =
+    player.teamBootcampBuff?.expiresMonthKey === currentMonthKey
+      ? player.teamBootcampBuff.bonusPct
+      : 0;
+  const tiltMultiplier = clamp(1 - chemV2.tiltShieldPct / 100, 0.25, 1.5);
+  const tiltPenalty = player.tiltLevel * 0.2 * tiltMultiplier;
+
   const bias = MAP_SIDE_BIAS_EXT[m.pickedMap as OfficialMap] ?? "Balanced";
   const sideBonus = bias === m.side ? 4 : bias === "Balanced" ? 0 : -2;
   const mapScrimBonus = clamp(Math.round(((player.mapPool?.[m.pickedMap] ?? 42) - 42) * 0.14), 0, 8);
@@ -308,10 +380,12 @@ export function resolveHeadlessMatchRound(
         (player.stats.aim + player.stats.sense - 90) * 0.35 +
         (player.stats.form - 50) * 0.2 +
         (player.stats.health < 50 ? -8 : 0) -
-        player.tiltLevel * 0.2 +
+        tiltPenalty +
         sideBonus +
         mapScrimBonus -
         fatiguePenalty +
+        chemV2.matchBonusPct +
+        bootcampBonus +
         opts.timeoutBonus +
         buyBonus +
         cheatBonus +
@@ -323,6 +397,7 @@ export function resolveHeadlessMatchRound(
   );
 
   const wonRound = rng() * 100 < pct;
+  const highlight = detectRoundHighlight(player, opts.buyType, wonRound, rng);
   const nextStreak = wonRound ? 0 : Math.min(4, m.lossStreak + 1);
   const teamCash = computeNextTeamCash(m.teamCash, opts.buyType, wonRound, nextStreak);
   const gain = randIntWithRng(rng, 2, 4);
@@ -335,23 +410,27 @@ export function resolveHeadlessMatchRound(
     pct,
     us: nUs,
     them: nThem,
-    label: opts.label
+    label: opts.label,
+    ...(highlight ? { highlight } : {})
   };
+  const nextHighlights = highlight ? [...(m.highlights ?? []), highlight].slice(0, 6) : (m.highlights ?? []);
 
   const updated: HeadlessMatchState = {
     ...m,
+    chemBonusPct: chemV2.matchBonusPct,
     us: nUs,
     them: nThem,
     teamCash,
     lossStreak: nextStreak,
+    highlights: nextHighlights,
     rounds: [...m.rounds.slice(-11), traceRound]
   };
 
   const done = tryFinalizeRound(updated, m.rounds, traceRound, player, wonRound, rng);
   if (done) {
-    return { next: done.fin.next, wonRound, pct, finished: done.fin, cheatImpact };
+    return { next: done.fin.next, wonRound, pct, ...(highlight ? { highlight } : {}), finished: done.fin, cheatImpact };
   }
-  return { next: updated, wonRound, pct, cheatImpact };
+  return { next: updated, wonRound, pct, ...(highlight ? { highlight } : {}), cheatImpact };
 }
 
 export function resolveIglCallBonus(role: PlayerState["role"], kind: "a_split" | "force_eco", rng: () => number): number {

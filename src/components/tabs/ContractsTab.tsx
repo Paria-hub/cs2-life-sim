@@ -7,7 +7,6 @@ import { buildBetrayalDM, syncBetrayedTeamsProgression } from "../../engine/betr
 import { applyMercatoTransfer, ensureWorldState } from "../../engine/worldSim";
 import {
   calcPlayerHype,
-  calcTeamChemistry,
   clamp,
   formatMoney,
   formatStars,
@@ -16,6 +15,16 @@ import {
   getPlayerStars,
   rand
 } from "../../engine/utils";
+import {
+  computeTeamChemistryV2,
+  performPublicRedemption,
+  runTeamCohesionAction,
+  startPreMajorBootcamp
+} from "../../engine/chemistryAndAttitudeEngine";
+import {
+  launchSignatureDrop,
+  negotiateContractExtraClause
+} from "../../engine/signatureAndAwardsEngine";
 import type { Contract, PlayerState, RivalDM, TeamDef } from "../../types/game";
 import {
   AGENT_TIERS,
@@ -86,6 +95,15 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     }
   };
 
+  const applyEngineAction = (res: { ok: boolean; next: PlayerState; msg: string }) => {
+    if (!res.ok) {
+      notify(res.msg);
+      return;
+    }
+    onUpdate(res.next, res.msg);
+    notify(res.msg);
+  };
+
   const handleTeamBuilding = () => {
     if (!contract) return;
     if (state.ap < 1) {
@@ -96,22 +114,23 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ...m,
       affinity: clamp(m.affinity + rand(5, 9), 0, 100)
     }));
-    const newChem = calcTeamChemistry(updatedMates);
-    onUpdate(
-      {
-        ...state,
-        ap: state.ap - 1,
-        tiltLevel: clamp(state.tiltLevel - 12, 0, 100),
-        stats: {
-          ...state.stats,
-          mental: clamp(state.stats.mental + 2, 0, 100)
-        },
-        contract: {
-          ...contract,
-          trust: clamp(contract.trust + 3, 0, 100),
-          teammates: updatedMates
-        }
+    const nextState: PlayerState = {
+      ...state,
+      ap: state.ap - 1,
+      tiltLevel: clamp(state.tiltLevel - 12, 0, 100),
+      stats: {
+        ...state.stats,
+        mental: clamp(state.stats.mental + 2, 0, 100)
       },
+      contract: {
+        ...contract,
+        trust: clamp(contract.trust + 3, 0, 100),
+        teammates: updatedMates
+      }
+    };
+    const newChem = computeTeamChemistryV2(nextState).score;
+    onUpdate(
+      nextState,
       `🤝 Team building avec ${contract.teamName} : Chimie ${newChem}%, Tilt -12, Confiance +3%.`
     );
     notify(`Team building réussi ! Chimie d'équipe : ${newChem}%`);
@@ -288,15 +307,21 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     );
   };
 
-  const chemistry = contract ? calcTeamChemistry(contract.teammates) : 0;
+  const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  const attitudeScore = state.attitudeScore ?? 78;
+  const lockerWarnings = state.lockerWarnings ?? 0;
+  const cohesionUsedThisMonth = state.lastChemistryActionMonthKey === currentMonthKey;
+  const bootcampActiveThisMonth = state.teamBootcampBuff?.expiresMonthKey === currentMonthKey;
+  const chemV2 = contract ? computeTeamChemistryV2(state) : null;
+  const chemistry = chemV2 ? chemV2.score : 0;
   const evalInfo = contract ? getCoachEval(contract.trust) : null;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
       {/* Valeur Marchande & Étoiles */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-          <div>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <h2 style={{ marginBottom: 4 }}>{tr(lang, "Contrats & Marché des Transferts")}</h2>
             <div className="muted">
               {pickLang(lang, { fr: "Rating carrière :", en: "Career rating:", es: "Rating de carrera:", pt: "Rating de carreira:", ru: "Рейтинг карьеры:" })} <strong>{careerRating.toFixed(2)}</strong> • ELO : <strong>{state.elo}</strong> • Hype : <strong>{hype}%</strong>
@@ -309,26 +334,70 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <span className="tag tag-ok" style={{ fontSize: 13 }}>
               {pickLang(lang, { fr: "Valeur :", en: "Value:", es: "Valor:", pt: "Valor:", ru: "Цена:" })} {formatMoney(marketValue)}
             </span>
+            <span
+              className={`tag ${attitudeScore >= 70 ? "tag-ok" : attitudeScore < 48 ? "tag-ko" : "tag-gold"}`}
+              style={{ fontSize: 12 }}
+            >
+              Attitude {attitudeScore}%
+            </span>
+            {state.captainRank && <span className="tag tag-gold">🎖️ Capitaine</span>}
+            {state.benchReason === "behavior" && (
+              <span className="tag tag-ko">⚠️ Bench comportemental</span>
+            )}
+            {lockerWarnings > 0 && (
+              <span className="tag tag-ko">
+                🚨 {lockerWarnings} avertissement{lockerWarnings > 1 ? "s" : ""} vestiaire
+              </span>
+            )}
           </div>
         </div>
       </div>
+
+      {/* LOT DD — Voie de Rédemption (après kick comportemental) */}
+      {state.redemptionRequired && (
+        <div className="card" style={{ borderLeft: "3px solid var(--gold, #f59e0b)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h3 style={{ margin: "0 0 4px" }}>🕊️ Voie de Rédemption</h3>
+              <div className="muted" style={{ overflowWrap: "anywhere" }}>
+                Un kick comportemental bloque ta réputation auprès des rosters pros. Publie des excuses publiques sincères pour rouvrir ton retour (-1 AP).
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ whiteSpace: "normal", maxWidth: "100%" }}
+              disabled={state.ap < 1}
+              onClick={() => applyEngineAction(performPublicRedemption(state))}
+            >
+              🕊️ Excuses publiques (-1 AP)
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Contrat Actuel */}
       {contract ? (
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
               <TeamLogo teamName={contract.teamName} size={36} year={state.year} />
-              <div>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0 }}>{contract.country} {contract.teamName}</h3>
                   <span className="tag">Tier {contract.tier}</span>
                   {contract.isTop5 && <span className="tag tag-gold">TOP 5 MONDIAL</span>}
                   {state.franchiseTeam === contract.teamName && <span className="tag tag-ok">⭐ FRANCHISE</span>}
+                  {state.captainRank && <span className="tag tag-gold">🎖️ Capitaine</span>}
+                  {contract.mvpBonus && <span className="tag tag-gold">⭐ Prime MVP (+${contract.mvpBonus})</span>}
+                  {contract.antiPoach && <span className="tag tag-ok">🛡️ Clause Anti-Poach</span>}
                   {contract.tier === 1 && (state.standInChampionCount ?? 0) > 0 && (
                     <span className="tag tag-gold">🦸 {state.standInChampionCount}× Stand-in Champion</span>
                   )}
                   {contract.benched && <span className="tag tag-ko">BANC</span>}
+                  {state.benchReason === "behavior" && (
+                    <span className="tag tag-ko">⚠️ Bench comportemental</span>
+                  )}
                   {(() => {
                     const rival = getDerbyRivalForTeam(contract.teamName, state.year);
                     return rival ? <span className="tag tag-gold">⚔️ Rival Classico : {rival}</span> : null;
@@ -342,7 +411,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     ) : null;
                   })()}
                 </div>
-                <div className="muted">
+                <div className="muted" style={{ overflowWrap: "anywhere" }}>
                   Salaire : <strong>{formatMoney(contract.salary)}/mois</strong> • Restant : <strong>{formatDuration(contract.monthsLeft)}</strong> ({contract.yearsTotal} an{contract.yearsTotal > 1 ? "s" : ""}) • Joué : <strong>{contract.monthsPlayed} mois</strong>
                 </div>
               </div>
@@ -353,6 +422,17 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </span>
             )}
           </div>
+
+          {lockerWarnings > 0 && (
+            <div className="schedule-box" style={{ borderLeft: "3px solid var(--red)", marginBottom: 12 }}>
+              <strong style={{ color: "var(--red)" }}>
+                🚨 Alerte Vestiaire ({lockerWarnings} avertissement{lockerWarnings > 1 ? "s" : ""})
+              </strong>
+              <div className="muted" style={{ marginTop: 2 }}>
+                Attitude actuelle : <strong>{attitudeScore}%</strong>. Un nouvel écart peut déclencher un bench comportemental ou une rupture de contrat, même avec un gros rating.
+              </div>
+            </div>
+          )}
 
           {/* Barre de confiance GM/Coach */}
           {evalInfo && (
@@ -447,10 +527,129 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             );
           })()}
 
+          {/* LOT DC — Team Chemistry 2.0 */}
+          {chemV2 && (
+            <div className="schedule-box" style={{ marginBottom: 12, borderLeft: `3px solid ${chemV2.statusColor}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <strong>🧪 Team Chemistry 2.0</strong>
+                  <span className="tag" style={{ borderColor: chemV2.statusColor, color: chemV2.statusColor }}>
+                    {chemV2.statusLabel}
+                  </span>
+                  {bootcampActiveThisMonth && (
+                    <span className="tag tag-ok">🏕️ Mini-Bootcamp (+{state.teamBootcampBuff?.bonusPct ?? 4}%)</span>
+                  )}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <strong style={{ fontSize: 15, color: chemV2.statusColor }}>{chemV2.score}%</strong>
+                  {(chemV2.matchBonusPct !== 0 || chemV2.tiltShieldPct !== 0) && (
+                    <span className={`tag ${chemV2.matchBonusPct >= 0 ? "tag-ok" : "tag-ko"}`}>
+                      Match {chemV2.matchBonusPct >= 0 ? `+${chemV2.matchBonusPct}` : chemV2.matchBonusPct}% • Anti-Tilt {chemV2.tiltShieldPct >= 0 ? `+${chemV2.tiltShieldPct}` : chemV2.tiltShieldPct}%
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="stat-bar" style={{ marginBottom: 10 }}>
+                <div className="stat-fill" style={{ width: `${chemV2.score}%`, background: chemV2.statusColor }} />
+              </div>
+
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+                <span className="tag">Affinité base {chemV2.breakdown.baseAffinity}%</span>
+                <span className="tag tag-ok">+{chemV2.breakdown.roleSynergyBonus}% Synergie rôles</span>
+                <span className="tag tag-ok">+{chemV2.breakdown.tenureBonus}% Ancienneté</span>
+                {chemV2.breakdown.honeymoonBonus > 0 && (
+                  <span className="tag tag-gold">+{chemV2.breakdown.honeymoonBonus}% Honeymoon</span>
+                )}
+                <span className={`tag ${chemV2.breakdown.barrierPenalty < 0 ? "tag-ko" : ""}`}>
+                  {chemV2.breakdown.barrierPenalty}% Barrière langue
+                </span>
+              </div>
+
+              {chemV2.pairs.length > 0 && (
+                <div style={{ marginBottom: 10 }}>
+                  <div className="muted" style={{ fontSize: 11.5, marginBottom: 6 }}>Matrice des binômes</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 6 }}>
+                    {chemV2.pairs.map((pair, idx) => {
+                      const statusTag =
+                        pair.status === "sync"
+                          ? { label: "Synchro", cls: "tag-ok" }
+                          : pair.status === "tension"
+                            ? { label: "Tension", cls: "tag-ko" }
+                            : { label: "Neutre", cls: "" };
+                      return (
+                        <div key={`${pair.pairLabel}-${idx}`} className="row" style={{ padding: "6px 9px" }}>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 12, fontWeight: 600, overflowWrap: "anywhere" }}>{pair.pairLabel}</div>
+                            <div className="muted" style={{ fontSize: 11 }}>{pair.linkTitle}</div>
+                          </div>
+                          <span className={`tag ${statusTag.cls}`}>{statusTag.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {(() => {
+                const dinnerCost = contract.tier === 1 ? 0 : 150;
+                const bootcampCost = contract.tier === 1 ? 150 : 300;
+                return (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div className="muted" style={{ fontSize: 11.5 }}>
+                      Actions cohésion (1×/mois){cohesionUsedThisMonth ? " — ✓ Effectuée ce mois" : ""}
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                        disabled={cohesionUsedThisMonth || state.ap < 1}
+                        onClick={() => applyEngineAction(runTeamCohesionAction(state, "dinner"))}
+                      >
+                        🍽️ Dîner Équipe (-1 AP{dinnerCost > 0 ? ` • ${dinnerCost}$` : ""})
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                        disabled={cohesionUsedThisMonth || state.ap < 1}
+                        onClick={() => applyEngineAction(runTeamCohesionAction(state, "vod_5stack"))}
+                      >
+                        🎥 VOD Review 5-Stack (-1 AP)
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                        disabled={cohesionUsedThisMonth || state.ap < 1}
+                        onClick={() => applyEngineAction(runTeamCohesionAction(state, "ego_mediation"))}
+                      >
+                        ⚖️ Médiation d&apos;Ego (-1 AP)
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                        disabled={bootcampActiveThisMonth || state.ap < 2}
+                        onClick={() => applyEngineAction(startPreMajorBootcamp(state))}
+                      >
+                        {bootcampActiveThisMonth
+                          ? "✓ Mini-Bootcamp Actif"
+                          : `🏕️ Mini-Bootcamp 3 Jours (-2 AP • ${bootcampCost}$)`}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
           {/* Actions Contrat */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
               className="btn btn-primary btn-sm"
+              style={{ whiteSpace: "normal", maxWidth: "100%" }}
               disabled={state.ap < 1}
               onClick={handleTeamBuilding}
             >
@@ -459,13 +658,9 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <button
               type="button"
               className="btn btn-sm"
+              style={{ whiteSpace: "normal", maxWidth: "100%" }}
               disabled={contract.monthsLeft > 6}
-              onClick={() => {
-                const res = triggerEarlyContractExtension(state);
-                if (!res.ok) { notify(res.msg); return; }
-                onUpdate(res.next, res.msg);
-                notify(res.msg);
-              }}
+              onClick={() => applyEngineAction(triggerEarlyContractExtension(state))}
               title="Prolonger +12 mois (+15% salaire) quand ≤ 6 mois restants"
             >
               ✍️ Prolonger +12m (+15%)
@@ -473,19 +668,36 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <button
               type="button"
               className="btn btn-sm"
+              style={{ whiteSpace: "normal", maxWidth: "100%" }}
               disabled={state.franchiseTeam === contract.teamName}
-              onClick={() => {
-                const res = claimFranchisePlayerClause(state);
-                if (!res.ok) { notify(res.msg); return; }
-                onUpdate(res.next, res.msg);
-                notify(res.msg);
-              }}
+              onClick={() => applyEngineAction(claimFranchisePlayerClause(state))}
               title="Nécessite Rating ≥ 1.12, 5+ matchs & Suspicion < 20%"
             >
               {state.franchiseTeam === contract.teamName ? "⭐ Franchise Player Actif" : "⭐ Clause Franchise (+$2,500)"}
             </button>
             <button
+              type="button"
+              className="btn btn-sm"
+              style={{ whiteSpace: "normal", maxWidth: "100%" }}
+              disabled={Boolean(contract.mvpBonus) || contract.benched}
+              onClick={() => applyEngineAction(negotiateContractExtraClause(state, "mvp_bonus"))}
+              title="Requiert 35+ Rép ou 1.06+ Rating"
+            >
+              {contract.mvpBonus ? `✓ Prime MVP (+$${contract.mvpBonus})` : "⭐ Clause Prime MVP"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ whiteSpace: "normal", maxWidth: "100%" }}
+              disabled={Boolean(contract.antiPoach) || contract.benched}
+              onClick={() => applyEngineAction(negotiateContractExtraClause(state, "anti_poach"))}
+              title="Requiert 35+ Rép ou 1.06+ Rating (+8% salaire & buyout +35%)"
+            >
+              {contract.antiPoach ? "✓ Clause Anti-Poach Active" : "🛡️ Clause Anti-Poach"}
+            </button>
+            <button
               className="btn btn-danger btn-sm"
+              style={{ whiteSpace: "normal", maxWidth: "100%" }}
               disabled={contract.monthsPlayed < 12}
               onClick={handleTradeRequest}
               title={contract.monthsPlayed < 12 ? "Verrouillé pendant l'An 1 (< 12 mois)" : "Demander un transfert (-3 Rep)"}
@@ -504,9 +716,67 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
       )}
 
+      {/* LOT CZ — Drop Merch Signature */}
+      {(() => {
+        const eligible = Boolean(contract && contract.tier <= 2 && state.fans >= 15000);
+        const setupCost = contract?.tier === 1 ? 250 : 800;
+        const drop = state.signatureDrop;
+        const launchedThisSeason = drop?.launchYear === state.year;
+        const items: ReadonlyArray<{ kind: "mousepad" | "jersey" | "mouse"; label: string }> = [
+          { kind: "mousepad", label: "🖱️ Tapis Signature" },
+          { kind: "jersey", label: "👕 Maillot Signature" },
+          { kind: "mouse", label: "⚡ Souris Signature" }
+        ];
+        return (
+          <div className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h3 style={{ margin: 0 }}>🛍️ Drop Merch Signature</h3>
+                <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
+                  Disponible dès Tier 1 / Tier 2 avec ≥ 15 000 fans ({state.fans.toLocaleString("fr-FR")} fans • 1×/an • 1 AP{contract && contract.tier <= 2 ? ` • ${formatMoney(setupCost)}` : ""})
+                </div>
+              </div>
+              <span className={`tag ${drop ? "tag-gold" : eligible ? "tag-ok" : ""}`}>
+                {drop ? `Royalties : +${formatMoney(drop.baseMonthlyPay)}/mois` : eligible ? "✅ Éligible" : "🔒 T1/T2 & 15k+ fans"}
+              </span>
+            </div>
+
+            {drop && (
+              <div className="schedule-box" style={{ marginBottom: 10, borderLeft: "3px solid var(--gold, #f59e0b)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                  <strong style={{ overflowWrap: "anywhere" }}>{drop.itemName}</strong>
+                  <span className="tag tag-gold">+{formatMoney(drop.baseMonthlyPay)}/mois</span>
+                </div>
+                <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
+                  Lancé en {String(drop.launchMonth + 1).padStart(2, "0")}/{drop.launchYear}
+                  {drop.lastSpikeEvent ? ` • 🔥 Pic titre : ${drop.lastSpikeEvent}` : ""}
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {items.map((it) => {
+                const isCurrent = drop?.kind === it.kind;
+                return (
+                  <button
+                    key={it.kind}
+                    type="button"
+                    className={`btn btn-sm ${isCurrent ? "" : eligible && !launchedThisSeason ? "btn-primary" : ""}`}
+                    style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                    disabled={!eligible || isCurrent || launchedThisSeason || state.ap < 1 || state.money < setupCost}
+                    onClick={() => applyEngineAction(launchSignatureDrop(state, it.kind))}
+                  >
+                    {isCurrent ? `✓ ${it.label} (Actif)` : it.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Appel Stand-In d'Urgence T1 */}
       {(!state.contract || state.contract.tier >= 2) && (() => {
-        const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
         const alreadyRolledThisMonth =
           state.pendingStandIn?.monthKey === currentMonthKey || state.lastStandInMonthKey === currentMonthKey;
         return (

@@ -17,6 +17,7 @@ import { startLiveCoachBo3, stepLiveCoachBo3 } from "../../engine/coachLiveAndGe
 import { buyGamingHouseUpgrade, GAMING_HOUSE_UPGRADES } from "../../engine/overwatchAndUpgradesEngine";
 import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "../../engine/grandSlamAndCareerProEngine";
+import { triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
 import { applyDerbyOutcome, findActiveDerby, getDerbyRivalForTeam } from "../../engine/standInDerbyPinsEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
@@ -156,6 +157,11 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       const mvpR = Number((1.18 + Math.max(0, state.stats.aim - 55) * 0.004).toFixed(2));
       finalNext = awardNamedMvpMedal(finalNext, state.year, prop.eventName, mvpR);
       extraTag += ` • ⭐ MVP (${mvpR} R)`;
+    }
+    if (wonSTier) {
+      const spikeRes = triggerSignatureTitleSpike(finalNext, prop.eventName);
+      finalNext = spikeRes.next;
+      if (spikeRes.bonus > 0) extraTag += ` • 🛍️ Merch +${formatMoney(spikeRes.bonus)}`;
     }
     if (isSTier) {
       const teamLabel = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";

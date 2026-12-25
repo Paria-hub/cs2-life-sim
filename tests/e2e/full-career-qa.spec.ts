@@ -34,11 +34,11 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
     // 3. Select IGL (Normal difficulty) & start career
     await page.getByRole("button", { name: /^IGL$/i }).first().click();
     await page.getByRole("button", { name: /Lancer la carrière|Start Career|Karriere starten/i }).first().click();
-    await expect(page.getByText("6/6 AP")).toBeVisible();
+    await expect(page.getByText("6/6 AP", { exact: true })).toBeVisible();
 
     // 4. Workshop map training (6 AP -> 5 AP)
     await page.getByRole("button", { name: /Aim_Botz/i }).first().click();
-    await expect(page.getByText("5/6 AP")).toBeVisible();
+    await expect(page.getByText("5/6 AP", { exact: true })).toBeVisible();
 
     // 5. MatchRoom: Veto bans -> Knife Round -> Play (Arena audio toggle + Force Buy + Sim to End) -> Interview
     await page.getByRole("button", { name: /Lancer Match FACEIT|Start FACEIT Match/i }).first().click();
@@ -73,20 +73,23 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
       lastMatchTrace?: { map: string; finalScore: string };
     };
     expect(parsed.matchesPlayed).toBeGreaterThanOrEqual(1);
-    expect(parsed.schemaVersion).toBe(4);
+    expect(parsed.schemaVersion).toBe(5);
     expect(parsed.workshopProgress?.aim_botz).toBe(5);
     expect(parsed.lastMatchTrace?.finalScore).toMatch(/^\d+-\d+$/);
 
-    // 7. Load Slot 1 & verify FACEIT Timeline + HLTV CSV download
+    // 7. Load Slot 1 & verify mobile strip, FACEIT Timeline, Cases Souvenirs/Autographs & HLTV Top 20 + CSV download
     const loadBtn = page.getByRole("button", { name: /^LOAD$|^CHARGER$|^CARGAR$|^CARREGAR$|^ЗАГРУЗИТЬ$/i }).first();
     await expect(loadBtn).toBeVisible();
     await loadBtn.click();
+    await expect(page.locator(".fm-mobile-strip")).toBeVisible();
     await page.getByRole("tab", { name: /FACEIT/i }).first().click();
     await expect(page.getByText(/Timeline Match/i)).toBeVisible();
     await page.getByRole("tab", { name: /Cases|Caisses|Cajas|Caixas|Кейсы|Kisten/i }).first().click();
     await page.getByRole("button", { name: /Capsule Genuine Pin/i }).first().click();
+    await expect(page.getByText(/Playoffs Souvenir Packages/i)).toBeVisible();
     await page.getByRole("tab", { name: /HLTV/i }).first().click();
     await expect(page.getByText(/Duel de Poste/i)).toBeVisible();
+    await expect(page.getByText(/HLTV Top 20 Players of the Year/i)).toBeVisible();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: /CSV/i }).first().click()

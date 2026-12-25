@@ -28,6 +28,7 @@ import { computeAdvancedCareerMetrics } from "../../engine/coachRosterMgmtEngine
 import { filterRecentMatches } from "../../engine/merchAndFanClubEngine";
 import { getNationalEloRank } from "../../engine/mentalCoachEngine";
 import { getDerbyRivalForTeam, getRoleHeadToHeadComparison } from "../../engine/standInDerbyPinsEngine";
+import { buildHltvYearTop20, getMajorCoinProgress } from "../../engine/signatureAndAwardsEngine";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -446,6 +447,17 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
   const [rankingYear, setRankingYear] = useState<number>(state.year);
   useEffect(() => { setRankingYear(state.year); }, [state.year]);
 
+  const startYear = state.startYear ?? state.year;
+  const [top20Year, setTop20Year] = useState<number>(state.year);
+  useEffect(() => { setTop20Year(state.year); }, [state.year]);
+  const effectiveTop20Year =
+    top20Year < startYear || top20Year > state.year ? state.year : top20Year;
+  const top20Data = useMemo(
+    () => buildHltvYearTop20(state, effectiveTop20Year),
+    [state, effectiveTop20Year]
+  );
+  const majorCoin = useMemo(() => getMajorCoinProgress(state), [state]);
+
   const eraTeams = useMemo(
     () => getSortedWorldTeams(liveWorld, state.year),
     [liveWorld, state.year]
@@ -698,6 +710,17 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                 <span className={`tag ${h2h.beatsLegend ? "tag-ok" : ""}`}>
                   {h2h.beatsLegend ? `👑 Devant ${h2h.legendName}` : `🎯 Chasse à ${h2h.legendName}`}
                 </span>
+                <span
+                  className={`tag ${(state.attitudeScore ?? 78) >= 70 ? "tag-ok" : (state.attitudeScore ?? 78) < 45 ? "tag-ko" : ""}`}
+                  title="Attitude vestiaire"
+                >
+                  🤝 Attitude {state.attitudeScore ?? 78}%
+                </span>
+                {(state.playerAutographs?.length ?? 0) > 0 && (
+                  <span className="tag tag-gold" title="Autographes Joueur gravés en Major">
+                    ✍️ {state.playerAutographs!.length} Autographe{(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}
+                  </span>
+                )}
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
@@ -770,6 +793,9 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: 11.5, color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Pick&apos;Em Coins</strong>
+            <span className="tag tag-gold" title={majorCoin.nextHint}>
+              🪙 Coin {majorCoin.tier} ({majorCoin.pct}%)
+            </span>
             {(state.pickemMedals ?? []).length === 0 ? (
               <span className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Aucune médaille", en: "No medals", es: "Sin medallas", pt: "Sem medalhas", ru: "Нет медалей" })}</span>
             ) : (
@@ -781,6 +807,79 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               ))
             )}
           </div>
+        </div>
+      </div>
+
+      {/* HLTV Top 20 Players of the Year (Era-Bounded) */}
+      <div className="card" style={{ padding: "12px 16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>🏆 HLTV Top 20 Players of the Year ({top20Data.year})</h3>
+            <div className="muted" style={{ fontSize: 11.5 }}>
+              Classement #1–#20 borné à l&apos;ère (historique + Newgens)
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <span className={`tag ${top20Data.playerRank ? "tag-gold" : ""}`}>
+              {top20Data.playerRank ? `Ton rang : #${top20Data.playerRank}` : "Hors Top 20"}
+            </span>
+            <span className="tag" style={{ fontFamily: "var(--mono)" }} title="Écart de Rating vs #1 mondial">
+              Δ vs #1 : {top20Data.deltaToTop1 > 0 ? `+${top20Data.deltaToTop1.toFixed(2)}` : top20Data.deltaToTop1.toFixed(2)}
+            </span>
+            <div style={{ display: "inline-flex", gap: 4 }}>
+              {(state.year > startYear ? [state.year, state.year - 1] : [state.year]).map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  className={`btn btn-sm ${effectiveTop20Year === yr ? "btn-primary" : ""}`}
+                  onClick={() => setTop20Year(yr)}
+                >
+                  {yr}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 5, maxHeight: 300, overflowY: "auto", paddingRight: 2 }}>
+          {top20Data.entries.map((entry) => (
+            <div
+              key={`${top20Data.year}-${entry.rank}-${entry.name}`}
+              className="row"
+              style={{
+                padding: "6px 10px",
+                background: entry.isPlayer ? "var(--accent-soft)" : undefined,
+                borderColor: entry.isPlayer ? "var(--gold)" : entry.rank <= 3 ? "rgba(250, 204, 21, 0.28)" : "var(--border)"
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: "1 1 190px" }}>
+                <span
+                  style={{
+                    width: 28,
+                    fontFamily: "var(--mono)",
+                    fontWeight: 900,
+                    fontSize: 12,
+                    color: entry.rank === 1 ? "var(--gold)" : entry.rank <= 5 ? "var(--accent)" : "var(--muted)",
+                    flexShrink: 0
+                  }}
+                >
+                  #{entry.rank}
+                </span>
+                <span style={{ fontWeight: entry.isPlayer ? 800 : 700, fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {entry.flag} {entry.name}
+                </span>
+                {entry.isPlayer && <span className="tag tag-gold" style={{ fontSize: 9.5 }}>TOI</span>}
+                <span className="muted" style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {entry.team}
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                <span className={`tag ${entry.rating >= 1.2 ? "tag-gold" : ""}`}>R {entry.rating.toFixed(2)}</span>
+                <span className="tag">{entry.mvps} MVP</span>
+                <span className="tag">{entry.evps} EVP</span>
+                <span className="tag">{entry.bigEvents} BE</span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -33,6 +33,7 @@ import { APP_VERSION, getPatchItemText, getPatchSummary, PATCH_NOTES, PATCH_REVI
 import { fetchLiveRevision } from "./engine/supabaseStats";
 import { getEraHistoricalEvents } from "./data/teamHistory";
 import { getActiveScandalsForMonth, getBanTypeLabel, getIntegrityRuleEventsForMonth } from "./data/bannedPros";
+import { getUpcomingEvents } from "./data/eventCalendar";
 import { applyMonthlyWorldDecay, ensureWorldState } from "./engine/worldSim";
 import {
   applyMonthlyFatigueAndHealth,
@@ -58,6 +59,8 @@ import { runPostMajorMercatoTransfer } from "./engine/matchEconAndHardeningEngin
 import { tickGamingHouseUpgradesMonthly } from "./engine/overwatchAndUpgradesEngine";
 import { tickVipFanClubMonthly } from "./engine/merchAndFanClubEngine";
 import { applyDerbyOutcome, recordCareerHighlight } from "./engine/standInDerbyPinsEngine";
+import { evaluateBehaviorConsequences, resolveCriticalDialogue, rollCriticalDialogue } from "./engine/chemistryAndAttitudeEngine";
+import { tickSignatureDropMonthly } from "./engine/signatureAndAwardsEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -77,7 +80,78 @@ import { getActiveCoachDef } from "./data/tournamentsData";
 import { DarkMarketTab } from "./components/tabs/DarkMarketTab";
 import { SeekTeamTab } from "./components/tabs/SeekTeamTab";
 import { HofTab } from "./components/tabs/HofTab";
-import type { Difficulty, LangCode, PlayerState, RoleId, TabId } from "./types/game";
+import type { Difficulty, LangCode, PlayerState, RoleId, SocialPost, TabId } from "./types/game";
+
+type LogFilter = "all" | "matches" | "pro_money" | "drama";
+
+function matchesLogFilter(entry: PlayerState["logs"][number], filter: LogFilter): boolean {
+  if (filter === "all") return true;
+  const txt = entry.text.toLowerCase();
+  if (filter === "matches") {
+    return (
+      /^(w|l)\s+\d+-\d+/i.test(entry.text) ||
+      txt.includes("elo") ||
+      txt.includes("faceit") ||
+      txt.includes("esea") ||
+      txt.includes("fpl") ||
+      txt.includes("match") ||
+      txt.includes("derby") ||
+      txt.includes("classico") ||
+      txt.includes("replay") ||
+      txt.includes("highlight") ||
+      txt.includes("clutch") ||
+      txt.includes("ace")
+    );
+  }
+  if (filter === "drama") {
+    return (
+      entry.kind === "bad" ||
+      entry.kind === "leak" ||
+      txt.includes("drama") ||
+      txt.includes("bench") ||
+      txt.includes("kick") ||
+      txt.includes("avertissement") ||
+      txt.includes("attitude") ||
+      txt.includes("scandal") ||
+      txt.includes("ban") ||
+      txt.includes("hackusation") ||
+      txt.includes("pov") ||
+      txt.includes("tilt") ||
+      txt.includes("leak") ||
+      txt.includes("trahison") ||
+      txt.includes("mutiny") ||
+      txt.includes("burnout") ||
+      txt.includes("tendinite") ||
+      txt.includes("merde") ||
+      txt.includes("vestiaire") ||
+      txt.includes("tension") ||
+      txt.includes("clash") ||
+      txt.includes("ultimatum") ||
+      txt.includes("toxique")
+    );
+  }
+  return (
+    entry.kind === "major" ||
+    txt.includes("$") ||
+    txt.includes("contrat") ||
+    txt.includes("salaire") ||
+    txt.includes("royalties") ||
+    txt.includes("sponsor") ||
+    txt.includes("mercato") ||
+    txt.includes("transfert") ||
+    txt.includes("coach") ||
+    txt.includes("bootcamp") ||
+    txt.includes("capitaine") ||
+    txt.includes("académie") ||
+    txt.includes("academy") ||
+    txt.includes("stand-in") ||
+    txt.includes("major") ||
+    txt.includes("s-tier") ||
+    txt.includes("drop") ||
+    txt.includes("bounty") ||
+    txt.includes("partenaire")
+  );
+}
 
 export function App() {
   const [lang, setLang] = useState<LangCode>(() => getInitialLang());
@@ -234,6 +308,7 @@ export function App() {
   const [activeEvent, setActiveEvent] = useState<NarrativeEventDef | null>(null);
   const [endInfo, setEndInfo] = useState<{ badge: string; summary: string } | null>(null);
   const [caffeine, setCaffeine] = useState(0);
+  const [logFilter, setLogFilter] = useState<LogFilter>("all");
   const [autoFocus, setAutoFocus] = useState<"balanced" | "aim" | "sense" | "stream" | "rest">("balanced");
   const [workMode, setWorkMode] = useState<"part" | "full">("part");
   // Strict RBAC: ?admin=1 works ONLY on local DEV server, never in production!
@@ -664,7 +739,14 @@ export function App() {
     const afterMercatoAi = runPostMajorMercatoTransfer(afterGearSponsor.next);
     const afterGhUpgrades = tickGamingHouseUpgradesMonthly(afterMercatoAi.next);
     const afterVipClub = tickVipFanClubMonthly(afterGhUpgrades.next);
-    const afterChallenge = evaluateChallengeStatus(afterVipClub.next);
+    const afterSignature = tickSignatureDropMonthly(afterVipClub.next);
+    const afterDialogue = rollCriticalDialogue(afterSignature.next, "monthly");
+    const afterBehavior = evaluateBehaviorConsequences(afterDialogue);
+    const cleanBehaviorNext =
+      afterBehavior.next.contract === null && afterBehavior.next.pendingCriticalDialogue
+        ? { ...afterBehavior.next, pendingCriticalDialogue: null }
+        : afterBehavior.next;
+    const afterChallenge = evaluateChallengeStatus(cleanBehaviorNext);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
@@ -701,6 +783,14 @@ export function App() {
       ...(afterVipClub.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterVipClub.log, kind: "good" as const }]
         : []),
+      ...(afterSignature.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterSignature.log, kind: "good" as const }]
+        : []),
+      ...afterBehavior.logs.map((text) => ({
+        date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+        text,
+        kind: text.includes("Capitaine") || text.includes("Réintégré") ? ("good" as const) : text.includes("KICKÉ") || text.includes("BENCH") || text.includes("Avertissement") ? ("bad" as const) : ("major" as const)
+      })),
       ...(afterRealEstate.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterRealEstate.log, kind: "good" as const }]
         : []),
@@ -884,6 +974,67 @@ export function App() {
           ))}
         </aside>
         <main className="fm-main">
+          {(() => {
+            const nextMajor = getUpcomingEvents(state.year, state.month, state.day, 12).find((e) => e.category === "major");
+            const majorLabel =
+              state.activeMajorBracket && !state.activeMajorBracket.eliminated && !state.activeMajorBracket.champion
+                ? `🏆 ${state.activeMajorBracket.majorName} (${state.activeMajorBracket.stage.toUpperCase()})`
+                : nextMajor
+                  ? nextMajor.isOngoing
+                    ? `🏆 ${nextMajor.name} (LIVE)`
+                    : `🏆 ${nextMajor.name} (${nextMajor.daysUntil}j)`
+                  : "🏆 Hors Major";
+            const contractLabel = state.contract
+              ? `📝 T${state.contract.tier} ${state.contract.teamName}${state.contract.benched ? " [Banc]" : ""}`
+              : state.academy
+                ? `🎓 ${state.academy.name}`
+                : "🆓 Free Agent";
+            const fatigue = state.seasonFatigue ?? 0;
+            const attitude = state.attitudeScore ?? 78;
+            const canNextMonth = state.ap === 0 && (state.workedToday >= 1 || Boolean(state.contract));
+            return (
+              <div className="fm-mobile-strip" role="region" aria-label={isFr ? "Statut rapide" : "Quick status"}>
+                <div className="fm-mobile-strip-stats">
+                  <span className="fm-strip-chip">{majorLabel}</span>
+                  <span className="fm-strip-chip">{contractLabel}</span>
+                  <span className={`fm-strip-chip ${fatigue >= 70 ? "bad" : fatigue >= 40 ? "warn" : ""}`}>
+                    😓 {fatigue}%
+                  </span>
+                  <span className={`fm-strip-chip ${attitude >= 75 ? "ok" : attitude < 45 ? "bad" : "warn"}`}>
+                    🎭 Att {attitude}%{state.captainRank ? " 🎖️" : ""}
+                  </span>
+                  <span className="fm-strip-chip">
+                    ⚡ {state.ap}/{state.apMax} AP
+                  </span>
+                </div>
+                <div className="fm-mobile-strip-actions">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen}
+                    onClick={() => {
+                      setTab("play");
+                      startFaceitMatch();
+                    }}
+                  >
+                    🎮 Faceit
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${canNextMonth ? "btn-primary btn-ready" : ""}`}
+                    disabled={!canNextMonth}
+                    onClick={nextMonth}
+                  >
+                    {state.ap > 0
+                      ? `⏭ Mois (${state.ap} AP)`
+                      : state.workedToday < 1 && !state.contract
+                        ? "💼 Bosser"
+                        : "⏭ Mois suivant"}
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
       {tab === "play" && (
         <div className="dash-columns">
@@ -925,7 +1076,7 @@ export function App() {
                   commit(bannedState, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
-                onComplete={({ record, eloDelta, won, rating, replayTrace, derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, interviewFx }) => {
+                onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, interviewFx }) => {
                   const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
@@ -989,7 +1140,39 @@ export function App() {
                     recentMatches: [record, ...state.recentMatches].slice(0, 14)
                   }, "match", 1);
                   let finalState = derbyLabel ? applyDerbyOutcome(withMatchMission, derbyLabel, won) : withMatchMission;
-                  if (rating >= 1.28) {
+                  const matchHighlights = highlights.length > 0 ? highlights : (replayTrace?.highlights ?? []);
+                  if (matchHighlights.length > 0) {
+                    const dateStr = `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`;
+                    for (const hl of matchHighlights) {
+                      finalState = recordCareerHighlight(finalState, {
+                        kind: hl.kind,
+                        label: `${hl.label} (${record.map} ${record.score})`,
+                        rating,
+                        year: state.year,
+                        map: record.map
+                      });
+                    }
+                    const viralPosts: SocialPost[] = matchHighlights.map((hl, idx) => ({
+                      id: `clip-${state.year}-${state.month}-${state.matchesPlayed}-${idx}-${hl.kind.replace(/\s+/g, "_")}`,
+                      author: "CS2 Clips Viral",
+                      handle: "@CS2ClipsDaily",
+                      role: "fan",
+                      verified: true,
+                      category: "results",
+                      date: dateStr,
+                      text: `🎬 CLIP VIRAL (${record.map} ${record.score}) : ${state.name} claque un ${hl.kind} — ${hl.label} !`,
+                      likes: rand(950, 4200),
+                      retweets: rand(180, 920)
+                    }));
+                    const ytGain = rand(15, 45);
+                    const fanGain = rand(150, 400);
+                    finalState = {
+                      ...finalState,
+                      socialFeed: appendSocialPosts(finalState.socialFeed, viralPosts),
+                      ytSubs: finalState.ytSubs + ytGain,
+                      fans: finalState.fans + fanGain
+                    };
+                  } else if (rating >= 1.28) {
                     const kind = rating >= 1.38 ? "Ace" : "1v4 Clutch";
                     finalState = recordCareerHighlight(finalState, {
                       kind,
@@ -999,8 +1182,28 @@ export function App() {
                       map: record.map
                     });
                   }
-                  commit(finalState, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}`, kind: won ? "good" : "bad" });
-                  notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}`);
+                  const nextAttitude = clamp((finalState.attitudeScore ?? 78) + (interviewFx.attitudeDelta ?? 0), 0, 100);
+                  finalState = rollCriticalDialogue({ ...finalState, attitudeScore: nextAttitude }, "post_match");
+                  const behaviorRes = evaluateBehaviorConsequences(finalState);
+                  finalState =
+                    behaviorRes.next.contract === null && behaviorRes.next.pendingCriticalDialogue
+                      ? { ...behaviorRes.next, pendingCriticalDialogue: null }
+                      : behaviorRes.next;
+                  if (behaviorRes.logs.length > 0) {
+                    const dateStr = `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`;
+                    const behLogs: PlayerState["logs"] = behaviorRes.logs.map((text) => ({
+                      date: dateStr,
+                      text,
+                      kind: text.includes("Capitaine") || text.includes("Réintégré") ? "good" : "bad"
+                    }));
+                    finalState = {
+                      ...finalState,
+                      logs: [...behLogs, ...finalState.logs].slice(0, 60)
+                    };
+                  }
+                  const hlSuffix = matchHighlights.length > 0 ? ` • 🎬 ${matchHighlights.map((h) => h.kind).join(", ")}` : "";
+                  commit(finalState, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}${hlSuffix}`, kind: won ? "good" : "bad" });
+                  notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}${hlSuffix}`);
                 }}
               />
               </Suspense>
@@ -1403,8 +1606,36 @@ export function App() {
                 );
               })()}
             </div>
+            <div className="fm-log-filters" role="group" aria-label={isFr ? "Filtrer les logs" : "Filter logs"}>
+              {([
+                { id: "all", label: isFr ? "Tout" : "All" },
+                { id: "matches", label: isFr ? "Matchs" : "Matches" },
+                { id: "pro_money", label: isFr ? "Pro & Argent" : "Pro & Cash" },
+                { id: "drama", label: "Drama" }
+              ] as const).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`btn btn-sm fm-log-filter-btn ${logFilter === f.id ? "btn-primary" : ""}`}
+                  onClick={() => setLogFilter(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
             <div className="log-list">
-              {state.logs.map((l, i) => <div key={i} className={`log-item ${l.kind}`}><span style={{ color: "var(--muted)", fontFamily: "var(--mono)", fontSize: 11, flexShrink: 0 }}>{l.date}</span><span>{l.text}</span></div>)}
+              {(() => {
+                const filteredLogs = state.logs.filter((l) => matchesLogFilter(l, logFilter));
+                if (filteredLogs.length === 0) {
+                  return <div className="muted" style={{ fontSize: 12, padding: "8px 4px" }}>{isFr ? "Aucun log dans cette catégorie." : "No logs in this category."}</div>;
+                }
+                return filteredLogs.map((l, i) => (
+                  <div key={i} className={`log-item ${l.kind}`}>
+                    <span style={{ color: "var(--muted)", fontFamily: "var(--mono)", fontSize: 11, flexShrink: 0 }}>{l.date}</span>
+                    <span>{l.text}</span>
+                  </div>
+                ));
+              })()}
             </div>
           </div>
         </div>
@@ -1514,6 +1745,86 @@ export function App() {
           }}
         />
       )}
+      {!state.ended && state.pendingCriticalDialogue && (() => {
+        const dlg = state.pendingCriticalDialogue;
+        const attitude = state.attitudeScore ?? 78;
+        const kindBadge =
+          dlg.kind === "ultimatum"
+            ? "ULTIMATUM"
+            : dlg.kind === "locker_crisis"
+              ? "VESTIAIRE"
+              : dlg.kind === "discipline"
+                ? "DISCIPLINE"
+                : dlg.kind === "captain_offer"
+                  ? "CAPITANAT"
+                  : "DÉBRIEF";
+        return (
+          <div className="modal-bg" role="dialog" aria-modal="true" aria-label={dlg.title}>
+            <div className="card modal-box" style={{ maxWidth: 560, borderTop: "3px solid var(--accent)" }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <span className="tag tag-gold">{kindBadge}</span>
+                  <span className="tag">🎙️ {dlg.speaker}</span>
+                </div>
+                <span className={`tag ${attitude >= 75 ? "tag-ok" : attitude < 45 ? "tag-ko" : "tag-gold"}`}>
+                  🎭 Attitude {attitude}%
+                </span>
+              </div>
+              <h2 style={{ fontSize: 18, marginBottom: 8 }}>{dlg.title}</h2>
+              <p className="muted" style={{ fontSize: 13.5, lineHeight: 1.5, marginBottom: 16 }}>
+                {dlg.prompt}
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {dlg.choices.map((ch) => {
+                  const toneLabel = ch.tone === "leader" ? "👑 LEADER" : ch.tone === "toxic" ? "☣️ TOXIQUE" : "⚖️ NEUTRE";
+                  const toneClass = ch.tone === "leader" ? "tag-ok" : ch.tone === "toxic" ? "tag-ko" : "";
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      className={`dialogue-choice-btn tone-${ch.tone}`}
+                      onClick={() => {
+                        const res = resolveCriticalDialogue(state, ch.id);
+                        const logKind: PlayerState["logs"][number]["kind"] =
+                          ch.tone === "toxic" || res.log.includes("KICKÉ") || res.log.includes("BENCH")
+                            ? "bad"
+                            : ch.tone === "leader" || res.log.includes("Capitaine")
+                              ? "good"
+                              : "normal";
+                        commit(res.next, { text: res.log, kind: logKind });
+                        notify(res.log);
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: 13.5 }}>{ch.label}</strong>
+                        <span className={`tag ${toneClass}`} style={{ fontSize: 10 }}>{toneLabel}</span>
+                      </div>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 11 }}>
+                        <span className={`tag ${ch.attitudeDelta > 0 ? "tag-ok" : ch.attitudeDelta < 0 ? "tag-ko" : ""}`}>
+                          Attitude {ch.attitudeDelta >= 0 ? `+${ch.attitudeDelta}` : ch.attitudeDelta}
+                        </span>
+                        <span className={`tag ${ch.chemDelta > 0 ? "tag-ok" : ch.chemDelta < 0 ? "tag-ko" : ""}`}>
+                          Chimie {ch.chemDelta >= 0 ? `+${ch.chemDelta}` : ch.chemDelta}
+                        </span>
+                        {ch.trustDelta !== 0 && (
+                          <span className="tag">
+                            Confiance {ch.trustDelta > 0 ? `+${ch.trustDelta}` : ch.trustDelta}
+                          </span>
+                        )}
+                        {ch.repDelta !== 0 && (
+                          <span className="tag">
+                            Rép {ch.repDelta > 0 ? `+${ch.repDelta}` : ch.repDelta}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {activeEvent && (
         <EventModal
           lang={lang}

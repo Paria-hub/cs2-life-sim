@@ -115,11 +115,30 @@ import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSumm
 import {
   applyHeadlessVetoBan,
   createHeadlessMatchState,
+  detectRoundHighlight,
   isPistolWindowAvailable,
   resolveHeadlessMatchRound,
   resolveHeadlessPistolRound,
   simulateHeadlessMatchToEnd
 } from "./matchRoomEngine";
+import {
+  computeTeamChemistryV2,
+  evaluateBehaviorConsequences,
+  performPublicRedemption,
+  resolveCriticalDialogue,
+  runTeamCohesionAction,
+  startPreMajorBootcamp
+} from "./chemistryAndAttitudeEngine";
+import {
+  buildHltvYearTop20,
+  getMajorCoinProgress,
+  launchSignatureDrop,
+  mintPlayerAutograph,
+  negotiateContractExtraClause,
+  openPlayoffSouvenirDrop,
+  tickSignatureDropMonthly,
+  triggerSignatureTitleSpike
+} from "./signatureAndAwardsEngine";
 import { createSeededRng, stepSeededRng } from "./seedRngEngine";
 import { assertCareerInvariants, deriveCareerPhase } from "./stateInvariantsGuard";
 import type { PlayerState, RoleId } from "../types/game";
@@ -2261,12 +2280,176 @@ describe("QA Red-Team Regression Guards", () => {
     };
     expect(startMajorBracket(staleOq, "CS Major 2026").ok).toBe(false);
 
-    // F5 persistence round-trip v4 across all Lot CV-CY fields
+    // F5 persistence round-trip v4/v5 across all Lot CV-CY fields
     saveToSlot(4, hl);
     const f5Loaded = loadFromSlot(4)!;
     expect(f5Loaded.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(f5Loaded.seasonDerbyWins).toBe(1);
     expect(f5Loaded.genuinePins).toHaveLength(1);
     expect(f5Loaded.careerHighlights).toHaveLength(3);
+  });
+
+  it("supports Lots CZ-DG: Signature Merch & MVP Clauses, MatchRoom V3 Highlights, Era HLTV Top 20, Team Chemistry 2.0, Toxic Star Bench/Kick & Autographs", () => {
+    const starFree = createNewCareer({ name: "StarTop", originId: "FR", role: "AWPer", startYear: 2026, birthYear: 2005, difficulty: "normal", runSeed: "CZ-58" });
+    const proState: PlayerState = {
+      ...starFree,
+      ap: 6,
+      money: 2000,
+      fans: 22000,
+      elo: 2900,
+      matchesPlayed: 20,
+      ratingSum: 26.4, // 1.32 career rating!
+      sTierWins: 2,
+      majorsWon: 1,
+      stats: { ...starFree.stats, aim: 90, sense: 88, clutch: 85, rep: 55 },
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 5000, yearsTotal: 1,
+        monthsLeft: 10, monthsPlayed: 3, matchesInTeam: 10, trust: 78, benched: false,
+        isTop5: true, minRating: 1.12, minMatches: 5, minPrac: 50, minChemistry: 70,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "m1", name: "apEX", flag: "🇫🇷", role: "IGL", age: 32, affinity: 82, rating: 1.0 },
+          { id: "m2", name: "ropz", flag: "🇪🇪", role: "Lurker", age: 26, affinity: 84, rating: 1.19 },
+          { id: "m3", name: "flameZ", flag: "🇮🇱", role: "Entry", age: 23, affinity: 80, rating: 1.14 },
+          { id: "m4", name: "mezii", flag: "🇬🇧", role: "Support", age: 27, affinity: 80, rating: 1.08 }
+        ]
+      }
+    };
+
+    // Lot CZ: Signature Merch drop (1 AP + $250 T1 + 1x/year cap kills infinite rep/fans) + title spike + MVP Bonus clause + Anti-Poach clause
+    const dropped = launchSignatureDrop(proState, "mouse");
+    expect(dropped.ok).toBe(true);
+    expect(dropped.next.ap).toBe(5);
+    expect(launchSignatureDrop(dropped.next, "jersey").ok).toBe(false); // same-year switch blocked!
+    expect(dropped.next.signatureDrop?.baseMonthlyPay).toBeGreaterThanOrEqual(180);
+    const tickedDrop = tickSignatureDropMonthly(dropped.next);
+    expect(tickedDrop.earned).toBeGreaterThanOrEqual(180);
+    const spikedDrop = triggerSignatureTitleSpike(tickedDrop.next, "IEM Cologne");
+    expect(spikedDrop.bonus).toBeGreaterThan(0);
+
+    const mvpClause = negotiateContractExtraClause(spikedDrop.next, "mvp_bonus");
+    expect(mvpClause.ok).toBe(true);
+    expect(mvpClause.next.contract?.mvpBonus).toBe(1200);
+    const withMvpPay = awardNamedMvpMedal(mvpClause.next, 2026, "IEM Cologne", 1.35);
+    expect(withMvpPay.money).toBeCloseTo(mvpClause.next.money + 1200, 1);
+
+    const antiPoach = negotiateContractExtraClause(withMvpPay, "anti_poach");
+    expect(antiPoach.ok).toBe(true);
+    expect(antiPoach.next.contract?.antiPoach).toBe(true);
+    expect(antiPoach.next.contract?.salary).toBe(Math.round(5000 * 1.08));
+
+    // Lot DC: Team Chemistry 2.0 (role synergy + tenure + barrier) + Cohesion 1x/month + Mini-Bootcamp
+    const chemHigh = computeTeamChemistryV2(antiPoach.next);
+    expect(chemHigh.score).toBeGreaterThanOrEqual(85);
+    expect(chemHigh.statusLabel).toBe("Machine Huilée");
+    expect(chemHigh.matchBonusPct).toBe(4);
+    expect(chemHigh.pairs).toHaveLength(4);
+
+    const coh1 = runTeamCohesionAction(antiPoach.next, "vod_5stack");
+    expect(coh1.ok).toBe(true);
+    expect(runTeamCohesionAction(coh1.next, "dinner").ok).toBe(false); // 1x/month cap
+
+    const camp = startPreMajorBootcamp(coh1.next, "Major Playoffs");
+    expect(camp.ok).toBe(true);
+    expect(camp.next.teamBootcampBuff?.bonusPct).toBe(4);
+
+    // Lot DA: MatchRoom V3 round highlight detection & trace propagation
+    const detected = detectRoundHighlight(camp.next, "eco", true, () => 0.01);
+    expect(detected?.kind).toBe("Eco Win");
+    let hm = createHeadlessMatchState(camp.next, stepSeededRng("CZ-58", 5));
+    hm = { ...hm, phase: "play", chemBonusPct: chemHigh.matchBonusPct };
+    const rnd = resolveHeadlessMatchRound(
+      hm,
+      camp.next,
+      { bonus: 20, label: "Mid Pick", buyType: "eco", cheatActive: false, context: "online", timeoutBonus: 0 },
+      () => 0.01
+    );
+    expect(rnd.wonRound).toBe(true);
+    expect(rnd.highlight).toBeDefined();
+
+    // Lot DB: Era-bounded HLTV Top 20 (full 20 players from era rosters, ZERO future orgs/players like Falcons/FURIA/Astralis/Nexo in 2014)
+    const top2014 = buildHltvYearTop20({ ...camp.next, year: 2014, startYear: 2014 }, 2014);
+    expect(top2014.entries).toHaveLength(20);
+    expect(top2014.entries.some((e) => e.name === "ZywOo" || e.name === "donk" || e.name === "Nexo")).toBe(false);
+    expect(top2014.entries.some((e) => e.team === "Falcons" || e.team === "FURIA" || e.team === "Astralis")).toBe(false);
+    expect(top2014.entries.some((e) => e.isPlayer)).toBe(true);
+
+    // Lot DD: Captain promotion on high Attitude + Chem; AND even 1.32 Rating Star gets warned -> Benched -> Kicked on Toxic Attitude
+    const capRes = evaluateBehaviorConsequences({ ...camp.next, attitudeScore: 90 });
+    expect(capRes.next.captainRank).toBe(true);
+
+    const toxicBase: PlayerState = {
+      ...camp.next,
+      captainRank: false,
+      lockerWarnings: 0,
+      attitudeScore: 35,
+      contract: { ...camp.next.contract!, benched: false }
+    };
+    const warn1 = evaluateBehaviorConsequences(toxicBase);
+    expect(warn1.next.lockerWarnings).toBe(1);
+    expect(warn1.next.contract?.benched).toBe(false);
+
+    const warn2 = evaluateBehaviorConsequences({ ...warn1.next, attitudeScore: 28 });
+    expect(warn2.next.contract?.benched).toBe(true);
+    expect(warn2.next.benchReason).toBe("behavior");
+
+    const kick3 = evaluateBehaviorConsequences({ ...warn2.next, attitudeScore: 25 });
+    expect(kick3.next.contract).toBeNull();
+    expect(kick3.next.redemptionRequired).toBe(true);
+    expect(kick3.next.socialFeed?.[0]?.text).toContain("MUTINY");
+
+    const redeemed = performPublicRedemption({ ...kick3.next, ap: 3 });
+    expect(redeemed.ok).toBe(true);
+    expect(redeemed.next.redemptionRequired).toBe(false);
+    expect(redeemed.next.attitudeScore).toBeGreaterThanOrEqual(62);
+
+    const dlgState: PlayerState = {
+      ...antiPoach.next,
+      attitudeScore: 50,
+      pendingCriticalDialogue: {
+        id: "dlg_test",
+        speaker: "IGL",
+        title: "Test",
+        prompt: "Prompt",
+        kind: "post_match",
+        choices: [
+          { id: "lead", label: "Assumer", tone: "leader", attitudeDelta: 12, chemDelta: 5, trustDelta: 4, repDelta: 2, summary: "OK" }
+        ]
+      }
+    };
+    const dlgDone = resolveCriticalDialogue(dlgState, "lead");
+    expect(dlgDone.next.pendingCriticalDialogue).toBeNull();
+    expect(dlgDone.next.attitudeScore).toBe(62);
+
+    // Lot DE: Autograph stickers + Souvenir token drop + Negative EV on $45 cash opens (anti-infinite money S1 guard!) + Coin progression
+    const minted = mintPlayerAutograph(redeemed.next, "CS Major 2026", () => 0.05);
+    expect(minted.ok).toBe(true);
+    expect(minted.next.playerAutographs?.[0]?.rarity).toBe("Gold");
+    expect(minted.next.souvenirTokens).toBe(1);
+    const souvDrop = openPlayoffSouvenirDrop(minted.next, "Mirage", () => 0.02);
+    expect(souvDrop.ok).toBe(true);
+    expect(souvDrop.next.souvenirTokens).toBe(0);
+    expect(["gold", "red", "purple", "blue"]).toContain(souvDrop.next.skins[0]!.rarity);
+    // Cash EV guard across 100 uniform quantiles
+    let cashOpenedSum = 0;
+    let cashProbe: PlayerState = { ...souvDrop.next, money: 5000, souvenirTokens: 0 };
+    for (let i = 0; i < 100; i++) {
+      const p = (i + 0.5) / 100;
+      const r = openPlayoffSouvenirDrop(cashProbe, "Mirage", () => p);
+      cashOpenedSum += r.next.skins[0]!.value;
+      cashProbe = { ...r.next, money: 5000 };
+    }
+    expect(cashOpenedSum).toBeLessThan(100 * 45);
+    expect(getMajorCoinProgress({ ...souvDrop.next, majorsWon: 3, pickemMedals: [{ year: 2026, medal: "Or" }] }).tier).toBe("Diamant");
+
+    // F5 v5 round-trip + v4 -> v5 migration check
+    saveToSlot(2, souvDrop.next);
+    const loadedV5 = loadFromSlot(2)!;
+    expect(loadedV5.schemaVersion).toBe(5);
+    expect(loadedV5.signatureDrop?.itemName).toContain("StarTop");
+    expect(loadedV5.playerAutographs).toHaveLength(1);
+    const migratedV4 = migrateRawSaveRecord({ schemaVersion: 4, name: "OldV4" });
+    expect(migratedV4.schemaVersion).toBe(5);
+    expect(migratedV4.attitudeScore).toBe(78);
   });
 });

@@ -212,8 +212,11 @@ export function awardNamedMvpMedal(
   if (prev.some((m) => m.year === year && m.eventName === eventName)) {
     return state;
   }
+  const mvpCash = state.contract?.mvpBonus ?? 0;
   return {
     ...state,
+    money: mvpCash > 0 ? Math.round((state.money + mvpCash) * 100) / 100 : state.money,
+    totalEarned: mvpCash > 0 ? Math.round((state.totalEarned + mvpCash) * 100) / 100 : state.totalEarned,
     namedMvpMedals: [{ year, eventName, rating: Number(rating.toFixed(2)) }, ...prev].slice(0, 40)
   };
 }

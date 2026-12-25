@@ -64,6 +64,8 @@ export interface Contract {
   buyoutClause?: number;
   negotiated?: boolean;
   agentCutPct?: number;
+  mvpBonus?: number;
+  antiPoach?: boolean;
   replaced5Star?: {
     name: string;
     stars: number;
@@ -347,6 +349,42 @@ export interface PlayerState {
   seasonDerbyWins?: number;
   genuinePins?: Array<{ id: string; name: string; icon: string; rarity: "rare" | "mythic" | "gold" }>;
   careerHighlights?: Array<{ kind: string; label: string; rating: number; year: number; map?: string }>;
+  signatureDrop?: {
+    itemName: string;
+    kind: "mousepad" | "jersey" | "mouse";
+    launchYear: number;
+    launchMonth: number;
+    baseMonthlyPay: number;
+    lastSpikeEvent?: string;
+  } | null;
+  lastChemistryActionMonthKey?: string;
+  teamBootcampBuff?: { targetEvent: string; bonusPct: number; expiresMonthKey: string } | null;
+  attitudeScore?: number;
+  lockerWarnings?: number;
+  benchReason?: "performance" | "behavior" | null;
+  captainRank?: boolean;
+  redemptionRequired?: boolean;
+  pendingCriticalDialogue?: {
+    id: string;
+    speaker: string;
+    title: string;
+    prompt: string;
+    kind: "post_match" | "locker_crisis" | "ultimatum" | "captain_offer" | "discipline";
+    choices: Array<{
+      id: string;
+      label: string;
+      tone: "leader" | "neutral" | "toxic";
+      attitudeDelta: number;
+      chemDelta: number;
+      trustDelta: number;
+      repDelta: number;
+      fanDelta?: number;
+      salaryBumpPct?: number;
+      summary: string;
+    }>;
+  } | null;
+  playerAutographs?: Array<{ id: string; majorName: string; year: number; rarity: "Paper" | "Holo" | "Gold"; value: number }>;
+  souvenirTokens?: number;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";
@@ -354,6 +392,7 @@ export interface PlayerState {
     won: boolean;
     eloDelta: number;
     rating: number;
+    highlights?: Array<{ kind: "Clutch 1v3" | "Clutch 1v4" | "Ace" | "Ninja Defuse" | "Eco Win"; label: string }>;
     rounds: Array<{
       roundIdx: number;
       won: boolean;
@@ -362,6 +401,7 @@ export interface PlayerState {
       us: number;
       them: number;
       label: string;
+      highlight?: { kind: "Clutch 1v3" | "Clutch 1v4" | "Ace" | "Ninja Defuse" | "Eco Win"; label: string };
     }>;
   };
 }

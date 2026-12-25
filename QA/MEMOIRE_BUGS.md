@@ -6,6 +6,8 @@ Les erreurs qui reviennent dans **ce** projet. L'IA cherche celles du haut en pr
 |---|:-:|---|---|---|
 | Noms d'équipes non alignés avec `gameData.ts` (`FNATIC`/`NAVI`) | 1 | `standInDerbyPinsEngine.ts` (`ERA_DERBIES`) | Comparer chaque table d'équipes aux noms de `getEraTeams(year)` | `game.test.ts` (`for (const d of ERA_DERBIES)`) |
 | Cooldown mensuel effacé lors de la résolution d'une action | 1 | `standInDerbyPinsEngine.ts` (`pendingStandIn`) | Vérifier qu'une clé `*MonthKey` distincte survit à `pending* = null` | `game.test.ts` (`lastStandInMonthKey` après `resolveStandInTournament`) |
+| Caisse/drop payant à espérance positive (EV > prix d'entrée) | 1 | `signatureAndAwardsEngine.ts` (`openPlayoffSouvenirDrop`) | Calculer l'EV théorique de chaque drop payant vs revente `0.84×` | `game.test.ts` (`100` quantiles < `100 * price`) |
+| Switch d'item gratuit/sans AP octroyant un bonus fixe | 1 | `signatureAndAwardsEngine.ts` (`launchSignatureDrop`) | Vérifier cooldown annuel + coût AP/argent + bonus 1er lancement seul | `game.test.ts` (`launchYear === state.year`) |
 
 ## Tenir la mémoire
 

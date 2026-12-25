@@ -157,25 +157,66 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <div
+          aria-label="Filtres du feed"
+          style={{
+            display: "flex",
+            gap: 6,
+            flexWrap: "wrap",
+            alignItems: "center",
+            width: "100%"
+          }}
+        >
           {(
             [
-              ["all", pickLang(lang, { fr: "Pour toi", en: "For you", es: "Para ti", pt: "Para ti", ru: "Для тебя" })],
+              ["all", pickLang(lang, { fr: "Tout", en: "All", es: "Todo", pt: "Tudo", ru: "Все", de: "Alle" })],
+              ["results", pickLang(lang, { fr: "Matchs & Classicos", en: "Matches & Derbies", es: "Partidos y Clásicos", pt: "Jogos e Clássicos", ru: "Матчи и Дерби", de: "Matches & Klassiker" })],
               ["mercato", "Mercato"],
-              ["drama", "Drama"],
-              ["goat", "GOAT"],
-              ["results", pickLang(lang, { fr: "Résultats", en: "Results", es: "Resultados", pt: "Resultados", ru: "Результаты" })]
+              ["drama", "Drama & Leaks"],
+              ["goat", "GOAT"]
             ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`btn btn-sm ${filter === id ? "btn-primary" : ""}`}
-              onClick={() => setFilter(id)}
-            >
-              {label}
-            </button>
-          ))}
+          ).map(([id, label]) => {
+            const count = id === "all" ? posts.length : posts.filter((p) => p.category === id).length;
+            const isActive = filter === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={isActive}
+                className={`btn btn-sm ${isActive ? "btn-primary" : ""}`}
+                style={{
+                  gap: 6,
+                  padding: "5px 9px",
+                  fontSize: 12,
+                  lineHeight: 1.2,
+                  maxWidth: "100%",
+                  fontWeight: isActive ? 800 : 600,
+                  borderWidth: isActive ? 2 : 1,
+                  boxShadow: isActive ? "0 0 0 1px var(--accent)" : undefined
+                }}
+                onClick={() => setFilter(id)}
+              >
+                <span>{label}</span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minWidth: 18,
+                    padding: "1px 5px",
+                    borderRadius: 999,
+                    fontFamily: "var(--mono)",
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    background: isActive ? "rgba(11, 13, 18, 0.22)" : "var(--surface-3)",
+                    color: isActive ? "#0b0d12" : "var(--text)"
+                  }}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

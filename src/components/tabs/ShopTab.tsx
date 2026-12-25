@@ -5,6 +5,7 @@ import { INTERNET_TIERS, PC_SLOTS } from "../../data/extraData";
 import { clamp, formatMoney } from "../../engine/utils";
 import { buyProGear, PRO_GEAR_ITEMS, updateProSettings } from "../../engine/coachLiveAndGearEngine";
 import { getTotalGearBonusSummary } from "../../engine/replayAnalysisEngine";
+import { launchSignatureDrop } from "../../engine/signatureAndAwardsEngine";
 import type { PlayerState } from "../../types/game";
 
 type ResolutionMode = "4:3" | "16:9";
@@ -60,9 +61,19 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   };
 
   const nextNet = INTERNET_TIERS[state.internetTier + 1];
+  const signatureDrop = state.signatureDrop;
+  const handleSignatureDrop = (kind: "mousepad" | "jersey" | "mouse") => {
+    const res = launchSignatureDrop(state, kind);
+    if (!res.ok) {
+      notify(res.msg);
+      return;
+    }
+    onUpdate(res.next, res.msg);
+    notify(res.msg);
+  };
 
   return (
-    <div className="card">
+    <div className="card" style={{ minWidth: 0 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 6 }}>
         <div>
           <h2 style={{ margin: 0 }}>{tr(lang, "Setup PC, Fibre & Énergie")}</h2>
@@ -164,15 +175,15 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div style={{ marginTop: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <h3 style={{ margin: 0 }}>🖱️ Config & Périphériques Pro</h3>
-          <span className="tag tag-gold">
+          <span className="tag tag-gold" style={{ maxWidth: "100%", whiteSpace: "normal" }}>
             eDPI {Math.round((state.proConfig?.dpi ?? 400) * (state.proConfig?.sens ?? 2.0))} • {state.proConfig?.res ?? "4:3 Stretched"} • {state.proConfig?.hz ?? 144}Hz
           </span>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-          <button className="btn btn-sm" onClick={() => onUpdate(updateProSettings(state, { res: "4:3 Stretched" }))}>4:3 Stretched</button>
-          <button className="btn btn-sm" onClick={() => onUpdate(updateProSettings(state, { res: "16:9 Native" }))}>16:9 Native</button>
-          <button className="btn btn-sm" onClick={() => onUpdate(updateProSettings(state, { dpi: 400, sens: 2.0 }))}>400 DPI / 2.0</button>
-          <button className="btn btn-sm" onClick={() => onUpdate(updateProSettings(state, { dpi: 800, sens: 1.05 }))}>800 DPI / 1.05</button>
+          <button className="btn btn-sm" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => onUpdate(updateProSettings(state, { res: "4:3 Stretched" }))}>4:3 Stretched</button>
+          <button className="btn btn-sm" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => onUpdate(updateProSettings(state, { res: "16:9 Native" }))}>16:9 Native</button>
+          <button className="btn btn-sm" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => onUpdate(updateProSettings(state, { dpi: 400, sens: 2.0 }))}>400 DPI / 2.0</button>
+          <button className="btn btn-sm" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => onUpdate(updateProSettings(state, { dpi: 800, sens: 1.05 }))}>800 DPI / 1.05</button>
         </div>
         <div className="grid-auto">
           {PRO_GEAR_ITEMS.map((g) => {
@@ -183,6 +194,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>+{g.aimBonus} Aim{g.hzUpgrade ? ` • ${g.hzUpgrade}Hz` : ""}</div>
                 <button
                   className="btn btn-sm"
+                  style={{ whiteSpace: "normal", maxWidth: "100%" }}
                   disabled={owned || state.money < g.cost}
                   onClick={() => {
                     const res = buyProGear(state, g.id);
@@ -194,6 +206,60 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   {owned ? "✓ Possédé" : `Acheter (${formatMoney(g.cost)})`}
                 </button>
               </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* LOT CZ — Drop Gear Signature */}
+      <div className="schedule-box" style={{ marginTop: 16, marginBottom: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+          <strong style={{ margin: 0 }}>🛍️ Drop Gear Signature</strong>
+          {signatureDrop ? (
+            <span className="tag tag-gold" style={{ maxWidth: "100%", overflowWrap: "anywhere" }}>
+              +{formatMoney(signatureDrop.baseMonthlyPay)}/mois
+            </span>
+          ) : (
+            <span className="tag">T1/T2 • 15k+ fans</span>
+          )}
+        </div>
+        {signatureDrop ? (
+          <div className="muted" style={{ fontSize: 11.5, marginBottom: 8, overflowWrap: "anywhere" }}>
+            Actif : <strong>{signatureDrop.itemName}</strong> • Royalties : <strong>+{formatMoney(signatureDrop.baseMonthlyPay)}/mois</strong>
+            {signatureDrop.lastSpikeEvent ? ` • 🔥 ${signatureDrop.lastSpikeEvent}` : ""}
+          </div>
+        ) : (
+          <div className="muted" style={{ fontSize: 11.5, marginBottom: 8 }}>
+            Lance ta gamme Signature officielle (Tapis, Maillot ou Souris) depuis ce shop.
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {(
+            [
+              { kind: "mousepad", label: "🖱️ Tapis Signature" },
+              { kind: "jersey", label: "👕 Maillot Signature" },
+              { kind: "mouse", label: "⚡ Souris Signature" }
+            ] as const
+          ).map((item) => {
+            const isActive = signatureDrop?.kind === item.kind;
+            const blocked =
+              isActive ||
+              signatureDrop?.launchYear === state.year ||
+              state.ap < 1 ||
+              !state.contract ||
+              state.contract.tier > 2 ||
+              state.fans < 15000;
+            return (
+              <button
+                key={item.kind}
+                type="button"
+                className={`btn btn-sm ${blocked ? "" : "btn-primary"}`}
+                style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                disabled={blocked}
+                onClick={() => handleSignatureDrop(item.kind)}
+              >
+                {isActive ? `✓ ${item.label} (Actif)` : item.label}
+              </button>
             );
           })}
         </div>

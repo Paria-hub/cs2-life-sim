@@ -19,6 +19,7 @@ import { playOpenQualifierMatch, runMajorMediaDay } from "../../engine/rmrAndInv
 import { inferRegionFromOrigin, playRegionalEvent, REGION_LABELS, REGIONAL_EVENTS, transferCompetitiveRegion } from "../../engine/regionalAndNewgenEngine";
 import { playAllStarShowmatch } from "../../engine/mentorsAndCraftEngine";
 import { adjustSeasonFatigue, skipMinorEventForRecovery } from "../../engine/grandSlamAndCareerProEngine";
+import { getMajorCoinProgress, mintPlayerAutograph, triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
 import { playCsfx } from "../../engine/sound";
 import type { PlayerState } from "../../types/game";
 
@@ -42,6 +43,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const localLans = getLocalLansForPlayer(state.origin);
   const currentTeam = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
   const slamCount = (state.grandSlamProgress ?? []).filter((g) => g.won && g.teamName === currentTeam).length;
+  const coinProgress = getMajorCoinProgress(state);
 
   const visibleOnline = ONLINE_CUPS.filter((c) => (levelFilter === "ALL" || c.level === levelFilter) && (!c.minYear || state.year >= c.minYear));
   const visibleLans = localLans.filter((l) => levelFilter === "ALL" || l.level === levelFilter);
@@ -358,17 +360,85 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 const res = playNextMajorBracketMatch(state);
                 if (!res.ok || !res.match) { notify(res.reason ?? "Impossible"); return; }
                 const m = res.match;
-                if (res.next.activeMajorBracket?.champion) playCsfx("major_win");
-                onUpdate(
-                  res.next,
-                  `🏆 [${m.roundLabel}] vs ${m.opponent} : ${m.scoreUs}-${m.scoreThem}${m.overtimes > 0 ? ` (${m.overtimes} OT)` : ""} • Rating ${m.rating.toFixed(2)}`
+                let nextState = res.next;
+                const nextBr = nextState.activeMajorBracket;
+                const extraMsgs: string[] = [];
+
+                const reachedPlayoffs = Boolean(
+                  nextBr &&
+                  (nextBr.champion ||
+                    (nextBr.stage !== "swiss" && nextBr.stage !== "done") ||
+                    (nextBr.stage === "done" && nextBr.swissWins >= 3))
                 );
-                notify(`${m.won ? "✅ Victoire" : "❌ Défaite"} ${m.scoreUs}-${m.scoreThem} (${m.rating.toFixed(2)} Rating)`);
+                if (nextBr && reachedPlayoffs) {
+                  const alreadyMinted = (nextState.playerAutographs ?? []).some(
+                    (a) => a.year === nextState.year && a.majorName === nextBr.majorName
+                  );
+                  if (!alreadyMinted) {
+                    const mintRes = mintPlayerAutograph(nextState, nextBr.majorName);
+                    if (mintRes.ok) {
+                      nextState = mintRes.next;
+                      extraMsgs.push(mintRes.msg);
+                    }
+                  }
+                }
+
+                if (nextBr?.champion) {
+                  playCsfx("major_win");
+                  if (nextState.signatureDrop) {
+                    const spike = triggerSignatureTitleSpike(nextState, nextBr.majorName);
+                    nextState = spike.next;
+                    if (spike.bonus > 0) {
+                      extraMsgs.push(`🛍️ Spike Signature Drop : +${formatMoney(spike.bonus)}`);
+                    }
+                  }
+                }
+
+                const baseLog = `🏆 [${m.roundLabel}] vs ${m.opponent} : ${m.scoreUs}-${m.scoreThem}${m.overtimes > 0 ? ` (${m.overtimes} OT)` : ""} • Rating ${m.rating.toFixed(2)}`;
+                onUpdate(nextState, extraMsgs.length > 0 ? `${baseLog} • ${extraMsgs.join(" • ")}` : baseLog);
+                notify(
+                  extraMsgs.length > 0
+                    ? `${m.won ? "✅ Victoire" : "❌ Défaite"} ${m.scoreUs}-${m.scoreThem} • ${extraMsgs[0]}`
+                    : `${m.won ? "✅ Victoire" : "❌ Défaite"} ${m.scoreUs}-${m.scoreThem} (${m.rating.toFixed(2)} Rating)`
+                );
               }}
             >
               ▶ Jouer Match ({state.activeMajorBracket.stage.toUpperCase()})
             </button>
           )}
+        </div>
+        <div className="schedule-box" style={{ marginBottom: 10, padding: "10px 12px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+            <strong style={{ fontSize: 12.5 }}>
+              🪙 Coin Major : Bronze → Argent → Or → Diamant
+            </strong>
+            <span className="tag tag-gold">
+              {coinProgress.tier} ({coinProgress.score}/{coinProgress.maxScore} • {coinProgress.pct}%)
+            </span>
+          </div>
+          <div className="stat-bar" style={{ height: 7, marginTop: 0, marginBottom: 6 }}>
+            <div
+              className="stat-fill"
+              style={{
+                width: `${coinProgress.pct}%`,
+                background: coinProgress.tier === "Diamant" ? "#38bdf8" : coinProgress.tier === "Or" ? "var(--gold)" : coinProgress.tier === "Argent" ? "#cbd5e1" : "#cd7f32"
+              }}
+            />
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 11 }}>
+            <span className="muted">{coinProgress.nextHint}</span>
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+              {(["Bronze", "Argent", "Or", "Diamant"] as const).map((tierLabel) => (
+                <span
+                  key={tierLabel}
+                  className={`tag ${coinProgress.tier === tierLabel ? "tag-gold" : ""}`}
+                  style={{ fontSize: 9.5 }}
+                >
+                  {tierLabel}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
         {state.activeMajorBracket && (
           <div className="schedule-box" style={{ marginBottom: 0 }}>

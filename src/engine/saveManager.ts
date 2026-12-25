@@ -6,7 +6,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -145,6 +145,18 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
       genuinePins: Array.isArray(raw.genuinePins) ? raw.genuinePins : [],
       careerHighlights: Array.isArray(raw.careerHighlights) ? raw.careerHighlights : [],
       schemaVersion: 4
+    })
+  },
+  {
+    fromVersion: 4,
+    toVersion: 5,
+    migrate: (raw) => ({
+      ...raw,
+      attitudeScore: typeof raw.attitudeScore === "number" ? raw.attitudeScore : 78,
+      lockerWarnings: typeof raw.lockerWarnings === "number" ? raw.lockerWarnings : 0,
+      souvenirTokens: typeof raw.souvenirTokens === "number" ? raw.souvenirTokens : 0,
+      playerAutographs: Array.isArray(raw.playerAutographs) ? raw.playerAutographs : [],
+      schemaVersion: 5
     })
   }
 ];
@@ -802,6 +814,85 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
             ...(typeof h.map === "string" && h.map.trim().length > 0 ? { map: safeStr(h.map, "Mirage", 24) } : {})
           }))
       : undefined,
+    signatureDrop:
+      raw.signatureDrop && typeof raw.signatureDrop === "object" && !Array.isArray(raw.signatureDrop)
+        ? (() => {
+            const sd = raw.signatureDrop as Record<string, unknown>;
+            const kind = sd.kind === "mousepad" || sd.kind === "jersey" || sd.kind === "mouse" ? sd.kind : "jersey";
+            return {
+              itemName: safeStr(sd.itemName, "Signature Drop", 64),
+              kind,
+              launchYear: safeInt(sd.launchYear, 2026, 2013, 2100),
+              launchMonth: safeInt(sd.launchMonth, 0, 0, 11),
+              baseMonthlyPay: safeInt(sd.baseMonthlyPay, 180, 0, 5000),
+              ...(typeof sd.lastSpikeEvent === "string" ? { lastSpikeEvent: safeStr(sd.lastSpikeEvent, "", 64) } : {})
+            };
+          })()
+        : null,
+    lastChemistryActionMonthKey:
+      typeof raw.lastChemistryActionMonthKey === "string" ? raw.lastChemistryActionMonthKey.slice(0, 12) : undefined,
+    teamBootcampBuff:
+      raw.teamBootcampBuff && typeof raw.teamBootcampBuff === "object" && !Array.isArray(raw.teamBootcampBuff)
+        ? {
+            targetEvent: safeStr((raw.teamBootcampBuff as Record<string, unknown>).targetEvent, "Event", 64),
+            bonusPct: safeInt((raw.teamBootcampBuff as Record<string, unknown>).bonusPct, 4, 0, 20),
+            expiresMonthKey: safeStr((raw.teamBootcampBuff as Record<string, unknown>).expiresMonthKey, "", 12)
+          }
+        : null,
+    attitudeScore: typeof raw.attitudeScore === "number" ? safeInt(raw.attitudeScore, 78, 0, 100) : 78,
+    lockerWarnings: typeof raw.lockerWarnings === "number" ? safeInt(raw.lockerWarnings, 0, 0, 10) : 0,
+    benchReason: raw.benchReason === "behavior" || raw.benchReason === "performance" ? raw.benchReason : null,
+    captainRank: Boolean(raw.captainRank),
+    redemptionRequired: Boolean(raw.redemptionRequired),
+    pendingCriticalDialogue:
+      raw.pendingCriticalDialogue && typeof raw.pendingCriticalDialogue === "object" && !Array.isArray(raw.pendingCriticalDialogue)
+        ? (() => {
+            const dlg = raw.pendingCriticalDialogue as Record<string, unknown>;
+            const choices = Array.isArray(dlg.choices)
+              ? (dlg.choices as unknown[])
+                  .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+                  .slice(0, 4)
+                  .map((c, idx) => ({
+                    id: safeStr(c.id, `choice_${idx}`, 24),
+                    label: safeStr(c.label, "Répondre", 96),
+                    tone: (c.tone === "leader" || c.tone === "toxic" ? c.tone : "neutral") as "leader" | "neutral" | "toxic",
+                    attitudeDelta: safeInt(c.attitudeDelta, 0, -40, 40),
+                    chemDelta: safeInt(c.chemDelta, 0, -40, 40),
+                    trustDelta: safeInt(c.trustDelta, 0, -40, 40),
+                    repDelta: safeInt(c.repDelta, 0, -25, 25),
+                    ...(typeof c.fanDelta === "number" ? { fanDelta: safeInt(c.fanDelta, 0, -5000, 10000) } : {}),
+                    ...(typeof c.salaryBumpPct === "number" ? { salaryBumpPct: safeInt(c.salaryBumpPct, 0, 0, 30) } : {}),
+                    summary: safeStr(c.summary, "Décision prise", 96)
+                  }))
+              : [];
+            if (choices.length === 0) return null;
+            const kind =
+              dlg.kind === "locker_crisis" || dlg.kind === "ultimatum" || dlg.kind === "captain_offer" || dlg.kind === "discipline"
+                ? dlg.kind
+                : "post_match";
+            return {
+              id: safeStr(dlg.id, "dlg", 48),
+              speaker: safeStr(dlg.speaker, "Staff", 48),
+              title: safeStr(dlg.title, "Entretien", 96),
+              prompt: safeStr(dlg.prompt, "Situation d'équipe.", 240),
+              kind,
+              choices
+            };
+          })()
+        : null,
+    playerAutographs: Array.isArray(raw.playerAutographs)
+      ? (raw.playerAutographs as unknown[])
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+          .slice(0, 24)
+          .map((a) => ({
+            id: safeStr(a.id, "auto", 32),
+            majorName: safeStr(a.majorName, "Major", 64),
+            year: safeInt(a.year, 2026, 2013, 2100),
+            rarity: (a.rarity === "Gold" || a.rarity === "Holo" ? a.rarity : "Paper") as "Paper" | "Holo" | "Gold",
+            value: safeInt(a.value, 8, 1, 5000)
+          }))
+      : undefined,
+    souvenirTokens: typeof raw.souvenirTokens === "number" ? safeInt(raw.souvenirTokens, 0, 0, 200) : 0,
     lastMatchTrace:
       raw.lastMatchTrace && typeof raw.lastMatchTrace === "object" && !Array.isArray(raw.lastMatchTrace)
         ? (() => {
@@ -814,6 +905,17 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
               won: Boolean(tr.won),
               eloDelta: safeInt(tr.eloDelta, 0, -200, 200),
               rating: safeNum(tr.rating, 1.0, 0.1, 4.0),
+              ...(Array.isArray(tr.highlights)
+                ? {
+                    highlights: (tr.highlights as Array<Record<string, unknown>>)
+                      .filter((x) => x && typeof x === "object")
+                      .slice(0, 6)
+                      .map((hl) => ({
+                        kind: (hl.kind as "Ace") ?? "Ace",
+                        label: safeStr(hl.label, "Highlight", 64)
+                      }))
+                  }
+                : {}),
               rounds: rawRounds
                 .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
                 .map((r, i) => ({
@@ -823,7 +925,15 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
                   pct: safeInt(r.pct, 50, 0, 100),
                   us: safeInt(r.us, 0, 0, 60),
                   them: safeInt(r.them, 0, 0, 60),
-                  label: safeStr(r.label, "Round", 64)
+                  label: safeStr(r.label, "Round", 64),
+                  ...(r.highlight && typeof r.highlight === "object"
+                    ? {
+                        highlight: {
+                          kind: ((r.highlight as Record<string, unknown>).kind as "Ace") ?? "Ace",
+                          label: safeStr((r.highlight as Record<string, unknown>).label, "Highlight", 64)
+                        }
+                      }
+                    : {})
                 }))
             };
           })()

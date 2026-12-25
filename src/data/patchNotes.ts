@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-25-r57";
+export const PATCH_REVISION = "2026-12-26-r58";
 
 const item = (
   type: PatchItemType,
@@ -44,49 +44,49 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-25",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour majeure v0.0.1+ : Carrière Pro (Agents, Sponsors, Buyouts, Stickers, Org Owner), Major Live Bracket, Skins 2.0, Fantasy HLTV, Scènes Régionales, Newgens 2027+, Allemand (DE) & Cloud Save.",
-      en: "Major v0.0.1+ update: Pro Career (Agents, Sponsors, Buyouts, Stickers, Org Owner), Major Live Bracket, Skins 2.0, HLTV Fantasy, Regional Scenes, 2027+ Newgens, German (DE) & Cloud Save.",
-      es: "Gran actualización v0.0.1+: Carrera Pro, Bracket de Major, Skins 2.0, HLTV Fantasy, Escenas Regionales, Newgens 2027+, Alemán (DE) y Cloud Save.",
-      pt: "Grande atualização v0.0.1+: Carreira Pro, Bracket de Major, Skins 2.0, HLTV Fantasy, Cenários Regionais, Newgens 2027+, Alemão (DE) e Cloud Save.",
-      ru: "Крупное обновление v0.0.1+: Про-карьера, Сетка Мейджора, Скины 2.0, HLTV Fantasy, Регионы, Ньюгены 2027+, Немецкий (DE) и Облако.",
-      de: "Großes Update v0.0.1+: Pro-Karriere, Major-Bracket, Skins 2.0, HLTV Fantasy, Regionale Szenen, Newgens 2027+, Deutsch (DE) & Cloud-Save."
+      fr: "Mise à jour majeure v0.0.1+ : Team Chemistry 2.0, Dialogues & Bench/Kick de Star, Merch Signature, MatchRoom V3 (Clutches/Aces), HLTV Top 20 Détaillé, Autographes & UX Mobile.",
+      en: "Major v0.0.1+ update: Team Chemistry 2.0, Critical Dialogues & Star Bench/Kick, Signature Merch, MatchRoom V3 (Clutches/Aces), Detailed HLTV Top 20, Autographs & Mobile UX.",
+      es: "Gran actualización v0.0.1+: Team Chemistry 2.0, Diálogos y Bench/Kick de Estrella, Merch Signature, MatchRoom V3 (Clutches/Aces), Top 20 HLTV, Autógrafos y UX Móvil.",
+      pt: "Grande atualização v0.0.1+: Team Chemistry 2.0, Diálogos e Bench/Kick de Estrela, Merch Signature, MatchRoom V3 (Clutches/Aces), Top 20 HLTV, Autógrafos e UX Mobile.",
+      ru: "Крупное обновление v0.0.1+: Team Chemistry 2.0, Диалоги и Бенч/Кик Звезды, Именной Мерч, MatchRoom V3 (Клатчи/Эйсы), Детальный Top 20 HLTV, Автографы и Мобильный UX.",
+      de: "Großes Update v0.0.1+: Team Chemistry 2.0, Kritische Dialoge & Star-Bench/Kick, Signature Merch, MatchRoom V3 (Clutches/Aces), Detailliertes HLTV Top 20, Autogramme & Mobile-UX."
     },
     items: [
       item(
         "new",
-        "Carrière Pro & Endgame : Appel Stand-in d'Urgence T1 (2200+ Elo, badge Stand-in Champion + offre T1), Circuit CS Grand Slam ($1M / $200k joueur sur 4/10 titres), Règle Valve Major Roster Lock (2 mois pré-Major + halfYearKey), Clause Franchise Player, Agents esport (3 paliers), Sponsors personnels, Buyouts T1 & bench, Stickers Major, Roster Mania, Mode Propriétaire de Structure & Gaming House.",
-        "Pro Career & Endgame: Emergency T1 Stand-in Callup (2200+ Elo, Stand-in Champion + T1 offer), CS Grand Slam Circuit ($1M / $200k player share for 4/10 titles), Valve Major Roster Lock (2m pre-Major + halfYearKey), Franchise Player Clause, Esports Agents (3 tiers), Brand Sponsors, T1 Buyouts & benching, Major Stickers, Roster Mania, Org Owner Mode & Gaming House.",
-        "Carrera Pro y Endgame: Llamada Stand-in T1, Circuito Grand Slam ($1M), Regla Major Roster Lock, Cláusula Franchise Player, Agentes, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Club propio y Gaming House.",
-        "Carreira Pro e Endgame: Convocação Stand-in T1, Circuito Grand Slam ($1M), Regra Major Roster Lock, Cláusula Franchise Player, Agentes, Patrocinadores, Buyouts T1, Stickers Major, Roster Mania, Org própria e Gaming House.",
-        "Про-карьера: Экстренный Stand-in в T1, CS Grand Slam ($1M), Правило Major Roster Lock, Контракт Franchise Player, Агенты, Спонсоры, Выкуп T1, Стикеры, Roster Mania, Своя организация и Игровой дом.",
-        "Pro-Karriere & Endgame: Notfall T1 Stand-in, CS Grand Slam ($1M), Major Roster-Lock, Franchise Player Klausel, Esports-Agenten, Sponsoren, T1-Buyouts, Major-Sticker, Roster Mania, Eigene Org & Gaming House."
+        "Team Chemistry 2.0, Dialogues Critiques & Merch Signature : Score de cohésion dynamique (synergie rôles, ancienneté, honeymoon, barrière langue), matrice de vestiaire & Mini-Bootcamp 3j ; Score d'Attitude (0–100) avec dialogues décisifs pouvant mener à une promotion Capitaine (+6%) OU au Bench/Kick même pour le #1 fragger (+ Voie de Rédemption) ; Drops Gear/Maillot Signature, Clauses Prime MVP & Anti-Poach, Appel Stand-in T1 & Grand Slam.",
+        "Team Chemistry 2.0, Critical Dialogues & Signature Merch: Dynamic chemistry score (role synergy, tenure, honeymoon, language barrier), locker matrix & 3-day Mini-Bootcamp; Attitude Score (0–100) with branching dialogues leading to Captain promotion (+6%) OR behavioral Bench/Kick even as #1 fragger (+ Redemption path); Signature Merch Drops, MVP Bonus & Anti-Poach clauses, T1 Stand-in & CS Grand Slam.",
+        "Team Chemistry 2.0, Diálogos Críticos y Merch Signature: Química dinámica por sinergia de roles, antigüedad y bootcamp; Puntuación de Actitud con diálogos que pueden ascenderte a Capitán o llevarte al Bench/Kick incluso siendo estrella; Merch Signature, Cláusulas MVP/Anti-Poach, Stand-in T1 y Grand Slam.",
+        "Team Chemistry 2.0, Diálogos Críticos e Merch Signature: Química dinâmica por sinergia de funções, tempo de elenco e bootcamp; Índice de Atitude com diálogos que promovem a Capitão ou geram Bench/Kick mesmo sendo estrela; Merch Signature, Cláusulas MVP/Anti-Poach, Stand-in T1 e Grand Slam.",
+        "Team Chemistry 2.0, Критические Диалоги и Именной Мерч: Динамическая химия состава (роли, стаж, буткемп); Оценка отношения (0–100) с развилками до Капитана или Бенча/Кика даже для топ-фраггера; Именной мерч, MVP/Anti-Poach контракты, Stand-in T1 и Grand Slam.",
+        "Team Chemistry 2.0, Kritische Dialoge & Signature Merch: Dynamische Chemie-Matrix (Rollensynergie, Dienstzeit, Mini-Bootcamp); Attitude-Score (0–100) mit verzweigten Dialogen bis Kapitän (+6%) oder Verhaltens-Bench/Kick trotz Top-Rating (+ Redemption); Signature-Drop, MVP-Prämie, Anti-Poach & Stand-in T1."
       ),
       item(
         "new",
-        "Compétition & Match Room V2 : Derbies & Classicos Historiques par ère (NiP vs Fnatic, NAVI vs FaZe, Vitality vs Spirit… bonus momentum & Fanbase ×2), Pistol Rounds R1/R13/R16, Option Save AWP, Timeline visuelle Round-par-Round (FaceitTab), Fatigue de Tournée & Skip C-Tier, Scrim Team ciblé par Map, Open Qualifiers RMR, Major Live Bracket & FPL/Rank S.",
-        "Compete & Match Room V2: Era-Adaptive Historical Derbies & Classicos (NiP vs Fnatic, NAVI vs FaZe, Vitality vs Spirit… momentum + 2x Fanbase), R1/R13/R16 Pistol Rounds, Save AWP BuyType, Round-by-Round Timeline (FaceitTab), Tourney Fatigue & Skip C-Tier, Map-Targeted Team Scrim, RMR Open Qualifiers, Major Live Bracket & FPL/Rank S.",
-        "Competición y Match Room V2: Derbis Históricos por era (momentum + Fanbase ×2), Rondas de Pistolas R1/R13/R16, Opción Save AWP, Timeline Ronda a Ronda, Fatiga y Skip C-Tier, Scrim por Mapa, Open Qualifiers RMR y Bracket de Major.",
-        "Competição e Match Room V2: Clássicos Históricos por era (momentum + Fanbase ×2), Pistol Rounds R1/R13/R16, Save AWP, Timeline Round-a-Round, Fadiga & Skip C-Tier, Scrim por Mapa, Open Qualifiers RMR e Bracket de Major.",
-        "Турниры и Match Room V2: Исторические дерби по эпохам, Пистолетные раунды R1/R13/R16, Опция Save AWP, Таймлайн раундов, Усталость и пропуск C-Tier, Скрим карт, RMR и Сетка Мейджора.",
-        "Wettkampf & Match Room V2: Historische Derbys nach Ära, Pistol-Runden R1/R13/R16, Save AWP, Runden-Timeline, Turnier-Ermüdung & Skip, Team Map-Scrim, RMR Qualifiers & Major Bracket."
+        "MatchRoom V3 & Compétition : Détection live de Clutches 1v3/1v4, Aces, Ninja Defuse et Eco Wins héroïques (badges, SFX dédiés, Top 3 Highlights auto & clips viraux 𝕏 Pulse / YouTube) ; bonus/malus Team Chemistry en round ; Derbies Historiques par ère (NiP vs FNATIC, NAVI vs FaZe, Vitality vs Spirit… Fanbase ×2), Pistol Rounds R1/R13/R16, Save AWP & Timeline visuelle.",
+        "MatchRoom V3 & Compete: Live detection of 1v3/1v4 Clutches, Aces, Ninja Defuses & heroic Eco Wins (live badges, Arena SFX, auto Top 3 Highlights & viral 𝕏 Pulse / YouTube clips); round-by-round Team Chemistry impact; Era-Adaptive Historical Derbies (NiP vs FNATIC, NAVI vs FaZe, Vitality vs Spirit…), R1/R13/R16 Pistols & Save AWP.",
+        "MatchRoom V3 y Competición: Detección en vivo de Clutches 1v3/1v4, Aces, Ninja Defuses y Eco Wins con badges, SFX, Top 3 Highlights automáticos y clips virales; impacto de Team Chemistry en ronda; Derbis Históricos por era (NiP vs FNATIC, NAVI vs FaZe), Pistolas R1/R13 y Save AWP.",
+        "MatchRoom V3 e Competição: Detecção ao vivo de Clutches 1v3/1v4, Aces, Ninja Defuses e Eco Wins com badges, SFX, Top 3 Highlights automáticos e clipes virais; impacto da Team Chemistry nos rounds; Clássicos Históricos por era (NiP vs FNATIC, NAVI vs FaZe), Pistols R1/R13 e Save AWP.",
+        "MatchRoom V3 и Турниры: Живое определение клатчей 1v3/1v4, эйсов, ниндзя-дефьюзов и эко-раундов (бейджи, SFX, авто Топ-3 хайлайта и виральные посты); влияние Team Chemistry на раунд; Исторические дерби по эпохам (NiP vs FNATIC, NAVI vs FaZe) и пистолетки R1/R13.",
+        "MatchRoom V3 & Wettkampf: Live-Erkennung von 1v3/1v4-Clutches, Aces, Ninja Defuses & Eco-Wins (Badges, Arena-SFX, Auto-Highlights & virale Clips); Runden-Einfluss der Team Chemistry; Historische Ära-Derbys (NiP vs FNATIC, NAVI vs FaZe), Pistol-Runden & Save AWP."
       ),
       item(
         "new",
-        "Scène, Skins & Trophées : Collection Valve Genuine Pins ($25), Duel de Poste Head-to-Head vs Légende HLTV de l'ère, Top 3 Highlights Légendaires (Vitrine & Carte PNG), Médailles HLTV MVP nominatives, Scènes Régionales, Newgens 2027+, HLTV Fantasy (1M$) & Skins 2.0.",
-        "Scene, Skins & Trophies: Genuine Collectible Valve Pins ($25), Role Head-to-Head vs Era Legend, Top 3 Legendary Highlights (Trophy Cabinet & PNG Card), Named HLTV MVP Medals, Regional Scenes, 2027+ Newgens, HLTV Fantasy ($1M) & Skins 2.0.",
-        "Escena, Skins y Trofeos: Valve Genuine Pins ($25), Duelo por Rol HLTV, Top 3 Highlights, Medallas MVP HLTV nominativas, Escenas Regionales, Newgens 2027+, HLTV Fantasy ($1M) y Skins 2.0.",
-        "Cenário, Skins e Troféus: Valve Genuine Pins ($25), Duelo por Função HLTV, Top 3 Highlights, Medalhas MVP HLTV nominais, Cenários Regionais, Newgens 2027+, HLTV Fantasy ($1M) e Skins 2.0.",
-        "Сцена и Трофеи: Коллекционные пины Valve ($25), Дуэль по роли HLTV, Топ-3 хайлайта, Именные медали MVP HLTV, Регионы, Ньюгены 2027+, HLTV Fantasy ($1M) и Скины 2.0.",
-        "Szene, Skins & Trophäen: Valve Genuine Pins ($25), Rollen-Duell vs Ära-Legende, Top 3 Highlights, Namentliche HLTV-MVP-Medaillen, Regionale Szenen, Newgens 2027+, HLTV Fantasy ($1M) & Skins 2.0."
+        "HLTV Top 20 Détaillé, Autographes & Souvenirs : Tableau annuel interactif #1–#20 borné à l'ère (pros actifs + Newgens, Rating, MVPs, EVPs, écart vs #1 mondial) ; Stickers Autographes Joueur (Paper/Holo/Gold), Packages Souvenir Playoffs par map Active Duty (CasesTab) & Progression Coin Major (Bronze → Diamant) ; Valve Genuine Pins ($25) & Duel de Poste sans spoiler.",
+        "Detailed HLTV Top 20, Autographs & Souvenirs: Interactive era-bounded #1–#20 yearly ranking (Rating, MVPs, EVPs, delta to #1); Player Autograph Stickers (Paper/Holo/Gold), Map-themed Playoffs Souvenir Packages (CasesTab) & Major Coin Progression (Bronze → Diamond); Valve Genuine Pins ($25) & spoiler-free Role Comparator.",
+        "Top 20 HLTV Detallado, Autógrafos y Souvenirs: Ranking interactivo anual #1–#20 acotado por era (Rating, MVPs, EVPs, brecha vs #1); Stickers Autógrafo del jugador, Paquetes Souvenir de Playoffs y Progreso de Moneda Major (Bronce → Diamante); Genuine Pins ($25) y Duelo por Rol.",
+        "Top 20 HLTV Detalhado, Autógrafos e Souvenirs: Ranking interativo anual #1–#20 por era (Rating, MVPs, EVPs, diferença pro #1); Stickers Autógrafo do jogador, Pacotes Souvenir de Playoffs e Progresso Coin Major (Bronze → Diamante); Genuine Pins ($25) e Duelo por Função.",
+        "Детальный Top 20 HLTV, Автографы и Сувениры: Интерактивный рейтинг #1–#20 по эпохам (Rating, MVP, EVP, отрыв от #1); Именные стикеры-автографы, Сувенирные наборы Плей-офф по картам и Прогресс Монеты Мейджора; Пины Valve ($25) и Дуэль по роли.",
+        "Detailliertes HLTV Top 20, Autogramme & Souvenirs: Interaktive Ära-Top-20-Liste (Rating, MVPs, EVPs, Abstand zu #1); Spieler-Autogramm-Sticker (Paper/Holo/Gold), Playoffs-Souvenir-Pakete & Major-Coin-Fortschritt (Bronze → Diamant); Genuine Pins ($25) & Rollen-Duell."
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + persistance complète F5 v0.0.1+), Moteur Headless MatchRoom + MatchReplayTrace (Lot CN), Migrations Versionnées v19→v20.1 & Compaction Quota (Lot CO), Soak Test 240 mois 2013–2033 (Lot CP), CI Gate Bundle < 400 Ko + Audit Clavier/Offline PWA (Lot CQ), PRNG Déterministe (Mulberry32 + runSeed/rngStep), FSM Carrière & Guardrail Invariants, Diagnostic QA Admin, Verrouillage temporaire Difficile / Coach / Défis Carrières.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + full F5 persistence v0.0.1+), Headless MatchRoom Engine + MatchReplayTrace (Lot CN), Versioned Migrations v19→v20.1 & Quota Compaction (Lot CO), 240-month 2013–2033 Endurance Soak Test (Lot CP), CI Bundle Budget < 400 KB + Keyboard/Offline PWA E2E (Lot CQ), Deterministic PRNG, Career FSM & Invariants Guard, Admin QA Diagnostics, Hard/Coach temporarily locked.",
-        "Técnica y PWA: Alemán (DE), Cloud Save, Motor Headless MatchRoom + MatchReplayTrace (Lot CN), Migraciones Versionadas & Compactación (Lot CO), Soak Test 240 meses (Lot CP), CI Bundle < 400 KB + Offline/A11y E2E (Lot CQ), PRNG Determinista, FSM Carrera y bloqueo temporal Difícil/Coach.",
-        "Técnica e PWA: Alemão (DE), Cloud Save, Engine Headless MatchRoom + MatchReplayTrace (Lot CN), Migrações Versionadas & Compactação (Lot CO), Soak Test 240 meses (Lot CP), CI Bundle < 400 KB + Offline/A11y E2E (Lot CQ), PRNG Determinístico, FSM Carreira e bloqueio temporário Difícil/Coach.",
-        "Техника и PWA: Немецкий (DE), Облако, Headless MatchRoom + MatchReplayTrace (Lot CN), Миграции версий и квота (Lot CO), Soak-тест 240 мес. (Lot CP), CI Bundle < 400 КБ + Офлайн/A11y E2E (Lot CQ), Детерминированный ГСЧ, FSM и временная блокировка Сложного/Тренера.",
-        "Technik & PWA: Deutsch (DE), Cloud-Save, Headless MatchRoom + MatchReplayTrace (Lot CN), Versionierte Migrationen & Quota-Kompaktierung (Lot CO), 240-Monate Soak-Test (Lot CP), CI Bundle < 400 KB + Offline/A11y E2E (Lot CQ), PRNG, Karriere-FSM & Schwer/Coach vorerst gesperrt."
+        "UX Mobile, Filtres & Technique : Bandeau rapide mobile 360px–430px sans scroll (Major/Fatigue/Attitude/AP + raccourcis), filtres catégories sur 𝕏 Pulse (compteurs live) & Logs ; migrations v5 F5 sans perte, bundle < 400 Ko, E2E Playwright multi-viewports et verrouillage maintenu sur Difficile / Coach / 5 Défis Carrières.",
+        "Mobile UX, Filters & Tech: Zero-scroll mobile status/action strip (360px–430px), live category counters on 𝕏 Pulse & Log filters; lossless v5 F5 migrations, bundle < 400 KB, multi-viewport Playwright E2E and Hard / Coach / 5 Career Challenges kept locked.",
+        "UX Móvil, Filtros y Técnica: Barra rápida móvil 360px–430px, filtros con contadores en 𝕏 Pulse y Logs; migración v5 F5 sin pérdida, bundle < 400 KB, E2E Playwright y Difícil / Coach / 5 Desafíos bloqueados.",
+        "UX Mobile, Filtros e Técnica: Barra rápida mobile 360px–430px, filtros com contadores no 𝕏 Pulse e Logs; migração v5 F5 sem perdas, bundle < 400 KB, E2E Playwright e Difícil / Coach / 5 Desafios bloqueados.",
+        "Мобильный UX, Фильтры и Техника: Компактная панель 360px–430px, фильтры со счётчиками в 𝕏 Pulse и Логах; миграция v5 F5, бандл < 400 КБ, E2E Playwright и временная блокировка Сложного / Тренера / 5 челленджей.",
+        "Mobile-UX, Filter & Technik: Kompakte 360px–430px Schnellleiste, Kategorie-Zähler auf 𝕏 Pulse & Log-Filter; verlustfreie v5-F5-Migration, Bundle < 400 KB, Playwright-E2E & Schwer / Coach / 5 Challenges vorerst gesperrt."
       )
     ]
   },

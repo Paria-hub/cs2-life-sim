@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
 import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
+import { computeTeamChemistryV2 } from "../engine/chemistryAndAttitudeEngine";
 import { canUseCheatToggle, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
 import { clamp } from "../engine/utils";
-import { isSoundEnabled, playArenaCue, toggleSound } from "../engine/sound";
+import { isSoundEnabled, playArenaCue, playCsfx, toggleSound } from "../engine/sound";
 import { getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
 import {
   applyHeadlessVetoBan,
@@ -14,7 +15,8 @@ import {
   resolveIglCallBonus,
   simulateHeadlessMatchToEnd,
   type HeadlessMatchState,
-  type PistolStrategy
+  type PistolStrategy,
+  type RoundHighlight
 } from "../engine/matchRoomEngine";
 import { stepSeededRng } from "../engine/seedRngEngine";
 import type { LangCode, MatchRecord, PlayerState } from "../types/game";
@@ -32,13 +34,14 @@ interface Props {
     won: boolean;
     rating: number;
     replayTrace?: PlayerState["lastMatchTrace"];
+    highlights?: RoundHighlight[];
     derbyLabel?: string;
     cheatSuspicionDelta?: number;
     cheatHackDelta?: number;
     cheatMentalDelta?: number;
     scenarioRepDelta?: number;
     scenarioFanDelta?: number;
-    interviewFx: { mental?: number; rep?: number; form?: number };
+    interviewFx: { mental?: number; rep?: number; form?: number; attitudeDelta?: number };
   }) => void;
 }
 
@@ -78,6 +81,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const [ipToast, setIpToast] = useState<string | null>(null);
   const [timeoutUsed, setTimeoutUsed] = useState(false);
   const [timeoutRounds, setTimeoutRounds] = useState(0);
+  const [liveHighlight, setLiveHighlight] = useState<RoundHighlight | null>(null);
   const [log, setLog] = useState<string[]>([]);
 
   // Mini-jeu timing
@@ -122,13 +126,15 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     suspDelta = accumSusp,
     hackDelta = accumHack,
     mentalDelta = accumMental,
-    derbyLabel = hm.derbyLabel
+    derbyLabel = hm.derbyLabel,
+    highlights = trace?.highlights ?? hm.highlights
   ) => {
     pendingResultRef.current = {
       won,
       eloDelta,
       rating,
       replayTrace: trace,
+      highlights,
       derbyLabel,
       cheatSuspicionDelta: onCheatTick ? 0 : suspDelta,
       cheatHackDelta: onCheatTick ? 0 : hackDelta,
@@ -194,15 +200,36 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       if (onCheatTick) onCheatTick(res.cheatImpact.suspicionDelta, res.cheatImpact.hackusationDelta, res.cheatImpact.mentalDelta);
     }
 
+    if (res.highlight) {
+      setLiveHighlight(res.highlight);
+      if (res.highlight.kind === "Ace" || res.highlight.kind === "Ninja Defuse") {
+        playCsfx("major_win");
+      } else {
+        playArenaCue("clutch");
+      }
+    }
+
     setHm(res.next);
     setLog((prev) => [
+      ...(res.highlight ? [`🌟 HIGHLIGHT [${res.highlight.kind}] : ${res.highlight.label}`] : []),
       `${res.wonRound ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${res.pct}%) → ${res.next.us}-${res.next.them}`,
       ...prev
     ].slice(0, 6));
 
     if (res.finished) {
       const f = res.finished;
-      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, nextSusp, nextHack, nextMental, f.derbyLabel);
+      queuePendingCompletion(
+        f.record,
+        f.eloDelta,
+        f.record.won,
+        f.rating,
+        f.trace,
+        nextSusp,
+        nextHack,
+        nextMental,
+        f.derbyLabel,
+        f.highlights ?? f.trace.highlights ?? res.next.highlights
+      );
       return;
     }
 
@@ -242,7 +269,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     setLog((prev) => [res.log, ...prev].slice(0, 6));
     if (res.finished) {
       const f = res.finished;
-      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, accumSusp, accumHack, accumMental, f.derbyLabel);
+      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, accumSusp, accumHack, accumMental, f.derbyLabel, f.highlights ?? f.trace.highlights ?? res.next.highlights);
     }
   };
 
@@ -250,17 +277,23 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     if (cheatActive || accumSusp > 0) return;
     const fin = simulateHeadlessMatchToEnd(hm, state, getRng());
     setHm(fin.next);
-    queuePendingCompletion(fin.record, fin.eloDelta, fin.record.won, fin.rating, fin.trace, accumSusp, accumHack, accumMental, fin.derbyLabel);
+    queuePendingCompletion(fin.record, fin.eloDelta, fin.record.won, fin.rating, fin.trace, accumSusp, accumHack, accumMental, fin.derbyLabel, fin.highlights ?? fin.trace.highlights ?? fin.next.highlights);
   };
 
   const completeWithInterview = (tone: "humble" | "confident" | "trash") => {
     if (submittedRef.current) return;
     submittedRef.current = true;
     const prev = pendingResultRef.current;
-    const fx = tone === "humble" ? { mental: 4, rep: 3 } : tone === "confident" ? { rep: 7, form: 4 } : { rep: 12, mental: -3 };
+    const fx =
+      tone === "humble"
+        ? { mental: 4, rep: 3, attitudeDelta: 4 }
+        : tone === "confident"
+          ? { rep: 7, form: 4, attitudeDelta: 1 }
+          : { rep: 12, mental: -3, attitudeDelta: -8 };
     if (prev) {
       onComplete({
         ...prev,
+        highlights: prev.highlights ?? hm.highlights,
         cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
         cheatHackDelta: onCheatTick ? 0 : accumHack,
         cheatMentalDelta: onCheatTick ? 0 : accumMental,
@@ -276,6 +309,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       eloDelta: fin.eloDelta,
       rating: fin.rating,
       replayTrace: fin.trace,
+      highlights: fin.highlights ?? fin.trace.highlights ?? hm.highlights,
       derbyLabel: fin.derbyLabel,
       cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
       cheatHackDelta: onCheatTick ? 0 : accumHack,
@@ -287,13 +321,34 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     });
   };
 
-  const { eraRules, pickedMap, side, us, them, allies, opps, remainingMaps, phase, teamCash, lossStreak, finalScoreboard, derbyLabel } = hm;
+  const { eraRules, pickedMap, side, us, them, allies, opps, remainingMaps, phase, teamCash, lossStreak, finalScoreboard, derbyLabel, highlights } = hm;
+  const chemV2 = computeTeamChemistryV2(state);
+  const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  const activeBootcamp = state.teamBootcampBuff?.expiresMonthKey === currentMonthKey ? state.teamBootcampBuff : null;
+  const chemBonusText =
+    chemV2.matchBonusPct > 0
+      ? ` +${chemV2.matchBonusPct}%`
+      : chemV2.matchBonusPct < 0
+        ? ` ${chemV2.matchBonusPct}%`
+        : ` (${chemV2.score}%)`;
 
   return (
     <div className="schedule-box" style={{ borderColor: "var(--accent)", marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <strong>🎮 MATCH ROOM 5v5 [{eraRules.engineLabel} {eraRules.format}] — {pickedMap} ({side}) • {us} : {them}</strong>
+          <span
+            className={`tag ${chemV2.matchBonusPct > 0 ? "tag-ok" : chemV2.matchBonusPct < 0 ? "tag-ko" : ""}`}
+            style={{ fontSize: 11, borderColor: chemV2.statusColor, color: chemV2.statusColor }}
+            title={`Team Chemistry V2 : ${chemV2.score}/100 • Tilt Shield : ${chemV2.tiltShieldPct}%`}
+          >
+            🤝 {chemV2.statusLabel}{chemBonusText}
+          </span>
+          {activeBootcamp && (
+            <span className="tag tag-ok" style={{ fontSize: 11 }}>
+              🏕️ Bootcamp +{activeBootcamp.bonusPct}%
+            </span>
+          )}
           {derbyLabel && (
             <span className="tag tag-gold" style={{ fontSize: 11 }}>
               ⚔️ CLASSICO DERBY : {derbyLabel}
@@ -447,6 +502,21 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
 
       {phase === "play" && (
         <div>
+          {liveHighlight && (
+            <div className="match-highlight-banner" role="status">
+              <span className="tag tag-gold">🌟 HIGHLIGHT LIVE • {liveHighlight.kind}</span>
+              <strong>{liveHighlight.label}</strong>
+            </div>
+          )}
+          {highlights.length > 0 && (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+              {highlights.map((hl, idx) => (
+                <span key={`${hl.kind}-${idx}`} className="tag tag-gold" style={{ fontSize: 10.5 }}>
+                  🎬 {hl.kind}
+                </span>
+              ))}
+            </div>
+          )}
           {activeScenario && (
             <div className="schedule-box" style={{ borderLeftColor: "var(--gold)", marginBottom: 10, background: "rgba(250, 204, 21, 0.08)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
@@ -500,6 +570,15 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
           <strong style={{ color: us > them ? "var(--green)" : "var(--red)" }}>
             {us > them ? (isFr ? "🏆 VICTOIRE" : "🏆 VICTORY") : (isFr ? "💔 DÉFAITE" : "💔 DEFEAT")} {us} – {them} ({pickedMap})
           </strong>
+          {highlights.length > 0 && (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+              {highlights.map((hl, idx) => (
+                <span key={`fin-hl-${hl.kind}-${idx}`} className="tag tag-gold" style={{ fontSize: 11 }}>
+                  🎬 {hl.kind} — {hl.label}
+                </span>
+              ))}
+            </div>
+          )}
           <div style={{ display: "flex", flexDirection: "column", gap: 4, margin: "8px 0" }}>
             {finalScoreboard.map((p) => (
               <div key={p.name} className="row" style={{ padding: "4px 8px", fontSize: 12 }}>
@@ -510,9 +589,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
           </div>
           <div className="muted" style={{ marginBottom: 6 }}>{isFr ? "Interview d'après-match :" : "Post-match interview:"}</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button className="btn btn-sm" onClick={() => completeWithInterview("humble")}>{isFr ? "Humble (+Mental, +Rep)" : "Humble (+Mental, +Rep)"}</button>
-            <button className="btn btn-primary btn-sm" onClick={() => completeWithInterview("confident")}>{isFr ? "Confiant (+Rep, +Forme)" : "Confident (+Rep, +Form)"}</button>
-            <button className="btn btn-danger btn-sm" onClick={() => completeWithInterview("trash")}>Trash talk (+12 Rep, -Mental)</button>
+            <button className="btn btn-sm" onClick={() => completeWithInterview("humble")}>{isFr ? "Humble (+Mental, +Rep, +4 Attitude)" : "Humble (+Mental, +Rep, +4 Attitude)"}</button>
+            <button className="btn btn-primary btn-sm" onClick={() => completeWithInterview("confident")}>{isFr ? "Confiant (+Rep, +Forme, +1 Attitude)" : "Confident (+Rep, +Form, +1 Attitude)"}</button>
+            <button className="btn btn-danger btn-sm" onClick={() => completeWithInterview("trash")}>{isFr ? "Trash talk (+12 Rep, -Mental, -8 Attitude)" : "Trash talk (+12 Rep, -Mental, -8 Attitude)"}</button>
           </div>
         </div>
       )}

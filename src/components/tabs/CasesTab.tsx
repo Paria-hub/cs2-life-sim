@@ -8,6 +8,7 @@ import { applyStickerToSkin, openTeamStickerCapsule } from "../../engine/mentors
 import { getSkinMarketSellPrice } from "../../engine/marketAndDeskEngine";
 import { computeSkinPortfolioValue } from "../../engine/charityAndPortfolioEngine";
 import { GENUINE_PIN_DEFS, openGenuinePinCapsule } from "../../engine/standInDerbyPinsEngine";
+import { openPlayoffSouvenirDrop } from "../../engine/signatureAndAwardsEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -303,6 +304,8 @@ function rollFloat(min: number, max: number): number {
   return Math.round((min + Math.random() * (max - min)) * 100) / 100;
 }
 
+const PLAYOFF_SOUVENIR_MAPS = ["Mirage", "Dust2", "Inferno", "Nuke", "Ancient", "Anubis", "Overpass"] as const;
+
 export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mode, setMode] = useState<CaseMode>("official");
 
@@ -445,6 +448,8 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const totalInv = state.skins.reduce((acc, s) => acc + s.value, 0);
   const ownedPinIds = new Set((state.genuinePins ?? []).map((p) => p.id));
+  const souvenirTokens = state.souvenirTokens ?? 0;
+  const playerAutographs = state.playerAutographs ?? [];
 
   return (
     <div className="card">
@@ -505,6 +510,90 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           ))}
         </div>
       )}
+
+      {/* Playoffs Souvenir Packages (Jetons ou $45) */}
+      <div className="schedule-box" style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <div>
+            <strong>📦 Playoffs Souvenir Packages (Jetons: {souvenirTokens})</strong>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Consomme 1 Jeton Souvenir (ou $45) par map Active Duty pour drop un skin Souvenir de Playoffs.
+            </div>
+          </div>
+          <span className={`tag ${souvenirTokens > 0 ? "tag-gold" : ""}`}>
+            {souvenirTokens > 0 ? `🎟️ ${souvenirTokens} Jeton${souvenirTokens > 1 ? "s" : ""} dispo` : "💵 $45 / ouverture"}
+          </span>
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {PLAYOFF_SOUVENIR_MAPS.map((mapName) => (
+            <button
+              key={mapName}
+              type="button"
+              className={`btn btn-sm ${souvenirTokens > 0 ? "btn-primary" : ""}`}
+              disabled={souvenirTokens < 1 && state.money < 45}
+              onClick={() => {
+                const res = openPlayoffSouvenirDrop(state, mapName);
+                if (!res.ok) {
+                  notify(res.msg);
+                  return;
+                }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              📦 {mapName} ({souvenirTokens > 0 ? "1 Jeton" : "$45"})
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Stickers Autographes Joueur */}
+      <div className="schedule-box" style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <div>
+            <strong>✍️ Tes Stickers Autographes Joueur ({playerAutographs.length})</strong>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Gravés automatiquement en atteignant les Playoffs ou le titre en Major Bracket.
+            </div>
+          </div>
+          {playerAutographs.length > 0 && (
+            <span className="tag tag-gold">
+              Valeur totale : {formatMoney(playerAutographs.reduce((acc, a) => acc + a.value, 0))}
+            </span>
+          )}
+        </div>
+        {playerAutographs.length === 0 ? (
+          <div className="muted" style={{ fontSize: 12 }}>
+            Aucun autographe joueur gravé pour l&apos;instant. Atteins les Playoffs Major dans Compétitions !
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 6 }}>
+            {playerAutographs.map((auto) => {
+              const rarityClass = auto.rarity === "Gold" ? "tag-gold" : auto.rarity === "Holo" ? "tag-ok" : "";
+              return (
+                <div key={auto.id} className="row" style={{ gap: 6 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {state.originFlag} {state.name}
+                    </div>
+                    <div className="muted" style={{ fontSize: 11 }}>
+                      {auto.majorName} ({auto.year})
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 4, alignItems: "center", flexShrink: 0 }}>
+                    <span className={`tag ${rarityClass}`} style={{ fontSize: 10 }}>
+                      {auto.rarity}
+                    </span>
+                    <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                      {formatMoney(auto.value)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Valve Genuine Collectible Pins ($25) */}
       <div className="schedule-box" style={{ marginBottom: 14 }}>
