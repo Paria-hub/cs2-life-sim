@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`97` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`98` Vitest tests, `0` build errors).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |
@@ -60,7 +60,7 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 
 ## 4. Quality, Testing & Release
 
-- **Unit Tests**: `npm test` (**Vitest**, `97/97` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–HD).
+- **Unit Tests**: `npm test` (**Vitest**, `98/98` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–HI).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
 
@@ -106,3 +106,4 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots GP–GT (v0.0.1+ Unified Esports Agents, Loan-Sale `sell-on`, `DEADLINE DAY` & 6-Lang Mercato i18n):** `getAgentMercatoPerks` wired onto existing `agentTier` (`0..3`: raise bonus `+4/+8/+15%`, `Trade Block` shield, AI offer boost, `5/10/15%` extension cut), `resolveLoanBuyOption(..., 10|15|25)` (`100%/95%/88%`), live **`⏰ DEADLINE DAY`** banner (`D-X` + `Cap Crunch` clubs in `ContractsTab` & `SocialFeedTab`), 6-lang mercato labels + widened `Sell-on %` select, `95/95` Vitest, bundle **`336.73 kB` / `328.84 KiB < 360 KiB`**, revision `2026-12-26-r75`.
 - **Lots GU–GY (v0.0.1+ `DEADLINE DAY` Bidding Wars, Annual Agent Goal, HoF Records & Complete Mercato i18n):** `pendingBiddingWar` / `resolveBiddingWar` (`+8%/+15%`: Match / Overpay / Walk away), `getAgentAnnualGoal` / `claimAgentAnnualGoal` (bonus + `-3%` extension cut), `totalOrgPrizeMoney` / `sellOnEarnedTotal` / `deadlineDealsCount` counters (`HofTab`), final 6-lang mercato micro-labels + `SocialFeedTab` `DEADLINE DAY` E2E check, `96/96` Vitest, bundle **`338.88 kB` / `330.94 KiB < 360 KiB`**, revision `2026-12-26-r76`.
 - **Lots GZ–HD (v0.0.1+ Pre-Match Press Conference, Captain Monthly Roster Goal & Career JSON Export):** `buildPreMatchPressOutcome` (`MatchRoom` 6 langs, `1×/match`, `𝕏 Pulse` post), `activateCaptainRosterGoal` / `claimCaptainRosterGoal` (`chem`/`rating`/`matches`, anti-farm `+1` match gate, strict `saveManager` fuzzing, real `50M` cap toast), `buildCareerJsonExport` (`HofTab` **`📥 Export JSON`**, filename sanitization + deferred `1s` revoke), RU `Рейтинг ≥ 1.10` & `50M` `overpay` cap test, `97/97` Vitest, bundle **`340.84 kB` / `332.85 KiB < 360 KiB`**, revision `2026-12-26-r77`.
+- **Lots HE–HI (v0.0.1+ `Press` Filter, Captain Leadership Streak & JSON Comparator):** 6-lang `Press` chip (`SocialFeedTab`), `captainGoalsCompleted` `[0, 500]` + **`🎖️ Exemplary Leader (+10%)`** badge at 3 (`ContractsTab`, `HofTab`), strict `parseCareerJsonExport` (`≤ 64 KB`, anti-`__proto__`, `r77` compat) + **`📤 Compare JSON`** (`HofTab`), deferred `1s` `.md` revoke & `NaN`/`-1`/upper-bound `saveManager` fuzz, `98/98` Vitest, bundle **`346.99 kB` / `338.85 KiB < 360 KiB`**, revision `2026-12-26-r78`.

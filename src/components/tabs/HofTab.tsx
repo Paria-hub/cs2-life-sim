@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pickLang } from "../../i18n/uiText";
 import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { buildCareerTimelineEntries, buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
-import { buildCareerEconomySummary, buildCareerJsonExport, buildCareerMarkdownReport } from "../../engine/mercatoEngine";
+import { buildCareerEconomySummary, buildCareerJsonExport, buildCareerMarkdownReport, parseCareerJsonExport, type ParsedCareerComparison } from "../../engine/mercatoEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
@@ -104,6 +104,8 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   const [subtab, setSubtab] = useState<HofSubtab>("global");
   const [compareInput, setCompareInput] = useState("");
   const [friendSnap, setFriendSnap] = useState<CareerCompareSnapshot | null>(null);
+  const [comparedJson, setComparedJson] = useState<ParsedCareerComparison | null>(null);
+  const compareFileRef = useRef<HTMLInputElement | null>(null);
   const [unlockedPerks, setUnlockedPerks] = useState(() => loadUnlockedPerks());
   const [globalRows, setGlobalRows] = useState<HofRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -164,8 +166,75 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
-    setRetiredMsg("📝 Bilan de carrière (.md) téléchargé !");
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setRetiredMsg(pickLang(lang, {
+      fr: "📝 Bilan de carrière (.md) téléchargé !",
+      en: "📝 Career report (.md) downloaded!",
+      es: "📝 Informe de carrera (.md) descargado!",
+      pt: "📝 Relatório de carreira (.md) baixado!",
+      ru: "📝 Отчёт о карьере (.md) загружен!",
+      de: "📝 Karrierebericht (.md) heruntergeladen!"
+    }));
+  };
+
+  const handleCompareJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 65_536) {
+      setRetiredMsg(pickLang(lang, {
+        fr: "❌ Fichier JSON trop volumineux (max 64 Ko).",
+        en: "❌ JSON file too large (max 64 KB).",
+        es: "❌ Archivo JSON demasiado grande (máx. 64 KB).",
+        pt: "❌ Arquivo JSON grande demais (máx. 64 KB).",
+        ru: "❌ Файл JSON слишком большой (макс. 64 КБ).",
+        de: "❌ JSON-Datei zu groß (max. 64 KB)."
+      }));
+      return;
+    }
+    let text = "";
+    try {
+      text = await file.text();
+    } catch {
+      setRetiredMsg(pickLang(lang, {
+        fr: "❌ Impossible de lire le fichier JSON.",
+        en: "❌ Could not read the JSON file.",
+        es: "❌ No se pudo leer el archivo JSON.",
+        pt: "❌ Não foi possível ler o arquivo JSON.",
+        ru: "❌ Не удалось прочитать файл JSON.",
+        de: "❌ JSON-Datei konnte nicht gelesen werden."
+      }));
+      return;
+    }
+    const res = parseCareerJsonExport(text);
+    if (!res.ok) {
+      const errMap: Record<string, string> = {
+        empty: pickLang(lang, { fr: "fichier vide", en: "empty file", es: "archivo vacío", pt: "arquivo vazio", ru: "пустой файл", de: "leere Datei" }),
+        too_large: pickLang(lang, { fr: "max 64 Ko", en: "max 64 KB", es: "máx. 64 KB", pt: "máx. 64 KB", ru: "макс. 64 КБ", de: "max. 64 KB" }),
+        invalid_json: pickLang(lang, { fr: "JSON corrompu", en: "malformed JSON", es: "JSON inválido", pt: "JSON inválido", ru: "ошибка JSON", de: "fehlerhaftes JSON" }),
+        invalid_schema: pickLang(lang, { fr: "schéma incompatible", en: "incompatible schema", es: "esquema incompatible", pt: "esquema incompatível", ru: "неверная схема", de: "inkompatibles Schema" }),
+        missing_sections: pickLang(lang, { fr: "champs manquants", en: "missing fields", es: "campos faltantes", pt: "campos ausentes", ru: "нет нужных полей", de: "fehlende Felder" })
+      };
+      const reason = errMap[res.error] ?? errMap.invalid_json;
+      setRetiredMsg(pickLang(lang, {
+        fr: `❌ Export JSON invalide (${reason}).`,
+        en: `❌ Invalid JSON export (${reason}).`,
+        es: `❌ Exportación JSON inválida (${reason}).`,
+        pt: `❌ Exportação JSON inválida (${reason}).`,
+        ru: `❌ Неверный экспорт JSON (${reason}).`,
+        de: `❌ Ungültiger JSON-Export (${reason}).`
+      }));
+      return;
+    }
+    setComparedJson(res.data);
+    setRetiredMsg(pickLang(lang, {
+      fr: `📤 Carrière comparée chargée : ${res.data.name} (${res.data.year}) !`,
+      en: `📤 Comparison loaded: ${res.data.name} (${res.data.year})!`,
+      es: `📤 Comparación cargada: ${res.data.name} (${res.data.year})!`,
+      pt: `📤 Comparação carregada: ${res.data.name} (${res.data.year})!`,
+      ru: `📤 Карьера для сравнения загружена: ${res.data.name} (${res.data.year})!`,
+      de: `📤 Vergleich geladen: ${res.data.name} (${res.data.year})!`
+    }));
   };
 
   const downloadJsonExport = () => {
@@ -294,6 +363,20 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             onClick={downloadJsonExport}
           >
             📥 {pickLang(lang, { fr: "Export JSON", en: "Export JSON", es: "Exportar JSON", pt: "Exportar JSON", ru: "Экспорт JSON", de: "JSON-Export" })}
+          </button>
+          <input
+            ref={compareFileRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            aria-label={pickLang(lang, { fr: "Importer un JSON de carrière", en: "Import career JSON", es: "Importar JSON de carrera", pt: "Importar JSON de carreira", ru: "Импорт JSON карьеры", de: "Karriere-JSON importieren" })}
+            onChange={(e) => void handleCompareJsonFile(e)}
+          />
+          <button
+            className="btn btn-sm"
+            onClick={() => compareFileRef.current?.click()}
+          >
+            📤 {pickLang(lang, { fr: "Comparer JSON", en: "Compare JSON", es: "Comparar JSON", pt: "Comparar JSON", ru: "Сравнить JSON", de: "JSON vergleichen" })}
           </button>
           <button
             className="btn btn-sm btn-primary"
@@ -494,6 +577,55 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
                   {pickLang(lang, { fr: "Sell-on à encaisser", en: "Sell-on receivable", es: "Por cobrar", pt: "A receber", ru: "К получению", de: "Sell-on Guthaben" })}: {econ.incomingSellOnCount}
                 </span>
               )}
+              {econ.captainGoalsCompleted > 0 && (
+                <span className={`tag ${econ.isExemplaryLeader ? "tag-gold" : ""}`} style={{ fontFamily: "var(--mono)" }}>
+                  {econ.isExemplaryLeader ? "🎖️ " : "🎯 "}
+                  {econ.isExemplaryLeader
+                    ? pickLang(lang, { fr: "Leader Exemplaire (+10%)", en: "Exemplary Leader (+10%)", es: "Líder Ejemplar (+10%)", pt: "Líder Exemplar (+10%)", ru: "Лидер (+10%)", de: "Vorbild-Leader (+10%)" })
+                    : pickLang(lang, { fr: "Obj. Capitaine", en: "Captain goals", es: "Obj. Capitán", pt: "Obj. Capitão", ru: "Цели кап.", de: "Kapitänsziele" })}: {econ.captainGoalsCompleted}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* LOT HG — Face-à-Face Comparateur JSON */}
+      {comparedJson && (() => {
+        const myEcon = buildCareerEconomySummary(state);
+        const rows: Array<{ label: string; mine: string; other: string }> = [
+          { label: "Elo", mine: String(state.elo), other: String(comparedJson.elo) },
+          { label: pickLang(lang, { fr: "Rating", en: "Rating", es: "Rating", pt: "Rating", ru: "Рейтинг", de: "Rating" }), mine: rating.toFixed(2), other: comparedJson.rating.toFixed(2) },
+          { label: "Majors", mine: String(state.majorsWon), other: String(comparedJson.majorsWon) },
+          { label: pickLang(lang, { fr: "Pic Salaire", en: "Peak salary", es: "Récord sal.", pt: "Pico sal.", ru: "Пик ЗП", de: "Rekordgehalt" }), mine: formatMoney(myEcon.careerPeakSalary), other: formatMoney(comparedJson.careerPeakSalary) },
+          { label: pickLang(lang, { fr: "Plus gros buyout", en: "Biggest buyout", es: "Mayor buyout", pt: "Maior buyout", ru: "Макс. выкуп", de: "Größter Buyout" }), mine: formatMoney(myEcon.biggestBuyoutPaid), other: formatMoney(comparedJson.biggestBuyoutPaid) },
+          { label: pickLang(lang, { fr: "Balance Mercato", en: "Market balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" }), mine: formatMoney(myEcon.netMercatoBalance), other: formatMoney(comparedJson.netMercatoBalance) },
+          { label: pickLang(lang, { fr: "Obj. Capitaine", en: "Captain goals", es: "Obj. Capitán", pt: "Obj. Capitão", ru: "Цели кап.", de: "Kapitänsziele" }), mine: String(myEcon.captainGoalsCompleted), other: String(comparedJson.captainGoalsCompleted) }
+        ];
+        return (
+          <div className="schedule-box" style={{ marginBottom: 14, borderLeftColor: "var(--accent)", minWidth: 0, overflowX: "hidden" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+              <strong style={{ overflowWrap: "anywhere" }}>
+                ⚖️ {state.name} vs {comparedJson.name} ({comparedJson.team} · {comparedJson.year})
+              </strong>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setComparedJson(null)}
+                aria-label={pickLang(lang, { fr: "Fermer comparateur", en: "Close comparator", es: "Cerrar comparador", pt: "Fechar comparador", ru: "Закрыть сравнение", de: "Vergleich schließen" })}
+              >
+                ✕
+              </button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
+              {rows.map((r) => (
+                <div key={r.label} className="row" style={{ padding: "4px 8px", flexWrap: "wrap", gap: 6 }}>
+                  <span className="muted">{r.label}</span>
+                  <span style={{ fontFamily: "var(--mono)" }}>
+                    <strong>{r.mine}</strong> <span className="muted">vs</span> <strong>{r.other}</strong>
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         );

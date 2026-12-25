@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
-import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates } from "../../engine/socialFeedEngine";
+import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates, isPressSocialPost } from "../../engine/socialFeedEngine";
 import { runImageRedemptionPr } from "../../engine/hardcoreAndPrEngine";
 import { generateInsiderLeakChoices, publishInsiderLeak } from "../../engine/coachKpiInsiderEngine";
 import { appearOnPodcast } from "../../engine/coachGearPodcastEngine";
@@ -25,7 +25,7 @@ const ROLE_META: Record<SocialPost["role"], { label: string; color: string }> = 
   org: { label: "OFFICIEL", color: "#facc15" }
 };
 
-type FilterId = "all" | SocialPost["category"];
+type FilterId = "all" | "press" | SocialPost["category"];
 
 export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [filter, setFilter] = useState<FilterId>("all");
@@ -34,7 +34,12 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const posts = state.socialFeed && state.socialFeed.length > 0 ? state.socialFeed : generateSocialPulse(state, monthKey);
   const goats = getEraGoatCandidates(state.year);
 
-  const baseVisible = filter === "all" ? posts : posts.filter((p) => p.category === filter);
+  const baseVisible =
+    filter === "all"
+      ? posts
+      : filter === "press"
+        ? posts.filter(isPressSocialPost)
+        : posts.filter((p) => p.category === filter);
   const visible =
     filter !== "mercato" || mercatoSubFilter === "all"
       ? baseVisible
@@ -203,13 +208,19 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           {(
             [
               ["all", pickLang(lang, { fr: "Tout", en: "All", es: "Todo", pt: "Tudo", ru: "Все", de: "Alle" })],
+              ["press", pickLang(lang, { fr: "Presse", en: "Press", es: "Prensa", pt: "Imprensa", ru: "Пресса", de: "Presse" })],
               ["results", pickLang(lang, { fr: "Matchs & Classicos", en: "Matches & Derbies", es: "Partidos y Clásicos", pt: "Jogos e Clássicos", ru: "Матчи и Дерби", de: "Matches & Klassiker" })],
               ["mercato", "Mercato"],
               ["drama", "Drama & Leaks"],
               ["goat", "GOAT"]
             ] as const
           ).map(([id, label]) => {
-            const count = id === "all" ? posts.length : posts.filter((p) => p.category === id).length;
+            const count =
+              id === "all"
+                ? posts.length
+                : id === "press"
+                  ? posts.filter(isPressSocialPost).length
+                  : posts.filter((p) => p.category === id).length;
             const isActive = filter === id;
             return (
               <button

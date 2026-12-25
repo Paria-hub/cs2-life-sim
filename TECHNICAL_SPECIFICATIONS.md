@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`97` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`98` tests Vitest, `0` erreur de build).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |
@@ -60,7 +60,7 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 
 ## 4. Qualité, Tests & Déploiement
 
-- **Tests unitaires** : `npm test` (**Vitest**, `97/97` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–HD).
+- **Tests unitaires** : `npm test` (**Vitest**, `98/98` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–HI).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
 
@@ -106,3 +106,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots GP–GT (v0.0.1+ Agents Esport Unifiés, `sell-on` Vente Prêt, `DEADLINE DAY` & i18n Mercato 6 Langues) :** `getAgentMercatoPerks` branché sur l'agent existant (`0..3` : bonus négo `+4/+8/+15%`, bouclier `Trade Block`, boost offres IA, comm. `5/10/15%` sur prolongation), `resolveLoanBuyOption(..., 10|15|25)` (`100% / 95% / 88%`), bandeau **`⏰ DEADLINE DAY`** (`J-X` + clubs `Cap Crunch` dans `ContractsTab` & `SocialFeedTab`), i18n 6 langues mercato + `Sell-on %` élargi (`minWidth: 165`), `95/95` Vitest, bundle **`336.73 kB` / `328.84 KiB < 360 KiB`**, révision `2026-12-26-r75`.
 - **Lots GU–GY (v0.0.1+ Enchères `DEADLINE DAY`, Objectif Annuel Agent, Records HoF & i18n Mercato Complet) :** `pendingBiddingWar` / `resolveBiddingWar` (`+8%/+15%` : Matcher / Surenchérir / Laisser filer), `getAgentAnnualGoal` / `claimAgentAnnualGoal` (prime + `-3%` comm. prolongation), compteurs `totalOrgPrizeMoney` / `sellOnEarnedTotal` / `deadlineDealsCount` (`HofTab`), derniers micro-labels mercato en 6 langues + check `DEADLINE DAY` dans `SocialFeedTab` E2E, `96/96` Vitest, bundle **`338.88 kB` / `330.94 KiB < 360 KiB`**, révision `2026-12-26-r76`.
 - **Lots GZ–HD (v0.0.1+ Conférence de Presse Pré-Match, Objectif Mensuel Capitaine & Export JSON Carrière) :** `buildPreMatchPressOutcome` (`MatchRoom` 6 langues, `1×/match`, post `𝕏 Pulse`), `activateCaptainRosterGoal` / `claimCaptainRosterGoal` (`chem`/`rating`/`matches`, anti-farm `+1` match requis, sanitisation stricte `saveManager`, crédit réel plafond `50M`), `buildCareerJsonExport` (`HofTab` **`📥 Export JSON`** avec sanitisation nom de fichier + révocation différée `1s`), i18n RU `Рейтинг ≥ 1.10` & test `overpay` `50M`, `97/97` Vitest, bundle **`340.84 kB` / `332.85 KiB < 360 KiB`**, révision `2026-12-26-r77`.
+- **Lots HE–HI (v0.0.1+ Filtre `Presse`, Série Leadership Capitaine & Comparateur JSON) :** filtre rapide `Presse` 6 langues (`SocialFeedTab`), compteur `captainGoalsCompleted` `[0, 500]` + badge **`🎖️ Leader Exemplaire (+10%)`** dès 3 réussites (`ContractsTab`, `HofTab`), `parseCareerJsonExport` strict (`≤ 64 Ko`, anti-`__proto__`, rétrocompat `r77`) + **`📤 Comparer JSON`** (`HofTab`), révocation différée `1s` `.md` & fuzz `NaN`/`-1`/bornes hautes `saveManager`, `98/98` Vitest, bundle **`346.99 kB` / `338.85 KiB < 360 KiB`**, révision `2026-12-26-r78`.

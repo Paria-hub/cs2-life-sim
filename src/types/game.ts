@@ -481,6 +481,7 @@ export interface PlayerState {
     monthKey: string;
     claimed: boolean;
   } | null;
+  captainGoalsCompleted?: number;
   scoutedPlayerNames?: string[];
   deadlineDayUsedKey?: string;
   activeLoans?: Array<{

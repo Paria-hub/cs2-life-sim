@@ -338,30 +338,35 @@ export function getCaptainRosterGoalProgress(state: PlayerState): {
   claimed: boolean;
   bonusBudget: number;
   trustBonus: number;
+  goalsCompleted: number;
+  isExemplaryLeader: boolean;
 } {
   const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const tier = state.contract?.tier ?? 3;
+  const goalsCompleted = Math.min(500, Math.floor(safeNonNegFinite(state.captainGoalsCompleted)));
+  const isExemplaryLeader = goalsCompleted >= 3;
   const baseBonus = tier === 1 ? 50_000 : tier === 2 ? 30_000 : 15_000;
-  const bonusBudget = Math.max(5_000, Math.round(baseBonus * computeEraSalaryMultiplier(state.year)));
+  const leaderMult = isExemplaryLeader ? 1.1 : 1;
+  const bonusBudget = Math.max(5_000, Math.round(baseBonus * leaderMult * computeEraSalaryMultiplier(state.year)));
   const trustBonus = 6;
   const g = state.captainRosterGoal;
   if (!g || g.monthKey !== monthKey) {
-    return { active: false, monthKey, goal: null, current: 0, target: 0, matchesOk: false, met: false, claimed: false, bonusBudget, trustBonus };
+    return { active: false, monthKey, goal: null, current: 0, target: 0, matchesOk: false, met: false, claimed: false, bonusBudget, trustBonus, goalsCompleted, isExemplaryLeader };
   }
   const baseline = typeof g.baselineMatches === "number" && Number.isFinite(g.baselineMatches) && g.baselineMatches >= 0 ? g.baselineMatches : state.matchesPlayed;
   const playedSince = Math.max(0, state.matchesPlayed - baseline);
   if (g.kind === "chem") {
     const cur = computeTeamChemistryV2(state).score;
     const matchesOk = playedSince >= 1;
-    return { active: true, monthKey, goal: g, current: cur, target: g.target, matchesOk, met: cur >= g.target && matchesOk, claimed: g.claimed, bonusBudget, trustBonus };
+    return { active: true, monthKey, goal: g, current: cur, target: g.target, matchesOk, met: cur >= g.target && matchesOk, claimed: g.claimed, bonusBudget, trustBonus, goalsCompleted, isExemplaryLeader };
   }
   if (g.kind === "rating") {
     const cur = Number(getCareerRating(state).toFixed(2));
     const matchesOk = playedSince >= 1;
-    return { active: true, monthKey, goal: g, current: cur, target: g.target, matchesOk, met: cur >= g.target && matchesOk, claimed: g.claimed, bonusBudget, trustBonus };
+    return { active: true, monthKey, goal: g, current: cur, target: g.target, matchesOk, met: cur >= g.target && matchesOk, claimed: g.claimed, bonusBudget, trustBonus, goalsCompleted, isExemplaryLeader };
   }
   const matchesOk = playedSince >= g.target;
-  return { active: true, monthKey, goal: g, current: playedSince, target: g.target, matchesOk, met: matchesOk, claimed: g.claimed, bonusBudget, trustBonus };
+  return { active: true, monthKey, goal: g, current: playedSince, target: g.target, matchesOk, met: matchesOk, claimed: g.claimed, bonusBudget, trustBonus, goalsCompleted, isExemplaryLeader };
 }
 
 export function activateCaptainRosterGoal(
@@ -405,18 +410,22 @@ export function claimCaptainRosterGoal(state: PlayerState): { ok: boolean; next:
   const nextBudget = Math.min(50_000_000, prevBudget + prog.bonusBudget);
   const credited = Math.max(0, nextBudget - prevBudget);
   const budgetNote = credited > 0 ? `+${formatMoney(credited)} budget org` : "budget org au plafond 50M";
+  const nextGoalsCompleted = Math.min(500, prog.goalsCompleted + 1);
+  const unlockedLeaderBadge = !prog.isExemplaryLeader && nextGoalsCompleted >= 3;
+  const leaderSuffix = unlockedLeaderBadge ? " 🎖️ Badge Leader Exemplaire débloqué (+10% bonus org) !" : "";
   return {
     ok: true,
     next: {
       ...state,
       orgBudget: nextBudget,
+      captainGoalsCompleted: nextGoalsCompleted,
       captainRosterGoal: { ...prog.goal, claimed: true },
       contract: {
         ...state.contract,
         trust: clamp(state.contract.trust + prog.trustBonus, 0, 100)
       }
     },
-    msg: `🏆 Objectif capitaine validé : +${prog.trustBonus} Trust & ${budgetNote} !`
+    msg: `🏆 Objectif capitaine validé : +${prog.trustBonus} Trust & ${budgetNote} !${leaderSuffix}`
   };
 }
 
@@ -504,6 +513,8 @@ export function buildCareerEconomySummary(state: PlayerState): {
   totalOrgPrizeMoney: number;
   sellOnEarnedTotal: number;
   deadlineDealsCount: number;
+  captainGoalsCompleted: number;
+  isExemplaryLeader: boolean;
   movesCount: number;
   activeLoansCount: number;
   activeSellOnCount: number;
@@ -519,6 +530,7 @@ export function buildCareerEconomySummary(state: PlayerState): {
   const totalOrgPrizeMoney = Math.round(safeNonNegFinite(state.totalOrgPrizeMoney));
   const sellOnEarnedTotal = Math.round(safeNonNegFinite(state.sellOnEarnedTotal));
   const deadlineDealsCount = Math.round(safeNonNegFinite(state.deadlineDealsCount));
+  const captainGoalsCompleted = Math.min(500, Math.floor(safeNonNegFinite(state.captainGoalsCompleted)));
   const styleBadge: "econome" | "galactique" | "mercenaire" | "equilibre" =
     val.netMercatoBalance <= -200_000
       ? "galactique"
@@ -534,6 +546,8 @@ export function buildCareerEconomySummary(state: PlayerState): {
     totalOrgPrizeMoney,
     sellOnEarnedTotal,
     deadlineDealsCount,
+    captainGoalsCompleted,
+    isExemplaryLeader: captainGoalsCompleted >= 3,
     movesCount,
     activeLoansCount: (state.activeLoans ?? []).length,
     activeSellOnCount: Object.keys(state.sellOnClauses ?? {}).length,
@@ -2912,6 +2926,7 @@ export function buildCareerMarkdownReport(state: PlayerState): string {
     `- **Palmarès :** ${state.majorsWon} Major(s) · ${state.mvps} MVP(s) · ${state.sTierWins} S-Tier`,
     `- **Attitude :** ${state.attitudeScore ?? 78}% · **Pins :** ${state.genuinePins?.length ?? 0} · **Autographes :** ${state.playerAutographs?.length ?? 0}`,
     `- **Némésis :** ${(state.nemesisNames ?? []).join(", ") || "Aucun"}`,
+    `- **Objectifs Capitaine :** ${Math.min(500, Math.floor(safeNonNegFinite(state.captainGoalsCompleted)))}${Math.floor(safeNonNegFinite(state.captainGoalsCompleted)) >= 3 ? " 🎖️ [Leader Exemplaire]" : ""}`,
     "",
     "## Frise Chronologique",
     ...timeline.map((r) => `- **${r.year}** — ${r.team} (${r.role}, ${r.rating.toFixed(2)} R)${r.titles.length ? ` · Titres: ${r.titles.join(", ")}` : ""}${r.milestones.length ? ` · ${r.milestones.join(" · ")}` : ""}`),
@@ -3007,6 +3022,7 @@ export function buildCareerJsonExport(state: PlayerState): string {
       totalOrgPrizeMoney: econ.totalOrgPrizeMoney,
       sellOnEarnedTotal: econ.sellOnEarnedTotal,
       deadlineDealsCount: econ.deadlineDealsCount,
+      captainGoalsCompleted: econ.captainGoalsCompleted,
       netMercatoBalance: econ.netMercatoBalance,
       activeLoansCount: econ.activeLoansCount,
       activeSellOnCount: econ.activeSellOnCount,
@@ -3015,6 +3031,88 @@ export function buildCareerJsonExport(state: PlayerState): string {
     }
   };
   return JSON.stringify(payload, null, 2);
+}
+
+export interface ParsedCareerComparison {
+  name: string;
+  team: string;
+  role: string;
+  year: number;
+  elo: number;
+  rating: number;
+  majorsWon: number;
+  careerPeakSalary: number;
+  biggestBuyoutPaid: number;
+  netMercatoBalance: number;
+  captainGoalsCompleted: number;
+}
+
+const MAX_CAREER_JSON_BYTES = 65_536;
+
+function cleanPlainString(raw: unknown, fallback: string, maxLen: number): string {
+  if (typeof raw !== "string") return fallback;
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "")
+    .trim()
+    .slice(0, maxLen);
+  return cleaned || fallback;
+}
+
+function clampFiniteInt(raw: unknown, fallback: number, min: number, max: number): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(raw)));
+}
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return Boolean(v && typeof v === "object" && !Array.isArray(v));
+}
+
+export function parseCareerJsonExport(
+  rawText: string
+): { ok: true; data: ParsedCareerComparison } | { ok: false; error: string } {
+  if (typeof rawText !== "string" || rawText.trim().length === 0) {
+    return { ok: false, error: "empty" };
+  }
+  if (rawText.length > MAX_CAREER_JSON_BYTES || new TextEncoder().encode(rawText).length > MAX_CAREER_JSON_BYTES) {
+    return { ok: false, error: "too_large" };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return { ok: false, error: "invalid_json" };
+  }
+  const hasOwn = (obj: Record<string, unknown>, key: string) => Object.prototype.hasOwnProperty.call(obj, key);
+  if (!isPlainRecord(parsed) || !hasOwn(parsed, "schema") || parsed.schema !== "cs2-life-sim-career-export-v1") {
+    return { ok: false, error: "invalid_schema" };
+  }
+  const identity = hasOwn(parsed, "identity") && isPlainRecord(parsed.identity) ? parsed.identity : null;
+  const career = hasOwn(parsed, "career") && isPlainRecord(parsed.career) ? parsed.career : null;
+  const economy = hasOwn(parsed, "economy") && isPlainRecord(parsed.economy) ? parsed.economy : null;
+  if (!identity || !career || !economy || !hasOwn(identity, "name") || !hasOwn(career, "elo") || !hasOwn(economy, "netMercatoBalance")) {
+    return { ok: false, error: "missing_sections" };
+  }
+  const rawRating = hasOwn(career, "rating") ? career.rating : 0;
+  const rating = typeof rawRating === "number" && Number.isFinite(rawRating)
+    ? Math.max(0, Math.min(5, Number(rawRating.toFixed(2))))
+    : 0;
+
+  return {
+    ok: true,
+    data: {
+      name: cleanPlainString(hasOwn(identity, "name") ? identity.name : "", "Rival", 24),
+      team: cleanPlainString(hasOwn(identity, "team") ? identity.team : "", "—", 48),
+      role: cleanPlainString(hasOwn(identity, "role") ? identity.role : "", "Entry", 16),
+      year: clampFiniteInt(hasOwn(identity, "year") ? identity.year : 2026, 2026, 2012, 2099),
+      elo: clampFiniteInt(hasOwn(career, "elo") ? career.elo : 0, 0, 0, 10_000),
+      rating,
+      majorsWon: clampFiniteInt(hasOwn(career, "majorsWon") ? career.majorsWon : 0, 0, 0, 200),
+      careerPeakSalary: clampFiniteInt(hasOwn(economy, "careerPeakSalary") ? economy.careerPeakSalary : 0, 0, 0, 5_000_000),
+      biggestBuyoutPaid: clampFiniteInt(hasOwn(economy, "biggestBuyoutPaid") ? economy.biggestBuyoutPaid : 0, 0, 0, 50_000_000),
+      netMercatoBalance: clampFiniteInt(hasOwn(economy, "netMercatoBalance") ? economy.netMercatoBalance : 0, 0, -500_000_000, 500_000_000),
+      captainGoalsCompleted: clampFiniteInt(hasOwn(economy, "captainGoalsCompleted") ? economy.captainGoalsCompleted : 0, 0, 0, 500)
+    }
+  };
 }
 
 export function buildMercatoCsv(history: MercatoHistoryItem[] | undefined): string {

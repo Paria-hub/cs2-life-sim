@@ -4,6 +4,15 @@ import { getHackusationStage } from "./integrityEngine";
 
 export const MAX_SOCIAL_POSTS = 60;
 
+export function isPressSocialPost(p: SocialPost): boolean {
+  return (
+    p.handle === "@HLTVPress" ||
+    p.handle === "@HLTVconfirmed" ||
+    p.id.startsWith("press-") ||
+    p.id.startsWith("nem-match-")
+  );
+}
+
 export function getEraGoatCandidates(year: number): string[] {
   if (year <= 2014) return ["GeT_RiGhT", "f0rest", "kennyS", "Olofmeister", "JW"];
   if (year <= 2016) return ["coldzera", "FalleN", "olofmeister", "GeT_RiGhT", "s1mple"];

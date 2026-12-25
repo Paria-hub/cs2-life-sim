@@ -171,8 +171,35 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
       raw.month = 1;
       raw.day = 28;
       raw.agentTier = 3;
+      raw.captainGoalsCompleted = 3;
       raw.sellOnEarnedTotal = 60000;
       raw.deadlineDealsCount = 2;
+      raw.socialFeed = [
+        {
+          id: "press-e2e-1",
+          author: "HLTV Press Desk",
+          handle: "@HLTVPress",
+          role: "journalist",
+          verified: true,
+          category: "results",
+          date: "28/02/2025",
+          text: "PRESS_E2E_CONF_OK",
+          likes: 1200,
+          retweets: 300
+        },
+        {
+          id: "merc-e2e-1",
+          author: "HLTV.org",
+          handle: "@HLTVorg",
+          role: "journalist",
+          verified: true,
+          category: "mercato",
+          date: "28/02/2025",
+          text: "MERCATO_E2E_HIDE_ON_PRESS",
+          likes: 900,
+          retweets: 200
+        }
+      ];
       raw.pendingBiddingWar = {
         rivalTeam: "MOUZ",
         targetName: "StarTarget",
@@ -206,10 +233,16 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/DEADLINE DAY|ДЕДЛАЙН/i).first()).toBeVisible();
     await expect(page.getByText(/BIDDING WAR|ENCHÈRE|PUJA|LEILÃO|ТОРГИ|BIETERGEFECHT/i)).toBeVisible();
     await expect(page.getByText(/Agent annual goal|Objectif annuel agent|Meta anual agente|Цель агента|Agent-Jahresziel/i)).toBeVisible();
+    await expect(page.getByText(/Leader Exemplaire|Exemplary Leader|Líder Ejemplar|Лидер \(\+10%\)|Vorbild-Leader/i).first()).toBeVisible();
     await expect(page.getByLabel(/Clause revente vente|Sale sell-on %/i)).toBeVisible();
-    // Verify DEADLINE DAY banner also renders cleanly in SocialFeedTab (𝕏 Pulse) without overflow
+    // Verify DEADLINE DAY banner & Press filter chip isolate @HLTVPress and exclude mercato @HLTVorg in SocialFeedTab
     await page.getByRole("tab", { name: /Pulse|𝕏|Social/i }).first().click();
     await expect(page.getByText(/DEADLINE DAY|ДЕДЛАЙН/i).first()).toBeVisible();
+    const pressChip = page.getByRole("button", { name: /Presse|Press|Prensa|Imprensa|Пресса/i }).first();
+    await expect(pressChip).toBeVisible();
+    await pressChip.click();
+    await expect(page.getByText("PRESS_E2E_CONF_OK")).toBeVisible();
+    await expect(page.getByText("MERCATO_E2E_HIDE_ON_PRESS")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
     await page.getByRole("tab", { name: /Contracts|Contrats|Contratos|Контракты|Verträge/i }).first().click();
     await expect(page.getByRole("button", { name: /Baisse salaire \(-20%\)|Take -20% paycut/i })).toBeVisible();
@@ -266,6 +299,30 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     expect(jsonObj.economy?.biggestBuyoutPaid).toBe(420000);
     expect(jsonObj.economy?.sellOnEarnedTotal).toBe(60000);
     expect(jsonObj.economy?.deadlineDealsCount).toBe(2);
+    // Verify Compare JSON import & side-by-side face-to-face card without overflow
+    const sampleExport = JSON.stringify({
+      schema: "cs2-life-sim-career-export-v1",
+      identity: { name: "RivalJSON", team: "MOUZ", role: "AWPer", year: 2027 },
+      career: { elo: 3400, rating: 1.28, majorsWon: 2 },
+      economy: { careerPeakSalary: 18000, biggestBuyoutPaid: 650000, netMercatoBalance: 120000, captainGoalsCompleted: 4 }
+    });
+    await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+      name: "rival-export.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(sampleExport, "utf8")
+    });
+    await expect(page.getByText(/vs RivalJSON/i)).toBeVisible();
+    await expect(page.getByText("3400", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+    await page.getByRole("button", { name: /Fermer comparateur|Close comparator|Cerrar comparador|Fechar comparador|Закрыть сравнение|Vergleich schließen/i }).click();
+    await expect(page.getByText(/vs RivalJSON/i)).toHaveCount(0);
+    // Reject invalid JSON gracefully without crashing
+    await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+      name: "bad.json",
+      mimeType: "application/json",
+      buffer: Buffer.from('{"schema":"bad"}', "utf8")
+    });
+    await expect(page.getByText(/invalide|Invalid|inválida|Неверный|Ungültiger/i).first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
     expect(errors).toEqual([]);

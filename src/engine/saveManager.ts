@@ -233,7 +233,7 @@ export function migrateRawSaveRecord(input: Record<string, unknown>): Record<str
   return { ...doc, schemaVersion: CURRENT_SCHEMA_VERSION };
 }
 
-function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
+export function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
   const raw = migrateRawSaveRecord(input);
   const stats = (raw.stats && typeof raw.stats === "object" && !Array.isArray(raw.stats)) ? (raw.stats as Record<string, unknown>) : {};
   const rawMonth = safeInt(raw.month, 0, -1200, 1200);
@@ -1173,6 +1173,10 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
         claimed: Boolean(obj.claimed)
       };
     })(),
+    captainGoalsCompleted:
+      typeof raw.captainGoalsCompleted === "number" && Number.isFinite(raw.captainGoalsCompleted) && raw.captainGoalsCompleted > 0
+        ? safeInt(raw.captainGoalsCompleted, 0, 0, 500)
+        : 0,
     captainMovesCount: typeof raw.captainMovesCount === "number" ? safeInt(raw.captainMovesCount, 0, 0, 200) : 0,
     nemesisNames: Array.isArray(raw.nemesisNames)
       ? (raw.nemesisNames as unknown[])

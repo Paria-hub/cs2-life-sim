@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r77";
+export const PATCH_REVISION = "2026-12-26-r78";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Filtre Presse 𝕏 Pulse, Série de Leadership Capitaine & Comparateur JSON : Nouveau filtre Presse dans 𝕏 Pulse (conférences @HLTVPress, Nemesis & HLTV) ; compteur cumulatif d'objectifs capitaine avec badge 🎖️ Leader Exemplaire à 3 réussites (+10% bonus budget org) ; nouveau bouton 📤 Comparer JSON dans HoF pour importer en sécurité un export et comparer deux carrières face à face ; révocation différée 1s sur l'export .md.",
+        "𝕏 Pulse Press Filter, Captain Leadership Streak & JSON Career Comparator: New Press chip in 𝕏 Pulse (@HLTVPress pressers, Nemesis & HLTV news); cumulative captain goals counter unlocking 🎖️ Exemplary Leader at 3 (+10% org budget bonus); new 📤 Compare JSON button in HoF to safely import an export and compare two careers side-by-side; deferred 1s URL revoke on .md export.",
+        "Filtro Prensa 𝕏 Pulse, Racha de Liderazgo y Comparador JSON: Nueva pestaña Prensa en 𝕏 Pulse; contador acumulativo de objetivos capitán con insignia 🎖️ Líder Ejemplar a los 3 (+10% bono org); nuevo botón 📤 Comparar JSON en HoF para comparar dos carreras con validación estricta.",
+        "Filtro Imprensa 𝕏 Pulse, Série de Liderança e Comparador JSON: Novo filtro Imprensa no 𝕏 Pulse; contador de objetivos capitão liberando 🎖️ Líder Exemplar aos 3 (+10% bônus org); novo botão 📤 Comparar JSON no HoF com validação estrita.",
+        "Фильтр Пресса в 𝕏 Pulse, Серия лидерства капитана и Сравнение JSON: Новый фильтр Пресса в 𝕏 Pulse; счётчик целей капитана с бейджем 🎖️ Лидер на 3 целях (+10% бонус бюджета); новая кнопка 📤 Сравнить JSON в HoF с безопасной проверкой.",
+        "𝕏 Pulse Presse-Filter, Kapitäns-Führungsserie & JSON-Vergleich: Neuer Presse-Filter in 𝕏 Pulse; kumulativer Kapitänsziel-Zähler mit 🎖️ Vorbild-Leader ab 3 (+10% Vereinsbonus); neuer Button 📤 JSON vergleichen im HoF mit strenger Prüfung."
+      ),
       item(
         "new",
         "Conférence de Presse Pré-Match, Objectif Mensuel Capitaine & Export JSON Carrière : Choisis ta posture avant le match (Respectueux / Confiant / Trash-talk, 1×/match) pour ajuster hype, fans, mental et générer un post 𝕏 Pulse ; le Capitaine peut activer 1 objectif mensuel de roster (Chimie ≥ 75%, Rating ≥ 1.12 ou 3 matchs joués) pour +6 Trust et un bonus budget org ; nouveau bouton 📥 Export JSON dans HoF (identité, palmarès, seed & records éco) ; traduction russe Рейтинг ≥ 1.10.",

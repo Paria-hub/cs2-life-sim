@@ -21,7 +21,7 @@
 
 ## 2. Техническая архитектура, TypeScript и PWA
 
-Стек: **Vite + React 18 + строгий TypeScript** (`97` тест Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Стек: **Vite + React 18 + строгий TypeScript** (`98` тест Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Строгий TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — все ✅ включены.
 - **Установка PWA (Android / iOS / ПК)**: `manifest.webmanifest`, иконки PNG `192×192` и `512×512`, Service Worker (`public/sw.js`) для оффлайн-игры, кнопка `📲 Установить` и адаптивная мобильная вёрстка (`≤ 640px`, `safe-area-inset-*`).
@@ -33,7 +33,7 @@
 1. **Создатель и 4 слота**: 8 эпох (`2013–2027+`), 6 регионов, 6 ролей (включая секретного `Coach`), защита рероллов от F5.
 2. **Соревнования**: `Match Room 5v5` (Veto, Knife, 48 сценариев Роль × Карта, система честности), `FACEIT`, `ESEA`, `LAN / Cups`, `Структура` и `Академии`.
 3. **Сцена HLTV и Медиа**: Топ-32 по годам + декабрьский архив HLTV, `480/480` реальных составов, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Кейсы`, `Чёрный рынок` и `Зал славы`.
-4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`97/97` PASS) + автодеплой на GitHub Pages.
+4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`98/98` PASS) + автодеплой на GitHub Pages.
 
 
 ---
@@ -77,3 +77,4 @@
 - **Lots GP–GT (v0.0.1+ Единые агенты, `sell-on` при продаже, `DEADLINE DAY` и i18n 6 языков):** `getAgentMercatoPerks` в `agentTier` (`0..3`), `resolveLoanBuyOption(..., 10|15|25)` (`100%/95%/88%`), баннер `⏰ DEADLINE DAY` (`ContractsTab` + `SocialFeedTab`) и метки меркато на 6 языках; `95/95` Vitest, бандл **`336.73 kB` / `328.84 KiB`**, ревизия `2026-12-26-r75`.
 - **Lots GU–GY (v0.0.1+ Торги `DEADLINE DAY`, Годовая цель агента, Рекорды HoF и полный i18n):** `pendingBiddingWar` / `resolveBiddingWar` (`+8%/+15%`), `getAgentAnnualGoal` / `claimAgentAnnualGoal` (`-3%` ком.), `totalOrgPrizeMoney` / `sellOnEarnedTotal` / `deadlineDealsCount` (`HofTab`) и последние метки меркато на 6 языках; `96/96` Vitest, бандл **`338.88 kB` / `330.94 KiB`**, ревизия `2026-12-26-r76`.
 - **Lots GZ–HD (v0.0.1+ Пресс-конференция перед матчем, Цель капитана на месяц и Экспорт JSON):** `buildPreMatchPressOutcome` (`MatchRoom` 6 языков, `1×/матч`), `activateCaptainRosterGoal` / `claimCaptainRosterGoal` (защита `+1` матч, строгая проверка `saveManager`, лимит `50M`), `buildCareerJsonExport` (`HofTab` **`📥 Экспорт JSON`**), перевод `Рейтинг ≥ 1.10` и тест `overpay` `50M`; `97/97` Vitest, бандл **`340.84 kB` / `332.85 KiB`**, ревизия `2026-12-26-r77`.
+- **Lots HE–HI (v0.0.1+ Фильтр `Пресса`, Серия лидерства и Сравнение JSON):** фильтр `Пресса` 6 языков (`SocialFeedTab`), `captainGoalsCompleted` + **`🎖️ Лидер (+10%)`** на 3 целях (`ContractsTab`, `HofTab`), строгий `parseCareerJsonExport` (`≤ 64 КБ`, anti-`__proto__`) + **`📤 Сравнить JSON`** и fuzz `NaN`/`-1` `saveManager`; `98/98` Vitest, бандл **`346.99 kB` / `338.85 KiB`**, ревизия `2026-12-26-r78`.

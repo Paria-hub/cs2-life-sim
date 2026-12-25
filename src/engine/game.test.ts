@@ -17,10 +17,11 @@ import {
   getStorageQuotaSnapshot,
   loadFromSlot,
   migrateRawSaveRecord,
+  normalizeLegacySave,
   saveToSlot
 } from "./saveManager";
 import { canUseCheatToggle, computeCheatRoundImpact, getCheatContextMultiplier, getHackusationStage, recordBannedCareerInShame } from "./integrityEngine";
-import { appendSocialPosts, getEraGoatCandidates, MAX_SOCIAL_POSTS } from "./socialFeedEngine";
+import { appendSocialPosts, getEraGoatCandidates, isPressSocialPost, MAX_SOCIAL_POSTS } from "./socialFeedEngine";
 import { isProNicknameTaken } from "./nicknameGuard";
 import { getActiveMapPoolForDate, getMatchRulesForDate } from "../data/mapPoolsByEra";
 import { getCareerObjectives } from "../data/objectivesData";
@@ -118,6 +119,7 @@ import {
   getLoanRecallFee,
   getStructureSalaryCap,
   getTeamCapSnapshot,
+  parseCareerJsonExport,
   renegotiatePlayerContract,
   resolveLoanBuyOption,
   resolveMercatoDrama,
@@ -202,7 +204,7 @@ import {
 } from "./signatureAndAwardsEngine";
 import { createSeededRng, stepSeededRng } from "./seedRngEngine";
 import { assertCareerInvariants, deriveCareerPhase } from "./stateInvariantsGuard";
-import type { PlayerState, RoleId } from "../types/game";
+import type { PlayerState, RoleId, SocialPost } from "../types/game";
 
 function makeMemoryStorage() {
   const store = new Map<string, string>();
@@ -4760,5 +4762,135 @@ describe("QA Red-Team Regression Guards", () => {
     expect(parsed.economy.totalOrgPrizeMoney).toBe(250_000);
     expect(parsed.economy.sellOnEarnedTotal).toBe(45_000);
     expect(parsed.economy.deadlineDealsCount).toBe(2);
+  });
+
+  it("Lots HE-HI (r78): Captain leadership streak (+10% Leader Exemplaire), strict parseCareerJsonExport & saveManager edge fuzz", () => {
+    const base = createNewCareer({ name: "LeadCap", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const st: PlayerState = {
+      ...base,
+      year: 2026,
+      month: 3,
+      day: 10,
+      runSeed: "SEED-R78",
+      elo: 3200,
+      captainRank: true,
+      captainGoalsCompleted: 2,
+      matchesPlayed: 10,
+      ratingSum: 12.2,
+      orgBudget: 1_000_000,
+      careerPeakSalary: 16_000,
+      biggestBuyoutPaid: 500_000,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 10_000, yearsTotal: 2,
+        monthsLeft: 18, monthsPlayed: 6, matchesInTeam: 10, trust: 70, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "h_1", name: "Hm1", flag: "🇫🇷", role: "Support", age: 24, affinity: 80, rating: 1.1 },
+          { id: "h_2", name: "Hm2", flag: "🇩🇰", role: "Entry", age: 23, affinity: 80, rating: 1.12 },
+          { id: "h_3", name: "Hm3", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 80, rating: 1.12 },
+          { id: "h_4", name: "Hm4", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 80, rating: 1.15 }
+        ]
+      }
+    };
+
+    // 1. Unlock Exemplary Leader badge at 3rd completed captain goal (+10% org bonus on subsequent goals)
+    const beforeBonus = getCaptainRosterGoalProgress(st).bonusBudget;
+    const g3 = activateCaptainRosterGoal(st, "rating");
+    expect(g3.ok).toBe(true);
+    const c3 = claimCaptainRosterGoal({ ...g3.next, matchesPlayed: 11, ratingSum: 13.4 });
+    expect(c3.ok).toBe(true);
+    expect(c3.next.captainGoalsCompleted).toBe(3);
+    expect(c3.msg).toMatch(/Leader Exemplaire/);
+    const afterProg = getCaptainRosterGoalProgress(c3.next);
+    expect(afterProg.isExemplaryLeader).toBe(true);
+    expect(afterProg.bonusBudget).toBeGreaterThan(beforeBonus);
+
+    // Persists across club switch (career leadership stat) & reflected in economy summary / JSON export
+    const switched = applyClubChangeReset("Team Vitality", { ...c3.next, contract: { ...c3.next.contract!, teamName: "NAVI" } });
+    expect(switched.captainGoalsCompleted).toBe(3);
+    expect(buildCareerEconomySummary(switched).isExemplaryLeader).toBe(true);
+
+    // 2. Round-trip buildCareerJsonExport -> parseCareerJsonExport + backward-compat r77 & security fuzz
+    const exported = buildCareerJsonExport(c3.next);
+    const okParsed = parseCareerJsonExport(exported);
+    expect(okParsed.ok).toBe(true);
+    if (okParsed.ok) {
+      expect(okParsed.data.name).toBe("LeadCap");
+      expect(okParsed.data.elo).toBe(3200);
+      expect(okParsed.data.careerPeakSalary).toBe(16_000);
+      expect(okParsed.data.biggestBuyoutPaid).toBe(500_000);
+      expect(okParsed.data.captainGoalsCompleted).toBe(3);
+    }
+
+    // r77 payload without captainGoalsCompleted remains valid (defaults to 0)
+    const legacyPayload = JSON.parse(exported);
+    delete legacyPayload.economy.captainGoalsCompleted;
+    const okLegacy = parseCareerJsonExport(JSON.stringify(legacyPayload));
+    expect(okLegacy.ok).toBe(true);
+    if (okLegacy.ok) expect(okLegacy.data.captainGoalsCompleted).toBe(0);
+
+    // Invalid / oversized / malicious payloads
+    expect(parseCareerJsonExport("").ok).toBe(false);
+    expect(parseCareerJsonExport("{bad json").ok).toBe(false);
+    expect(parseCareerJsonExport(JSON.stringify({ schema: "wrong" })).ok).toBe(false);
+    expect(parseCareerJsonExport(JSON.stringify({ schema: "cs2-life-sim-career-export-v1", identity: {} })).ok).toBe(false);
+    expect(parseCareerJsonExport(JSON.stringify({ schema: "cs2-life-sim-career-export-v1", identity: {}, career: {}, economy: {} })).ok).toBe(false);
+    expect(parseCareerJsonExport(" ".repeat(70_000)).ok).toBe(false);
+    const protoRaw = '{"schema":"cs2-life-sim-career-export-v1","__proto__":{"polluted":1},"identity":{"name":"Bob\\n\\u0000\\u0085\\u200B\\u202EEvil","team":"MOUZ","year":2026},"career":{"elo":999999,"rating":9.5,"majorsWon":-2},"economy":{"careerPeakSalary":-50,"biggestBuyoutPaid":999999999,"netMercatoBalance":0}}';
+    const protoRes = parseCareerJsonExport(protoRaw);
+    expect(protoRes.ok).toBe(true);
+    if (protoRes.ok) {
+      expect(protoRes.data.name).toBe("BobEvil");
+      expect(protoRes.data.elo).toBe(10_000);
+      expect(protoRes.data.rating).toBe(5);
+      expect(protoRes.data.majorsWon).toBe(0);
+      expect(protoRes.data.careerPeakSalary).toBe(0);
+      expect(protoRes.data.biggestBuyoutPaid).toBe(50_000_000);
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    }
+
+    // 2b. Math.floor parity (2.6 must NOT unlock Exemplary Leader prematurely) & markdown report parity
+    expect(getCaptainRosterGoalProgress({ ...st, captainGoalsCompleted: 2.6 }).isExemplaryLeader).toBe(false);
+    expect(buildCareerEconomySummary({ ...st, captainGoalsCompleted: 2.6 }).captainGoalsCompleted).toBe(2);
+    expect(buildCareerMarkdownReport(c3.next)).toMatch(/Objectifs Capitaine.*3.*Leader Exemplaire/);
+
+    // 2c. isPressSocialPost strict classification (no mercato / AC / GOAT false positives)
+    const samplePost = (id: string, handle: string, role: SocialPost["role"], category: SocialPost["category"]) => ({
+      id, author: "Test", handle, role, verified: true, category, date: "10/04/2026", text: "x", likes: 1, retweets: 1
+    });
+    expect(isPressSocialPost(samplePost("press-2026-3-1-trashtalk", "@HLTVPress", "journalist", "results"))).toBe(true);
+    expect(isPressSocialPost(samplePost("nem-match-2026-3-1-100", "@HLTVorg", "journalist", "drama"))).toBe(true);
+    expect(isPressSocialPost(samplePost("pod-2026-04-1", "@HLTVconfirmed", "journalist", "drama"))).toBe(true);
+    expect(isPressSocialPost(samplePost("merc-1", "@HLTVorg", "journalist", "mercato"))).toBe(false);
+    expect(isPressSocialPost(samplePost("goat-1", "@CSPulseData", "analyst", "goat"))).toBe(false);
+    expect(isPressSocialPost(samplePost("ac-1", "@DemoWatchAC", "journalist", "drama"))).toBe(false);
+
+    // 3. Explicit r77 Round 2 saveManager edge fuzz (direct normalizeLegacySave for NaN, -1, upper bounds & cap)
+    const migratedNan = normalizeLegacySave({
+      ...st,
+      matchesPlayed: 999_999,
+      captainGoalsCompleted: 999,
+      captainRosterGoal: { kind: "matches", target: 99, baselineMatches: Number.NaN, monthKey: "2026-04", claimed: false }
+    });
+    expect(migratedNan.matchesPlayed).toBe(50_000);
+    expect(migratedNan.captainGoalsCompleted).toBe(500);
+    expect(migratedNan.captainRosterGoal).toBeNull();
+    saveToSlot(2, {
+      ...st,
+      captainRosterGoal: { kind: "matches", target: 99, baselineMatches: -1, monthKey: "2026-04", claimed: false }
+    });
+    expect(loadFromSlot(2)?.captainRosterGoal).toBeNull();
+    saveToSlot(2, {
+      ...st,
+      matchesPlayed: 10,
+      captainRosterGoal: { kind: "rating", target: 9.9, baselineMatches: 5, monthKey: "2026-04", claimed: false }
+    });
+    expect(loadFromSlot(2)?.captainRosterGoal?.target).toBe(1.5);
+    saveToSlot(2, {
+      ...st,
+      matchesPlayed: 10,
+      captainRosterGoal: { kind: "matches", target: 99, baselineMatches: 5, monthKey: "2026-04", claimed: false }
+    });
+    expect(loadFromSlot(2)?.captainRosterGoal?.target).toBe(10);
   });
 });

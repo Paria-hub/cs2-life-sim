@@ -998,8 +998,19 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         de: "Monatsziel des Kaders"
                       })} ({rGoal.monthKey})
                     </strong>
-                    <span className="muted" style={{ fontSize: 11 }}>
-                      +{rGoal.trustBonus} {pickLang(lang, { fr: "Trust", en: "Trust", es: "Trust", pt: "Trust", ru: "Доверие", de: "Vertrauen" })} • +{formatMoney(rGoal.bonusBudget)} {pickLang(lang, { fr: "org", en: "org", es: "club", pt: "org", ru: "орг", de: "Org" })}
+                    <span className="muted" style={{ fontSize: 11, display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
+                      {rGoal.isExemplaryLeader ? (
+                        <span className="tag tag-gold" style={{ fontSize: 10 }}>
+                          🎖️ {pickLang(lang, { fr: "Leader Exemplaire (+10%)", en: "Exemplary Leader (+10%)", es: "Líder Ejemplar (+10%)", pt: "Líder Exemplar (+10%)", ru: "Лидер (+10%)", de: "Vorbild-Leader (+10%)" })}
+                        </span>
+                      ) : (
+                        <span className="tag" style={{ fontSize: 10 }}>
+                          {rGoal.goalsCompleted}/3 {pickLang(lang, { fr: "validés", en: "done", es: "hechos", pt: "feitos", ru: "готово", de: "erledigt" })}
+                        </span>
+                      )}
+                      <span>
+                        +{rGoal.trustBonus} {pickLang(lang, { fr: "Trust", en: "Trust", es: "Trust", pt: "Trust", ru: "Доверие", de: "Vertrauen" })} • +{formatMoney(rGoal.bonusBudget)} {pickLang(lang, { fr: "org", en: "org", es: "club", pt: "org", ru: "орг", de: "Org" })}
+                      </span>
                     </span>
                   </div>
                   {!rGoal.active || !rGoal.goal ? (
