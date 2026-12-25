@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { getEraTeams, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
@@ -47,6 +48,15 @@ import {
   requestCaptainCoachChange,
   startProTryout
 } from "../../engine/captainAndTryoutEngine";
+import {
+  buildProMarketProfile,
+  computeTeamMercatoNeeds,
+  ensureOrgBudget,
+  executeBuyoutOr2TeamTrade,
+  execute3TeamTrade,
+  findCompatibleThirdTeam,
+  resolvePendingMercatoProposal
+} from "../../engine/mercatoEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -324,6 +334,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const chemistry = chemV2 ? chemV2.score : 0;
   const evalInfo = contract ? getCoachEval(contract.trust) : null;
 
+  const [mercatoTarget, setMercatoTarget] = useState<string>("");
+  const [mercatoSellIds, setMercatoSellIds] = useState<string[]>([]);
+  const [mercatoCashOffer, setMercatoCashOffer] = useState<number>(0);
+  const [mercatoThirdTeam, setMercatoThirdTeam] = useState<string>("");
+  const [showThirdTeam, setShowThirdTeam] = useState<boolean>(false);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
       {/* Valeur Marchande & Étoiles */}
@@ -383,6 +399,49 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         </div>
       )}
+
+      {/* LOT DU — Proposition IA entrante (visible même sans brassard) */}
+      {state.pendingMercatoProposal && (() => {
+        const prop = state.pendingMercatoProposal;
+        return (
+          <div className="card" style={{ borderLeft: "3px solid var(--gold, #f59e0b)", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                <strong style={{ fontSize: 13.5, overflowWrap: "anywhere" }}>📨 Proposition Mercato IA</strong>
+                <span className="tag tag-gold">{prop.mode === "3team" ? "3 Équipes" : "2 Équipes"}</span>
+              </div>
+              <div style={{ fontSize: 12.5, overflowWrap: "anywhere" }}>{prop.summary}</div>
+              <div className="muted" style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>{prop.reason}</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxWidth: "100%", boxSizing: "border-box" }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
+                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "accept"))}
+                >
+                  ✅ Accepter
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
+                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "counter"))}
+                >
+                  💰 Contre-offrir (+80k)
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
+                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "decline"))}
+                >
+                  ❌ Refuser
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Contrat Actuel */}
       {contract ? (
@@ -821,6 +880,284 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   ))}
                 </div>
               </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* LOT DU — Bureau Mercato FM / NBA 2K (Buyout, 2 & 3 Équipes) */}
+      {contract && state.captainRank && (() => {
+        const market = buildProMarketProfile(state);
+        const orgBudget = ensureOrgBudget(state);
+        const targets = Object.values(market)
+          .filter((p) => p.teamName !== contract.teamName)
+          .sort((a, b) => b.buyout - a.buyout);
+        const selectedTarget =
+          targets.find((p) => p.name === mercatoTarget) ?? targets[0] ?? null;
+        const activeSellIds = mercatoSellIds.filter((id) =>
+          contract.teammates.some((m) => m.id === id)
+        );
+        const sellerNeeds = selectedTarget
+          ? computeTeamMercatoNeeds(state, selectedTarget.teamName, market)
+          : null;
+        const thirdTeamOptions = getEraTeams(state.year).filter(
+          (t) => t.name !== contract.teamName && t.name !== selectedTarget?.teamName
+        );
+        const recentHistory = (state.mercatoHistory ?? []).slice(0, 3);
+        const trendLabel =
+          selectedTarget?.formTrend === "rising"
+            ? "📈 rising"
+            : selectedTarget?.formTrend === "declining"
+              ? "📉 declining"
+              : "➖ prime";
+
+        return (
+          <div
+            className="card"
+            style={{
+              borderLeft: "3px solid var(--accent, #38bdf8)",
+              minWidth: 0,
+              maxWidth: "100%",
+              boxSizing: "border-box"
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 15, overflowWrap: "anywhere" }}>
+                🏢 Mercato FM / NBA 2K (Buyout, 2 &amp; 3 Équipes)
+              </h3>
+              <span className="tag tag-ok" style={{ maxWidth: "100%", boxSizing: "border-box" }}>
+                Trésorerie Org : {formatMoney(orgBudget)}
+              </span>
+            </div>
+
+            {selectedTarget ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                  <label className="muted" style={{ fontSize: 11.5 }}>Joueur cible</label>
+                  <select
+                    value={selectedTarget.name}
+                    onChange={(e) => setMercatoTarget(e.target.value)}
+                    style={{
+                      width: "100%",
+                      maxWidth: "100%",
+                      boxSizing: "border-box",
+                      padding: "6px 8px",
+                      borderRadius: 6,
+                      fontSize: 12.5
+                    }}
+                  >
+                    {targets.map((p) => (
+                      <option key={`${p.name}-${p.teamName}`} value={p.name}>
+                        {`${p.name} (${p.teamName} · ${p.role} · ${p.stars}★ · ${p.contractMonthsLeft}m · Pot ${p.potential.toFixed(2)} · Buyout ${formatMoney(p.buyout)})`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {sellerNeeds && (
+                  <div className="schedule-box" style={{ marginBottom: 0, padding: "8px 10px", boxSizing: "border-box", maxWidth: "100%" }}>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 12 }}>
+                      <span style={{ overflowWrap: "anywhere" }}>
+                        Besoins <strong>{selectedTarget.teamName}</strong> :{" "}
+                        <strong>{sellerNeeds.neededRoles.join(" / ") || "—"}</strong>
+                      </span>
+                      <span className="tag">{trendLabel}</span>
+                      <span className="muted">Déclin : {selectedTarget.declineAge} ans</span>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+                  <div className="muted" style={{ fontSize: 11.5 }}>
+                    Inclure 1 ou 2 coéquipiers dans le package ({activeSellIds.length}/2)
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxWidth: "100%", boxSizing: "border-box" }}>
+                    {contract.teammates.map((mate) => {
+                      const checked = activeSellIds.includes(mate.id);
+                      const disabled = !checked && activeSellIds.length >= 2;
+                      return (
+                        <label
+                          key={mate.id}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "5px 8px",
+                            borderRadius: 6,
+                            border: "1px solid rgba(255,255,255,0.14)",
+                            fontSize: 12,
+                            cursor: disabled ? "not-allowed" : "pointer",
+                            opacity: disabled ? 0.55 : 1,
+                            maxWidth: "100%",
+                            boxSizing: "border-box"
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={disabled}
+                            onChange={() => {
+                              setMercatoSellIds((prev) => {
+                                const cleaned = prev.filter((id) =>
+                                  contract.teammates.some((m) => m.id === id)
+                                );
+                                if (cleaned.includes(mate.id)) {
+                                  return cleaned.filter((id) => id !== mate.id);
+                                }
+                                if (cleaned.length >= 2) return cleaned;
+                                return [...cleaned, mate.id];
+                              });
+                            }}
+                          />
+                          <span style={{ overflowWrap: "anywhere" }}>
+                            {mate.flag} {mate.name} ({mate.role} · {mate.rating.toFixed(2)} R)
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", maxWidth: "100%", boxSizing: "border-box" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 140, flex: "1 1 160px", maxWidth: "100%", boxSizing: "border-box" }}>
+                    <label className="muted" style={{ fontSize: 11.5 }}>Cash offert ($)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={10000}
+                      value={mercatoCashOffer}
+                      onChange={(e) => setMercatoCashOffer(Math.max(0, Number(e.target.value) || 0))}
+                      style={{
+                        width: "100%",
+                        maxWidth: "100%",
+                        boxSizing: "border-box",
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        fontSize: 12.5
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
+                    onClick={() => {
+                      const res = executeBuyoutOr2TeamTrade(
+                        state,
+                        selectedTarget.name,
+                        activeSellIds,
+                        mercatoCashOffer
+                      );
+                      applyEngineAction(res);
+                      if (res.ok) {
+                        setMercatoSellIds([]);
+                        setMercatoCashOffer(0);
+                      }
+                    }}
+                  >
+                    💸 Buyout / Trade 2 Équipes
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
+                    onClick={() => {
+                      setShowThirdTeam(true);
+                      const found = findCompatibleThirdTeam(
+                        state,
+                        selectedTarget.name,
+                        activeSellIds
+                      );
+                      if (found) {
+                        setMercatoThirdTeam(found.teamName);
+                        notify(
+                          `🔗 3e équipe compatible : ${found.teamName} (pont : ${found.sendToB.name})`
+                        );
+                      } else {
+                        notify("Aucune 3e équipe auto-compatible trouvée — choisis-la manuellement.");
+                      }
+                    }}
+                  >
+                    🔗 + Ajouter 3e équipe
+                  </button>
+                </div>
+
+                {(showThirdTeam || mercatoThirdTeam) && (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", maxWidth: "100%", boxSizing: "border-box" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: "1 1 180px", minWidth: 160, maxWidth: "100%", boxSizing: "border-box" }}>
+                      <label className="muted" style={{ fontSize: 11.5 }}>Équipe C (optionnel)</label>
+                      <select
+                        value={mercatoThirdTeam}
+                        onChange={(e) => setMercatoThirdTeam(e.target.value)}
+                        style={{
+                          width: "100%",
+                          maxWidth: "100%",
+                          boxSizing: "border-box",
+                          padding: "6px 8px",
+                          borderRadius: 6,
+                          fontSize: 12.5
+                        }}
+                      >
+                        <option value="">— Choisir Équipe C —</option>
+                        {thirdTeamOptions.map((t) => (
+                          <option key={t.name} value={t.name}>
+                            {t.country} {t.name} (T{t.tier})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
+                      disabled={!mercatoThirdTeam}
+                      onClick={() => {
+                        const res = execute3TeamTrade(
+                          state,
+                          selectedTarget.name,
+                          mercatoThirdTeam,
+                          activeSellIds,
+                          mercatoCashOffer
+                        );
+                        applyEngineAction(res);
+                        if (res.ok) {
+                          setMercatoSellIds([]);
+                          setMercatoCashOffer(0);
+                          setMercatoThirdTeam("");
+                          setShowThirdTeam(false);
+                        }
+                      }}
+                    >
+                      💣 Boucler Trade 3 Équipes
+                    </button>
+                  </div>
+                )}
+
+                {recentHistory.length > 0 && (
+                  <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                    <div className="muted" style={{ fontSize: 11.5 }}>Historique récent Mercato</div>
+                    {recentHistory.map((item) => (
+                      <div
+                        key={item.id}
+                        className="schedule-box"
+                        style={{
+                          marginBottom: 0,
+                          padding: "5px 8px",
+                          fontSize: 11.5,
+                          overflowWrap: "anywhere",
+                          boxSizing: "border-box",
+                          maxWidth: "100%"
+                        }}
+                      >
+                        <span className="muted">[{String(item.month + 1).padStart(2, "0")}/{item.year}]</span>{" "}
+                        {item.summary}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="muted" style={{ fontSize: 12 }}>Aucune cible disponible sur le marché.</div>
             )}
           </div>
         );

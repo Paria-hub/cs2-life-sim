@@ -5,6 +5,7 @@ import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesDa
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { buildCareerTimelineEntries, buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
+import { buildCareerMarkdownReport } from "../../engine/mercatoEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
@@ -152,6 +153,20 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
     }
   };
 
+  const downloadMarkdownReport = () => {
+    const md = buildCareerMarkdownReport(state);
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cs2-life-sim-${state.name.toLowerCase()}-${state.year}.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setRetiredMsg("📝 Bilan de carrière (.md) téléchargé !");
+  };
+
   useEffect(() => {
     let active = true;
     const headers = { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}` };
@@ -242,6 +257,12 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             onClick={() => void copyShareableSummary()}
           >
             📋 Copier Résumé (𝕏 / Discord)
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={downloadMarkdownReport}
+          >
+            📝 Bilan .md
           </button>
           <button
             className="btn btn-sm btn-primary"

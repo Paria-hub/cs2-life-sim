@@ -60,6 +60,7 @@ import { tickGamingHouseUpgradesMonthly } from "./engine/overwatchAndUpgradesEng
 import { tickVipFanClubMonthly } from "./engine/merchAndFanClubEngine";
 import { applyDerbyOutcome, recordCareerHighlight } from "./engine/standInDerbyPinsEngine";
 import { evaluateBehaviorConsequences, resolveCriticalDialogue, rollCriticalDialogue } from "./engine/chemistryAndAttitudeEngine";
+import { tickAutonomousAiMercato } from "./engine/mercatoEngine";
 import { tickSignatureDropMonthly } from "./engine/signatureAndAwardsEngine";
 import { getCareerRating } from "./engine/utils";
 import {
@@ -740,7 +741,8 @@ export function App() {
     const afterGhUpgrades = tickGamingHouseUpgradesMonthly(afterMercatoAi.next);
     const afterVipClub = tickVipFanClubMonthly(afterGhUpgrades.next);
     const afterSignature = tickSignatureDropMonthly(afterVipClub.next);
-    const afterDialogue = rollCriticalDialogue(afterSignature.next, "monthly");
+    const afterAiMercato = tickAutonomousAiMercato(afterSignature.next);
+    const afterDialogue = rollCriticalDialogue(afterAiMercato.next, "monthly");
     const afterBehavior = evaluateBehaviorConsequences(afterDialogue);
     const cleanBehaviorNext =
       afterBehavior.next.contract === null && afterBehavior.next.pendingCriticalDialogue

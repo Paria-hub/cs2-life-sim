@@ -402,6 +402,48 @@ export interface PlayerState {
   nemesisNames?: string[];
   teamCoachName?: string;
   lastTryoutMonthKey?: string;
+  orgBudget?: number;
+  proMarket?: Record<string, {
+    name: string;
+    teamName: string;
+    role: RoleId;
+    age: number;
+    rating: number;
+    potential: number;
+    peakAge: number;
+    declineAge: number;
+    formTrend: "rising" | "prime" | "declining";
+    contractMonthsLeft: number;
+    salary: number;
+    buyout: number;
+    stars: number;
+  }>;
+  pendingMercatoProposal?: {
+    id: string;
+    mode: "2team" | "3team";
+    initiatorTeam: string;
+    thirdTeam?: string;
+    giveToPlayerName: string;
+    giveToPlayerTeam: string;
+    giveToPlayerRole: RoleId;
+    giveToPlayerStars: number;
+    giveToPlayerMonthsLeft: number;
+    giveToPlayerSalary: number;
+    askFromPlayerIds: string[];
+    askFromPlayerNames: string[];
+    cashDelta: number;
+    summary: string;
+    reason: string;
+    createdMonthKey: string;
+  } | null;
+  mercatoHistory?: Array<{
+    id: string;
+    year: number;
+    month: number;
+    mode: "buyout" | "sell" | "2team" | "3team" | "ai_trade" | "counter";
+    summary: string;
+  }>;
+  duoPactActive?: boolean;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";

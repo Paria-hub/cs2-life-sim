@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots DU–DZ (`r61` Mercato FM/NBA 2K Buyout, Besoins IA, Trades 2 & 3 Équipes, IA↔IA Autonome, Potentiel/Déclin, Pacte Duo & Export `.md`) | 🟢 **GO** (1 S1, 2 S2, 2 S3 & 1 S4 corrigés ; Vitest 81/81, Build 0 err / 370.97 KiB, Playwright 12/12).
 - **2026-12-25** | `v0.0.1+` Lots DP–DT (`r60` Rivalités Nemesis, Tryout Cooldown & Watch Party Event, Frise Chronologique HoF & Veto Intelligent) | 🟢 **GO** (0 S1, 0 S2, 2 S3 & 1 S4 corrigés ; Vitest 80/80, Build 0 err / 367.92 KiB, Playwright 12/12).
 - **2026-12-25** | `v0.0.1+` Lots DI–DO (`r59` Pouvoir du Capitaine Kick/Trade/Coach & Mutinerie, Major BO3 Veto/Timeout/Cérémonie, Tryouts 3 matchs & Bonus Fidélité, Watch Parties & Collabs Pro, Carte HLTV PNG V2 & Raccourcis MatchRoom) | 🟢 **GO** (0 S1, 0 S2, 1 S3 & 1 S4 corrigés ; Vitest 79/79, Build 0 err / 365.92 KiB, Playwright 12/12).
 - **2026-12-25** | `v0.0.1+` Lots CZ–DG (`r58` Team Chemistry 2.0, Dialogues & Bench/Kick Star, Merch Signature, MatchRoom V3 Highlights, HLTV Top 20, Autographes/Souvenirs & Mobile UX) | 🟢 **GO** (2 S1, 1 S3, 3 S4 corrigés & ré-audités ; Vitest 78/78, Build 0 err / 365.07 KiB, Playwright 12/12).

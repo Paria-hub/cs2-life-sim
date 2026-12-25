@@ -1,0 +1,674 @@
+import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
+import { getTeamRosterForYear } from "../data/rostersByEra";
+import { getMajorRosterLockStatus } from "./grandSlamAndCareerProEngine";
+import { buildCareerTimelineEntries } from "./captainAndTryoutEngine";
+import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
+import { appendSocialPosts } from "./socialFeedEngine";
+import { clamp, formatMoney, getCareerRating } from "./utils";
+import type { PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
+
+export type ProMarketEntry = NonNullable<PlayerState["proMarket"]>[string];
+export type MercatoProposal = NonNullable<PlayerState["pendingMercatoProposal"]>;
+export type MercatoHistoryItem = NonNullable<PlayerState["mercatoHistory"]>[number];
+
+export interface TeamMercatoNeeds {
+  teamName: string;
+  tier: 1 | 2 | 3;
+  orgBudget: number;
+  neededRoles: RoleId[];
+  targetPlayerNames: string[];
+  tradablePlayerNames: string[];
+}
+
+const ALL_ROLES: RoleId[] = ["AWPer", "IGL", "Entry", "Lurker", "Support"];
+
+export function computeEraBuyoutMultiplier(year: number): number {
+  if (year <= 2014) return 0.16;
+  if (year <= 2016) return 0.28;
+  if (year <= 2019) return 0.48;
+  if (year <= 2022) return 0.72;
+  if (year <= 2024) return 0.88;
+  return 1.05;
+}
+
+export function ratingToStars(rating: number): number {
+  if (rating >= 1.24) return 5;
+  if (rating >= 1.15) return 4;
+  if (rating >= 1.07) return 3;
+  if (rating >= 0.99) return 2;
+  return 1;
+}
+
+export function getDefaultOrgBudget(tier: 1 | 2 | 3, year: number): number {
+  const mult = computeEraBuyoutMultiplier(year);
+  const base = tier === 1 ? 1_850_000 : tier === 2 ? 520_000 : 120_000;
+  return Math.round(base * mult);
+}
+
+export function ensureOrgBudget(state: PlayerState): number {
+  if (typeof state.orgBudget === "number" && Number.isFinite(state.orgBudget)) {
+    return Math.max(0, Math.round(state.orgBudget));
+  }
+  const tier = (state.contract?.tier ?? 3) as 1 | 2 | 3;
+  return getDefaultOrgBudget(tier, state.year);
+}
+
+export function computePlayerBuyout(
+  rating: number,
+  potential: number,
+  age: number,
+  stars: number,
+  contractMonthsLeft: number,
+  year: number
+): number {
+  const mult = computeEraBuyoutMultiplier(year);
+  const starBase = [90_000, 210_000, 520_000, 1_150_000, 2_350_000][clamp(stars - 1, 0, 4)]!;
+  const ratingFactor = clamp(rating / 1.12, 0.75, 1.38);
+  const potBonus = potential > rating ? 1 + (potential - rating) * 0.95 : 1;
+  const ageFactor = age <= 21 ? 1.22 : age <= 26 ? 1.05 : age <= 29 ? 0.86 : 0.62;
+  const contractFactor = 0.65 + (clamp(contractMonthsLeft, 6, 36) / 36) * 0.6;
+  return Math.max(15_000, Math.round((starBase * ratingFactor * potBonus * ageFactor * contractFactor * mult) / 1000) * 1000);
+}
+
+export function buildProMarketProfile(state: PlayerState): Record<string, ProMarketEntry> {
+  const existing = state.proMarket ?? {};
+  const result: Record<string, ProMarketEntry> = { ...existing };
+  const eraTeams = getEraTeams(state.year);
+  const rng = stepSeededRng(state.runSeed, state.year * 13 + 7);
+
+  for (const team of eraTeams) {
+    const liveRoster = state.worldState?.rosters?.[team.name];
+    const eraRoster = getTeamRosterForYear(team.name, state.year) ?? [];
+    const roster = (liveRoster && liveRoster.length > 0 ? liveRoster : eraRoster);
+    for (const p of roster) {
+      const key = p.name.toLowerCase();
+      if (result[key]) {
+        continue;
+      }
+      const age = randIntWithRng(rng, 17, 31);
+      const peakAge = randIntWithRng(rng, 22, 26);
+      const declineAge = randIntWithRng(rng, 28, 33);
+      const potential = Number(clamp(p.rating + (age < peakAge ? 0.05 + rng() * 0.14 : rng() * 0.03), 1.0, 1.42).toFixed(2));
+      const contractMonthsLeft = randIntWithRng(rng, 12, 36);
+      const stars = ratingToStars(p.rating);
+      const salaryRule = TIER_CONTRACT_RULES[team.tier as 1 | 2 | 3] ?? TIER_CONTRACT_RULES[3];
+      const salary = Math.round(salaryRule.salaryRange[0] + (stars / 5) * (salaryRule.salaryRange[1] - salaryRule.salaryRange[0]));
+      const formTrend: ProMarketEntry["formTrend"] = age < peakAge ? "rising" : age >= declineAge ? "declining" : "prime";
+      result[key] = {
+        name: p.name,
+        teamName: team.name,
+        role: p.role,
+        age,
+        rating: p.rating,
+        potential,
+        peakAge,
+        declineAge,
+        formTrend,
+        contractMonthsLeft,
+        salary,
+        buyout: computePlayerBuyout(p.rating, potential, age, stars, contractMonthsLeft, state.year),
+        stars
+      };
+    }
+  }
+  return result;
+}
+
+export function tickProPlayerDevelopment(state: PlayerState, customRng?: () => number): PlayerState {
+  const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 17 + state.month);
+  const market = buildProMarketProfile(state);
+  const nextMarket: Record<string, ProMarketEntry> = {};
+
+  for (const [k, p] of Object.entries(market)) {
+    let rating = p.rating;
+    let formTrend: ProMarketEntry["formTrend"] = "prime";
+    if (p.age < p.peakAge) {
+      const grow = rng() < 0.58 ? 0.01 * (p.potential > rating ? 1.5 : 0.4) : rng() < 0.2 ? -0.005 : 0;
+      rating = clamp(Number((rating + grow).toFixed(3)), 0.85, p.potential);
+      formTrend = "rising";
+    } else if (p.age >= p.declineAge) {
+      const drop = rng() < 0.55 ? 0.012 : 0.004;
+      rating = clamp(Number((rating - drop).toFixed(3)), 0.82, 1.38);
+      formTrend = "declining";
+    } else {
+      const wobble = (rng() - 0.5) * 0.016;
+      rating = clamp(Number((rating + wobble).toFixed(3)), 0.85, Math.max(p.potential, p.rating));
+      formTrend = "prime";
+    }
+
+    const monthsLeft = p.contractMonthsLeft <= 1 ? 24 : p.contractMonthsLeft - 1;
+    const stars = ratingToStars(rating);
+    const buyout = computePlayerBuyout(rating, p.potential, p.age, stars, monthsLeft, state.year);
+    nextMarket[k] = { ...p, rating, formTrend, contractMonthsLeft: monthsLeft, stars, buyout };
+  }
+
+  return { ...state, proMarket: nextMarket };
+}
+
+export function computeTeamMercatoNeeds(
+  state: PlayerState,
+  teamName: string,
+  marketInput?: Record<string, ProMarketEntry>
+): TeamMercatoNeeds {
+  const market = marketInput ?? buildProMarketProfile(state);
+  const teamDef = getEraTeams(state.year).find((t) => t.name === teamName);
+  const tier = (teamDef?.tier ?? 2) as 1 | 2 | 3;
+  const members = Object.values(market).filter((p) => p.teamName === teamName);
+
+  const presentRoles = new Set(members.map((m) => m.role));
+  const missingRoles = ALL_ROLES.filter((r) => !presentRoles.has(r));
+  const agingRoles = members.filter((m) => m.age >= m.declineAge).map((m) => m.role);
+  const neededRoles = Array.from(new Set([...missingRoles, ...agingRoles])).slice(0, 3);
+  if (neededRoles.length === 0 && members.length > 0) {
+    const weakest = [...members].sort((a, b) => a.rating - b.rating)[0]!;
+    neededRoles.push(weakest.role);
+  }
+
+  const tradablePlayerNames = [...members]
+    .sort((a, b) => a.rating - b.rating || b.age - a.age)
+    .slice(0, 2)
+    .map((m) => m.name);
+
+  const targetPlayerNames = Object.values(market)
+    .filter((p) => p.teamName !== teamName && neededRoles.includes(p.role) && p.rating >= (tier === 1 ? 1.12 : 1.0))
+    .sort((a, b) => b.potential + b.rating - (a.potential + a.rating))
+    .slice(0, 4)
+    .map((p) => p.name);
+
+  return {
+    teamName,
+    tier,
+    orgBudget: teamName === state.contract?.teamName ? ensureOrgBudget(state) : getDefaultOrgBudget(tier, state.year),
+    neededRoles,
+    targetPlayerNames,
+    tradablePlayerNames
+  };
+}
+
+function appendHistory(state: PlayerState, mode: MercatoHistoryItem["mode"], summary: string): MercatoHistoryItem[] {
+  const entry: MercatoHistoryItem = {
+    id: `mh_${state.year}_${state.month}_${(state.mercatoHistory?.length ?? 0)}_${Date.now() % 10000}`,
+    year: state.year,
+    month: state.month,
+    mode,
+    summary
+  };
+  return [entry, ...(state.mercatoHistory ?? [])].slice(0, 24);
+}
+
+function makeFillerMate(state: PlayerState, role: RoleId, idx: number): Teammate {
+  return {
+    id: `acad_${state.year}_${state.month}_${idx}`,
+    name: `Academy #${idx + 1}`,
+    flag: state.originFlag,
+    role,
+    age: 18,
+    affinity: 60,
+    rating: 0.98
+  };
+}
+
+function mateToValue(m: Teammate, market: Record<string, ProMarketEntry>, year: number): number {
+  const found = market[m.name.toLowerCase()];
+  if (found) return found.buyout;
+  const stars = ratingToStars(m.rating);
+  return computePlayerBuyout(m.rating, m.rating + 0.04, m.age, stars, 18, year);
+}
+
+export function executeBuyoutOr2TeamTrade(
+  state: PlayerState,
+  targetName: string,
+  sellIds: string[],
+  cashOffer: number
+): { ok: boolean; next: PlayerState; refusedForNeed?: boolean; msg: string } {
+  const contract = state.contract;
+  if (!contract || !state.captainRank) {
+    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour piloter le mercato." };
+  }
+  const lock = getMajorRosterLockStatus(state.year, state.month);
+  if (lock.locked) {
+    return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
+  }
+
+  const market = buildProMarketProfile(state);
+  const target = market[targetName.toLowerCase()];
+  if (!target || target.teamName === contract.teamName) {
+    return { ok: false, next: state, msg: "Joueur cible introuvable dans une autre équipe." };
+  }
+
+  const budget = ensureOrgBudget(state);
+  const cleanCash = Math.max(0, Math.round(cashOffer));
+  if (cleanCash > budget) {
+    return { ok: false, next: state, msg: `Budget insuffisant (${formatMoney(budget)} dispo < ${formatMoney(cleanCash)}).` };
+  }
+
+  const departing = contract.teammates.filter((m) => sellIds.includes(m.id));
+  if (departing.length > 2) return { ok: false, next: state, msg: "Max 2 joueurs inclus par package." };
+  if (departing.length === 0 && contract.teammates.length >= 4) {
+    return { ok: false, next: state, msg: "Effectif 5/5 plein : vends ou trade 1–2 joueurs pour faire de la place." };
+  }
+
+  const needsB = computeTeamMercatoNeeds(state, target.teamName, market);
+  const tradeValue = departing.reduce((sum, m) => sum + mateToValue(m, market, state.year), 0);
+  const totalOffer = tradeValue + cleanCash;
+  const needMatched = departing.length === 0 || departing.some((m) => needsB.neededRoles.includes(m.role));
+
+  if (departing.length > 0 && !needMatched && totalOffer < target.buyout * 1.18) {
+    return {
+      ok: false,
+      next: state,
+      refusedForNeed: true,
+      msg: `${target.teamName} refuse : ils cherchent ${needsB.neededRoles.join("/")} — essaie un Trade à 3 Équipes !`
+    };
+  }
+  if (totalOffer < target.buyout * 0.92) {
+    return {
+      ok: false,
+      next: state,
+      msg: `Offre trop basse (${formatMoney(totalOffer)} < buyout ${formatMoney(target.buyout)}).`
+    };
+  }
+
+  const incomingMate: Teammate = {
+    id: `buy_${target.name.toLowerCase().replace(/[^a-z0-9]/g, "")}_${state.year}`,
+    name: target.name,
+    flag: state.originFlag,
+    role: target.role,
+    age: target.age,
+    affinity: 62,
+    rating: target.rating
+  };
+
+  let nextMates = [...contract.teammates.filter((m) => !sellIds.includes(m.id)), incomingMate];
+  let fillerIdx = 0;
+  while (nextMates.length < 4) {
+    nextMates.push(makeFillerMate(state, departing[fillerIdx]?.role ?? "Support", fillerIdx));
+    fillerIdx++;
+  }
+
+  const nextMarket: Record<string, ProMarketEntry> = { ...market };
+  nextMarket[target.name.toLowerCase()] = { ...target, teamName: contract.teamName };
+  const sacrificedNames: string[] = [];
+  for (const d of departing) {
+    sacrificedNames.push(d.name);
+    if (nextMarket[d.name.toLowerCase()]) {
+      nextMarket[d.name.toLowerCase()] = { ...nextMarket[d.name.toLowerCase()]!, teamName: target.teamName };
+    }
+  }
+
+  const nextNemesis = [...(state.nemesisNames ?? [])];
+  for (const d of departing) {
+    if ((d.rating >= 1.12 || d.affinity >= 70) && !nextNemesis.includes(d.name)) {
+      nextNemesis.unshift(d.name);
+    }
+  }
+
+  const mode: MercatoHistoryItem["mode"] = departing.length > 0 ? "2team" : "buyout";
+  const yearsLeft = Math.max(1, Math.round(target.contractMonthsLeft / 12));
+  const summary =
+    departing.length > 0
+      ? `2-Team Trade : ${target.name} (${target.stars}★, contrat hérité ${yearsLeft}a / ${target.contractMonthsLeft}m) ↔ ${sacrificedNames.join(" + ")} + ${formatMoney(cleanCash)}`
+      : `Buyout payé : ${target.name} (${target.stars}★, ${formatMoney(cleanCash)}, contrat hérité ${target.contractMonthsLeft}m)`;
+
+  const post: SocialPost = {
+    id: `mercato-2t-${state.year}-${state.month}-${target.name}-${state.fans}`,
+    author: "OverDrive",
+    handle: "@ABOverDrive",
+    role: "insider",
+    verified: true,
+    category: "mercato",
+    text: `🚨 SOURCES : ${contract.teamName} boucle ${summary} !`,
+    likes: 2800,
+    retweets: 740,
+    date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+  };
+
+  const cashBack = Math.min(Math.max(0, tradeValue - target.buyout), Math.round(needsB.orgBudget * 0.4));
+  return {
+    ok: true,
+    next: {
+      ...state,
+      orgBudget: Math.max(0, budget - cleanCash + cashBack),
+      proMarket: nextMarket,
+      nemesisNames: nextNemesis.slice(0, 12),
+      mercatoHistory: appendHistory(state, mode, summary),
+      socialFeed: appendSocialPosts(state.socialFeed, [post]),
+      contract: { ...contract, teammates: nextMates.slice(0, 4) }
+    },
+    msg: `✅ ${summary}`
+  };
+}
+
+export function findCompatibleThirdTeam(
+  state: PlayerState,
+  targetName: string,
+  sendIds: string[]
+): { teamName: string; sendToB: ProMarketEntry } | null {
+  const myTeam = state.contract?.teamName;
+  const market = buildProMarketProfile(state);
+  const target = market[targetName.toLowerCase()];
+  if (!target || !myTeam) return null;
+
+  const needsB = computeTeamMercatoNeeds(state, target.teamName, market);
+  const mySending = (state.contract?.teammates ?? []).filter((m) => sendIds.includes(m.id));
+  const myRoles = new Set(mySending.map((m) => m.role));
+
+  for (const t of getEraTeams(state.year)) {
+    if (t.name === myTeam || t.name === target.teamName) continue;
+    const needsC = computeTeamMercatoNeeds(state, t.name, market);
+    const wantsOurs = myRoles.size === 0 || [...myRoles].some((r) => needsC.neededRoles.includes(r));
+    if (!wantsOurs) continue;
+    const bridge = Object.values(market).find(
+      (p) => p.teamName === t.name && needsB.neededRoles.includes(p.role) && p.name !== target.name
+    );
+    if (bridge) return { teamName: t.name, sendToB: bridge };
+  }
+  return null;
+}
+
+export function execute3TeamTrade(
+  state: PlayerState,
+  targetName: string,
+  thirdTeamName: string,
+  sendIdsToThird: string[],
+  cashOffer: number
+): { ok: boolean; next: PlayerState; msg: string } {
+  const contract = state.contract;
+  if (!contract || !state.captainRank) {
+    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour négocier un Trade à 3 équipes." };
+  }
+  const lock = getMajorRosterLockStatus(state.year, state.month);
+  if (lock.locked) {
+    return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
+  }
+  const market = buildProMarketProfile(state);
+  const target = market[targetName.toLowerCase()];
+  if (!target || target.teamName === contract.teamName || thirdTeamName === contract.teamName || thirdTeamName === target.teamName) {
+    return { ok: false, next: state, msg: "Les 3 équipes doivent être distinctes et valides." };
+  }
+  const budget = ensureOrgBudget(state);
+  const cleanCash = Math.max(0, Math.round(cashOffer));
+  if (cleanCash > budget) {
+    return { ok: false, next: state, msg: `Budget insuffisant (${formatMoney(budget)} dispo).` };
+  }
+
+  const departing = contract.teammates.filter((m) => sendIdsToThird.includes(m.id));
+  if (departing.length === 0 || departing.length > 2) {
+    return { ok: false, next: state, msg: "Sélectionne 1 ou 2 joueurs à envoyer vers l'Équipe C." };
+  }
+
+  const needsB = computeTeamMercatoNeeds(state, target.teamName, market);
+  const bridge = Object.values(market).find(
+    (p) => p.teamName === thirdTeamName && needsB.neededRoles.includes(p.role) && p.name !== target.name
+  ) ?? Object.values(market).find((p) => p.teamName === thirdTeamName && p.name !== target.name);
+  if (!bridge) return { ok: false, next: state, msg: `${thirdTeamName} n'a aucun joueur compatible pour ${target.teamName}.` };
+
+  const tradeValue = departing.reduce((sum, m) => sum + mateToValue(m, market, state.year), 0);
+  if (tradeValue + cleanCash < target.buyout * 0.85) {
+    return { ok: false, next: state, msg: `Package insuffisant pour boucler les 3 équipes (${formatMoney(tradeValue + cleanCash)} < ${formatMoney(Math.round(target.buyout * 0.85))}).` };
+  }
+
+  const incomingMate: Teammate = {
+    id: `t3_${target.name.toLowerCase().replace(/[^a-z0-9]/g, "")}_${state.year}`,
+    name: target.name,
+    flag: state.originFlag,
+    role: target.role,
+    age: target.age,
+    affinity: 64,
+    rating: target.rating
+  };
+  let nextMates = [...contract.teammates.filter((m) => !sendIdsToThird.includes(m.id)), incomingMate];
+  let idx = 0;
+  while (nextMates.length < 4) {
+    nextMates.push(makeFillerMate(state, departing[idx]?.role ?? "Support", idx));
+    idx++;
+  }
+
+  const nextMarket: Record<string, ProMarketEntry> = { ...market };
+  nextMarket[target.name.toLowerCase()] = { ...target, teamName: contract.teamName };
+  nextMarket[bridge.name.toLowerCase()] = { ...bridge, teamName: target.teamName };
+  for (const d of departing) {
+    if (nextMarket[d.name.toLowerCase()]) {
+      nextMarket[d.name.toLowerCase()] = { ...nextMarket[d.name.toLowerCase()]!, teamName: thirdTeamName };
+    }
+  }
+
+  const nextNemesis = [...(state.nemesisNames ?? [])];
+  for (const d of departing) {
+    if ((d.rating >= 1.12 || d.affinity >= 70) && !nextNemesis.includes(d.name)) nextNemesis.unshift(d.name);
+  }
+
+  const summary = `BLOCKBUSTER 3-TEAM TRADE : ${contract.teamName} obtient ${target.name} (${target.contractMonthsLeft}m hérités) • ${target.teamName} récupère ${bridge.name} • ${thirdTeamName} reçoit ${departing.map((d) => d.name).join(" + ")} + ${formatMoney(cleanCash)}`;
+  const post: SocialPost = {
+    id: `mercato-3t-${state.year}-${state.month}-${target.name}-${state.fans}`,
+    author: "HLTV Confirmed",
+    handle: "@HLTVorg",
+    role: "journalist",
+    verified: true,
+    category: "mercato",
+    text: `💣 ${summary}`,
+    likes: 5400,
+    retweets: 1680,
+    date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+  };
+
+  return {
+    ok: true,
+    next: {
+      ...state,
+      orgBudget: Math.max(0, budget - cleanCash),
+      proMarket: nextMarket,
+      nemesisNames: nextNemesis.slice(0, 12),
+      mercatoHistory: appendHistory(state, "3team", summary),
+      socialFeed: appendSocialPosts(state.socialFeed, [post]),
+      contract: { ...contract, teammates: nextMates.slice(0, 4) }
+    },
+    msg: `💣 ${summary}`
+  };
+}
+
+export function tickAutonomousAiMercato(
+  state: PlayerState,
+  customRng?: () => number
+): { next: PlayerState; news: string[] } {
+  const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 29 + state.month * 7);
+  let working = tickProPlayerDevelopment(state, rng);
+  const market = working.proMarket ?? buildProMarketProfile(working);
+  const teams = getEraTeams(working.year).filter((t) => t.name !== working.contract?.teamName);
+  const news: string[] = [];
+
+  // 1. Autonomous AI <-> AI swap (1 deal every active month roll)
+  if (teams.length >= 3 && rng() < 0.68) {
+    const tA = teams[randIntWithRng(rng, 0, teams.length - 1)]!;
+    const tB = teams.filter((t) => t.name !== tA.name)[randIntWithRng(rng, 0, teams.length - 2)]!;
+    const pA = Object.values(market).find((p) => p.teamName === tA.name);
+    const pB = Object.values(market).find((p) => p.teamName === tB.name && p.role !== pA?.role);
+    if (pA && pB) {
+      const nextMarket = { ...market };
+      nextMarket[pA.name.toLowerCase()] = { ...pA, teamName: tB.name };
+      nextMarket[pB.name.toLowerCase()] = { ...pB, teamName: tA.name };
+      const summary = `AI TRADE : ${tA.name} (${pB.name}) ↔ ${tB.name} (${pA.name})`;
+      news.push(summary);
+      const post: SocialPost = {
+        id: `ai-merc-${working.year}-${working.month}-${pA.name}`,
+        author: "HLTV Confirmed",
+        handle: "@HLTVorg",
+        role: "journalist",
+        verified: true,
+        category: "mercato",
+        text: `🔄 ${summary}`,
+        likes: 1120,
+        retweets: 230,
+        date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
+      };
+      working = {
+        ...working,
+        proMarket: nextMarket,
+        mercatoHistory: appendHistory(working, "ai_trade", summary),
+        socialFeed: appendSocialPosts(working.socialFeed, [post])
+      };
+    }
+  }
+
+  // 2. Proactive AI -> Player 2-team or 3-team proposal (Captain only)
+  if (working.contract && working.captainRank && !working.pendingMercatoProposal && working.contract.teammates.length >= 2 && rng() < 0.35) {
+    const targetTeam = teams[randIntWithRng(rng, 0, Math.max(0, teams.length - 1))];
+    const thirdTeam = teams.filter((t) => t.name !== targetTeam?.name)[0];
+    const targetPlayer = targetTeam
+      ? Object.values(working.proMarket ?? market).find((p) => p.teamName === targetTeam.name)
+      : undefined;
+    const askMate = working.contract.teammates[randIntWithRng(rng, 0, working.contract.teammates.length - 1)];
+    if (targetTeam && targetPlayer && askMate) {
+      const is3Team = Boolean(thirdTeam && rng() < 0.5);
+      working = {
+        ...working,
+        pendingMercatoProposal: {
+          id: `prop_${working.year}_${working.month}_${targetPlayer.name}`,
+          mode: is3Team ? "3team" : "2team",
+          initiatorTeam: targetTeam.name,
+          thirdTeam: is3Team ? thirdTeam!.name : undefined,
+          giveToPlayerName: targetPlayer.name,
+          giveToPlayerTeam: targetPlayer.teamName,
+          giveToPlayerRole: targetPlayer.role,
+          giveToPlayerStars: targetPlayer.stars,
+          giveToPlayerMonthsLeft: targetPlayer.contractMonthsLeft,
+          giveToPlayerSalary: targetPlayer.salary,
+          askFromPlayerIds: [askMate.id],
+          askFromPlayerNames: [askMate.name],
+          cashDelta: is3Team ? 120_000 : 0,
+          summary: is3Team
+            ? `3-Team Deal : ${targetTeam.name} & ${thirdTeam!.name} proposent ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) contre ${askMate.name}`
+            : `2-Team Deal : ${targetTeam.name} propose ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) contre ${askMate.name}`,
+          reason: `Besoins IA détectés (${targetPlayer.role})`,
+          createdMonthKey: `${working.year}-${String(working.month + 1).padStart(2, "0")}`
+        }
+      };
+    }
+  }
+
+  return { next: working, news };
+}
+
+export function resolvePendingMercatoProposal(
+  state: PlayerState,
+  decision: "accept" | "counter" | "decline"
+): { ok: boolean; next: PlayerState; msg: string } {
+  const prop = state.pendingMercatoProposal;
+  if (!prop) return { ok: false, next: state, msg: "Aucune proposition mercato en attente." };
+  if (decision === "decline") {
+    return {
+      ok: true,
+      next: { ...state, pendingMercatoProposal: null },
+      msg: `Proposition de ${prop.initiatorTeam} refusée.`
+    };
+  }
+  if (decision === "counter") {
+    if (!state.captainRank) {
+      return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour contre-offrir." };
+    }
+    const lock = getMajorRosterLockStatus(state.year, state.month);
+    if (lock.locked) {
+      return { ok: false, next: state, msg: `Contre-offre bloquée : Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
+    }
+    const tradeRes =
+      prop.mode === "3team" && prop.thirdTeam
+        ? execute3TeamTrade(state, prop.giveToPlayerName, prop.thirdTeam, prop.askFromPlayerIds, 0)
+        : executeBuyoutOr2TeamTrade(state, prop.giveToPlayerName, prop.askFromPlayerIds, 0);
+    if (!tradeRes.ok) {
+      return { ok: false, next: state, msg: `Contre-offre impossible : ${tradeRes.msg}` };
+    }
+    const bonusCash = clamp(Math.round(Math.max(0, prop.cashDelta) + 80_000), 0, 250_000);
+    return {
+      ok: true,
+      next: {
+        ...tradeRes.next,
+        pendingMercatoProposal: null,
+        orgBudget: ensureOrgBudget(tradeRes.next) + bonusCash,
+        mercatoHistory: appendHistory(tradeRes.next, "counter", `Contre-offre bouclée : ${prop.giveToPlayerName} + ${formatMoney(bonusCash)} bonus cash`)
+      },
+      msg: `💰 Contre-offre acceptée par ${prop.initiatorTeam} (${prop.giveToPlayerName} rejoint l'équipe + ${formatMoney(bonusCash)}) !`
+    };
+  }
+  const baseRes =
+    prop.mode === "3team" && prop.thirdTeam
+      ? execute3TeamTrade(state, prop.giveToPlayerName, prop.thirdTeam, prop.askFromPlayerIds, 0)
+      : executeBuyoutOr2TeamTrade(state, prop.giveToPlayerName, prop.askFromPlayerIds, 0);
+  if (!baseRes.ok) {
+    return { ok: false, next: { ...state, pendingMercatoProposal: null }, msg: baseRes.msg };
+  }
+  return {
+    ok: true,
+    next: { ...baseRes.next, pendingMercatoProposal: null },
+    msg: baseRes.msg
+  };
+}
+
+// ── LOT DV — Duo Career Pact ─────────────────────────────────────────────────
+export function activateDuoCareerPact(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
+  if (!state.duoPartnerId) return { ok: false, next: state, msg: "Choisis d'abord un Duo dans RelationsTab." };
+  const aff = state.affinities?.[state.duoPartnerId] ?? 0;
+  if (aff < 70) return { ok: false, next: state, msg: `70+ affinité requise avec ton Duo (actuel : ${aff}).` };
+  if (state.duoPactActive) return { ok: false, next: state, msg: "Pacte de Carrière déjà actif !" };
+  return {
+    ok: true,
+    next: { ...state, duoPactActive: true },
+    msg: "🤝 Pacte de Carrière Duo activé (+3% synergie MatchRoom & transfert groupé) !"
+  };
+}
+
+export function requestDuoPackTransfer(state: PlayerState, targetTeamName: string): { ok: boolean; next: PlayerState; msg: string } {
+  if (!state.duoPactActive) return { ok: false, next: state, msg: "Active d'abord le Pacte de Carrière Duo." };
+  const lock = getMajorRosterLockStatus(state.year, state.month);
+  if (lock.locked) return { ok: false, next: state, msg: `Transfert groupé bloqué : Roster Lock actif.` };
+  const team = getEraTeams(state.year).find((t) => t.name === targetTeamName && t.tier <= 2);
+  if (!team) return { ok: false, next: state, msg: "Équipe T1/T2 introuvable pour cette ère." };
+  return {
+    ok: true,
+    next: {
+      ...state,
+      stats: { ...state.stats, rep: clamp(state.stats.rep + 2, 0, 100) },
+      socialFeed: appendSocialPosts(state.socialFeed, [{
+        id: `duo-pack-${state.year}-${state.month}-${targetTeamName}`,
+        author: "OverDrive",
+        handle: "@ABOverDrive",
+        role: "insider",
+        verified: true,
+        category: "mercato",
+        text: `🤝 RUMOR : ${state.name} demande un transfert groupé avec son Duo vers ${targetTeamName} !`,
+        likes: 1450,
+        retweets: 310,
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+      }])
+    },
+    msg: `🤝 Demande de transfert groupé envoyée à ${targetTeamName} !`
+  };
+}
+
+// ── LOT DW — Markdown Career Export (.md) ────────────────────────────────────
+export function buildCareerMarkdownReport(state: PlayerState): string {
+  const timeline = buildCareerTimelineEntries(state);
+  const team = state.contract?.teamName ?? state.ownTeam?.name ?? "Agent Libre";
+  const lines: string[] = [
+    `# CS2 Life Sim — Bilan de Carrière : ${state.name} (${state.year})`,
+    "",
+    `- **Équipe :** ${team}${state.captainRank ? " 🎖️ [Capitaine]" : ""}`,
+    `- **Rôle :** ${state.role} | **Elo :** ${state.elo} | **Rating :** ${getCareerRating(state).toFixed(2)}`,
+    `- **Palmarès :** ${state.majorsWon} Major(s) · ${state.mvps} MVP(s) · ${state.sTierWins} S-Tier`,
+    `- **Attitude :** ${state.attitudeScore ?? 78}% · **Pins :** ${state.genuinePins?.length ?? 0} · **Autographes :** ${state.playerAutographs?.length ?? 0}`,
+    `- **Némésis :** ${(state.nemesisNames ?? []).join(", ") || "Aucun"}`,
+    "",
+    "## Frise Chronologique",
+    ...timeline.map((r) => `- **${r.year}** — ${r.team} (${r.role}, ${r.rating.toFixed(2)} R)${r.titles.length ? ` · Titres: ${r.titles.join(", ")}` : ""}${r.milestones.length ? ` · ${r.milestones.join(" · ")}` : ""}`),
+    "",
+    "## Top Highlights",
+    ...((state.careerHighlights ?? []).length > 0
+      ? (state.careerHighlights ?? []).slice(0, 5).map((h) => `- ${h.label} (${h.rating.toFixed(2)} R)`)
+      : ["- Aucun"]),
+    "",
+    "## Historique Mercato",
+    ...((state.mercatoHistory ?? []).length > 0
+      ? (state.mercatoHistory ?? []).slice(0, 8).map((m) => `- [${m.year}] ${m.summary}`)
+      : ["- Aucun"])
+  ];
+  return lines.join("\n");
+}

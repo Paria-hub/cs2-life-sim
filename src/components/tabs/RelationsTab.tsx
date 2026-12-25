@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
-import { PRO_PLAYERS, STREAMERS } from "../../data/gameData";
+import { getEraTeams, PRO_PLAYERS, STREAMERS } from "../../data/gameData";
 import {
   calcAffinityGain,
   calcDuoSynergyBonus,
@@ -12,6 +12,7 @@ import {
 import { setSuperDuoPartner } from "../../engine/tacticsAndMediaEngine";
 import { MENTOR_DEFS, trainWithMentor } from "../../engine/mentorsAndCraftEngine";
 import { runProVideoCollab } from "../../engine/captainAndTryoutEngine";
+import { activateDuoCareerPact, requestDuoPackTransfer } from "../../engine/mercatoEngine";
 import { ProPortrait } from "../ProPortrait";
 import { resolvePlayerEraState } from "../../data/teamHistory";
 import { clamp, formatMoney, formatStars, getMarketValueByStars, getPlayerStars } from "../../engine/utils";
@@ -26,6 +27,9 @@ interface Props {
 
 export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [sub, setSub] = useState<"friends" | "pros" | "influencers">("pros");
+  const [duoTargetTeam, setDuoTargetTeam] = useState("");
+  const eraT1T2Teams = getEraTeams(state.year).filter((t) => t.tier <= 2);
+  const selectedDuoTeam = duoTargetTeam || eraT1T2Teams[0]?.name || "";
   const affinities = state.affinities ?? {};
   const metPros = state.metPros ?? {};
   const friendPool = state.friendPool ?? [];
@@ -152,6 +156,57 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </button>
         </div>
       </div>
+
+      {state.duoPartnerId && (
+        <div className="schedule-box" style={{ marginBottom: 12, padding: "8px 10px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <strong style={{ fontSize: 12.5 }}>🤝 Pacte de Carrière Duo</strong>
+            {!state.duoPactActive ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  const res = activateDuoCareerPact(state);
+                  if (!res.ok) { notify(res.msg); return; }
+                  onUpdate(res.next, res.msg);
+                  notify(res.msg);
+                }}
+              >
+                Signer Pacte Duo (+3% MatchRoom)
+              </button>
+            ) : (
+              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <span className="tag tag-ok">✅ Pacte Actif (+3%)</span>
+                <select
+                  className="select"
+                  value={selectedDuoTeam}
+                  onChange={(e) => setDuoTargetTeam(e.target.value)}
+                  aria-label="Équipe cible transfert groupé"
+                >
+                  {eraT1T2Teams.map((t) => (
+                    <option key={t.name} value={t.name}>
+                      {t.name} (T{t.tier})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={!selectedDuoTeam}
+                  onClick={() => {
+                    const res = requestDuoPackTransfer(state, selectedDuoTeam);
+                    if (!res.ok) { notify(res.msg); return; }
+                    onUpdate(res.next, res.msg);
+                    notify(res.msg);
+                  }}
+                >
+                  📩 Transfert Groupé
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {state.rivalDMs.filter((d) => !d.resolved).length > 0 && (
         <div style={{ marginBottom: 14 }}>

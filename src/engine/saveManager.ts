@@ -3,10 +3,10 @@ import { clampStatsToAgeCaps } from "./balanceEngine";
 import { SUPABASE_CONFIG } from "../data/gameData";
 import { unwrapCloudSaveEnvelope, wrapCloudSaveEnvelope } from "./matchEconAndHardeningEngine";
 import { isProNicknameTaken } from "./nicknameGuard";
-import { pingGlobalStatRpc } from "./utils";
+import { clamp, pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -176,6 +176,17 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
       ...raw,
       lastTryoutMonthKey: typeof raw.lastTryoutMonthKey === "string" ? raw.lastTryoutMonthKey : undefined,
       schemaVersion: 7
+    })
+  },
+  {
+    fromVersion: 7,
+    toVersion: 8,
+    migrate: (raw) => ({
+      ...raw,
+      orgBudget: typeof raw.orgBudget === "number" && Number.isFinite(raw.orgBudget) ? Math.max(0, raw.orgBudget) : undefined,
+      mercatoHistory: Array.isArray(raw.mercatoHistory) ? raw.mercatoHistory : [],
+      duoPactActive: Boolean(raw.duoPactActive),
+      schemaVersion: 8
     })
   }
 ];
@@ -932,6 +943,75 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
     watchPartyMonthKey: typeof raw.watchPartyMonthKey === "string" ? raw.watchPartyMonthKey.slice(0, 12) : undefined,
     lastCaptainMoveKey: typeof raw.lastCaptainMoveKey === "string" ? raw.lastCaptainMoveKey.slice(0, 12) : undefined,
     lastTryoutMonthKey: typeof raw.lastTryoutMonthKey === "string" ? raw.lastTryoutMonthKey.slice(0, 12) : undefined,
+    orgBudget: typeof raw.orgBudget === "number" && Number.isFinite(raw.orgBudget)
+      ? Math.max(0, Math.min(50_000_000, Math.round(raw.orgBudget)))
+      : undefined,
+    proMarket: raw.proMarket && typeof raw.proMarket === "object" && !Array.isArray(raw.proMarket)
+      ? Object.fromEntries(
+          Object.entries(raw.proMarket as Record<string, unknown>)
+            .filter(([, v]) => Boolean(v && typeof v === "object" && !Array.isArray(v)))
+            .slice(0, 260)
+            .map(([k, v]) => {
+              const p = v as Record<string, unknown>;
+              return [
+                k.slice(0, 48),
+                {
+                  name: typeof p.name === "string" ? p.name.slice(0, 36) : k.slice(0, 36),
+                  teamName: typeof p.teamName === "string" ? p.teamName.slice(0, 48) : "Agent Libre",
+                  role: (["AWPer", "IGL", "Entry", "Lurker", "Support"].includes(String(p.role)) ? String(p.role) : "Support") as RoleId,
+                  age: typeof p.age === "number" ? safeInt(p.age, 22, 14, 45) : 22,
+                  rating: typeof p.rating === "number" && Number.isFinite(p.rating) ? clamp(Number(p.rating.toFixed(3)), 0.5, 1.7) : 1.05,
+                  potential: typeof p.potential === "number" && Number.isFinite(p.potential) ? clamp(Number(p.potential.toFixed(2)), 0.8, 1.5) : 1.12,
+                  peakAge: typeof p.peakAge === "number" ? safeInt(p.peakAge, 24, 19, 30) : 24,
+                  declineAge: typeof p.declineAge === "number" ? safeInt(p.declineAge, 30, 25, 38) : 30,
+                  formTrend: (["rising", "prime", "declining"].includes(String(p.formTrend)) ? String(p.formTrend) : "prime") as "rising" | "prime" | "declining",
+                  contractMonthsLeft: typeof p.contractMonthsLeft === "number" ? safeInt(p.contractMonthsLeft, 18, 1, 48) : 18,
+                  salary: typeof p.salary === "number" ? safeInt(p.salary, 3000, 0, 200_000) : 3000,
+                  buyout: typeof p.buyout === "number" ? safeInt(p.buyout, 150_000, 0, 20_000_000) : 150_000,
+                  stars: typeof p.stars === "number" ? safeInt(p.stars, 3, 1, 5) : 3
+                }
+              ];
+            })
+        )
+      : undefined,
+    pendingMercatoProposal: (() => {
+      const p = raw.pendingMercatoProposal;
+      if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+      const obj = p as Record<string, unknown>;
+      return {
+        id: typeof obj.id === "string" ? obj.id.slice(0, 48) : "prop_migrated",
+        mode: (obj.mode === "3team" ? "3team" : "2team") as "2team" | "3team",
+        initiatorTeam: typeof obj.initiatorTeam === "string" ? obj.initiatorTeam.slice(0, 48) : "Rival",
+        thirdTeam: typeof obj.thirdTeam === "string" ? obj.thirdTeam.slice(0, 48) : undefined,
+        giveToPlayerName: typeof obj.giveToPlayerName === "string" ? obj.giveToPlayerName.slice(0, 36) : "Player",
+        giveToPlayerTeam: typeof obj.giveToPlayerTeam === "string" ? obj.giveToPlayerTeam.slice(0, 48) : "Rival",
+        giveToPlayerRole: (["AWPer", "IGL", "Entry", "Lurker", "Support"].includes(String(obj.giveToPlayerRole)) ? String(obj.giveToPlayerRole) : "Support") as RoleId,
+        giveToPlayerStars: typeof obj.giveToPlayerStars === "number" ? safeInt(obj.giveToPlayerStars, 3, 1, 5) : 3,
+        giveToPlayerMonthsLeft: typeof obj.giveToPlayerMonthsLeft === "number" ? safeInt(obj.giveToPlayerMonthsLeft, 18, 1, 48) : 18,
+        giveToPlayerSalary: typeof obj.giveToPlayerSalary === "number" ? safeInt(obj.giveToPlayerSalary, 3000, 0, 200_000) : 3000,
+        askFromPlayerIds: Array.isArray(obj.askFromPlayerIds) ? obj.askFromPlayerIds.filter((x): x is string => typeof x === "string").slice(0, 2) : [],
+        askFromPlayerNames: Array.isArray(obj.askFromPlayerNames) ? obj.askFromPlayerNames.filter((x): x is string => typeof x === "string").slice(0, 2) : [],
+        cashDelta: typeof obj.cashDelta === "number" && Number.isFinite(obj.cashDelta) ? safeInt(obj.cashDelta, 0, 0, 1_000_000) : 0,
+        summary: typeof obj.summary === "string" ? obj.summary.slice(0, 200) : "Offre mercato",
+        reason: typeof obj.reason === "string" ? obj.reason.slice(0, 120) : "Besoins IA",
+        createdMonthKey: typeof obj.createdMonthKey === "string" ? obj.createdMonthKey.slice(0, 12) : ""
+      };
+    })(),
+    mercatoHistory: Array.isArray(raw.mercatoHistory)
+      ? (raw.mercatoHistory as unknown[])
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+          .slice(0, 24)
+          .map((item, i) => ({
+            id: typeof item.id === "string" ? item.id.slice(0, 48) : `mh_${i}`,
+            year: typeof item.year === "number" ? safeInt(item.year, 2026, 2012, 2099) : 2026,
+            month: typeof item.month === "number" ? safeInt(item.month, 0, 0, 11) : 0,
+            mode: (["buyout", "sell", "2team", "3team", "ai_trade", "counter"].includes(String(item.mode))
+              ? String(item.mode)
+              : "2team") as "buyout" | "sell" | "2team" | "3team" | "ai_trade" | "counter",
+            summary: typeof item.summary === "string" ? item.summary.slice(0, 160) : "Transfert"
+          }))
+      : [],
+    duoPactActive: Boolean(raw.duoPactActive),
     captainMovesCount: typeof raw.captainMovesCount === "number" ? safeInt(raw.captainMovesCount, 0, 0, 200) : 0,
     nemesisNames: Array.isArray(raw.nemesisNames)
       ? (raw.nemesisNames as unknown[])

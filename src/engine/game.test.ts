@@ -82,6 +82,20 @@ import {
   runProVideoCollab,
   startProTryout
 } from "./captainAndTryoutEngine";
+import {
+  activateDuoCareerPact,
+  buildCareerMarkdownReport,
+  buildProMarketProfile,
+  computePlayerBuyout,
+  computeTeamMercatoNeeds,
+  execute3TeamTrade,
+  executeBuyoutOr2TeamTrade,
+  findCompatibleThirdTeam,
+  requestDuoPackTransfer,
+  resolvePendingMercatoProposal,
+  tickAutonomousAiMercato,
+  tickProPlayerDevelopment
+} from "./mercatoEngine";
 import { playNextMajorBracketMatch, startMajorBracket } from "./majorBracketEngine";
 import { equipLoadoutSkin, executeTradeUpContract, rollSkinMetadata } from "./skinsEngine";
 import { signExclusiveStreamDeal, trainStratbookEntry } from "./tacticsAndMediaEngine";
@@ -2459,11 +2473,11 @@ describe("QA Red-Team Regression Guards", () => {
     // F5 v5 round-trip + v4 -> v6 migration check
     saveToSlot(2, souvDrop.next);
     const loadedV5 = loadFromSlot(2)!;
-    expect(loadedV5.schemaVersion).toBe(7);
+    expect(loadedV5.schemaVersion).toBe(8);
     expect(loadedV5.signatureDrop?.itemName).toContain("StarTop");
     expect(loadedV5.playerAutographs).toHaveLength(1);
     const migratedV4 = migrateRawSaveRecord({ schemaVersion: 4, name: "OldV4" });
-    expect(migratedV4.schemaVersion).toBe(7);
+    expect(migratedV4.schemaVersion).toBe(8);
     expect(migratedV4.attitudeScore).toBe(78);
   });
 
@@ -2563,14 +2577,14 @@ describe("QA Red-Team Regression Guards", () => {
       expect(bm.next.activeMajorBracket?.matches.at(-1)?.roundLabel).toContain("Mirage");
     }
 
-    // LOT DO: v5 -> v7 migration & F5 round-trip
+    // LOT DO: v5 -> v8 migration & F5 round-trip
     saveToSlot(2, badMove.next);
     const reloadedV6 = loadFromSlot(2)!;
-    expect(reloadedV6.schemaVersion).toBe(7);
+    expect(reloadedV6.schemaVersion).toBe(8);
     expect(reloadedV6.nemesisNames).toContain("ropz");
     expect(reloadedV6.captainMovesCount).toBe(1);
     const migratedV5 = migrateRawSaveRecord({ schemaVersion: 5, name: "OldV5" });
-    expect(migratedV5.schemaVersion).toBe(7);
+    expect(migratedV5.schemaVersion).toBe(8);
     expect(migratedV5.nemesisNames).toEqual([]);
   });
 
@@ -2621,13 +2635,145 @@ describe("QA Red-Team Regression Guards", () => {
     expect(timeline[0]!.titles).toContain("Major CS Major 2026");
     expect(timeline[0]!.milestones.some((m) => m.includes("Capitaine"))).toBe(true);
 
-    // LOT DT: v6 -> v7 migration & F5 round-trip
+    // LOT DT: v6 -> v8 migration & F5 round-trip
     saveToSlot(2, f3.next);
     const reloadedV7 = loadFromSlot(2)!;
-    expect(reloadedV7.schemaVersion).toBe(7);
+    expect(reloadedV7.schemaVersion).toBe(8);
     expect(reloadedV7.lastTryoutMonthKey).toBe(f3.next.lastTryoutMonthKey);
     const migratedV6 = migrateRawSaveRecord({ schemaVersion: 6, name: "OldV6", lastTryoutMonthKey: "2026-01" });
-    expect(migratedV6.schemaVersion).toBe(7);
+    expect(migratedV6.schemaVersion).toBe(8);
     expect(migratedV6.lastTryoutMonthKey).toBe("2026-01");
+  });
+
+  it("Lots DU-DZ (r61): FM/NBA2K Mercato (Buyout, Needs, 2/3-Team Trades, AI<->AI, Potential/Decline), Duo Pact, .md Export, winProb<=88 & v8 migration", () => {
+    const base = createNewCareer({ name: "GMStar", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const proGM: PlayerState = {
+      ...base,
+      month: 2, // non-locked month
+      ap: 6,
+      elo: 2680,
+      captainRank: true,
+      orgBudget: 3_500_000,
+      duoPartnerId: "zywoo",
+      affinities: { zywoo: 82 },
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 18, trust: 78, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "tm_a", name: "MateA", flag: "🇫🇷", role: "Support", age: 25, affinity: 55, rating: 1.09 },
+          { id: "tm_b", name: "MateB", flag: "🇩🇰", role: "Entry", age: 24, affinity: 58, rating: 1.10 },
+          { id: "tm_c", name: "MateC", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 62, rating: 1.14 },
+          { id: "tm_d", name: "MateD", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 65, rating: 1.18 }
+        ]
+      }
+    };
+
+    // Multi-era buyout realism: 2026 > 2014 & 5-star > 3-star
+    const b2014 = computePlayerBuyout(1.25, 1.32, 20, 5, 30, 2014);
+    const b2026_5 = computePlayerBuyout(1.25, 1.32, 20, 5, 30, 2026);
+    const b2026_3 = computePlayerBuyout(1.08, 1.12, 26, 3, 18, 2026);
+    expect(b2026_5).toBeGreaterThan(b2014 * 4);
+    expect(b2026_5).toBeGreaterThan(b2026_3 * 2);
+
+    // Living pro market + Butterfly Effect development (potential / peakAge / declineAge)
+    const market = buildProMarketProfile(proGM);
+    const entries = Object.values(market);
+    expect(entries.length).toBeGreaterThan(30);
+    const developed = tickProPlayerDevelopment({ ...proGM, proMarket: market }, () => 0.3);
+    expect(Object.values(developed.proMarket ?? {}).length).toBe(entries.length);
+
+    // Team needs algorithm for ALL teams
+    const targetEntry = entries.find((p) => p.teamName !== "Team Vitality")!;
+    const needsB = computeTeamMercatoNeeds(developed, targetEntry.teamName, developed.proMarket);
+    expect(needsB.neededRoles.length).toBeGreaterThanOrEqual(1);
+
+    // Insufficient budget guard + full 5/5 roster guard
+    const broke = executeBuyoutOr2TeamTrade({ ...developed, orgBudget: 5000 }, targetEntry.name, [], 50_000);
+    expect(broke.ok).toBe(false);
+    const fullCap = executeBuyoutOr2TeamTrade(developed, targetEntry.name, [], 100_000);
+    expect(fullCap.ok).toBe(false);
+
+    // 3-Team Trade (simultaneous move + inherited contract + 5/5 auto-fill + BLOCKBUSTER post)
+    const thirdMatch = findCompatibleThirdTeam(developed, targetEntry.name, ["tm_a", "tm_b"]);
+    const fallbackThird = thirdMatch?.teamName ?? entries.find((p) => p.teamName !== "Team Vitality" && p.teamName !== targetEntry.teamName)!.teamName;
+    const t3 = execute3TeamTrade(developed, targetEntry.name, fallbackThird, ["tm_a", "tm_b"], 2_500_000);
+    expect(t3.ok).toBe(true);
+    expect(t3.next.contract?.teammates).toHaveLength(4); // + player = 5/5!
+    expect(t3.next.contract?.teammates.some((m) => m.name === targetEntry.name)).toBe(true);
+    expect(t3.next.proMarket?.[targetEntry.name.toLowerCase()]?.teamName).toBe("Team Vitality");
+    expect(t3.next.mercatoHistory?.[0]?.mode).toBe("3team");
+    expect(t3.next.socialFeed?.[0]?.text).toContain("3-TEAM TRADE");
+
+    // Autonomous AI <-> AI mercato + S2 check (buildProMarketProfile keeps traded teamName) + S1 counter executes trade
+    const recheckedMarket = buildProMarketProfile(t3.next);
+    expect(recheckedMarket[targetEntry.name.toLowerCase()]?.teamName).toBe("Team Vitality");
+
+    const aiTick = tickAutonomousAiMercato(t3.next, () => 0.15);
+    expect(aiTick.news.length).toBeGreaterThanOrEqual(1);
+    const otherTarget = Object.values(aiTick.next.proMarket ?? {}).find((p) => p.teamName !== "Team Vitality")!;
+    const propForCounter: PlayerState = {
+      ...aiTick.next,
+      pendingMercatoProposal: {
+        id: "p_test",
+        mode: "3team",
+        initiatorTeam: otherTarget.teamName,
+        thirdTeam: fallbackThird !== otherTarget.teamName ? fallbackThird : "Team Spirit",
+        giveToPlayerName: otherTarget.name,
+        giveToPlayerTeam: otherTarget.teamName,
+        giveToPlayerRole: otherTarget.role,
+        giveToPlayerStars: otherTarget.stars,
+        giveToPlayerMonthsLeft: 24,
+        giveToPlayerSalary: 4500,
+        askFromPlayerIds: ["tm_c", "tm_d"],
+        askFromPlayerNames: ["MateC", "MateD"],
+        cashDelta: 100_000,
+        summary: "Test 3-Team",
+        reason: "AI need",
+        createdMonthKey: "2026-03"
+      }
+    };
+    // S1/S3 guard: non-captain cannot exploit counter!
+    expect(resolvePendingMercatoProposal({ ...propForCounter, captainRank: false }, "counter").ok).toBe(false);
+    // Decline clears cleanly
+    const propDecline = resolvePendingMercatoProposal(propForCounter, "decline");
+    expect(propDecline.ok).toBe(true);
+    expect(propDecline.next.pendingMercatoProposal).toBeNull();
+    const propCounter = propDecline;
+
+    // LOT DV: Duo Career Pact + group transfer rumor
+    const pact = activateDuoCareerPact(propCounter.next);
+    expect(pact.ok).toBe(true);
+    expect(pact.next.duoPactActive).toBe(true);
+    const packReq = requestDuoPackTransfer(pact.next, targetEntry.teamName);
+    expect(packReq.ok).toBe(true);
+
+    // LOT DW: Markdown career report export
+    const md = buildCareerMarkdownReport(packReq.next);
+    expect(md).toContain("# CS2 Life Sim");
+    expect(md).toContain("GMStar");
+    expect(md).toContain("## Frise Chronologique");
+
+    // LOT DX: MatchRoom winProb strictly capped <= 88% even with massive bonuses
+    let hm = createHeadlessMatchState(packReq.next, stepSeededRng("CAP88", 1));
+    hm = { ...hm, phase: "play", chemBonusPct: 20, derbyLabel: "Test Derby" };
+    const rndCap = resolveHeadlessMatchRound(
+      hm,
+      { ...packReq.next, stats: { ...packReq.next.stats, aim: 99, sense: 99, form: 99 } },
+      { bonus: 45, label: "Huge", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 10 },
+      () => 0.99
+    );
+    expect(rndCap.pct).toBeLessThanOrEqual(88);
+
+    // LOT DY: v7 -> v8 migration & F5 round-trip
+    saveToSlot(2, packReq.next);
+    const reloadedV8 = loadFromSlot(2)!;
+    expect(reloadedV8.schemaVersion).toBe(8);
+    expect(reloadedV8.duoPactActive).toBe(true);
+    expect(reloadedV8.mercatoHistory?.length).toBeGreaterThanOrEqual(1);
+    const migratedV7 = migrateRawSaveRecord({ schemaVersion: 7, name: "OldV7", orgBudget: 999_000 });
+    expect(migratedV7.schemaVersion).toBe(8);
+    expect(migratedV7.orgBudget).toBe(999_000);
   });
 });

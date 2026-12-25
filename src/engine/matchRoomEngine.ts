@@ -374,6 +374,7 @@ export function resolveHeadlessMatchRound(
   const buyBonus = getBuyTypeWinBonus(opts.buyType);
   const cheatBonus = cheatImpact?.winBoost ?? 0;
   const derbyBonus = m.derbyLabel ? 4 : 0;
+  const duoPactBonus = player.duoPactActive ? 3 : 0;
   const pct = clamp(
     Math.round(
       50 +
@@ -390,10 +391,11 @@ export function resolveHeadlessMatchRound(
         buyBonus +
         cheatBonus +
         derbyBonus +
+        duoPactBonus +
         opts.bonus
     ),
     15,
-    95
+    88
   );
 
   const wonRound = rng() * 100 < pct;

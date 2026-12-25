@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r60";
+export const PATCH_REVISION = "2026-12-26-r61";
 
 const item = (
   type: PatchItemType,
@@ -44,49 +44,49 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-25",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour majeure v0.0.1+ : Pouvoir du Capitaine (Kick/Trade & Mutinerie), Major BO3 Veto & Cérémonie, Tryouts Pro, Watch Parties, Carte HLTV V2, Raccourcis Clavier MatchRoom & Team Chemistry 2.0.",
-      en: "Major v0.0.1+ update: Captain Power (Kick/Trade & Mutiny), Major BO3 Veto & Ceremony, Pro Tryouts, Watch Parties, HLTV Card V2, MatchRoom Keybinds & Team Chemistry 2.0.",
-      es: "Gran actualización v0.0.1+: Poder del Capitán (Kick/Trade y Motín), Major BO3 Veto y Ceremonia, Tryouts Pro, Watch Parties, Tarjeta HLTV V2 y Atajos MatchRoom.",
-      pt: "Grande atualização v0.0.1+: Poder do Capitão (Kick/Trade e Motim), Major BO3 Veto e Cerimônia, Tryouts Pro, Watch Parties, Card HLTV V2 e Atalhos MatchRoom.",
-      ru: "Крупное обновление v0.0.1+: Власть Капитана (Кик/Трейд и Мятеж), Major BO3 Вето и Церемония, Трай-ауты Про, Watch Party, Карточка HLTV V2 и Горячие клавиши MatchRoom.",
-      de: "Großes Update v0.0.1+: Kapitänsmacht (Kick/Trade & Meuterei), Major BO3 Veto & Zeremonie, Pro-Tryouts, Watch Parties, HLTV-Karte V2 & MatchRoom-Shortcuts."
+      fr: "Mise à jour majeure v0.0.1+ : Mercato FM / NBA 2K (Buyout, Besoins IA, Trades à 2 & 3 Équipes, IA↔IA autonome, Potentiel & Déclin), Pacte Duo, Export Bilan .md & Pouvoir du Capitaine.",
+      en: "Major v0.0.1+ update: FM / NBA 2K Mercato (Buyouts, AI Needs, 2 & 3-Team Trades, Autonomous AI↔AI, Potential & Decline), Duo Career Pact, .md Career Export & Captain Power.",
+      es: "Gran actualización v0.0.1+: Mercato FM / NBA 2K (Buyout, Necesidades IA, Trades de 2 y 3 Equipos, IA↔IA autónoma, Potencial y Declive), Pacto Dúo y Exportación .md.",
+      pt: "Grande atualização v0.0.1+: Mercato FM / NBA 2K (Buyout, Necessidades IA, Trades de 2 e 3 Times, IA↔IA autônoma, Potencial e Declínio), Pacto Duo e Exportação .md.",
+      ru: "Крупное обновление v0.0.1+: Меркато FM / NBA 2K (Выкуп, Потребности ИИ, Трейды 2 и 3 Команд, Автономный ИИ↔ИИ, Потенциал и Спад), Пакт Дуо и Экспорт .md.",
+      de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
       item(
         "new",
-        "Pouvoir du Capitaine, Tryouts Pro & Bonus Fidélité : En tant que Capitaine, expulse/échange un coéquipier ou demande un changement de Coach (1×/trimestre, rosters d'ère). Un mauvais move (star ≥ 1.12 R ou affinité ≥ 70) provoque malus Trust/Chimie/Attitude, Némésis, retrait possible du brassard et dialogue de crise GM (Bench/Kick) ; Tryouts Pro 3 matchs (+15% salaire) & Bonus Fidélité annuel (12+ mois).",
-        "Captain Power, Pro Tryouts & Loyalty Bonus: As Captain, kick/trade teammates or request a Coach change (1×/quarter, era rosters). Bad moves (star ≥ 1.12 R or affinity ≥ 70) trigger Trust/Chem/Attitude backlash, Nemesis rivalry, captain strip risk & GM crisis dialogue; 3-match Pro Tryouts (+15% salary) & annual Loyalty Bonus (12+ mo).",
-        "Poder del Capitán, Tryouts Pro y Bono Fidelidad: Expulsa/intercambia compañeros o pide cambio de Coach (1×/trimestre). Malas decisiones activan Némésis, pérdida del brazalete y crisis GM; Tryouts Pro de 3 partidos (+15% salario) y Bono Fidelidad anual.",
-        "Poder do Capitão, Tryouts Pro e Bônus Fidelidade: Expulse/troque colegas ou peça troca de Coach (1×/trimestre). Maus movimentos geram Nêmesis, perda da braçadeira e crise GM; Tryouts Pro de 3 jogos (+15% salário) e Bônus Fidelidade anual.",
-        "Власть Капитана, Трай-ауты Про и Бонус лояльности: Кик/трейд тиммейтов или смена тренера (1×/квартал). Плохие решения вызывают гнев раздевалки, Немезиду, снятие капитанства и кризис с GM; Трай-ауты из 3 матчей (+15% к ЗП) и годовой бонус.",
-        "Kapitänsmacht, Pro-Tryouts & Treuebonus: Mitspieler kicken/traden oder Coach-Wechsel fordern (1×/Quartal). Schlechte Moves lösen Nemesis, Kapitänsverlust & GM-Krise aus; 3-Match-Tryouts (+15% Gehalt) & jährlicher Treuebonus."
+        "Mercato FM / NBA 2K (Buyout, Besoins IA & Trades à 2/3 Équipes) : Chaque pro de chaque ère a un contrat (12–36m), potentiel, âge de déclin et buyout réaliste. L'IA détecte les besoins de toutes les écuries, fait ses propres trades autonomes IA↔IA en arrière-plan (breaking news 𝕏 Pulse), et peut t'inviter dans un deal à 2 ou 3 équipes (Accepter / Contre-offrir / Refuser). Héritage strict des contrats et auto-complétion 5/5.",
+        "FM / NBA 2K Mercato (Buyouts, AI Needs & 2/3-Team Trades): Every era pro has a dynamic contract (12–36m), potential, decline age & buyout. AI tracks team needs across all orgs, executes autonomous AI↔AI swaps in the background (𝕏 Pulse breaking news), and invites you into 2- or 3-team proposals (Accept / Counter / Decline) with strict contract inheritance & 5/5 auto-fill.",
+        "Mercato FM / NBA 2K (Buyout, Necesidades IA y Trades 2/3 Equipos): Cada pro tiene contrato (12–36m), potencial, declive y buyout realistas. La IA negocia entre sí en segundo plano y te invita a trades de 2 o 3 equipos con herencia estricta de contrato.",
+        "Mercato FM / NBA 2K (Buyout, Necessidades IA e Trades 2/3 Equipes): Cada pro tem contrato (12–36m), potencial, declínio e buyout realistas. A IA negocia entre si em segundo plano e convida você para trades de 2 ou 3 times com herança de contrato.",
+        "Меркато FM / NBA 2K (Выкуп, Потребности ИИ и Трейды 2/3 Команд): У каждого про свой контракт (12–36м), потенциал, возраст спада и выкуп. ИИ торгуется сам в фоне и зовёт вас в сделки на 2–3 команды с наследованием контракта.",
+        "FM / NBA 2K Mercato (Buyouts, KI-Bedarf & 2-/3-Team-Trades): Jeder Profi hat Vertrag (12–36M), Potenzial, Verfallsalter & Buyout. KI handelt autonom im Hintergrund und lädt dich zu 2- oder 3-Team-Deals mit Vertragsübernahme ein."
       ),
       item(
         "new",
-        "Major Live Bracket V2, Watch Parties & Collabs Pro : Sélecteur Map Veto (preferredMap), pause tactique inter-maps (+4%) et bandeau Cérémonie Trophée & Médaille MVP au titre Major ; Watch Parties Major/S-Tier (1×/mois) sur YouTubeTab & Collabs Vidéo Pro (25+ affinité) sur RelationsTab.",
-        "Major Live Bracket V2, Watch Parties & Pro Collabs: Map Veto picker (preferredMap), inter-map tactical timeout (+4%) & Champion Trophy/MVP Ceremony banner; monthly Major/S-Tier Watch Parties on YouTubeTab & Pro Video Collabs (25+ affinity) on RelationsTab.",
-        "Major Live Bracket V2, Watch Parties y Collabs Pro: Selector Map Veto, pausa táctica y Ceremonia Trofeo/MVP; Watch Parties mensuales en YouTube y Collabs con Pros (25+ afinidad).",
-        "Major Live Bracket V2, Watch Parties e Collabs Pro: Seletor Map Veto, pausa tática e Cerimônia Troféu/MVP; Watch Parties mensais no YouTube e Collabs com Pros (25+ afinidade).",
-        "Major Live Bracket V2, Watch Party и Коллабы с Про: Выбор карты Veto, тактический таймаут и церемония трофея/MVP; ежемесячные Watch Party на YouTube и коллабы с про (25+ дружбы).",
-        "Major Live Bracket V2, Watch Parties & Pro-Collabs: Map-Veto-Auswahl, taktisches Timeout & Sieger-/MVP-Zeremonie; monatliche Watch Parties & Pro-Video-Collabs (25+ Affinität)."
+        "Pacte de Carrière Duo & Export Bilan Markdown (.md) : Transforme ton Duo (70+ affinité) en Pacte de Carrière (+3% synergie MatchRoom + demande de transfert groupé vers T1/T2) ; nouveau bouton Télécharger Bilan .md dans HoF à côté de la Carte HLTV PNG V2 et du Résumé Discord/𝕏.",
+        "Duo Career Pact & Markdown Career Export (.md): Upgrade your Duo (70+ affinity) into a Career Pact (+3% MatchRoom synergy + group transfer request to T1/T2); new Download .md Report button in HoF next to PNG Card V2 & Discord/𝕏 Summary.",
+        "Pacto de Carrera Dúo y Exportación .md: Convierte a tu Dúo (70+ afinidad) en Pacto de Carrera (+3% MatchRoom + traspaso conjunto); nuevo botón Descargar .md en HoF.",
+        "Pacto de Carreira Duo e Exportação .md: Transforme seu Duo (70+ afinidade) em Pacto de Carreira (+3% MatchRoom + transferência conjunta); novo botão Baixar .md no HoF.",
+        "Пакт Карьеры Дуо и Экспорт .md: Превратите дуо (70+ дружбы) в Пакт (+3% MatchRoom + совместный трансфер); новая кнопка Скачать .md в Зале славы.",
+        "Duo-Karrierepakt & Markdown-Export (.md): Stärke dein Duo (70+ Affinität) zum Karrierepakt (+3% MatchRoom + Gruppentransfer); neuer .md-Download im HoF."
       ),
       item(
         "new",
-        "Carte HLTV PNG V2, Résumé Partageable & Raccourcis MatchRoom : La Carte HLTV PNG affiche désormais CAPITAINE, ATTITUDE, AUTOGRAPHS, PINS et Highlight #1 ; bouton 1-clic Copier Résumé (𝕏 / Discord) dans HoF ; raccourcis clavier [1-4] Buy (Buy/Force/Eco/Save) et [Espace] Tir timing dans MatchRoom.",
-        "HLTV Card V2, Shareable Summary & MatchRoom Keybinds: PNG Career Card now displays CAPTAIN, ATTITUDE, AUTOGRAPHS, PINS & Highlight #1; 1-click Copy Summary (𝕏 / Discord) in HoF; MatchRoom keyboard shortcuts [1-4] Buy & [Space] timing shot.",
-        "Tarjeta HLTV PNG V2, Resumen y Atajos MatchRoom: La tarjeta PNG añade CAPITÁN, ACTITUD, AUTÓGRAFOS, PINS y Highlight #1; botón Copiar Resumen (𝕏 / Discord); atajos [1-4] Buy y [Espacio] disparo.",
-        "Card HLTV PNG V2, Resumo e Atalhos MatchRoom: O card PNG exibe CAPITÃO, ATITUDE, AUTÓGRAFOS, PINS e Highlight #1; botão Copiar Resumo (𝕏 / Discord); atalhos [1-4] Buy e [Espaço] tiro.",
-        "Карточка HLTV PNG V2, Сводка и Клавиши MatchRoom: PNG-карточка показывает КАПИТАН, ATTITUDE, АВТОГРАФЫ, ПИНЫ и Highlight #1; копирование сводки (𝕏 / Discord); клавиши [1-4] Buy и [Пробел] выстрел.",
-        "HLTV-Karte V2, Zusammenfassung & MatchRoom-Shortcuts: PNG-Karte zeigt KAPITÄN, ATTITUDE, AUTOGRAMME, PINS & Highlight #1; 1-Klick-Zusammenfassung kopieren; Tasten [1-4] Buy & [Leertaste] Timing-Schuss."
+        "Pouvoir du Capitaine, Major BO3 V2, Rivalités Nemesis & Veto Intelligent : Kick/Trade/Coach trimestriel, backlash star & crise GM ; Map Veto + Pause Tactique (1×/Major) + Cérémonie Trophée/MVP ; bandeau ⚔️ RIVALITÉ ACTIVE (+2 Rép / +400 Fans & taunt 𝕏 Pulse) ; winrate personnel affiché en Veto MatchRoom & Major Bracket.",
+        "Captain Power, Major BO3 V2, Nemesis Rivalries & Smart Veto: Quarterly kick/trade/coach, star backlash & GM crisis; Map Veto + Tactical Timeout (1×/Major) + Trophy/MVP Ceremony; ⚔️ ACTIVE RIVALRY banner (+2 Rep / +400 Fans & 𝕏 Pulse taunt); personal map winrate shown in MatchRoom & Major Bracket Veto.",
+        "Poder del Capitán, Major BO3 V2, Rivalidades Némesis y Veto Inteligente: Kick/Trade/Coach trimestral, crisis GM, Pause Táctica (1×/Major), Ceremonia MVP, banner ⚔️ RIVALIDAD ACTIVA y winrate personal en Veto.",
+        "Poder do Capitão, Major BO3 V2, Rivalidades Nêmesis e Veto Inteligente: Kick/Trade/Coach trimestral, crise GM, Pausa Tática (1×/Major), Cerimônia MVP, banner ⚔️ RIVALIDADE ATIVA e winrate pessoal no Veto.",
+        "Власть Капитана, Major BO3 V2, Немезиды и Умное Вето: Кик/трейд/тренер, кризис GM, таймаут (1×/Major), церемония MVP, баннер ⚔️ СОПЕРНИЧЕСТВО и винрейт карт в Veto.",
+        "Kapitänsmacht, Major BO3 V2, Nemesis-Rivalitäten & Smart-Veto: Quartals-Kick/Trade/Coach, GM-Krise, Timeout (1×/Major), MVP-Zeremonie, ⚔️ RIVALITÄT-Banner & Map-Winrate im Veto."
       ),
       item(
         "new",
-        "Rivalités Nemesis, Veto Intelligent, Frise Chronologique & Migrations v7 : Bandeau ⚔️ RIVALITÉ ACTIVE face aux ex-coéquipiers kickés/tradés (+2 Rép / +400 Fans & taunt 𝕏 Pulse) ; winrate personnel affiché sur chaque map en Veto MatchRoom et Major Bracket ; Frise Chronologique année par année dans HoF ; cooldown mensuel Tryout après échec, Watch Party adaptée au calendrier du mois, migration v7 F5 sans perte, bundle < 400 Ko et verrou maintenu sur Difficile / Coach / 5 Défis Carrières.",
-        "Active Nemesis Rivalries, Smart Veto, Career Timeline & v7 Migrations: ⚔️ ACTIVE RIVALRY banner vs kicked/traded teammates (+2 Rep / +400 Fans & 𝕏 Pulse taunt); personal map winrate shown in MatchRoom & Major Bracket Veto; year-by-year Career Timeline in HoF; monthly Tryout fail cooldown, event-aware Watch Party, lossless v7 F5 migration, bundle < 400 KB & Hard / Coach / 5 Career Challenges kept locked.",
-        "Rivalidades Némesis, Veto Inteligente, Línea de Tiempo y Migración v7: Banner ⚔️ RIVALIDAD ACTIVA contra excompañeros (+2 Rep / +400 Fans); winrate personal por mapa en Veto; Línea de tiempo anual en HoF; cooldown mensual Tryout, Watch Party adaptada al calendario, migración v7 F5 y Difícil / Coach / 5 Desafíos bloqueados.",
-        "Rivalidades Nêmesis, Veto Inteligente, Linha do Tempo e Migração v7: Banner ⚔️ RIVALIDADE ATIVA contra ex-colegas (+2 Rep / +400 Fans); winrate pessoal por mapa no Veto; Linha do tempo anual no HoF; cooldown mensal Tryout, Watch Party do calendário, migração v7 F5 e Difícil / Coach / 5 Desafios bloqueados.",
-        "Соперничества Немезиды, Умное Вето, Хронология Карьеры и Миграция v7: Баннер ⚔️ АКТИВНОЕ СОПЕРНИЧЕСТВО (+2 Реп / +400 Фанатов); винрейт карт прямо в Veto; годовая хронология в Зале славы; кулдаун трай-аутов, Watch Party по календарю, миграция v7 и блокировка Сложного / Тренера / 5 челленджей.",
-        "Nemesis-Rivalitäten, Smart-Veto, Karriere-Timeline & v7-Migration: ⚔️ AKTIVE RIVALITÄT-Banner (+2 Rep / +400 Fans); persönliche Map-Winrate im Veto; jährliche Karriere-Timeline im HoF; monatlicher Tryout-Cooldown, Event-Watch-Party, verlustfreie v7-Migration & Schwer / Coach / 5 Challenges gesperrt."
+        "Plafond MatchRoom, Migrations v8 & Verrous : Tous les bonus cumulés en MatchRoom sont plafonnés proprement à 88% (winProb <= 0.88), raccourcis clavier [1-4]/[Espace], migration v8 F5 sans perte, bundle < 400 Ko et verrou maintenu sur Difficile / Coach / 5 Défis Carrières.",
+        "MatchRoom Cap, v8 Migrations & Locks: Combined MatchRoom bonuses are strictly capped at 88% (winProb <= 0.88), [1-4]/[Space] shortcuts, lossless v8 F5 migration, bundle < 400 KB & Hard / Coach / 5 Career Challenges kept locked.",
+        "Tope MatchRoom, Migración v8 y Bloqueos: Bonus MatchRoom limitados al 88% (winProb <= 0.88), atajos [1-4]/[Espacio], migración v8 F5 y Difícil / Coach / 5 Desafíos bloqueados.",
+        "Teto MatchRoom, Migração v8 e Bloqueios: Bônus MatchRoom limitados a 88% (winProb <= 0.88), atalhos [1-4]/[Espaço], migração v8 F5 e Difícil / Coach / 5 Desafios bloqueados.",
+        "Лимит MatchRoom, Миграция v8 и Замки: Бонусы MatchRoom ограничены 88% (winProb <= 0.88), клавиши [1-4]/[Пробел], миграция v8 и блокировка Сложного / Тренера / 5 челленджей.",
+        "MatchRoom-Cap, v8-Migration & Sperren: MatchRoom-Boni auf 88% begrenzt (winProb <= 0.88), [1-4]/[Leertaste]-Shortcuts, verlustfreie v8-Migration & Schwer / Coach / 5 Challenges gesperrt."
       )
     ]
   },
