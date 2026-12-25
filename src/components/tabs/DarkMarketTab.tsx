@@ -51,14 +51,14 @@ export function DarkMarketTab({ state, onUpdate, onBanned, notify, lang = "fr" }
                   notify(bannedNow ? "🚨 Ban AC immédiat (100% suspicion) !" : `Suspicion : ${nextSusp}%`);
                 }}
               >
-                {owned ? "Possédé" : `Acheter (${formatMoney(item.price)})`}
+                {owned ? tr(lang, "Possédé") : `${tr(lang, "Acheter")} (${formatMoney(item.price)})`}
               </button>
             </div>
           );
         })}
       </div>
       <button className="btn btn-sm" disabled={state.bmOwned.length === 0 || state.suspicion >= 100 || state.ended} onClick={() => onUpdate({ ...state, bmOwned: [], suspicion: Math.max(0, state.suspicion - 35) }, "🧹 Tout supprimé — retour legit.")}>
-        Tout supprimer (revenir legit)
+        {pickLang(lang, { fr: "Tout supprimer (revenir legit)", en: "Remove all (go back legit)", es: "Eliminar todo (legit)", pt: "Remover tudo (legit)", ru: "Удалить всё (legit)", de: "Alles entfernen (legit)" })}
       </button>
     </div>
   );

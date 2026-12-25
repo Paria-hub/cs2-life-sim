@@ -351,10 +351,10 @@ export function createHeadlessMatchState(
     ...(activeDerby && rivalTeam ? { derbyLabel: activeDerby.label } : {}),
     allies: [
       { name: player.name, flag: player.originFlag, elo: player.elo, isYou: true },
-      { name: "Kairo12", flag: "🇫🇷", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
-      { name: "Soren77", flag: "🇩🇰", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
-      { name: "Trixy09", flag: "🇸🇪", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
-      { name: "Valk31", flag: "🇵🇱", elo: Math.max(500, player.elo + nextInt(-80, 80)) }
+      { name: "Luka7", flag: "🇫🇷", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
+      { name: "MikkelDK", flag: "🇩🇰", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
+      { name: "RamiroBR", flag: "🇧🇷", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
+      { name: "NoxPL", flag: "🇵🇱", elo: Math.max(500, player.elo + nextInt(-80, 80)) }
     ],
     opps: [
       { name: "Daxen44", flag: "🇷🇺", elo: Math.max(500, oppElo + nextInt(-80, 80)) },

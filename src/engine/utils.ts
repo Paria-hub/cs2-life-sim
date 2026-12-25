@@ -79,6 +79,12 @@ export function formatStars(stars: number): string {
   return "★".repeat(s) + "☆".repeat(5 - s);
 }
 
+export function splitStars(stars: number): { filled: string; empty: string } {
+  const safe = Number.isFinite(stars) ? stars : 1;
+  const s = Math.max(1, Math.min(5, Math.round(safe)));
+  return { filled: "★".repeat(s), empty: "☆".repeat(5 - s) };
+}
+
 export function getCareerRating(s: PlayerState): number {
   if (s.matchesPlayed <= 0) return 1.0;
   return Number((s.ratingSum / s.matchesPlayed).toFixed(2));

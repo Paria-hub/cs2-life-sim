@@ -453,7 +453,7 @@ export function App() {
     setState(fresh);
     setTab("play");
     setSlots(listSaveSlots());
-    notify(`Carrière lancée sur Slot ${slot}/4 !`);
+    notify(lang === "fr" ? `Carrière lancée sur Slot ${slot}/4 !` : `Career started on Slot ${slot}/4!`);
   };
 
   const handleLoadSlot = (n: number) => {
@@ -1022,10 +1022,10 @@ export function App() {
                 : nextMajor
                   ? nextMajor.isOngoing
                     ? `🏆 ${nextMajor.name} (LIVE)`
-                    : `🏆 ${nextMajor.name} (${nextMajor.daysUntil}j)`
-                  : "🏆 Hors Major";
+                    : `🏆 ${nextMajor.name} (${nextMajor.daysUntil}${lang === "fr" ? "j" : lang === "de" ? "T" : "d"})`
+                  : `🏆 ${tr(lang, "Hors Major")}`;
             const contractLabel = state.contract
-              ? `📝 T${state.contract.tier} ${state.contract.teamName}${state.contract.benched ? " [Banc]" : ""}`
+              ? `📝 T${state.contract.tier} ${state.contract.teamName}${state.contract.benched ? (lang === "fr" ? " [Banc]" : " [Bench]") : ""}`
               : state.academy
                 ? `🎓 ${state.academy.name}`
                 : "🆓 Free Agent";
@@ -1066,9 +1066,9 @@ export function App() {
                     onClick={nextMonth}
                   >
                     {state.ap > 0
-                      ? `⏭ Mois (${state.ap} AP)`
+                      ? `⏭ ${lang === "fr" ? "Mois" : lang === "es" ? "Mes" : lang === "pt" ? "Mês" : lang === "ru" ? "Мес." : lang === "de" ? "Monat" : "Month"} (${state.ap} AP)`
                       : state.workedToday < 1 && !state.contract
-                        ? "💼 Bosser"
+                        ? `💼 ${tr(lang, "Bosser")}`
                         : "⏭ Mois suivant"}
                   </button>
                 </div>
@@ -1326,7 +1326,7 @@ export function App() {
                     <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>
                       🎓 {pickLang(lang, {
                         fr: `Mineur (${state.age} ans) : petits boulots adaptés • Passe par une `,
-                        en: `Minor (${state.age} y/o): minor jobs only • Join an `,
+                        en: `Minor (${state.age} y/o): minor jobs only • Check out `,
                         es: `Menor (${state.age} años): empleos menores • Únete a una `,
                         pt: `Menor (${state.age} anos): empregos menores • Junta-te a uma `,
                         ru: `Юниор (${state.age} лет): подработки • Вступи в `
@@ -1390,12 +1390,12 @@ export function App() {
             <div className="dash-section">
               <div className="dash-label">
                 <span>🎯 {pickLang(lang, { fr: "Missions du Jour", en: "Daily Missions", es: "Misiones Diarias", pt: "Missões Diárias", ru: "Ежедневные задания", de: "Tagesmissionen" })}</span>
-                <span className="tag tag-gold">🔥 Streak {ensureDailyMissions(state).streak}j</span>
+                <span className="tag tag-gold">🔥 Streak {ensureDailyMissions(state).streak}{lang === "fr" ? "j" : "d"}</span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {ensureDailyMissions(state).missions.map((m) => (
                   <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 12 }}>
-                    <span>{m.label} ({m.progress}/{m.target})</span>
+                    <span>{tr(lang, m.label)} ({m.progress}/{m.target})</span>
                     <button
                       type="button"
                       className={`btn btn-sm ${m.progress >= m.target && !m.claimed ? "btn-primary" : ""}`}
@@ -1447,7 +1447,7 @@ export function App() {
                     notify(res.msg);
                   }}
                 >
-                  🧘 Psychologue Esport ($120, -30 Tilt)
+                  🧘 {pickLang(lang, { fr: "Psychologue Esport ($120, -30 Tilt)", en: "Sports Psychologist ($120, -30 Tilt)", es: "Psicólogo Esport ($120, -30 Tilt)", pt: "Psicólogo Esport ($120, -30 Tilt)", ru: "Спорт. психолог ($120, -30 Tilt)", de: "Sportpsychologe ($120, -30 Tilt)" })}
                 </button>
               </div>
             </div>

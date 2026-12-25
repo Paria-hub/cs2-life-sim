@@ -307,7 +307,7 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
     ]
   },
   karrigan: {
-    iconicTeam: "Falcons",
+    iconicTeam: "FaZe Clan",
     majors: [
       { year: 2022, event: "PGL Antwerp Major" },
       { year: 2026, event: "IEM Cologne Major 2026" }
@@ -326,7 +326,8 @@ const PRO_HISTORY: Record<string, PlayerHistoryDef> = {
       { years: "2015–2016", team: "Astralis" },
       { years: "2016–2018", team: "FaZe Clan" },
       { years: "2019–2021", team: "MOUZ" },
-      { years: "2021–2026", team: "FaZe Clan" }
+      { years: "2021–2025", team: "FaZe Clan" },
+      { years: "2026–2027", team: "Falcons" }
     ]
   },
   b1t: {

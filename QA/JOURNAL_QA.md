@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots IH–IL (`r83` Finitions Vrai Joueur CS2, Sweep EN, Refonte `ShopTab` & Cohérence VRS / Map Pool) | 🟢 **GO ×2** (Juge #1 Technique **GO** + Juge #2 Vrai Joueur CS2 **GO** après 2 passes ; `0 S1/S2/S3`, `0/51` overflow ; pack i18n secondaire mineur documenté `r84`) — Vitest **106/106**, Build 0 err / **359.97 KiB**, Playwright **20/20**. [Rapport](./rapports/2026-12-25_lots-ih-il.md)
 - **2026-12-25** | `v0.0.1+` Lots HZ–IG (`r82` Grand Ménage Réalisme Jour 1 & Règle Stricte `5/5`) | 🟢 **GO** (Juge #1 Technique : 3 passes, 4 S2 & 4 S3 fermés, `0 S1/S2/S3`) · 🟠 **RESERVE** (Juge #2 Vrai Joueur : tous P0 validés Chromium `0/51` overflow, backlog EN i18n / `ShopTab` / VRS différé `r83`) — Vitest **105/105**, Build 0 err / **354.05 KiB**, Playwright **20/20**. [Rapport](./rapports/2026-12-25_lots-hz-ig.md)
 - **2026-12-25** | `v0.0.1+` Lots HU–HY (`r81` MatchRoom `ESEA`, Historique `HT` `startSide → endSide` & Prolongations `OT MR3`) | 🟢 **GO** (3 passes indépendantes : 5 S2, 5 S3 & S4 fermés ; Vitest **101/101**, Build 0 err / 0 cycle / 345.77 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots HO–HT (`r80` **Cap `100/100`** : Vrai Knife Round 50/50, Mi-Temps `CT↔T`, Copier Verdict & SW `v2`) | 🟢 **GO** (1 S2, 4 S3 & 4 S4 résolus & ré-audités indépendamment ; Vitest **100/100**, Build 0 err / 0 cycle / 343.38 KiB, Playwright 16/16).

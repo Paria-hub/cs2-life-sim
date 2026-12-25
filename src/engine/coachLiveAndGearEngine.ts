@@ -88,10 +88,10 @@ export interface ProGearDef {
 }
 
 export const PRO_GEAR_ITEMS: readonly ProGearDef[] = [
-  { id: "mouse_superlight", name: "Souris Pro 49g (8000Hz)", cost: 160, aimBonus: 2 },
-  { id: "pad_artisan", name: "Tapis Artisan Zero Soft", cost: 90, aimBonus: 1 },
-  { id: "mon_360hz", name: "Écran BenQ ZOWIE 360Hz", cost: 580, aimBonus: 3, hzUpgrade: 360 },
-  { id: "mon_540hz", name: "Écran Pro 540Hz TN", cost: 950, aimBonus: 4, hzUpgrade: 540 }
+  { id: "mouse_superlight", name: "Kit Patins Verre + Bungee Pro (8kHz)", cost: 160, aimBonus: 2 },
+  { id: "pad_artisan", name: "Grip Tape Pro & Manchette Esport", cost: 90, aimBonus: 1 },
+  { id: "mon_360hz", name: "Calibration Couleur & Low-Blur Lab", cost: 580, aimBonus: 3, hzUpgrade: 360 },
+  { id: "mon_540hz", name: "Kit Overdrive & Dock LAN Pro (540Hz)", cost: 950, aimBonus: 4, hzUpgrade: 540 }
 ];
 
 export function buyProGear(state: PlayerState, gearId: string): { ok: boolean; next: PlayerState; reason?: string } {

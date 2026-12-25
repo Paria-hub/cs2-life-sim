@@ -444,7 +444,7 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     ? (active
                         ? pickLang(lang, { fr: "✅ Contrat actif", en: "✅ Active deal", es: "✅ Contrato activo", pt: "✅ Contrato ativo", ru: "✅ Активен", de: "✅ Aktiv" })
                         : pickLang(lang, { fr: "✅ Éligible", en: "✅ Eligible", es: "✅ Elegible", pt: "✅ Elegível", ru: "✅ Доступно", de: "✅ Berechtigt" }))
-                    : `🔒 ${elig.reason}`}
+                    : `🔒 ${tr(lang, elig.reason ?? "")}`}
                 </div>
                 <button
                   type="button"

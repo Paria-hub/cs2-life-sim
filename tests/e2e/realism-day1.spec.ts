@@ -35,6 +35,11 @@ test.describe("Day-1 Realism Audit E2E (r82 — Real CS2 Player Checks)", () => 
     const playerNames = titles.map((t) => t.split(":")[0]?.trim().toLowerCase()).filter(Boolean);
     expect(new Set(playerNames).size).toBe(playerNames.length);
 
+    // 2b. VRS 32 Major Qualification: no Academy team inside Major pools
+    const qualCard = page.locator(".card").filter({ hasText: /Major Qualification|Qualification Major/i }).first();
+    await expect(qualCard).toBeVisible();
+    await expect(qualCard.getByText(/Karmine Corp Acad/i)).toHaveCount(0);
+
     // 3. Contracts -> Scout Youth Prodigies (2027): no 20-24yo / T1 stars (m0NESY, b1t, donk, Jimpphat, kyousuke)
     await goTab(/Contracts|Contrats/i);
     const scoutCard = page.locator(".card").filter({ hasText: /Scout Youth Prodigies|Scout Jeunes Prodiges/i }).first();
@@ -71,9 +76,14 @@ test.describe("Day-1 Realism Audit E2E (r82 — Real CS2 Player Checks)", () => 
     await expect(page.getByRole("button", { name: /Charity Stream|Stream Caritatif/i })).toBeDisabled();
     // 6b. YoutubeTab: Charity / Merch / VIP / Watch Party locked on Day 1
     await goTab(/YT|Twitch/i);
-    await expect(page.getByRole("button", { name: /Showmatch Caritatif/i }).first()).toBeDisabled();
+    await expect(page.getByRole("button", { name: /Charity Showmatch|Showmatch Caritatif/i }).first()).toBeDisabled();
     await expect(page.getByRole("button", { name: /Drop Merch/i }).first()).toBeDisabled();
-    await expect(page.getByRole("button", { name: /Fan Club VIP/i }).first()).toBeDisabled();
+    await expect(page.getByRole("button", { name: /VIP Fan Club|Fan Club VIP/i }).first()).toBeDisabled();
+
+    // 6c. ShopTab: single 4:3 Stretched button (zero duplicate resolution selector)
+    await goTab(/PC Setup|Setup PC/i);
+    await expect(page.getByRole("button", { name: /4:3 Stretched/i })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /16:9 Native/i })).toHaveCount(1);
 
     // 7. Overflow check on 360px
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);

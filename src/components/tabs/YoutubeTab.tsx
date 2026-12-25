@@ -315,7 +315,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(res.msg);
               }}
             >
-              {state.vipFanClub ? "🌟 Fan Club VIP Actif" : `${state.fans < 10000 ? "🔒" : "🌟"} Ouvrir Fan Club VIP (10k+ fans)`}
+              {state.vipFanClub ? pickLang(lang, { fr: "🌟 Fan Club VIP Actif", en: "🌟 VIP Fan Club Active", es: "🌟 Club VIP Activo", pt: "🌟 Clube VIP Ativo", ru: "🌟 VIP-клуб активен", de: "🌟 VIP-Fanclub aktiv" }) : `${state.fans < 10000 ? "🔒" : "🌟"} ${pickLang(lang, { fr: "Ouvrir Fan Club VIP (10k+ fans)", en: "Open VIP Fan Club (10k+ fans)", es: "Abrir Club VIP (10k+)", pt: "Abrir Clube VIP (10k+)", ru: "VIP-клуб (10k+)", de: "VIP-Fanclub (10k+)" })}`}
             </button>
             <button
               type="button"
@@ -329,7 +329,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(res.msg);
               }}
             >
-              {!canRunCharityShowmatch(state).ok ? "🔒" : "💖"} Showmatch Caritatif (1×/an)
+              {!canRunCharityShowmatch(state).ok ? "🔒" : "💖"} {pickLang(lang, { fr: "Showmatch Caritatif (1×/an)", en: "Charity Showmatch (1×/yr)", es: "Showmatch Benéfico (1×/año)", pt: "Showmatch Beneficente (1×/ano)", ru: "Благотворит. шоу-матч", de: "Charity-Showmatch (1×/J)" })}
             </button>
             <button
               type="button"
@@ -342,7 +342,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(res.msg);
               }}
             >
-              {state.twitchSubs < 500 ? "🔒" : "🟣"} Partenaire Twitch (500+ subs)
+              {state.twitchSubs < 500 ? "🔒" : "🟣"} {pickLang(lang, { fr: "Partenaire Twitch (500+ subs)", en: "Twitch Partner (500+ subs)", es: "Partner Twitch (500+)", pt: "Parceiro Twitch (500+)", ru: "Партнёр Twitch (500+)", de: "Twitch-Partner (500+)" })}
             </button>
           </div>
           <button
@@ -363,25 +363,25 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
           <div className="schedule-box" style={{ marginBottom: 0 }}>
-            <div className="muted">Fans totaux</div>
+            <div className="muted">{pickLang(lang, { fr: "Fans totaux", en: "Total Fans", es: "Fans totales", pt: "Fãs totais", ru: "Всего фанатов", de: "Fans gesamt" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.fans.toLocaleString("fr-FR")}
+              {state.fans.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--red)" }}>
-            <div className="muted">Abonnés YT</div>
+            <div className="muted">{pickLang(lang, { fr: "Abonnés YT", en: "YT Subscribers", es: "Subs YT", pt: "Inscritos YT", ru: "Подписчики YT", de: "YT-Abos" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.ytSubs.toLocaleString("fr-FR")}
+              {state.ytSubs.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")}
             </div>
           </div>
           <div className="schedule-box ev" style={{ marginBottom: 0 }}>
             <div className="muted">Subs Twitch</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.twitchSubs.toLocaleString("fr-FR")}
+              {state.twitchSubs.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--green)" }}>
-            <div className="muted">Revenu mensuel estimé</div>
+            <div className="muted">{pickLang(lang, { fr: "Revenu mensuel estimé", en: "Est. Monthly Income", es: "Ingreso mensual est.", pt: "Renda mensal est.", ru: "Ожидаемый доход/мес", de: "Gesch. Monatseinkommen" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)", color: "var(--green)" }}>
               {formatMoney(monthlyTwitchRevenue)}
             </div>
@@ -393,7 +393,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div style={{ minWidth: 0 }}>
-            <h3 style={{ margin: 0, fontSize: 14 }}>📺 Watch Party — {watchPartyEventName} (1x/mois • -1 AP)</h3>
+            <h3 style={{ margin: 0, fontSize: 14 }}>📺 Watch Party — {watchPartyEventName} (1×/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })} • -1 AP)</h3>
             <div className="muted" style={{ fontSize: 11.5 }}>
               {isMajorWatchParty
                 ? `Événement du mois actif (${watchPartyEventName}) : boost subs YT/Twitch, fans & revenus pub.`
@@ -420,9 +420,9 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* Publier une vidéo YouTube */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-          <h3>Publier une vidéo YouTube</h3>
+          <h3>{pickLang(lang, { fr: "Publier une vidéo YouTube", en: "Publish YouTube Video", es: "Publicar video YouTube", pt: "Publicar vídeo YouTube", ru: "Опубликовать видео YouTube", de: "YouTube-Video veröffentlichen" })}</h3>
           <span className={`tag ${videosLeft > 0 ? "" : "tag-ko"}`}>
-            Quota : {videosLeft}/{MAX_VIDEOS_PER_MONTH} ce mois • 1 AP
+            Quota: {videosLeft}/{MAX_VIDEOS_PER_MONTH} • 1 AP
           </span>
         </div>
 
@@ -432,16 +432,16 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             return (
               <div key={v.id} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--red)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                  <strong>{v.icon} {v.label}</strong>
-                  <span className="tag">-{v.energyCost} Énergie</span>
+                  <strong>{v.icon} {tr(lang, v.label)}</strong>
+                  <span className="tag">-{v.energyCost} ⚡</span>
                 </div>
-                <div className="muted" style={{ marginBottom: 8 }}>{v.desc}</div>
+                <div className="muted" style={{ marginBottom: 8 }}>{tr(lang, v.desc)}</div>
                 <button
                   className="btn btn-primary btn-sm"
                   disabled={disabled}
                   onClick={() => publishVideo(v)}
                 >
-                  {videosLeft <= 0 ? "⏳ Quota atteint" : "Publier (-1 AP)"}
+                  {videosLeft <= 0 ? pickLang(lang, { fr: "⏳ Quota atteint", en: "⏳ Quota reached", es: "⏳ Cupo lleno", pt: "⏳ Cota cheia", ru: "⏳ Лимит", de: "⏳ Limit erreicht" }) : pickLang(lang, { fr: "Publier (-1 AP)", en: "Publish (-1 AP)", es: "Publicar (-1 AP)", pt: "Publicar (-1 AP)", ru: "Выпустить (-1 AP)", de: "Posten (-1 AP)" })}
                 </button>
               </div>
             );
@@ -453,11 +453,11 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <div>
-            <h3>Sponsors CS2 (Prérequis obligatoire collabs)</h3>
-            <div className="muted">Valide les 5 sponsors pour débloquer les collaborations streamers</div>
+            <h3>{pickLang(lang, { fr: "Sponsors CS2 (Prérequis obligatoire collabs)", en: "CS2 Sponsors (Required for collabs)", es: "Patrocinadores CS2 (Requisito collabs)", pt: "Patrocinadores CS2 (Requisito collabs)", ru: "Спонсоры CS2 (нужны для коллабов)", de: "CS2-Sponsoren (Pflicht für Collabs)" })}</h3>
+            <div className="muted">{pickLang(lang, { fr: "Valide les 5 sponsors pour débloquer les collaborations streamers", en: "Sign all 5 sponsors to unlock streamer collaborations", es: "Firma los 5 patrocinadores para desbloquear collabs", pt: "Assine os 5 patrocinadores para liberar collabs", ru: "Подпишите 5 спонсоров для коллабов", de: "Schließe alle 5 Sponsoren für Collabs ab" })}</div>
           </div>
           <span className={`tag ${allSponsorsDone ? "tag-ok" : "tag-gold"}`}>
-            {completedSponsorCount}/{CS_SPONSORS.length} validés
+            {completedSponsorCount}/{CS_SPONSORS.length}
           </span>
         </div>
 
@@ -480,23 +480,23 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
                   <strong>{sp.name}</strong>
                   {signed ? (
-                    <span className="tag tag-ok">✅ Validé</span>
+                    <span className="tag tag-ok">✅ {pickLang(lang, { fr: "Validé", en: "Signed", es: "Firmado", pt: "Assinado", ru: "Подписан", de: "Aktiv" })}</span>
                   ) : canSign ? (
-                    <span className="tag tag-gold">Disponible</span>
+                    <span className="tag tag-gold">{pickLang(lang, { fr: "Disponible", en: "Available", es: "Disponible", pt: "Disponível", ru: "Доступно", de: "Verfügbar" })}</span>
                   ) : (
-                    <span className="tag tag-ko">Verrouillé</span>
+                    <span className="tag tag-ko">{pickLang(lang, { fr: "Verrouillé", en: "Locked", es: "Bloqueado", pt: "Bloqueado", ru: "Закрыто", de: "Gesperrt" })}</span>
                   )}
                 </div>
                 <div className="muted" style={{ marginBottom: 6 }}>{sp.desc}</div>
                 <div style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2, marginBottom: 8 }}>
                   <span style={{ color: repOk ? "#86efac" : "#fca5a5" }}>
-                    {repOk ? "✅" : "❌"} Rép {sp.minRep}+ (actuel : {state.stats.rep})
+                    {repOk ? "✅" : "❌"} Rep {sp.minRep}+ ({state.stats.rep})
                   </span>
                   <span style={{ color: fansOk ? "#86efac" : "#fca5a5" }}>
-                    {fansOk ? "✅" : "❌"} {sp.minFans.toLocaleString("fr-FR")} Fans (actuel : {state.fans.toLocaleString("fr-FR")})
+                    {fansOk ? "✅" : "❌"} {sp.minFans.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")} Fans ({state.fans.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")})
                   </span>
                   <span className="muted">
-                    Bonus : +{formatMoney(sp.cash)} • +{sp.fansGain.toLocaleString("fr-FR")} fans
+                    Bonus: +{formatMoney(sp.cash)} • +{sp.fansGain.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")} fans
                   </span>
                 </div>
                 <button
@@ -504,7 +504,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   disabled={signed || !canSign}
                   onClick={() => signSponsor(sp)}
                 >
-                  {signed ? "✅ Sponsor signé" : canSign ? "Signer le sponsor" : "Prérequis manquants"}
+                  {signed ? pickLang(lang, { fr: "✅ Sponsor signé", en: "✅ Sponsor signed", es: "✅ Firmado", pt: "✅ Assinado", ru: "✅ Подписан", de: "✅ Signiert" }) : canSign ? pickLang(lang, { fr: "Signer le sponsor", en: "Sign sponsor", es: "Firmar patrocinador", pt: "Assinar patrocinador", ru: "Подписать спонсора", de: "Sponsor signieren" }) : pickLang(lang, { fr: "Prérequis manquants", en: "Requirements unmet", es: "Faltan requisitos", pt: "Requisitos pendentes", ru: "Нет требований", de: "Voraussetzungen fehlen" })}
                 </button>
               </div>
             );
@@ -516,8 +516,8 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <div>
-            <h3>Collabs Streamers</h3>
-            <div className="muted">Complète toute la checklist pour lancer une collaboration</div>
+            <h3>{pickLang(lang, { fr: "Collabs Streamers", en: "Streamer Collabs", es: "Collabs Streamers", pt: "Collabs Streamers", ru: "Коллабы со стримерами", de: "Streamer-Collabs" })}</h3>
+            <div className="muted">{pickLang(lang, { fr: "Complète toute la checklist pour lancer une collaboration", en: "Complete every requirement to run a collaboration", es: "Completa la lista para colaborar", pt: "Complete os requisitos para colaborar", ru: "Выполните список для коллаба", de: "Erfülle alle Anforderungen für Collabs" })}</div>
           </div>
           <span className={`tag ${allSponsorsDone ? "tag-ok" : "tag-ko"}`}>
             {allSponsorsDone ? "✅ Sponsors 5/5 OK" : `🔒 Sponsors ${completedSponsorCount}/5`}
@@ -598,9 +598,9 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card" style={{ marginTop: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div>
-            <h3 style={{ margin: 0 }}>📺 Contrat Stream Exclusif (6 mois)</h3>
+            <h3 style={{ margin: 0 }}>📺 {pickLang(lang, { fr: "Contrat Stream Exclusif (6 mois)", en: "Exclusive Stream Deal (6 months)", es: "Contrato Stream Exclusivo (6m)", pt: "Contrato Stream Exclusivo (6m)", ru: "Эксклюзивный стрим-контракт (6м)", de: "Exklusiv-Stream-Deal (6M)" })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
-              Revenu mensuel garanti contre -1 AP/mois dédié au stream.
+              {pickLang(lang, { fr: "Revenu mensuel garanti contre -1 AP/mois dédié au stream.", en: "Guaranteed monthly pay in exchange for -1 AP/mo.", es: "Ingreso mensual garantizado por -1 AP/mes.", pt: "Renda mensal garantida por -1 AP/mês.", ru: "Гарантированный доход за -1 AP/мес.", de: "Garantiertes Einkommen für -1 AP/Monat." })}
             </div>
           </div>
           {state.exclusiveStreamDeal ? (

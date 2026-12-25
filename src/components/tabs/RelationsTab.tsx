@@ -15,7 +15,7 @@ import { runProVideoCollab } from "../../engine/captainAndTryoutEngine";
 import { activateDuoCareerPact, requestDuoPackTransfer } from "../../engine/mercatoEngine";
 import { ProPortrait } from "../ProPortrait";
 import { resolvePlayerEraState } from "../../data/teamHistory";
-import { clamp, formatMoney, formatStars, getMarketValueByStars, getPlayerStars } from "../../engine/utils";
+import { clamp, formatMoney, getMarketValueByStars, getPlayerStars, splitStars } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -210,15 +210,21 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
       {state.rivalDMs.filter((d) => !d.resolved).length > 0 && (
         <div style={{ marginBottom: 14 }}>
-          <strong style={{ color: "var(--red)" }}>🔥 DMs de Rivalité</strong>
+          <strong style={{ color: "var(--red)" }}>🔥 {pickLang(lang, { fr: "DMs de Rivalité", en: "Rivalry DMs", es: "DMs de Rivalidad", pt: "DMs de Rivalidade", ru: "Сообщения соперников", de: "Rivalitäts-DMs" })}</strong>
           {state.rivalDMs.filter((d) => !d.resolved).map((d) => (
             <div key={d.id} className="schedule-box" style={{ borderLeftColor: "var(--red)", marginTop: 6 }}>
-              <strong>{d.name} ({d.teamName}) {formatStars(d.stars)}</strong>
+              <strong>
+                {d.name} ({d.teamName}){" "}
+                {(() => {
+                  const sp = splitStars(d.stars);
+                  return (<><span style={{ color: "var(--gold)" }}>{sp.filled}</span><span style={{ color: "rgba(148,163,184,0.52)" }}>{sp.empty}</span></>);
+                })()}
+              </strong>
               <div className="muted" style={{ margin: "4px 0 8px" }}>« {d.text} »</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <button className="btn btn-sm" onClick={() => replyRival(d.id, "humble")}>Humble (+Mental, -Tilt)</button>
                 <button className="btn btn-danger btn-sm" onClick={() => replyRival(d.id, "trash")}>Trash talk (+8 Rep, +Tilt)</button>
-                <button className="btn btn-sm" onClick={() => replyRival(d.id, "ignore")}>Ignorer (+2 Forme)</button>
+                <button className="btn btn-sm" onClick={() => replyRival(d.id, "ignore")}>{pickLang(lang, { fr: "Ignorer", en: "Ignore", es: "Ignorar", pt: "Ignorar", ru: "Игнор", de: "Ignorieren" })} (+2 {pickLang(lang, { fr: "Forme", en: "Form", es: "Forma", pt: "Forma", ru: "Форма", de: "Form" })})</button>
               </div>
             </div>
           ))}
@@ -250,15 +256,16 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     </div>
                     {isLocked ? (
                       <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>
-                        Non rencontré — {getProUnlockHint(p)}
+                        {pickLang(lang, { fr: "Non rencontré — ", en: "Not met yet — ", es: "No conocido — ", pt: "Não conhecido — ", ru: "Не знакомы — ", de: "Noch nicht getroffen — " })}
+                        {getProUnlockHint(p)}
                       </div>
                     ) : (
                       <>
                         <div className="muted" style={{ fontSize: 11.5 }}>
-                          {eraState.displayTeam} • {p.role} • {formatMoney(getMarketValueByStars(ps))} • Affinité : <strong>{affinities[p.id] ?? 0}</strong>
+                          {eraState.displayTeam} • {p.role} • {formatMoney(getMarketValueByStars(ps))} • {pickLang(lang, { fr: "Affinité", en: "Affinity", es: "Afinidad", pt: "Afinidade", ru: "Симпатия", de: "Bindung" })} : <strong>{affinities[p.id] ?? 0}</strong>
                         </div>
                         <div className="muted" style={{ fontSize: 10.5 }}>
-                          Rencontré via {met.source.toUpperCase()} ({met.metAt})
+                          {pickLang(lang, { fr: "Rencontré via", en: "Met via", es: "Conocido en", pt: "Conhecido em", ru: "Знакомство:", de: "Getroffen via" })} {met.source.toUpperCase()} ({met.metAt})
                         </div>
                       </>
                     )}

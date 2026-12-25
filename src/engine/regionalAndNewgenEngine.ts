@@ -40,6 +40,9 @@ export function transferCompetitiveRegion(
 ): { ok: boolean; next: PlayerState; reason?: string } {
   const current = state.competitiveRegion ?? inferRegionFromOrigin(state.origin);
   if (current === target) return { ok: false, next: state, reason: "Déjà dans cette région." };
+  if (state.elo < 1500 && !state.contract) {
+    return { ok: false, next: state, reason: "1500 Elo ou contrat pro requis pour changer de région." };
+  }
   const cost = state.contract ? 600 : 1200;
   if (state.money < cost) return { ok: false, next: state, reason: `${formatMoney(cost)} requis pour le déménagement.` };
 

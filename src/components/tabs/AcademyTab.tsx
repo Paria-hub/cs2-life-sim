@@ -262,7 +262,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     disabled={!eligible || state.ap < 1}
                     onClick={() => handleApply(a)}
                   >
-                    🎓 Postuler (-1 AP, essai 3 maps)
+                    🎓 {pickLang(lang, { fr: "Postuler (-1 AP, essai 3 maps)", en: "Apply (-1 AP, 3-map tryout)", es: "Postular (-1 AP, prueba 3 mapas)", pt: "Candidatar (-1 AP, teste 3 mapas)", ru: "Подать заявку (-1 AP, тест)", de: "Bewerben (-1 AP, 3-Map-Test)" })}
                   </button>
                 </div>
               </div>
@@ -752,7 +752,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   disabled={!unlocked || state.ap < 1}
                   onClick={() => handlePlayTournament(t)}
                 >
-                  {unlocked ? "🏆 Jouer (-1 AP)" : `🔒 Niveau ${t.level.toUpperCase()}`}
+                  {unlocked ? `🏆 ${tr(lang, "Jouer")} (-1 AP)` : `🔒 ${t.level.toUpperCase()}`}
                 </button>
               </div>
             );

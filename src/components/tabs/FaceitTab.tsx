@@ -88,10 +88,10 @@ const QUEUE_OPTIONS: ReadonlyArray<QueueOption> = [
 ];
 
 const MOCK_FRIENDS: ReadonlyArray<MockFriend> = [
-  { id: "kairo12", name: "Kairo12", flag: "🇫🇷", role: "Entry", elo: 1680 },
-  { id: "soren77", name: "Soren77", flag: "🇩🇰", role: "IGL", elo: 1920 },
-  { id: "trixy09", name: "Trixy09", flag: "🇸🇪", role: "Lurker", elo: 1540 },
-  { id: "valk31", name: "Valk31", flag: "🇵🇱", role: "Support", elo: 1810 }
+  { id: "luka7", name: "Luka7", flag: "🇫🇷", role: "Entry", elo: 1680 },
+  { id: "mikkel_dk", name: "MikkelDK", flag: "🇩🇰", role: "IGL", elo: 1920 },
+  { id: "ramiro_br", name: "RamiroBR", flag: "🇧🇷", role: "Lurker", elo: 1540 },
+  { id: "nox_pl", name: "NoxPL", flag: "🇵🇱", role: "Support", elo: 1810 }
 ];
 
 const LADDER_STEPS: ReadonlyArray<{
@@ -402,7 +402,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
           }}
         >
           <div>
-            <h3>File d&apos;attente &amp; Stack</h3>
+            <h3>{pickLang(lang, { fr: "File d'attente & Stack", en: "Queue & Stack", es: "Cola y Stack", pt: "Fila e Stack", ru: "Очередь и стак", de: "Warteschlange & Stack" })}</h3>
             <div className="muted">{activeQueue.bonusText}</div>
           </div>
           <span className={`tag ${queueMode === "solo" ? "tag-gold" : "tag-ok"}`}>
@@ -538,7 +538,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
             disabled={playDisabled}
             onClick={handleStart}
           >
-            ▶ Jouer (-1 AP)
+            ▶ {tr(lang, "Jouer")} (-1 AP)
           </button>
         </div>
       </div>
@@ -547,9 +547,9 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <div>
-            <h3 style={{ margin: 0 }}>⚡ FPL / Rank S (Sur invitation)</h3>
+            <h3 style={{ margin: 0 }}>⚡ {pickLang(lang, { fr: "FPL / Rank S (Sur invitation)", en: "FPL / Rank S (Invite-only)", es: "FPL / Rank S (Por invitación)", pt: "FPL / Rank S (Convite)", ru: "FPL / Rank S (По инвайту)", de: "FPL / Rank S (Auf Einladung)" })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
-              Débloqué à FACEIT Lvl 10 (2001+ Elo) ou ESEA Rank A+ • {state.fplWeeklyPoints ?? 0} pts • {state.fplSeasonWins ?? 0} victoires
+              {pickLang(lang, { fr: `Débloqué à FACEIT Lvl 10 (2001+ Elo) ou ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} pts • ${state.fplSeasonWins ?? 0} victoires`, en: `Unlocked at FACEIT Lvl 10 (2001+ Elo) or ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} pts • ${state.fplSeasonWins ?? 0} wins`, es: `FACEIT Lvl 10 o ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} pts • ${state.fplSeasonWins ?? 0} vic.`, pt: `FACEIT Lvl 10 ou ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} pts • ${state.fplSeasonWins ?? 0} vit.`, ru: `FACEIT Lvl 10 или ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} очк. • ${state.fplSeasonWins ?? 0} побед`, de: `FACEIT Lvl 10 oder ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} Pkt • ${state.fplSeasonWins ?? 0} Siege` })}
             </div>
           </div>
           <button
@@ -567,7 +567,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
               notify(res.won ? `🏆 Win FPL ! +${res.pointsDelta} pts` : `Défaite FPL (${res.pointsDelta} pts)`);
             }}
           >
-            {isFplEligible(state) ? "Jouer FPL / Rank S (-1 AP)" : "🔒 Lvl 10 / Rank A+ requis"}
+            {isFplEligible(state) ? pickLang(lang, { fr: "Jouer FPL / Rank S (-1 AP)", en: "Play FPL / Rank S (-1 AP)", es: "Jugar FPL / Rank S (-1 AP)", pt: "Jogar FPL / Rank S (-1 AP)", ru: "Играть FPL / Rank S (-1 AP)", de: "FPL / Rank S spielen (-1 AP)" }) : pickLang(lang, { fr: "🔒 Lvl 10 / Rank A+ requis", en: "🔒 Lvl 10 / Rank A+ required", es: "🔒 Lvl 10 / Rank A+", pt: "🔒 Lvl 10 / Rank A+", ru: "🔒 Нужен Lvl 10 / Rank A+", de: "🔒 Lvl 10 / Rank A+ nötig" })}
           </button>
         </div>
       </div>

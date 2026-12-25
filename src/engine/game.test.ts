@@ -9,7 +9,8 @@ import {
   getEraScaledSalaryRange,
   getFaceitLvl,
   getMarketValueByStars,
-  getPlayerStars
+  getPlayerStars,
+  splitStars
 } from "./utils";
 import {
   compactSaveForQuota,
@@ -31,6 +32,9 @@ import { APP_VERSION, getPatchItemText, getPatchSummary, PATCH_NOTES, PATCH_REVI
 import versionManifest from "../../public/version.json";
 import pwaManifestRaw from "../../public/manifest.webmanifest?raw";
 import swRaw from "../../public/sw.js?raw";
+import faceitTabRaw from "../components/tabs/FaceitTab.tsx?raw";
+import seekTeamTabRaw from "../components/tabs/SeekTeamTab.tsx?raw";
+import matchRoomEngineRaw from "./matchRoomEngine.ts?raw";
 import { MAP_SCENARIOS, pickMatchScenario, ROLE_SCENARIOS } from "../data/roleScenarios";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
 import { getDefunctOrgs, getEraHistoricalEvents, getPlayerSnapshotForYear, getTeamPalette, HISTORICAL_HLTV_AWARDS, HISTORICAL_ORGS, resolvePlayerEraState } from "../data/teamHistory";
@@ -1896,7 +1900,7 @@ describe("QA Red-Team Regression Guards", () => {
     const twRes = claimTwitchPartnerPayout({ ...repRes.next, twitchSubs: 600, money: 100 });
     expect(twRes.ok).toBe(true);
     expect(twRes.next.money).toBe(370);
-    expect(getTotalGearBonusSummary(twRes.next).hz).toBeGreaterThanOrEqual(144);
+    expect(getTotalGearBonusSummary(twRes.next).hz).toBeGreaterThanOrEqual(60);
 
     // Lots CF-CI: Deterministic Seeded PRNG, Full v0.0.1+ F5 Persistence & Property Fuzzing (200 iterations)
     const rngA = createSeededRng("CS2-2027-AWP");
@@ -5409,5 +5413,76 @@ describe("QA Red-Team Regression Guards", () => {
       myRounds: 13, oppRounds: 9, rating: 1.2, eloDelta: 20, side: "CT", lang: "en"
     });
     expect(enExp.log).toContain("expired");
+  });
+
+  it("Lots IH-IL (r83): excludes academies from VRS 32 Majors, aligns karrigan/Cache souvenirs/stars/pro gear & Faceit/Seek uniqueness", async () => {
+    // 1. VRS 32 Major Qualification excludes academies, keeps 32 unique teams, contiguous ranks 1..32, monotone points (even under decay)
+    const world = initWorldState(2026, 0);
+    const invites = computeMajorInvites(world, 2026);
+    const allMajorTeams = invites.pools.flatMap((p) => p.teams);
+    const allMajorNames = allMajorTeams.map((t) => t.name);
+    expect(allMajorNames).toHaveLength(32);
+    expect(new Set(allMajorNames).size).toBe(32);
+    expect(allMajorNames.some((n) => /\b(acad\.?|academy|junior|rising|talent)\b/i.test(n))).toBe(false);
+    expect(allMajorTeams.map((t) => t.rank)).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
+    for (let i = 0; i < allMajorTeams.length - 1; i++) {
+      expect(allMajorTeams[i]!.hltvPoints).toBeGreaterThanOrEqual(allMajorTeams[i + 1]!.hltvPoints);
+    }
+    const decayedWorld = {
+      ...world,
+      teams: Object.fromEntries(Object.entries(world.teams).map(([k, v], i) => [k, { ...v, points: Math.max(10, 45 - i * 2) }]))
+    };
+    const decayedInvites = computeMajorInvites(decayedWorld, 2026);
+    const decTeams = decayedInvites.pools.flatMap((p) => p.teams);
+    expect(decTeams.map((t) => t.rank)).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
+    expect(decTeams[30]!.hltvPoints).toBeGreaterThanOrEqual(decTeams[31]!.hltvPoints);
+
+    // 2. karrigan iconicTeam = FaZe Clan while 2026-2027 timeline matches Falcons roster
+    const karrigan2026 = resolvePlayerEraState("karrigan", "FaZe Clan", 2026, false);
+    expect(karrigan2026.displayTeam).toBe("Falcons");
+    const karriganIcon = resolvePlayerEraState("karrigan", "Légende (Retraité)", 2026, false);
+    expect(karriganIcon.displayTeam).toBe("Falcons");
+    const karriganLegacy = resolvePlayerEraState("karrigan", "Légende (Retraité)", 2022, false);
+    expect(karriganLegacy.displayTeam).toBe("FaZe Clan");
+
+    // 3. Cache Souvenir drop works on mid-2026+ Active Duty pool
+    const career = createNewCareer({ name: "CacheQa", originId: "FR", role: "Support", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    const cachePool = getActiveMapPoolForDate(2027, 0);
+    expect(cachePool).toContain("Cache");
+    expect(cachePool).not.toContain("Overpass");
+    const { openPlayoffSouvenirDrop } = await import("./signatureAndAwardsEngine");
+    const souvRes = openPlayoffSouvenirDrop({ ...career, souvenirTokens: 1 }, "Cache", () => 0.4);
+    expect(souvRes.ok).toBe(true);
+    expect(souvRes.next.skins[0]?.name).toContain("Radiation Hazard");
+
+    // 4. splitStars separates gold filled vs muted empty stars & guards NaN
+    expect(splitStars(3)).toEqual({ filled: "★★★", empty: "☆☆" });
+    expect(splitStars(5)).toEqual({ filled: "★★★★★", empty: "" });
+    expect(splitStars(Number.NaN)).toEqual({ filled: "★", empty: "☆☆☆☆" });
+
+    // 4b. Monitor Hz derived from pcBuild.monitor (never hardcoded 144Hz on 60Hz Bureau)
+    const { getMonitorHzFromBuild, getTotalGearBonusSummary } = await import("./replayAnalysisEngine");
+    expect(getMonitorHzFromBuild(career)).toBe(60);
+    expect(getTotalGearBonusSummary(career).hz).toBe(60);
+    expect(getMonitorHzFromBuild({ ...career, pcBuild: { ...career.pcBuild, monitor: 3 } })).toBe(360);
+
+    // 4c. transferCompetitiveRegion enforces Elo/contract lock in engine
+    const lowEloTransfer = transferCompetitiveRegion({ ...career, elo: 1000, money: 5000, contract: null }, "NA");
+    expect(lowEloTransfer.ok).toBe(false);
+
+    // 5. PRO_GEAR_ITEMS has zero overlap with PC_SLOTS item names
+    const { PC_SLOTS } = await import("../data/extraData");
+    const { PRO_GEAR_ITEMS } = await import("./coachLiveAndGearEngine");
+    const pcNames = new Set(PC_SLOTS.flatMap((s) => s.tiers.map((t) => t.name.toLowerCase())));
+    for (const pg of PRO_GEAR_ITEMS) {
+      expect(pcNames.has(pg.name.toLowerCase())).toBe(false);
+    }
+
+    // 6. FACEIT, matchRoomEngine & Seek Team names do not share recycled prefixes
+    for (const recycled of ["Kairo12", "Soren77", "Trixy09"]) {
+      expect(faceitTabRaw.includes(recycled)).toBe(false);
+      expect(matchRoomEngineRaw.includes(recycled)).toBe(false);
+    }
+    expect(seekTeamTabRaw.includes("Kairo")).toBe(true);
   });
 });

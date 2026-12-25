@@ -250,7 +250,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* LOT ED — Valeur d'Équipe & Mercato Mondial */}
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
-          <h3 style={{ margin: 0 }}>💼 Valeur d&apos;Équipe &amp; Mercato Mondial</h3>
+          <h3 style={{ margin: 0 }}>💼 {pickLang(lang, { fr: "Valeur d'Équipe & Mercato Mondial", en: "Team Valuation & Global Mercato", es: "Valor del Equipo y Mercato", pt: "Valor da Equipe e Mercato", ru: "Оценка состава и рынок", de: "Teamwert & Weltmarkt" })}</h3>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <span className="tag" style={{ fontFamily: "var(--mono)" }}>
               {pickLang(lang, {
@@ -535,7 +535,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
           <div>
-            <h3 style={{ margin: 0 }}>Propositions du Coach ({pendingProposals.length} en attente)</h3>
+            <h3 style={{ margin: 0 }}>{pickLang(lang, { fr: `Propositions du Coach (${pendingProposals.length} en attente)`, en: `Coach Proposals (${pendingProposals.length} pending)`, es: `Propuestas del Coach (${pendingProposals.length})`, pt: `Propostas do Coach (${pendingProposals.length})`, ru: `Предложения тренера (${pendingProposals.length})`, de: `Coach-Vorschläge (${pendingProposals.length})` })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
               {tier === 0 || tier === 3
                 ? "Niveau Amateur/T3 : LANs locales & ESEA uniquement (zéro Open Qualifier Major)."
@@ -595,7 +595,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <div>
-            <h3 style={{ margin: 0 }}>Objectifs de Progression — {tierObj.nextTierLabel}</h3>
+            <h3 style={{ margin: 0 }}>{pickLang(lang, { fr: `Objectifs de Progression — ${tierObj.nextTierLabel}`, en: `Progression Goals — ${tierObj.nextTierLabel}`, es: `Objetivos — ${tierObj.nextTierLabel}`, pt: `Objetivos — ${tierObj.nextTierLabel}`, ru: `Цели прогресса — ${tierObj.nextTierLabel}`, de: `Aufstiegsziele — ${tierObj.nextTierLabel}` })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
               {tierObj.isSignedOrg ? "Objectifs contractuels de ta structure actuelle." : "Valide ces objectifs pour faire monter ta propre équipe."}
             </div>
@@ -623,7 +623,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <div>
-            <h3 style={{ margin: 0 }}>🏢 Mode Propriétaire de Structure (Endgame)</h3>
+            <h3 style={{ margin: 0 }}>🏢 {pickLang(lang, { fr: "Mode Propriétaire de Structure (Endgame)", en: "Org Owner Mode (Endgame)", es: "Modo Dueño de Club (Endgame)", pt: "Modo Dono de Org (Endgame)", ru: "Режим владельца клуба (Endgame)", de: "Org-Eigentümer-Modus (Endgame)" })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
               Fonde ta propre org (12 000 $), recrute un roster de 5 joueurs, gère la trésorerie et vise le Major !
             </div>
@@ -649,7 +649,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(`Structure ${newOrgName} fondée !`);
               }}
             >
-              {canFoundEndgameOrg(state).ok ? "Fonder ma Structure (12 000 $)" : `🔒 ${canFoundEndgameOrg(state).reason}`}
+              {canFoundEndgameOrg(state).ok ? pickLang(lang, { fr: "Fonder ma Structure (12 000 $)", en: "Found my Org ($12,000)", es: "Fundar Club ($12,000)", pt: "Fundar Org ($12,000)", ru: "Основать клуб ($12,000)", de: "Org gründen ($12,000)" }) : `🔒 ${lang === "fr" ? canFoundEndgameOrg(state).reason : pickLang(lang, { fr: "12 000 $ requis pour fonder ta structure.", en: "$12,000 required to found your org.", es: "$12,000 requeridos.", pt: "$12,000 necessários.", ru: "Нужно $12,000.", de: "$12,000 erforderlich." })}`}
             </button>
           </div>
         ) : (
@@ -835,8 +835,8 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* Gaming House & Investissements Pro */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-          <h3 style={{ margin: 0 }}>🏠 Gaming House & Investissements Pro</h3>
-          <span className="tag tag-ok">{(state.ownedRealEstate ?? []).length}/{REAL_ESTATE_DEFS.length} acquis</span>
+          <h3 style={{ margin: 0 }}>🏠 {pickLang(lang, { fr: "Gaming House & Investissements Pro", en: "Gaming House & Pro Investments", es: "Gaming House e Inversiones", pt: "Gaming House e Investimentos", ru: "Игровой дом и инвестиции", de: "Gaming House & Investments" })}</h3>
+          <span className="tag tag-ok">{(state.ownedRealEstate ?? []).length}/{REAL_ESTATE_DEFS.length}</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 8 }}>
           {REAL_ESTATE_DEFS.map((re) => {
@@ -858,7 +858,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     notify(`${re.name} acheté !`);
                   }}
                 >
-                  {owned ? "✓ Acquis" : "Acheter"}
+                  {owned ? `✓ ${tr(lang, "Possédé")}` : tr(lang, "Acheter")}
                 </button>
               </div>
             );
@@ -890,7 +890,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     notify(res.msg);
                   }}
                 >
-                  {owned ? "✓ Installée" : (!state.ownTeam && !state.contract) ? "🔒 Org / Pro" : "Installer"}
+                  {owned ? pickLang(lang, { fr: "✓ Installée", en: "✓ Installed", es: "✓ Instalada", pt: "✓ Instalada", ru: "✓ Установлено", de: "✓ Installiert" }) : (!state.ownTeam && !state.contract) ? "🔒 Org / Pro" : pickLang(lang, { fr: "Installer", en: "Install", es: "Instalar", pt: "Instalar", ru: "Установить", de: "Installieren" })}
                 </button>
               </div>
             );
@@ -900,9 +900,9 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
       {/* Financial Ledger */}
       <div className="card">
-        <h3 style={{ marginBottom: 10 }}>Journal Financier de la Structure</h3>
+        <h3 style={{ marginBottom: 10 }}>{pickLang(lang, { fr: "Journal Financier de la Structure", en: "Organization Financial Ledger", es: "Libro Financiero", pt: "Livro Financeiro", ru: "Финансовый журнал", de: "Finanzbuch der Organisation" })}</h3>
         {ledger.length === 0 ? (
-          <div className="muted" style={{ fontSize: 12.5 }}>Aucun mouvement financier enregistré pour le moment.</div>
+          <div className="muted" style={{ fontSize: 12.5 }}>{pickLang(lang, { fr: "Aucun mouvement financier enregistré pour le moment.", en: "No financial entries recorded yet.", es: "Sin movimientos registrados.", pt: "Sem movimentações ainda.", ru: "Финансовых записей пока нет.", de: "Noch keine Einträge." })}</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 5, maxHeight: 240, overflowY: "auto" }}>
             {ledger.map((entry) => (

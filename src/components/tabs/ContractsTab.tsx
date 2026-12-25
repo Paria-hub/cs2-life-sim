@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
-import { getEraTeams, isRealHltvPro, MAPS, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
+import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
 import { buildBetrayalDM, syncBetrayedTeamsProgression } from "../../engine/betrayalEngine";
@@ -15,7 +16,8 @@ import {
   getEraScaledSalaryRange,
   getMarketValueByStars,
   getPlayerStars,
-  rand
+  rand,
+  splitStars
 } from "../../engine/utils";
 import {
   computeTeamChemistryV2,
@@ -393,7 +395,10 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span className="tag tag-gold" style={{ fontSize: 13 }}>
-              {formatStars(playerStars)} ({playerStars}★)
+              {(() => {
+                const sp = splitStars(playerStars);
+                return (<><span style={{ color: "var(--gold)" }}>{sp.filled}</span><span style={{ color: "rgba(148,163,184,0.52)" }}>{sp.empty}</span></>);
+              })()} ({playerStars}★)
             </span>
             <span className="tag tag-ok" style={{ fontSize: 13 }}>
               {pickLang(lang, { fr: "Valeur :", en: "Value:", es: "Valor:", pt: "Valor:", ru: "Цена:" })} {formatMoney(marketValue)}
@@ -677,7 +682,11 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             return !y1Done ? (
               <div className="schedule-box" style={{ borderLeftColor: "var(--red, #ef4444)", marginBottom: 12 }}>
                 <strong style={{ display: "block", marginBottom: 6 }}>
-                  🔥 An 1 obligatoire — Tu remplaces {rep.name} ({formatStars(rep.stars)})
+                  🔥 An 1 obligatoire — Tu remplaces {rep.name} (
+                  {(() => {
+                    const sp = splitStars(rep.stars);
+                    return (<><span style={{ color: "var(--gold)" }}>{sp.filled}</span><span style={{ color: "rgba(148,163,184,0.52)" }}>{sp.empty}</span></>);
+                  })()})
                 </strong>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 13 }}>
                   <span>{majorsSince >= 1 ? "✅" : "⬜"} <strong>1 Major</strong> ({majorsSince}/1)</span>
@@ -1906,7 +1915,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="card" style={{ minWidth: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <h3 style={{ margin: 0 }}>🎯 Tryouts Pro (3 Matchs)</h3>
+                <h3 style={{ margin: 0 }}>🎯 {pickLang(lang, { fr: "Tryouts Pro (3 Matchs)", en: "Pro Tryouts (3 Matches)", es: "Pruebas Pro (3 Partidos)", pt: "Testes Pro (3 Partidas)", ru: "Про-просмотр (3 матча)", de: "Pro-Tryouts (3 Matches)" })}</h3>
                 <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
                   Tente un essai T1 (3100+ Elo) ou T2 (2800+ Elo) : 2W/3 &amp; 1.08+ R moy. pour signer (+15% bonus).
                 </div>
@@ -1981,9 +1990,9 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <h3 style={{ margin: 0 }}>🛍️ Drop Merch Signature</h3>
+                <h3 style={{ margin: 0 }}>🛍️ {pickLang(lang, { fr: "Drop Merch Signature", en: "Signature Merch Drop", es: "Drop Merch Signature", pt: "Drop Merch Signature", ru: "Именной мерч-дроп", de: "Signature-Merch-Drop" })}</h3>
                 <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
-                  Disponible dès Tier 1 / Tier 2 avec ≥ 15 000 fans ({state.fans.toLocaleString("fr-FR")} fans • 1×/an • 1 AP{contract && contract.tier <= 2 ? ` • ${formatMoney(setupCost)}` : ""})
+                  {pickLang(lang, { fr: `Disponible dès Tier 1 / Tier 2 avec ≥ 15 000 fans (${state.fans.toLocaleString("fr-FR")} fans • 1×/an • 1 AP`, en: `Available at Tier 1 / Tier 2 with ≥ 15,000 fans (${state.fans.toLocaleString("en-US")} fans • 1×/yr • 1 AP`, es: `Disponible desde Tier 1/2 con ≥ 15,000 fans (${state.fans.toLocaleString("en-US")} fans • 1×/año • 1 AP`, pt: `Disponível em Tier 1/2 com ≥ 15,000 fãs (${state.fans.toLocaleString("en-US")} fãs • 1×/ano • 1 AP`, ru: `Доступно в Tier 1/2 с ≥ 15,000 фан. (${state.fans.toLocaleString("en-US")} • 1×/год • 1 AP`, de: `Ab Tier 1/2 mit ≥ 15,000 Fans (${state.fans.toLocaleString("en-US")} Fans • 1×/J • 1 AP` })}{contract && contract.tier <= 2 ? ` • ${formatMoney(setupCost)}` : ""})
                 </div>
               </div>
               <span className={`tag ${drop ? "tag-gold" : eligible ? "tag-ok" : ""}`}>
@@ -2111,8 +2120,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* Grille des Offres */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
-          <h3 style={{ margin: 0 }}>Offres des Équipes ({state.year})</h3>
-          <span className="muted">15 T1 • 11 T2 • 6 T3 — Salaires réalistes par Tier</span>
+          <h3 style={{ margin: 0 }}>{pickLang(lang, { fr: `Offres des Équipes (${state.year})`, en: `Team Offers (${state.year})`, es: `Ofertas de Equipos (${state.year})`, pt: `Ofertas de Times (${state.year})`, ru: `Предложения команд (${state.year})`, de: `Team-Angebote (${state.year})` })}</h3>
+          <span className="muted">{pickLang(lang, { fr: "15 T1 • 11 T2 • 6 T3 — Salaires réalistes par Tier", en: "15 T1 • 11 T2 • 6 T3 — Era-scaled tier salaries", es: "15 T1 • 11 T2 • 6 T3 — Salarios por Tier", pt: "15 T1 • 11 T2 • 6 T3 — Salários por Tier", ru: "15 T1 • 11 T2 • 6 T3 — Зарплаты по эрам", de: "15 T1 • 11 T2 • 6 T3 — Gehälter nach Tier" })}</span>
         </div>
         <div className="grid-auto">
           {getEraTeams(state.year).map((team) => {
@@ -2179,68 +2188,86 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
       </div>
 
-      {/* Map Pool Personnel (9 maps) */}
-      <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-          <div>
-            <h3 style={{ margin: 0 }}>🗺️ Map Pool personnel (9 maps)</h3>
-            <div className="muted">Entraîne tes maps clés (-8 ⚡) pour monter leur maîtrise et impressionner les recruteurs</div>
-          </div>
-          <span className="tag">{MAPS.length} maps</span>
-        </div>
-        <div className="grid-3">
-          {MAPS.map((m) => {
-            const mastery = state.mapPool?.[m] ?? 42;
-            const barColor = mastery >= 75 ? "var(--green)" : mastery >= 55 ? "var(--accent)" : "var(--ct)";
-            return (
-              <div key={m} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: barColor }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <strong>{m}</strong>
-                  <span className={`tag ${mastery >= 75 ? "tag-ok" : ""}`}>{mastery}%</span>
-                </div>
-                <div className="stat-bar" style={{ margin: "6px 0 8px" }}>
-                  <div className="stat-fill" style={{ width: `${mastery}%`, background: barColor }} />
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button
-                    className="btn btn-sm"
-                    disabled={state.ap < 1 || state.stats.energy < 8 || mastery >= 100}
-                    onClick={() => {
-                      const nextMastery = clamp(mastery + 8);
-                      onUpdate(
-                        {
-                          ...state,
-                          ap: state.ap - 1,
-                          mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
-                          stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
-                        },
-                        `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%, -1 AP)`
-                      );
-                      notify(`Maîtrise ${m} : ${nextMastery}% (+1 Sense) !`);
-                    }}
-                  >
-                    {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-1 AP, -8 ⚡)"}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={(!state.contract && !state.academy && !state.ownTeam) || state.ap < 1 || state.stats.energy < 10 || mastery >= 100}
-                    title={!state.contract && !state.academy && !state.ownTeam ? "Équipe requise (Pro, Académie ou Équipe perso)" : undefined}
-                    onClick={() => {
-                      const res = runTeamMapScrim(state, m);
-                      if (!res.ok) { notify(res.msg); return; }
-                      onUpdate(res.next, res.msg);
-                      notify(res.msg);
-                    }}
-                  >
-                    🎯 Scrim Map (+10%)
-                  </button>
+      {/* Map Pool Personnel (Active Duty synced with mapPoolsByEra) */}
+      {(() => {
+        const activeMaps = getActiveMapPoolForDate(state.year, state.month);
+        return (
+          <div className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+              <div>
+                <h3 style={{ margin: 0 }}>
+                  🗺️ {pickLang(lang, { fr: `Map Pool Active Duty (${activeMaps.length} maps)`, en: `Active Duty Map Pool (${activeMaps.length} maps)`, es: `Map Pool Active Duty (${activeMaps.length} mapas)`, pt: `Map Pool Active Duty (${activeMaps.length} mapas)`, ru: `Мап-пул Active Duty (${activeMaps.length} карт)`, de: `Active Duty Map-Pool (${activeMaps.length} Maps)` })}
+                </h3>
+                <div className="muted">
+                  {pickLang(lang, {
+                    fr: "Entraîne les maps officielles de l'ère (-8 ⚡) pour monter leur maîtrise et impressionner les recruteurs",
+                    en: "Practice official era maps (-8 ⚡) to boost mastery and impress scouts",
+                    es: "Entrena los mapas oficiales de la era (-8 ⚡) para subir maestría",
+                    pt: "Treine os mapas oficiais da era (-8 ⚡) para subir maestria",
+                    ru: "Тренируйте актуальные карты эпохи (-8 ⚡), чтобы поднять мастерство",
+                    de: "Trainiere offizielle Ära-Maps (-8 ⚡) für bessere Beherrschung"
+                  })}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </div>
+              <span className="tag">{activeMaps.length} maps</span>
+            </div>
+            <div className="grid-3">
+              {activeMaps.map((m) => {
+                const mastery = state.mapPool?.[m] ?? 42;
+                const barColor = mastery >= 75 ? "var(--green)" : mastery >= 55 ? "var(--accent)" : "var(--ct)";
+                return (
+                  <div key={m} className="schedule-box" style={{ marginBottom: 0, borderLeftColor: barColor }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong>{m}</strong>
+                      <span className={`tag ${mastery >= 75 ? "tag-ok" : ""}`}>{mastery}%</span>
+                    </div>
+                    <div className="stat-bar" style={{ margin: "6px 0 8px" }}>
+                      <div className="stat-fill" style={{ width: `${mastery}%`, background: barColor }} />
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <button
+                        className="btn btn-sm"
+                        disabled={state.ap < 1 || state.stats.energy < 8 || mastery >= 100}
+                        onClick={() => {
+                          const nextMastery = clamp(mastery + 8);
+                          onUpdate(
+                            {
+                              ...state,
+                              ap: state.ap - 1,
+                              mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
+                              stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
+                            },
+                            `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%, -1 AP)`
+                          );
+                          notify(`${m}: ${nextMastery}% (+1 Sense)!`);
+                        }}
+                      >
+                        {mastery >= 100
+                          ? pickLang(lang, { fr: "✓ Maîtrisée", en: "✓ Mastered", es: "✓ Dominada", pt: "✓ Dominada", ru: "✓ Освоено", de: "✓ Gemeistert" })
+                          : pickLang(lang, { fr: "Pratiquer (-1 AP, -8 ⚡)", en: "Practice (-1 AP, -8 ⚡)", es: "Practicar (-1 AP, -8 ⚡)", pt: "Treinar (-1 AP, -8 ⚡)", ru: "Практика (-1 AP, -8 ⚡)", de: "Üben (-1 AP, -8 ⚡)" })}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={(!state.contract && !state.academy && !state.ownTeam) || state.ap < 1 || state.stats.energy < 10 || mastery >= 100}
+                        title={!state.contract && !state.academy && !state.ownTeam ? pickLang(lang, { fr: "Équipe requise", en: "Team required", es: "Equipo requerido", pt: "Time necessário", ru: "Нужна команда", de: "Team nötig" }) : undefined}
+                        onClick={() => {
+                          const res = runTeamMapScrim(state, m);
+                          if (!res.ok) { notify(res.msg); return; }
+                          onUpdate(res.next, res.msg);
+                          notify(res.msg);
+                        }}
+                      >
+                        🎯 {pickLang(lang, { fr: "Scrim Map (+10%)", en: "Map Scrim (+10%)", es: "Scrim Mapa (+10%)", pt: "Scrim Mapa (+10%)", ru: "Скрим (+10%)", de: "Map-Scrim (+10%)" })}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Agent / Manager & Sponsors Personnels (unifié avec perks Mercato r75) */}
       <div className="card">
@@ -2448,8 +2475,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* Stratbook Tactique */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-          <h3 style={{ margin: 0 }}>📘 Stratbook Tactique ({(state.stratbook ?? []).length}/4)</h3>
-          <span className="muted" style={{ fontSize: 12 }}>Bonus en Major & Structure</span>
+          <h3 style={{ margin: 0 }}>📘 {pickLang(lang, { fr: `Stratbook Tactique (${(state.stratbook ?? []).length}/4)`, en: `Tactical Stratbook (${(state.stratbook ?? []).length}/4)`, es: `Stratbook Táctico (${(state.stratbook ?? []).length}/4)`, pt: `Stratbook Tático (${(state.stratbook ?? []).length}/4)`, ru: `Тактический стратбук (${(state.stratbook ?? []).length}/4)`, de: `Taktik-Stratbook (${(state.stratbook ?? []).length}/4)` })}</h3>
+          <span className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Bonus en Major & Structure", en: "Major & Org Bonus", es: "Bono Major y Club", pt: "Bônus Major e Org", ru: "Бонус для Major и клуба", de: "Major- & Org-Bonus" })}</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 8 }}>
           {PRESET_STRATS.map((st) => {
@@ -2472,7 +2499,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     onUpdate(res.next, `📘 Strat ${st.name} améliorée (Lvl ${lvl + 1}/5) !`);
                   }}
                 >
-                  {lvl >= 5 ? "✓ Max" : "Travailler (-1 AP)"}
+                  {lvl >= 5 ? "✓ Max" : pickLang(lang, { fr: "Travailler (-1 AP)", en: "Study (-1 AP)", es: "Estudiar (-1 AP)", pt: "Estudar (-1 AP)", ru: "Изучить (-1 AP)", de: "Üben (-1 AP)" })}
                 </button>
               </div>
             );
@@ -2483,11 +2510,11 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* Aperçu DMs de Rivalité */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-          <h3 style={{ margin: 0 }}>🔥 DMs de Rivalité</h3>
+          <h3 style={{ margin: 0 }}>🔥 {pickLang(lang, { fr: "DMs de Rivalité", en: "Rivalry DMs", es: "DMs de Rivalidad", pt: "DMs de Rivalidade", ru: "Личные сообщения (Райвалы)", de: "Rivalitäts-DMs" })}</h3>
           <span className="tag">{state.rivalDMs.length}</span>
         </div>
         {state.rivalDMs.length === 0 ? (
-          <div className="muted">Aucun DM de rivalité pour le moment. Signe dans une équipe pour déclencher des réactions !</div>
+          <div className="muted">{pickLang(lang, { fr: "Aucun DM de rivalité pour le moment. Signe dans une équipe pour déclencher des réactions !", en: "No rivalry DMs yet. Sign with a team to trigger reactions!", es: "Sin DMs de rivalidad aún.", pt: "Sem DMs de rivalidade ainda.", ru: "Сообщений от соперников пока нет.", de: "Noch keine Rivalitäts-DMs." })}</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {state.rivalDMs.slice(0, 5).map((dm) => (
@@ -2505,7 +2532,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     {dm.name} <span className="muted">({dm.teamName})</span>
                   </strong>
                   <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                    <span className="tag tag-gold">{formatStars(dm.stars)}</span>
+                    <span className="tag tag-gold">
+                      {(() => {
+                        const sp = splitStars(dm.stars);
+                        return (<><span style={{ color: "var(--gold)" }}>{sp.filled}</span><span style={{ color: "rgba(148,163,184,0.52)" }}>{sp.empty}</span></>);
+                      })()}
+                    </span>
                     <span className={`tag ${dm.resolved ? "tag-ok" : "tag-ko"}`}>
                       {dm.resolved ? "Traité" : "Nouveau"}
                     </span>

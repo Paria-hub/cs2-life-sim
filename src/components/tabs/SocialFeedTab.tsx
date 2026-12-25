@@ -136,7 +136,7 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <span className="tag tag-gold">
                   {insElig.ok
                     ? `${pickLang(lang, { fr: "Crédibilité", en: "Credibility", es: "Credibilidad", pt: "Credibilidade", ru: "Доверие", de: "Glaubwürdigkeit" })}: ${state.insiderCredibility ?? 50}%`
-                    : `🔒 ${insElig.reason}`}
+                    : `🔒 ${tr(lang, insElig.reason ?? "")}`}
                 </span>
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -412,9 +412,17 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   title={!prElig.ok ? prElig.reason : undefined}
                   onClick={() => {
                     const res = runImageRedemptionPr(state, "press_conf");
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, "🎤 Conférence de presse réussie (+3 Rép, -4% Suspicion, +200 Fans) !");
-                    notify("Conférence de presse validée !");
+                    if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht verfügbar" })); return; }
+                    const msg = pickLang(lang, {
+                      fr: "🎤 Conférence de presse réussie (+3 Rép, -4% Suspicion, +200 Fans) !",
+                      en: "🎤 Press conference completed (+3 Rep, -4% Suspicion, +200 Fans)!",
+                      es: "🎤 Rueda de prensa completada (+3 Rep, -4% Sospecha, +200 Fans).",
+                      pt: "🎤 Coletiva concluída (+3 Rep, -4% Suspeita, +200 Fans).",
+                      ru: "🎤 Пресс-конференция завершена (+3 Реп, -4% Подозр., +200 Фан.).",
+                      de: "🎤 Pressekonferenz abgeschlossen (+3 Rep, -4% Verdacht, +200 Fans)."
+                    });
+                    onUpdate(res.next, msg);
+                    notify(msg);
                   }}
                 >
                   {!prElig.ok ? "🔒 " : "🎤 "}{pickLang(lang, { fr: "Conférence (250 $, -1 AP)", en: "Press Conf ($250, -1 AP)", es: "Prensa ($250, -1 AP)", pt: "Coletiva ($250, -1 AP)", ru: "Пресса ($250, -1 AP)", de: "PK ($250, -1 AP)" })}
@@ -426,9 +434,17 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   title={!chElig.ok ? chElig.reason : undefined}
                   onClick={() => {
                     const res = runImageRedemptionPr(state, "charity_stream");
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, "💚 Stream Caritatif (+5 Rép, -8% Suspicion, +450 Fans) !");
-                    notify("Stream caritatif réussi !");
+                    if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht verfügbar" })); return; }
+                    const msg = pickLang(lang, {
+                      fr: "💚 Stream Caritatif (+5 Rép, -8% Suspicion, +450 Fans) !",
+                      en: "💚 Charity Stream completed (+5 Rep, -8% Suspicion, +450 Fans)!",
+                      es: "💚 Stream Benéfico completado (+5 Rep, -8% Sospecha, +450 Fans).",
+                      pt: "💚 Live Beneficente concluída (+5 Rep, -8% Suspeita, +450 Fans).",
+                      ru: "💚 Благотворительный стрим (+5 Реп, -8% Подозр., +450 Фан.).",
+                      de: "💚 Charity-Stream abgeschlossen (+5 Rep, -8% Verdacht, +450 Fans)."
+                    });
+                    onUpdate(res.next, msg);
+                    notify(msg);
                   }}
                 >
                   {!chElig.ok ? "🔒 " : "💚 "}{pickLang(lang, { fr: "Stream Caritatif (500 $, -1 AP)", en: "Charity Stream ($500, -1 AP)", es: "Stream Benéfico ($500, -1 AP)", pt: "Live Beneficente ($500, -1 AP)", ru: "Благотворит. ($500, -1 AP)", de: "Charity-Stream ($500, -1 AP)" })}

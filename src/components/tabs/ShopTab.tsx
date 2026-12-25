@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { INTERNET_TIERS, PC_SLOTS } from "../../data/extraData";
@@ -8,20 +7,6 @@ import { getTotalGearBonusSummary } from "../../engine/replayAnalysisEngine";
 import { launchSignatureDrop } from "../../engine/signatureAndAwardsEngine";
 import type { PlayerState } from "../../types/game";
 
-type ResolutionMode = "4:3" | "16:9";
-
-const RES_STORAGE_KEY = "cs2_life_sim_resolution";
-
-function loadResolution(): ResolutionMode {
-  try {
-    const saved = window.localStorage.getItem(RES_STORAGE_KEY);
-    if (saved === "4:3" || saved === "16:9") return saved;
-  } catch {
-    /* ignore storage error */
-  }
-  return "4:3";
-}
-
 interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
@@ -29,26 +14,60 @@ interface Props {
   lang?: LangCode;
 }
 
+const PRO_GEAR_I18N: Record<string, { fr: string; en: string; es: string; pt: string; ru: string; de: string }> = {
+  mouse_superlight: {
+    fr: "Kit Patins Verre + Bungee Pro (8kHz)",
+    en: "Glass Skates + Pro Bungee Kit (8kHz)",
+    es: "Kit Skates Cristal + Bungee Pro (8kHz)",
+    pt: "Kit Skates Vidro + Bungee Pro (8kHz)",
+    ru: "Стеклянные глайды + банджи Pro (8кГц)",
+    de: "Glass-Skates + Pro-Bungee-Kit (8kHz)"
+  },
+  pad_artisan: {
+    fr: "Grip Tape Pro & Manchette Esport",
+    en: "Pro Grip Tape & Esports Arm Sleeve",
+    es: "Grip Tape Pro y Manga Esports",
+    pt: "Grip Tape Pro e Manga Esports",
+    ru: "Грипсы Pro и киберспортивный рукав",
+    de: "Pro-Grip-Tape & Esports-Armsleeve"
+  },
+  mon_360hz: {
+    fr: "Calibration Couleur & Low-Blur Lab",
+    en: "Color & Low-Blur Lab Calibration",
+    es: "Calibración Color y Low-Blur Lab",
+    pt: "Calibração de Cor e Low-Blur Lab",
+    ru: "Калибровка цвета и Low-Blur Lab",
+    de: "Farb- & Low-Blur-Lab-Kalibrierung"
+  },
+  mon_540hz: {
+    fr: "Kit Overdrive & Dock LAN Pro (540Hz)",
+    en: "Overdrive Kit & Pro LAN Dock (540Hz)",
+    es: "Kit Overdrive y Dock LAN Pro (540Hz)",
+    pt: "Kit Overdrive e Dock LAN Pro (540Hz)",
+    ru: "Набор Overdrive и LAN-док Pro (540Гц)",
+    de: "Overdrive-Kit & Pro-LAN-Dock (540Hz)"
+  }
+};
+
+const PC_SLOT_LABEL: Record<string, { fr: string; en: string; es: string; pt: string; ru: string; de: string }> = {
+  mouse: { fr: "Souris", en: "Mouse", es: "Ratón", pt: "Mouse", ru: "Мышь", de: "Maus" },
+  mousepad: { fr: "Tapis de souris", en: "Mousepad", es: "Alfombrilla", pt: "Mousepad", ru: "Коврик", de: "Mauspad" },
+  monitor: { fr: "Écran Hz", en: "Monitor Hz", es: "Monitor Hz", pt: "Monitor Hz", ru: "Монитор Гц", de: "Monitor Hz" },
+  keyboard: { fr: "Clavier", en: "Keyboard", es: "Teclado", pt: "Teclado", ru: "Клавиатура", de: "Tastatur" },
+  chair: { fr: "Chaise / Ergo", en: "Chair / Ergo", es: "Silla / Ergo", pt: "Cadeira / Ergo", ru: "Кресло / Эрго", de: "Stuhl / Ergo" }
+};
+
 export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
-  const [resolution, setResolution] = useState<ResolutionMode>(() => loadResolution());
-
-  const selectResolution = (next: ResolutionMode) => {
-    setResolution(next);
-    try {
-      window.localStorage.setItem(RES_STORAGE_KEY, next);
-    } catch {
-      /* ignore storage error */
-    }
-    notify(next === "4:3" ? "Résolution 4:3 Stretched activée (+Aim focus)" : "Résolution 16:9 Natif activée (+Vision/Sense)");
-  };
-
   const buyDrink = (qty: number, price: number) => {
-    if (state.money < price) { notify("Solde insuffisant !"); return; }
+    if (state.money < price) {
+      notify(tr(lang, "Solde insuffisant !"));
+      return;
+    }
     onUpdate({
       ...state,
       money: Math.round((state.money - price) * 100) / 100,
       drinks: state.drinks + qty
-    }, `🥤 +${qty} boisson(s) énergisante(s)`);
+    }, `🥤 +${qty} ${pickLang(lang, { fr: "boisson(s) énergisante(s)", en: "energy drink(s)", es: "bebida(s) energética(s)", pt: "energético(s)", ru: "энергетик(а)", de: "Energy-Drink(s)" })}`);
   };
 
   const drinkOne = () => {
@@ -57,11 +76,14 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ...state,
       drinks: state.drinks - 1,
       stats: { ...state.stats, energy: clamp(state.stats.energy + 20) }
-    }, "⚡ Boisson bue (+20 Énergie)");
+    }, `⚡ ${pickLang(lang, { fr: "Boisson bue (+20 Énergie)", en: "Drink used (+20 Energy)", es: "Bebida tomada (+20 Energía)", pt: "Bebida usada (+20 Energia)", ru: "Напиток выпит (+20 Энергии)", de: "Drink genutzt (+20 Energie)" })}`);
   };
 
   const nextNet = INTERNET_TIERS[state.internetTier + 1];
   const signatureDrop = state.signatureDrop;
+  const currentCfg = state.proConfig ?? { dpi: 400, sens: 2.0, res: "4:3 Stretched" as const, hz: 144 as const, gearOwned: [] };
+  const gs = getTotalGearBonusSummary(state);
+
   const handleSignatureDrop = (kind: "mousepad" | "jersey" | "mouse") => {
     const res = launchSignatureDrop(state, kind);
     if (!res.ok) {
@@ -77,81 +99,80 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 6 }}>
         <div>
           <h2 style={{ margin: 0 }}>{tr(lang, "Setup PC, Fibre & Énergie")}</h2>
-          {(() => {
-            const gs = getTotalGearBonusSummary(state);
-            return (
-              <div className="muted" style={{ fontSize: 11.5 }}>
-                Config Pro : {gs.res} • {gs.hz}Hz • {gs.edpi} eDPI • {gs.gearCount} matos pro
-              </div>
-            );
-          })()}
+          <div className="muted" style={{ fontSize: 11.5 }}>
+            {pickLang(lang, {
+              fr: `Config Pro : ${gs.res} • ${gs.hz}Hz • ${gs.edpi} eDPI • ${gs.gearCount} kit(s) tournoi`,
+              en: `Pro Config: ${gs.res} • ${gs.hz}Hz • ${gs.edpi} eDPI • ${gs.gearCount} pro kit(s)`,
+              es: `Config Pro: ${gs.res} • ${gs.hz}Hz • ${gs.edpi} eDPI • ${gs.gearCount} kit(s) pro`,
+              pt: `Config Pro: ${gs.res} • ${gs.hz}Hz • ${gs.edpi} eDPI • ${gs.gearCount} kit(s) pro`,
+              ru: `Про-конфиг: ${gs.res} • ${gs.hz}Гц • ${gs.edpi} eDPI • ${gs.gearCount} наб.`,
+              de: `Pro-Config: ${gs.res} • ${gs.hz}Hz • ${gs.edpi} eDPI • ${gs.gearCount} Pro-Kit(s)`
+            })}
+          </div>
         </div>
         <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
       </div>
 
       <div className="row" style={{ marginBottom: 12 }}>
-        <span>🥤 {pickLang(lang, { fr: "Boissons en stock :", en: "Drinks in stock:", es: "Bebidas en stock:", pt: "Bebidas em stock:", ru: "Напитки в запасе:" })} <strong>{state.drinks}</strong></span>
+        <span>🥤 {pickLang(lang, { fr: "Boissons en stock :", en: "Drinks in stock:", es: "Bebidas en stock:", pt: "Bebidas em stock:", ru: "Напитки в запасе:", de: "Drinks auf Lager:" })} <strong>{state.drinks}</strong></span>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <button className="btn btn-sm" disabled={state.drinks <= 0} onClick={drinkOne}>{pickLang(lang, { fr: "Boire", en: "Drink", es: "Beber", pt: "Beber", ru: "Выпить" })} (+20 ⚡)</button>
-          <button className="btn btn-sm" disabled={state.money < 4} onClick={() => buyDrink(1, 4)}>{pickLang(lang, { fr: "1 canette (4 $)", en: "1 can ($4)", es: "1 lata ($4)", pt: "1 lata ($4)", ru: "1 банка ($4)" })}</button>
-          <button className="btn btn-primary btn-sm" disabled={state.money < 20} onClick={() => buyDrink(6, 20)}>{pickLang(lang, { fr: "Pack 6 (20 $)", en: "6-Pack ($20)", es: "Pack 6 ($20)", pt: "Pack 6 ($20)", ru: "Набор 6 ($20)" })}</button>
+          <button className="btn btn-sm" disabled={state.drinks <= 0} onClick={drinkOne}>{pickLang(lang, { fr: "Boire", en: "Drink", es: "Beber", pt: "Beber", ru: "Выпить", de: "Trinken" })} (+20 ⚡)</button>
+          <button className="btn btn-sm" disabled={state.money < 4} onClick={() => buyDrink(1, 4)}>{pickLang(lang, { fr: "1 canette (4 $)", en: "1 can ($4)", es: "1 lata ($4)", pt: "1 lata ($4)", ru: "1 банка ($4)", de: "1 Dose ($4)" })}</button>
+          <button className="btn btn-primary btn-sm" disabled={state.money < 20} onClick={() => buyDrink(6, 20)}>{pickLang(lang, { fr: "Pack 6 (20 $)", en: "6-Pack ($20)", es: "Pack 6 ($20)", pt: "Pack 6 ($20)", ru: "Набор 6 ($20)", de: "6er-Pack ($20)" })}</button>
         </div>
       </div>
 
-      <div className="row" style={{ marginBottom: 12 }}>
-        <span>🌐 Connexion : <strong>{INTERNET_TIERS[state.internetTier]?.name ?? "ADSL"}</strong></span>
+      <div className="row" style={{ marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
+        <span>🌐 {pickLang(lang, { fr: "Connexion :", en: "Internet:", es: "Conexión:", pt: "Conexão:", ru: "Интернет:", de: "Internet:" })} <strong>{INTERNET_TIERS[state.internetTier]?.name ?? "ADSL"}</strong></span>
         {nextNet ? (
           <button
             className="btn btn-primary btn-sm"
             disabled={state.money < nextNet.price}
             onClick={() => onUpdate({ ...state, money: Math.round((state.money - nextNet.price) * 100) / 100, internetTier: state.internetTier + 1 }, `🌐 Upgrade ${nextNet.name}`)}
           >
-            Passer à {nextNet.name} ({nextNet.price} $)
+            {pickLang(lang, {
+              fr: `Passer à ${nextNet.name} (${nextNet.price} $)`,
+              en: `Upgrade to ${nextNet.name} ($${nextNet.price})`,
+              es: `Mejorar a ${nextNet.name} ($${nextNet.price})`,
+              pt: `Atualizar para ${nextNet.name} ($${nextNet.price})`,
+              ru: `Перейти на ${nextNet.name} ($${nextNet.price})`,
+              de: `Auf ${nextNet.name} ($${nextNet.price})`
+            })}
           </button>
         ) : <span className="tag tag-ok">MAX</span>}
       </div>
 
-      <div className="row" style={{ marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-        <span>
-          🖥️ Config In-Game (Résolution) :{" "}
-          <strong>{resolution === "4:3" ? "4:3 Stretched (+Aim focus)" : "16:9 Natif (+Vision/Sense)"}</strong>
-        </span>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <button
-            className={`btn btn-sm ${resolution === "4:3" ? "btn-primary" : ""}`}
-            onClick={() => selectResolution("4:3")}
-          >
-            4:3 Stretched (+Aim focus)
-          </button>
-          <button
-            className={`btn btn-sm ${resolution === "16:9" ? "btn-primary" : ""}`}
-            onClick={() => selectResolution("16:9")}
-          >
-            16:9 Natif (+Vision/Sense)
-          </button>
-        </div>
-      </div>
-
+      {/* Unified Main Hardware Progression (PC_SLOTS) */}
+      <h3 style={{ margin: "12px 0 8px" }}>
+        🖥️ {pickLang(lang, { fr: "Matériel Principal (PC & Bureau)", en: "Core Hardware Setup (PC & Desk)", es: "Hardware Principal (PC)", pt: "Hardware Principal (PC)", ru: "Основной сетап (ПК)", de: "Haupt-Hardware (PC & Setup)" })}
+      </h3>
       <div className="grid-auto">
         {PC_SLOTS.map((slot) => {
           const curIdx = state.pcBuild[slot.slot] ?? 0;
           const cur = slot.tiers[curIdx] ?? slot.tiers[0]!;
           const next = slot.tiers[curIdx + 1];
           const lockedYear = next && next.year > state.year;
+          const slotLabel = PC_SLOT_LABEL[slot.slot] ? pickLang(lang, PC_SLOT_LABEL[slot.slot]!) : slot.label;
           return (
             <div key={slot.slot} className="schedule-box">
-              <strong>{slot.label}</strong>
-              <div className="muted">Actuel : {cur.name}</div>
+              <strong>{slotLabel}</strong>
+              <div className="muted">{pickLang(lang, { fr: "Actuel :", en: "Current:", es: "Actual:", pt: "Atual:", ru: "Текущее:", de: "Aktuell:" })} {tr(lang, cur.name)}</div>
               {next ? (
                 <button
                   className="btn btn-primary btn-sm"
                   style={{ marginTop: 8 }}
                   disabled={lockedYear || state.money < next.price}
                   onClick={() => {
+                    const nextPcBuild = { ...state.pcBuild, [slot.slot]: curIdx + 1 };
+                    const monHzMap = [60, 144, 240, 360, 540] as const;
+                    const nextHz = slot.slot === "monitor"
+                      ? (monHzMap[curIdx + 1] ?? currentCfg.hz)
+                      : currentCfg.hz;
                     onUpdate({
                       ...state,
                       money: Math.round((state.money - next.price) * 100) / 100,
-                      pcBuild: { ...state.pcBuild, [slot.slot]: curIdx + 1 },
+                      pcBuild: nextPcBuild,
+                      proConfig: slot.slot === "monitor" ? { ...currentCfg, hz: nextHz as 144 | 240 | 360 | 540 } : state.proConfig,
                       stats: {
                         ...state.stats,
                         aim: clamp(state.stats.aim + (next.fx.aim ?? 0)),
@@ -160,10 +181,10 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         energy: clamp(state.stats.energy + (next.fx.energy ?? 0))
                       }
                     }, `🖥️ Upgrade ${next.name}`);
-                    notify(`${next.name} équipé !`);
+                    notify(`${next.name} ${pickLang(lang, { fr: "équipé !", en: "equipped!", es: "¡equipado!", pt: "equipado!", ru: "экипировано!", de: "ausgerüstet!" })}`);
                   }}
                 >
-                  {lockedYear ? `Dispo ${next.year}` : `${next.name} (${next.price} $)`}
+                  {lockedYear ? `${pickLang(lang, { fr: "Dispo", en: "Available", es: "Disp.", pt: "Disp.", ru: "С", de: "Ab" })} ${next.year}` : `${next.name} ($${next.price})`}
                 </button>
               ) : <span className="tag tag-ok" style={{ display: "inline-block", marginTop: 8 }}>MAX</span>}
             </div>
@@ -171,39 +192,79 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         })}
       </div>
 
-      {/* Config & Périphériques Pro */}
+      {/* Single Unified In-Game Config + Tournament Add-Ons (Zero Duplicate Res Selector or Hardware Names) */}
       <div style={{ marginTop: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-          <h3 style={{ margin: 0 }}>🖱️ Config & Périphériques Pro</h3>
+          <h3 style={{ margin: 0 }}>
+            🎛️ {pickLang(lang, { fr: "Réglages In-Game & Kits Tournoi Pro", en: "In-Game Config & Pro Tournament Kits", es: "Ajustes y Kits Torneo Pro", pt: "Config e Kits Torneio Pro", ru: "Настройки и Про-аксессуары", de: "In-Game-Config & Pro-Turnier-Kits" })}
+          </h3>
           <span className="tag tag-gold" style={{ maxWidth: "100%", whiteSpace: "normal" }}>
-            eDPI {Math.round((state.proConfig?.dpi ?? 400) * (state.proConfig?.sens ?? 2.0))} • {state.proConfig?.res ?? "4:3 Stretched"} • {state.proConfig?.hz ?? 144}Hz
+            eDPI {Math.round(currentCfg.dpi * currentCfg.sens)} • {currentCfg.res} • {gs.hz}Hz
           </span>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-          <button className="btn btn-sm" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => onUpdate(updateProSettings(state, { res: "4:3 Stretched" }))}>4:3 Stretched</button>
-          <button className="btn btn-sm" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => onUpdate(updateProSettings(state, { res: "16:9 Native" }))}>16:9 Native</button>
-          <button className="btn btn-sm" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => onUpdate(updateProSettings(state, { dpi: 400, sens: 2.0 }))}>400 DPI / 2.0</button>
-          <button className="btn btn-sm" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => onUpdate(updateProSettings(state, { dpi: 800, sens: 1.05 }))}>800 DPI / 1.05</button>
+          <button
+            className={`btn btn-sm ${currentCfg.res === "4:3 Stretched" ? "btn-primary" : ""}`}
+            style={{ whiteSpace: "normal", maxWidth: "100%" }}
+            onClick={() => {
+              onUpdate(updateProSettings(state, { res: "4:3 Stretched" }));
+              notify(pickLang(lang, { fr: "4:3 Stretched activé (+Aim focus)", en: "4:3 Stretched active (+Aim focus)", es: "4:3 Stretched activo", pt: "4:3 Stretched ativo", ru: "4:3 Stretched включён", de: "4:3 Stretched aktiv" }));
+            }}
+          >
+            4:3 Stretched (+Aim)
+          </button>
+          <button
+            className={`btn btn-sm ${currentCfg.res === "16:9 Native" ? "btn-primary" : ""}`}
+            style={{ whiteSpace: "normal", maxWidth: "100%" }}
+            onClick={() => {
+              onUpdate(updateProSettings(state, { res: "16:9 Native" }));
+              notify(pickLang(lang, { fr: "16:9 Native activé (+Vision/Sense)", en: "16:9 Native active (+Vision/Sense)", es: "16:9 Native activo", pt: "16:9 Native ativo", ru: "16:9 Native включён", de: "16:9 Native aktiv" }));
+            }}
+          >
+            16:9 Native (+Sense)
+          </button>
+          <button
+            className={`btn btn-sm ${currentCfg.dpi === 400 ? "btn-primary" : ""}`}
+            style={{ whiteSpace: "normal", maxWidth: "100%" }}
+            onClick={() => onUpdate(updateProSettings(state, { dpi: 400, sens: 2.0 }))}
+          >
+            400 DPI / 2.0
+          </button>
+          <button
+            className={`btn btn-sm ${currentCfg.dpi === 800 ? "btn-primary" : ""}`}
+            style={{ whiteSpace: "normal", maxWidth: "100%" }}
+            onClick={() => onUpdate(updateProSettings(state, { dpi: 800, sens: 1.05 }))}
+          >
+            800 DPI / 1.05
+          </button>
         </div>
         <div className="grid-auto">
           {PRO_GEAR_ITEMS.map((g) => {
-            const owned = (state.proConfig?.gearOwned ?? []).includes(g.id);
+            const owned = currentCfg.gearOwned.includes(g.id);
+            const gLabel = PRO_GEAR_I18N[g.id] ? pickLang(lang, PRO_GEAR_I18N[g.id]!) : g.name;
             return (
               <div key={g.id} className="schedule-box" style={{ marginBottom: 0 }}>
-                <strong>{g.name}</strong>
-                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>+{g.aimBonus} Aim{g.hzUpgrade ? ` • ${g.hzUpgrade}Hz` : ""}</div>
+                <strong>{gLabel}</strong>
+                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>
+                  +{g.aimBonus} Aim{g.hzUpgrade ? ` • ${g.hzUpgrade}Hz` : ""}
+                </div>
                 <button
                   className="btn btn-sm"
                   style={{ whiteSpace: "normal", maxWidth: "100%" }}
                   disabled={owned || state.money < g.cost}
                   onClick={() => {
                     const res = buyProGear(state, g.id);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, `🖱️ ${g.name} acheté (+${g.aimBonus} Aim) !`);
-                    notify(`${g.name} équipé !`);
+                    if (!res.ok) {
+                      notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht verfügbar" }));
+                      return;
+                    }
+                    onUpdate(res.next, `🎛️ ${gLabel} (+${g.aimBonus} Aim)`);
+                    notify(`${gLabel} ${pickLang(lang, { fr: "équipé !", en: "equipped!", es: "¡equipado!", pt: "equipado!", ru: "экипировано!", de: "ausgerüstet!" })}`);
                   }}
                 >
-                  {owned ? "✓ Possédé" : `Acheter (${formatMoney(g.cost)})`}
+                  {owned
+                    ? `✓ ${tr(lang, "Possédé")}`
+                    : `${tr(lang, "Acheter")} (${formatMoney(g.cost)})`}
                 </button>
               </div>
             );
@@ -211,37 +272,45 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
       </div>
 
-      {/* LOT CZ — Drop Gear Signature */}
+      {/* Signature Gear Drop */}
       <div className="schedule-box" style={{ marginTop: 16, marginBottom: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
-          <strong style={{ margin: 0 }}>🛍️ Drop Gear Signature</strong>
+          <strong style={{ margin: 0 }}>🛍️ {pickLang(lang, { fr: "Drop Gear Signature", en: "Signature Gear Drop", es: "Drop Gear Signature", pt: "Drop Gear Signature", ru: "Именной дроп девайсов", de: "Signature-Gear-Drop" })}</strong>
           {signatureDrop ? (
             <span className="tag tag-gold" style={{ maxWidth: "100%", overflowWrap: "anywhere" }}>
-              +{formatMoney(signatureDrop.baseMonthlyPay)}/mois
+              +{formatMoney(signatureDrop.baseMonthlyPay)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })}
             </span>
           ) : (
             <span className="tag" style={{ maxWidth: "100%", whiteSpace: "normal" }}>T1/T2 • 15k+ fans</span>
           )}
         </div>
         <div className="muted" style={{ fontSize: 11.5, marginBottom: 8, overflowWrap: "anywhere" }}>
-          Coût : <strong>$250 T1 / $800 T2 • 1 AP • 1x/an</strong>
+          {pickLang(lang, { fr: "Coût :", en: "Cost:", es: "Coste:", pt: "Custo:", ru: "Цена:", de: "Kosten:" })}{" "}
+          <strong>$250 T1 / $800 T2 • 1 AP • 1×/{pickLang(lang, { fr: "an", en: "yr", es: "año", pt: "ano", ru: "год", de: "J" })}</strong>
         </div>
         {signatureDrop ? (
           <div className="muted" style={{ fontSize: 11.5, marginBottom: 8, overflowWrap: "anywhere" }}>
-            Actif : <strong>{signatureDrop.itemName}</strong> • Royalties : <strong>+{formatMoney(signatureDrop.baseMonthlyPay)}/mois</strong>
+            {pickLang(lang, { fr: "Actif :", en: "Active:", es: "Activo:", pt: "Ativo:", ru: "Активно:", de: "Aktiv:" })} <strong>{signatureDrop.itemName}</strong> • Royalties : <strong>+{formatMoney(signatureDrop.baseMonthlyPay)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })}</strong>
             {signatureDrop.lastSpikeEvent ? ` • 🔥 ${signatureDrop.lastSpikeEvent}` : ""}
           </div>
         ) : (
           <div className="muted" style={{ fontSize: 11.5, marginBottom: 8 }}>
-            Lance ta gamme Signature officielle (Tapis, Maillot ou Souris) depuis ce shop.
+            {pickLang(lang, {
+              fr: "Lance ta gamme Signature officielle (Tapis, Maillot ou Souris) depuis ce shop.",
+              en: "Launch your official Signature line (Mousepad, Jersey or Mouse) here.",
+              es: "Lanza tu línea Signature oficial (Alfombrilla, Camiseta o Ratón).",
+              pt: "Lance sua linha Signature oficial (Mousepad, Camisa ou Mouse).",
+              ru: "Запустите официальную именную линейку (коврик, джерси или мышь).",
+              de: "Starte deine offizielle Signature-Linie (Mauspad, Trikot oder Maus)."
+            })}
           </div>
         )}
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {(
             [
-              { kind: "mousepad", label: "🖱️ Tapis Signature" },
-              { kind: "jersey", label: "👕 Maillot Signature" },
-              { kind: "mouse", label: "⚡ Souris Signature" }
+              { kind: "mousepad", label: pickLang(lang, { fr: "🖱️ Tapis Signature", en: "🖱️ Signature Pad", es: "🖱️ Alfombrilla Sig.", pt: "🖱️ Mousepad Sig.", ru: "🖱️ Именной коврик", de: "🖱️ Sig.-Mauspad" }) },
+              { kind: "jersey", label: pickLang(lang, { fr: "👕 Maillot Signature", en: "👕 Signature Jersey", es: "👕 Camiseta Sig.", pt: "👕 Camisa Sig.", ru: "👕 Именное джерси", de: "👕 Sig.-Trikot" }) },
+              { kind: "mouse", label: pickLang(lang, { fr: "⚡ Souris Signature", en: "⚡ Signature Mouse", es: "⚡ Ratón Sig.", pt: "⚡ Mouse Sig.", ru: "⚡ Именная мышь", de: "⚡ Sig.-Maus" }) }
             ] as const
           ).map((item) => {
             const isActive = signatureDrop?.kind === item.kind;
@@ -263,7 +332,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 disabled={blocked}
                 onClick={() => handleSignatureDrop(item.kind)}
               >
-                {isActive ? `✓ ${item.label} (Actif)` : item.label}
+                {isActive ? `✓ ${item.label}` : blocked && !state.contract ? `🔒 ${item.label}` : item.label}
               </button>
             );
           })}

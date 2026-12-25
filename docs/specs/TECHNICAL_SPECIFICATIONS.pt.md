@@ -21,7 +21,7 @@
 
 ## 2. Arquitetura Técnica, TypeScript e PWA
 
-Desenvolvido em **Vite + React 18 + TypeScript estrito** (`105` testes Vitest, `0` erros) com **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Desenvolvido em **Vite + React 18 + TypeScript estrito** (`106` testes Vitest, `0` erros) com **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **TypeScript estrito**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ ativos.
 - **PWA instalável (Android / iOS / PC)**: `manifest.webmanifest`, ícones PNG `192×192` e `512×512`, Service Worker (`public/sw.js`) com modo offline, botão `📲 Instalar` e layout responsivo móvel (`≤ 640px`, `safe-area-inset-*`).
@@ -33,7 +33,7 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`105` testes Vitest, `
 1. **Criador e 4 Slots**: 8 eras (`2013–2027+`), 6 regiões, 6 funções (incl. `Coach` secreto), spins persistidos contra F5.
 2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 cenários Função × Mapa, sistema de integridade), `FACEIT`, `ESEA`, `LAN / Cups`, `Estrutura` e `Academias`.
 3. **Cenário HLTV e Mídia**: Top 32 anual + Arquivo histórico de dezembro, `480/480` rosters reais, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Caixas`, `Mercado Negro` e `Hall of Fame`.
-4. **6 Idiomas e QA**: Suporte integral **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`105/105` PASS) + CI/CD GitHub Pages.
+4. **6 Idiomas e QA**: Suporte integral **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`106/106` PASS) + CI/CD GitHub Pages.
 
 
 ---
@@ -82,3 +82,4 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`105` testes Vitest, `
 - **Lots HO–HT (v0.0.1+ Marco `100/100`: Knife Round 50/50, Intervalo `CT↔T`, Copiar Veredito e SW `v2`):** `resolveKnifeRoundEntry`, troca única `CT ↔ T` MR12/MR15 (reset `$800` + `MAP_SIDE_BIAS_EXT`), **`📋 Copiar Veredito`** (`HofTab`), cache `cs2-life-sim-pwa-v2` e tooltip `Moves`; **`100/100`** Vitest, bundle **`351.62 kB` / `343.38 KiB`**, revisão `2026-12-26-r80`.
 - **Lots HU–HY (v0.0.1+ MatchRoom `ESEA`, Histórico `HT` e `OT MR3`):** `applyEseaLeagueResult` (passe ativo, trava `14/14`, `500M`, `clearPendingMatch` + `cancelSubmitRef`, `EseaTab` → `MatchRoom`), `startSide`/`halftimeScore`/`overtimePlayed` (`FaceitTab`/`saveManager` + sanitização `eseaState`), `OT MR3` real (`$10,000`, troca a cada 3 rounds, sem pistol no OT, `Sim to End` monotônico) e tooltip `Save AWP` 6 idiomas; `101/101` Vitest, bundle **`354.07 kB` / `345.77 KiB`**, revisão `2026-12-26-r81`.
 - **Lots HZ–IG (v0.0.1+ Realismo Dia 1 e Regra `5/5`):** Feed Mercato HLTV real (`buildRealHltvMercatoFeed`, sem falsos `OFICIAL`/`BENCH`, dedup word-boundary, empréstimos reais, `s1mple` `NAVI`, MR12 real); `isRealHltvPro` (`Nexo` apenas em `Amigos`, auto-unlock `metPros`, estrelas legíveis); `getEraProspects` estrito **`15–19 anos`** (sem Top 15/T1, times live, `2027+` `NEWGEN`); **Gear Sponsors** (`Pro ou 25k–250k inscritos`), **`Seek Team`** máx **`+250 Elo`** (6 idiomas), travas Dia 1 (mídia, Insider sem leak próprio, PR, Mentores, Watch Party, `Twitch`/`Kick`/`Merch`, RMR, Media Day, Gaming House, Desk e **Demo Anti-Cheat CS2**); paridade estrita **`5/5`** (`normalizeWorldRosterToFive`, `fillPlayerRosterEmergency` + `worldState`, travas `4/5`); `ESEA` `sub-tick` 6 idiomas; **`105/105`** Vitest, bundle **`362.55 kB` / `354.05 KiB < 360 KiB`**, Playwright **`20/20`**, revisão `2026-12-26-r82`.
+- **Lots IH–IL (v0.0.1+ Polimento CS2, EN, `ShopTab` e VRS / Map Pool):** academias fora do VRS 32 (`32` times reais); Map Pool Active Duty unificado (`ContractsTab`, `CasesTab` — `Cache` / `Radiation Hazard`); **`ShopTab`** sem duplicatas (1× `4:3`/`16:9`, `PC_SLOTS` vs kits torneio); `karrigan` (`FaZe Clan` / `2026–2027 Falcons`); `isRealHltvPro` em `respondIncomingOffer`; nomes `FACEIT`/`Seek` únicos; travas `CompsTab` (região, T1 `AMATEUR`, `All-Star` `2100+ Elo`); `splitStars` e EN em 16 abas; **`106/106`** Vitest, bundle **`368.61 kB` / `359.97 KiB < 360 KiB`**, Playwright **`20/20`**, revisão `2026-12-26-r83`.

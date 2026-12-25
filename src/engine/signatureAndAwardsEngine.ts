@@ -265,7 +265,11 @@ const PLAYOFF_SOUVENIRS: Record<string, string> = {
   Overpass: "Souvenir AWP | Dragon Lore (Legacy)",
   Nuke: "Souvenir M4A1-S | Control Panel",
   Ancient: "Souvenir AK-47 | Panthera Onca",
-  Anubis: "Souvenir M4A4 | Eye of Horus"
+  Anubis: "Souvenir M4A4 | Eye of Horus",
+  Cache: "Souvenir M4A4 | Radiation Hazard",
+  Vertigo: "Souvenir M4A1-S | Imminent Danger",
+  Train: "Souvenir M4A4 | Coalition",
+  Cobblestone: "Souvenir AWP | Dragon Lore"
 };
 
 export function mintPlayerAutograph(

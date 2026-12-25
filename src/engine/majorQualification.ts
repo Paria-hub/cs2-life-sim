@@ -69,23 +69,59 @@ export function computeRegionFromCountry(flagOrCode: string): MajorRegion {
   return "EU";
 }
 
+const ACADEMY_TEAM_RE = /\b(acad\.?|academy|junior|jr\.?|nxt|young|rising|talent)\b/i;
+
+const VRS_CONTENDER_BACKFILL: ReadonlyArray<{ name: string; country: string; region: MajorRegion }> = [
+  { name: "B8", country: "🇺🇦", region: "EU" },
+  { name: "Passion UA", country: "🇺🇦", region: "EU" },
+  { name: "BetBoom Team", country: "🇷🇺", region: "EU" },
+  { name: "Nemiga", country: "🇧🇾", region: "EU" },
+  { name: "OG", country: "🇪🇺", region: "EU" },
+  { name: "M80", country: "🇺🇸", region: "Americas" }
+];
+
 /**
- * Derives live Major direct-invite pools strictly from the current living `worldState` (VRS/HLTV points).
+ * Derives live Major direct-invite pools strictly from the current living `worldState` (VRS/HLTV points),
+ * excluding academy rosters that are ineligible for Valve Majors.
  */
 export function computeMajorInvites(
   world: WorldRankingState,
   year: number
 ): MajorInvitesSnapshot {
   const format = getMajorFormatForYear(year);
-  const sorted = getSortedWorldTeams(world, year).map((t) => ({
-    name: t.name,
-    country: t.country,
-    rank: t.rank,
-    hltvPoints: t.hltvPoints ?? 0,
-    region: computeRegionFromCountry(t.country)
-  }));
+  const sorted = getSortedWorldTeams(world, year)
+    .filter((t) => !ACADEMY_TEAM_RE.test(t.name))
+    .map((t) => ({
+      name: t.name,
+      country: t.country,
+      rank: t.rank,
+      hltvPoints: t.hltvPoints ?? 0,
+      region: computeRegionFromCountry(t.country)
+    }));
 
-  const selected = sorted.slice(0, format.totalTeams);
+  // Backfill up to exact Valve Major slot count with authentic non-academy contenders strictly below last real team
+  const usedNames = new Set(sorted.map((t) => t.name.toLowerCase()));
+  const lastRealPts = sorted[sorted.length - 1]?.hltvPoints ?? 45;
+  let tailPts = lastRealPts > 16 ? lastRealPts - 6 : Math.max(1, lastRealPts - 1);
+  for (const cand of VRS_CONTENDER_BACKFILL) {
+    if (sorted.length >= format.totalTeams) break;
+    if (usedNames.has(cand.name.toLowerCase())) continue;
+    usedNames.add(cand.name.toLowerCase());
+    sorted.push({
+      name: cand.name,
+      country: cand.country,
+      rank: sorted.length + 1,
+      hltvPoints: Math.max(1, tailPts),
+      region: cand.region
+    });
+    tailPts = Math.max(1, tailPts - 4);
+  }
+
+  // Re-index ranks sequentially 1..totalTeams so no duplicate #32 or missing #28 appears in Stage 1
+  const selected = sorted.slice(0, format.totalTeams).map((t, idx) => ({
+    ...t,
+    rank: idx + 1
+  }));
   const regionalCounts: Record<MajorRegion, number> = { EU: 0, Americas: 0, APAC: 0 };
   for (const tm of selected) {
     regionalCounts[tm.region]++;

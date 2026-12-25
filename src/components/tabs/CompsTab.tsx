@@ -87,6 +87,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const playOnline = (c: OnlineCupDef) => {
     if (state.ap <= 0) return;
+    if (c.level === "AMATEUR" && state.contract?.tier === 1) {
+      notify(pickLang(lang, { fr: "🔒 Réservé hors Tier 1 Pro.", en: "🔒 Closed to Tier 1 Pros.", es: "🔒 Cerrado para Tier 1 Pro.", pt: "🔒 Fechado para Tier 1 Pro.", ru: "🔒 Закрыто для Tier 1 Pro.", de: "🔒 Für Tier-1-Profis gesperrt." }));
+      return;
+    }
     if (isPlayerRosterIncomplete(state)) {
       notify(pickLang(lang, { fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.", en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.", es: "⚠️ Plantilla incompleta (4/5).", pt: "⚠️ Elenco incompleto (4/5).", ru: "⚠️ Неполный состав (4/5).", de: "⚠️ Unvollständiges Roster (4/5)." }));
       return;
@@ -116,6 +120,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const playLan = (lan: LocalLanDef & { isLocal: boolean; travelCost: number }) => {
     if (state.ap <= 0) return;
+    if (lan.level === "AMATEUR" && state.contract?.tier === 1) {
+      notify(pickLang(lang, { fr: "🔒 Réservé hors Tier 1 Pro.", en: "🔒 Closed to Tier 1 Pros.", es: "🔒 Cerrado para Tier 1 Pro.", pt: "🔒 Fechado para Tier 1 Pro.", ru: "🔒 Закрыто для Tier 1 Pro.", de: "🔒 Für Tier-1-Profis gesperrt." }));
+      return;
+    }
     if (isPlayerRosterIncomplete(state)) {
       notify(pickLang(lang, { fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.", en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.", es: "⚠️ Plantilla incompleta (4/5).", pt: "⚠️ Elenco incompleto (4/5).", ru: "⚠️ Неполный состав (4/5).", de: "⚠️ Unvollständiges Roster (4/5)." }));
       return;
@@ -283,7 +291,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <span className="muted" style={{ alignSelf: "center" }}>•</span>
         {(["ALL", "AMATEUR", "SEMI_PRO"] as const).map((lv) => (
           <button key={lv} className={`btn btn-sm ${levelFilter === lv ? "btn-primary" : ""}`} onClick={() => setLevelFilter(lv)}>
-            {lv === "ALL" ? "Tous niveaux" : lv === "AMATEUR" ? "Amateur" : "Semi-Pro"}
+            {lv === "ALL" ? pickLang(lang, { fr: "Tous niveaux", en: "All levels", es: "Todos los niveles", pt: "Todos os níveis", ru: "Все уровни", de: "Alle Stufen" }) : lv === "AMATEUR" ? "Amateur" : "Semi-Pro"}
           </button>
         ))}
       </div>
@@ -291,12 +299,19 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* Online Cups */}
       {(modeFilter === "ALL" || modeFilter === "ONLINE") && (
         <div style={{ marginBottom: 16 }}>
-          <h3 style={{ marginBottom: 8 }}>🌐 Tournois Online</h3>
+          <h3 style={{ marginBottom: 8 }}>🌐 {pickLang(lang, { fr: "Tournois Online", en: "Online Cups", es: "Torneos Online", pt: "Torneios Online", ru: "Онлайн-турниры", de: "Online-Cups" })}</h3>
           <div className="grid-auto">
             {visibleOnline.map((c) => {
-              const ok = state.elo >= c.minElo && state.pracLevel >= c.minPrac && state.ap > 0;
+              const t1Locked = c.level === "AMATEUR" && state.contract?.tier === 1;
+              const ok = !t1Locked && state.elo >= c.minElo && state.pracLevel >= c.minPrac && state.ap > 0;
               const cost = state.contract ? 0 : c.entryFee;
-              const lockLabel = state.elo < c.minElo ? `🔒 Elo ${c.minElo}` : state.pracLevel < c.minPrac ? `🔒 PRAC ${c.minPrac}%` : "Participer (-1 AP)";
+              const lockLabel = t1Locked
+                ? "🔒 T1 Pro"
+                : state.elo < c.minElo
+                  ? `🔒 Elo ${c.minElo}`
+                  : state.pracLevel < c.minPrac
+                    ? `🔒 PRAC ${c.minPrac}%`
+                    : pickLang(lang, { fr: "Participer (-1 AP)", en: "Enter (-1 AP)", es: "Participar (-1 AP)", pt: "Participar (-1 AP)", ru: "Участвовать (-1 AP)", de: "Teilnehmen (-1 AP)" });
               return (
                 <div key={c.id} className="schedule-box" style={{ marginBottom: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
@@ -304,7 +319,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <span className="tag">{c.level === "AMATEUR" ? "AMATEUR" : "SEMI-PRO"}</span>
                   </div>
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
-                    Elo {c.minElo}+ • PRAC {c.minPrac}% • Frais : {cost === 0 ? "Gratuit" : formatMoney(cost)} • Prix : {formatMoney(c.prize)}
+                    Elo {c.minElo}+ • PRAC {c.minPrac}% • {pickLang(lang, { fr: "Frais", en: "Fee", es: "Cuota", pt: "Taxa", ru: "Взнос", de: "Gebühr" })}: {cost === 0 ? pickLang(lang, { fr: "Gratuit", en: "Free", es: "Gratis", pt: "Grátis", ru: "Бесплатно", de: "Frei" }) : formatMoney(cost)} • {pickLang(lang, { fr: "Prix", en: "Prize", es: "Premio", pt: "Prêmio", ru: "Приз", de: "Preis" })}: {formatMoney(c.prize)}
                   </div>
                   <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok || isPlayerRosterIncomplete(state)} onClick={() => playOnline(c)}>
                     {isPlayerRosterIncomplete(state) ? "⚠️ 4/5" : lockLabel}
@@ -319,26 +334,33 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* Local & Travel LANs */}
       {(modeFilter === "ALL" || modeFilter === "LAN") && (
         <div>
-          <h3 style={{ marginBottom: 8 }}>🏟️ LANs Offline ({state.originFlag} locales en priorité • voyages à tes frais)</h3>
+          <h3 style={{ marginBottom: 8 }}>🏟️ {pickLang(lang, { fr: `LANs Offline (${state.originFlag} locales en priorité • voyages à tes frais)`, en: `Offline LANs (${state.originFlag} local first • travel at your expense)`, es: `LANs Offline (${state.originFlag} locales primero)`, pt: `LANs Offline (${state.originFlag} locais primeiro)`, ru: `Офлайн-LAN (${state.originFlag} сначала локальные)`, de: `Offline-LANs (${state.originFlag} lokal zuerst)` })}</h3>
           <div className="grid-auto">
             {visibleLans.map((lan) => {
-              const ok = state.elo >= lan.minElo && state.pracLevel >= lan.minPrac && state.ap > 0;
+              const t1Locked = lan.level === "AMATEUR" && state.contract?.tier === 1;
+              const ok = !t1Locked && state.elo >= lan.minElo && state.pracLevel >= lan.minPrac && state.ap > 0;
               const entry = state.contract ? 0 : lan.entryFee;
               const travelFee = state.contract ? 0 : lan.travelCost;
-              const lockLabel = state.elo < lan.minElo ? `🔒 Elo ${lan.minElo}` : state.pracLevel < lan.minPrac ? `🔒 PRAC ${lan.minPrac}%` : "S'inscrire (-1 AP)";
+              const lockLabel = t1Locked
+                ? "🔒 T1 Pro"
+                : state.elo < lan.minElo
+                  ? `🔒 Elo ${lan.minElo}`
+                  : state.pracLevel < lan.minPrac
+                    ? `🔒 PRAC ${lan.minPrac}%`
+                    : pickLang(lang, { fr: "S'inscrire (-1 AP)", en: "Register (-1 AP)", es: "Inscribirse (-1 AP)", pt: "Inscrever (-1 AP)", ru: "Записаться (-1 AP)", de: "Anmelden (-1 AP)" });
               return (
                 <div key={lan.id} className="schedule-box" style={{ marginBottom: 0, borderColor: lan.isLocal ? "rgba(56, 193, 114, 0.45)" : undefined }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
                     <strong>{lan.flag} {lan.name}</strong>
                     <span className={`tag ${lan.level === "SEMI_PRO" ? "tag-gold" : ""}`}>
-                      {lan.isLocal ? "LOCALE" : "VOYAGE"} • {lan.level === "AMATEUR" ? "AM" : "SEMI"}
+                      {lan.isLocal ? pickLang(lang, { fr: "LOCALE", en: "LOCAL", es: "LOCAL", pt: "LOCAL", ru: "ЛОКАЛЬНАЯ", de: "LOKAL" }) : pickLang(lang, { fr: "VOYAGE", en: "TRAVEL", es: "VIAJE", pt: "VIAGEM", ru: "ВЫЕЗД", de: "REISE" })} • {lan.level === "AMATEUR" ? "AM" : "SEMI"}
                     </span>
                   </div>
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
                     {lan.city} • Elo {lan.minElo}+ • PRAC {lan.minPrac}%
                   </div>
                   <div className="muted" style={{ fontSize: 11.5 }}>
-                    Entrée : {entry === 0 ? "Prise en charge" : formatMoney(entry)} • Voyage : {travelFee === 0 ? "0 $" : formatMoney(travelFee)} • Prix : {formatMoney(lan.prize)}
+                    {pickLang(lang, { fr: "Entrée", en: "Entry", es: "Entrada", pt: "Entrada", ru: "Взнос", de: "Eintritt" })}: {entry === 0 ? pickLang(lang, { fr: "Prise en charge", en: "Covered", es: "Cubierta", pt: "Coberta", ru: "Оплачено", de: "Gedeckt" }) : formatMoney(entry)} • {pickLang(lang, { fr: "Voyage", en: "Travel", es: "Viaje", pt: "Viagem", ru: "Дорога", de: "Reise" })}: {travelFee === 0 ? "$0" : formatMoney(travelFee)} • {pickLang(lang, { fr: "Prix", en: "Prize", es: "Premio", pt: "Prêmio", ru: "Приз", de: "Preis" })}: {formatMoney(lan.prize)}
                   </div>
                   <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={!ok || isPlayerRosterIncomplete(state)} onClick={() => playLan(lan)}>
                     {isPlayerRosterIncomplete(state) ? "⚠️ 4/5" : lockLabel}
@@ -604,15 +626,23 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </button>
           <button
             className="btn btn-sm"
-            disabled={(!state.contract || state.contract.tier > 2) || state.ap < 1}
+            disabled={Boolean(state.banType || state.ended) || (state.elo < 2100 && state.majorsWon === 0) || state.allStarMonthKey === String(state.year) || state.ap < 1}
+            title={(state.elo < 2100 && state.majorsWon === 0) ? pickLang(lang, { fr: "2100+ Elo ou 1 Major requis", en: "2100+ Elo or 1 Major required", es: "2100+ Elo o 1 Major", pt: "2100+ Elo ou 1 Major", ru: "Нужно 2100+ Elo или 1 Major", de: "2100+ Elo oder 1 Major" }) : undefined}
             onClick={() => {
               const res = playAllStarShowmatch(state);
               if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-              onUpdate(res.next, `⭐ HLTV All-Star Showmatch : ${res.won ? "Victoire (+1 500 $)" : "Joué (+400 $)"} !`);
-              notify(res.won ? "⭐ Victoire All-Star !" : "All-Star terminé !");
+              onUpdate(res.next, pickLang(lang, {
+                fr: `⭐ HLTV All-Star Showmatch : ${res.won ? "Victoire (+1 500 $)" : "Joué (+400 $)"} !`,
+                en: `⭐ HLTV All-Star Showmatch: ${res.won ? "Victory (+$1,500)" : "Played (+$400)"}!`,
+                es: `⭐ HLTV All-Star Showmatch: ${res.won ? "Victoria (+$1,500)" : "Jugado (+$400)"}!`,
+                pt: `⭐ HLTV All-Star Showmatch: ${res.won ? "Vitória (+$1,500)" : "Jogado (+$400)"}!`,
+                ru: `⭐ HLTV All-Star Showmatch: ${res.won ? "Победа (+$1,500)" : "Сыграно (+$400)"}!`,
+                de: `⭐ HLTV All-Star Showmatch: ${res.won ? "Sieg (+$1,500)" : "Gespielt (+$400)"}!`
+              }));
+              notify(res.won ? pickLang(lang, { fr: "⭐ Victoire All-Star !", en: "⭐ All-Star Victory!", es: "⭐ ¡Victoria All-Star!", pt: "⭐ Vitória All-Star!", ru: "⭐ Победа All-Star!", de: "⭐ All-Star-Sieg!" }) : pickLang(lang, { fr: "All-Star terminé !", en: "All-Star finished!", es: "¡All-Star finalizado!", pt: "All-Star concluído!", ru: "All-Star завершён!", de: "All-Star beendet!" }));
             }}
           >
-            ⭐ All-Star Showmatch (1×/an)
+            {(state.elo < 2100 && state.majorsWon === 0) ? "🔒 " : "⭐ "}All-Star Showmatch (1×/{pickLang(lang, { fr: "an", en: "yr", es: "año", pt: "ano", ru: "год", de: "J" })})
           </button>
         </div>
       </div>
@@ -621,28 +651,36 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div style={{ marginTop: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <div>
-            <h3 style={{ margin: 0 }}>🌍 Scènes Régionales ({REGION_LABELS[state.competitiveRegion ?? inferRegionFromOrigin(state.origin)]})</h3>
+            <h3 style={{ margin: 0 }}>🌍 {pickLang(lang, { fr: "Scènes Régionales", en: "Regional Scenes", es: "Escenas Regionales", pt: "Cenários Regionais", ru: "Региональные сцены", de: "Regionale Szenen" })} ({REGION_LABELS[state.competitiveRegion ?? inferRegionFromOrigin(state.origin)]})</h3>
             {(state.languageBarrierMonths ?? 0) > 0 && (
               <div className="muted" style={{ fontSize: 11.5, color: "var(--gold)" }}>
-                🗣️ Barrière linguistique ({state.languageBarrierMonths} mois restant(s))
+                🗣️ {pickLang(lang, { fr: "Barrière linguistique", en: "Language barrier", es: "Barrera idiomática", pt: "Barreira linguística", ru: "Языковой барьер", de: "Sprachbarriere" })} ({state.languageBarrierMonths} {pickLang(lang, { fr: "mois restant(s)", en: "mo left", es: "mes(es)", pt: "mês(es)", ru: "мес.", de: "M." })})
               </div>
             )}
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {(["EU", "NA", "SA", "CIS", "ASIA"] as const).map((reg) => (
-              <button
-                key={reg}
-                className={`btn btn-sm ${(state.competitiveRegion ?? inferRegionFromOrigin(state.origin)) === reg ? "btn-primary" : ""}`}
-                onClick={() => {
-                  const res = transferCompetitiveRegion(state, reg);
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, `✈️ Transfert international vers ${REGION_LABELS[reg]} !`);
-                  notify(`Région changée : ${REGION_LABELS[reg]}`);
-                }}
-              >
-                {reg}
-              </button>
-            ))}
+            {(["EU", "NA", "SA", "CIS", "ASIA"] as const).map((reg) => {
+              const curReg = state.competitiveRegion ?? inferRegionFromOrigin(state.origin);
+              const moveCost = state.contract ? 600 : 1200;
+              const isCur = curReg === reg;
+              const lockedMove = !isCur && ((state.elo < 1500 && !state.contract) || state.money < moveCost);
+              return (
+                <button
+                  key={reg}
+                  className={`btn btn-sm ${isCur ? "btn-primary" : ""}`}
+                  disabled={isCur || lockedMove}
+                  title={isCur ? undefined : lockedMove ? (state.elo < 1500 && !state.contract ? pickLang(lang, { fr: "1500 Elo ou contrat requis", en: "1500 Elo or contract required", es: "1500 Elo o contrato", pt: "1500 Elo ou contrato", ru: "1500 Elo или контракт", de: "1500 Elo oder Vertrag" }) : formatMoney(moveCost)) : `${formatMoney(moveCost)}`}
+                  onClick={() => {
+                    const res = transferCompetitiveRegion(state, reg);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    onUpdate(res.next, `✈️ ${REGION_LABELS[reg]}`);
+                    notify(`${REGION_LABELS[reg]}`);
+                  }}
+                >
+                  {lockedMove ? "🔒 " : ""}{reg}
+                </button>
+              );
+            })}
           </div>
         </div>
         <div className="grid-auto">
@@ -650,23 +688,23 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <div key={ev.id} className="schedule-box" style={{ marginBottom: 0 }}>
               <strong>{ev.name}</strong>
               <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>
-                Min {ev.minElo} Elo • Cashprize {formatMoney(ev.prize)}
+                Min {ev.minElo} Elo • {pickLang(lang, { fr: "Prix", en: "Prize", es: "Premio", pt: "Prêmio", ru: "Приз", de: "Preis" })} {formatMoney(ev.prize)}
               </div>
               <button
                 className="btn btn-primary btn-sm"
                 disabled={isPlayerRosterIncomplete(state) || state.elo < ev.minElo || state.ap < 1}
                 onClick={() => {
                   if (isPlayerRosterIncomplete(state)) {
-                    notify("⚠️ Effectif incomplet (4/5).");
+                    notify("⚠️ 4/5");
                     return;
                   }
                   const res = playRegionalEvent(state, ev.id);
                   if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, `🌍 ${ev.name} : ${res.won ? "Victoire" : "Défaite"} (+${formatMoney(res.prize)})`);
-                  notify(res.won ? `🏆 Champion ${ev.name} !` : `Éliminé de ${ev.name}`);
+                  onUpdate(res.next, `🌍 ${ev.name}: ${res.won ? "W" : "L"} (+${formatMoney(res.prize)})`);
+                  notify(res.won ? `🏆 Champion ${ev.name}!` : `${ev.name}`);
                 }}
               >
-                Jouer (-1 AP)
+                {state.elo < ev.minElo ? `🔒 Elo ${ev.minElo}` : `${tr(lang, "Jouer")} (-1 AP)`}
               </button>
             </div>
           ))}
@@ -676,9 +714,9 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {/* Paid Coaches */}
       <div style={{ marginTop: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>🧠 Coachs Payants</h3>
+          <h3 style={{ margin: 0 }}>🧠 {pickLang(lang, { fr: "Coachs Payants", en: "Private Coaches", es: "Coaches Privados", pt: "Coaches Privados", ru: "Частные тренеры", de: "Private Coaches" })}</h3>
           <span className={`tag ${coachesUnlocked ? "tag-ok" : "tag-gold"}`}>
-            {coachesUnlocked ? "Débloqué (Faceit Lvl 10)" : `🔒 Faceit Lvl 10 / ${COACH_MIN_ELO} Elo requis (${state.elo}/${COACH_MIN_ELO})`}
+            {coachesUnlocked ? pickLang(lang, { fr: "Débloqué (Faceit Lvl 10)", en: "Unlocked (FACEIT Lvl 10)", es: "Desbloqueado", pt: "Desbloqueado", ru: "Открыто", de: "Freigeschaltet" }) : `🔒 FACEIT Lvl 10 / ${COACH_MIN_ELO} Elo (${state.elo}/${COACH_MIN_ELO})`}
           </span>
         </div>
         <div className="grid-auto">
@@ -690,14 +728,14 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <strong>{coach.name}</strong>
                   <span className={`tag ${isHired ? "tag-gold" : "tag-ok"}`}>+{coach.winBonus}% win</span>
                 </div>
-                <div className="muted" style={{ marginTop: 4 }}>{coach.monthlyCost} $/mois • {coach.desc}</div>
+                <div className="muted" style={{ marginTop: 4 }}>{coach.monthlyCost} $/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })} • {coach.desc}</div>
                 <button
                   className={`btn btn-sm ${isHired ? "btn-danger" : "btn-primary"}`}
                   style={{ marginTop: 8 }}
                   disabled={!coachesUnlocked}
                   onClick={() => toggleCoach(coach)}
                 >
-                  {!coachesUnlocked ? `🔒 Elo ${COACH_MIN_ELO}` : isHired ? "Licencier" : `Recruter (${coach.monthlyCost} $/mois)`}
+                  {!coachesUnlocked ? `🔒 Elo ${COACH_MIN_ELO}` : isHired ? pickLang(lang, { fr: "Licencier", en: "Fire", es: "Despedir", pt: "Demitir", ru: "Уволить", de: "Entlassen" }) : `${pickLang(lang, { fr: "Recruter", en: "Hire", es: "Fichar", pt: "Contratar", ru: "Нанять", de: "Einstellen" })} (${formatMoney(coach.monthlyCost)}/${pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })})`}
                 </button>
               </div>
             );

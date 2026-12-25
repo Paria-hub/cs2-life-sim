@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
-import { ESEA_OFFICIAL_RANKS, MAPS } from "../../data/gameData";
+import { ESEA_OFFICIAL_RANKS } from "../../data/gameData";
+import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import { applyEseaLeagueResult } from "../../engine/matchRoomEngine";
 import { isPlayerRosterIncomplete } from "../../engine/mercatoEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
@@ -206,7 +207,8 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
     const opponents = standings.filter((t) => !t.isPlayer);
     const chosenOpp = opponents[rand(0, opponents.length - 1)];
     if (!chosenOpp) return;
-    const map = MAPS[rand(0, MAPS.length - 1)] ?? "Mirage";
+    const eseaPool = getActiveMapPoolForDate(state.year, state.month);
+    const map = eseaPool[rand(0, eseaPool.length - 1)] ?? "Mirage";
 
     const playerPower =
       state.stats.aim * 0.32 +
@@ -292,7 +294,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                 ✅ Pass actif ({passPlan === "season" ? "Saison 3 mois" : "1 mois"} • {passMonthsLeft}m restants)
               </span>
             ) : (
-              <span className="tag tag-ko">Pass ESEA inactif</span>
+              <span className="tag tag-ko">{pickLang(lang, { fr: "Pass ESEA inactif", en: "ESEA Pass inactive", es: "Pase ESEA inactivo", pt: "Passe ESEA inativo", ru: "Пропуск неактивен", de: "ESEA-Pass inaktiv" })}</span>
             )}
           </div>
         </div>
@@ -300,9 +302,9 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
         {/* Ladder progress bar */}
         <div style={{ marginBottom: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-            <span className="muted">Échelle globale ({ladderPercent}%)</span>
+            <span className="muted">{pickLang(lang, { fr: "Échelle globale", en: "Overall ladder", es: "Escalera global", pt: "Escada global", ru: "Общая шкала", de: "Gesamt-Ladder" })} ({ladderPercent}%)</span>
             <span>
-              {nextRank ? `Prochain rang : ${nextRank} (${rankProgress}%)` : "Sommet atteint : Rank S 🏆"}
+              {nextRank ? `${pickLang(lang, { fr: "Prochain rang :", en: "Next rank:", es: "Siguiente:", pt: "Próximo:", ru: "След. ранг:", de: "Nächster Rang:" })} ${nextRank} (${rankProgress}%)` : pickLang(lang, { fr: "Sommet atteint : Rank S 🏆", en: "Top reached: Rank S 🏆", es: "Cima: Rank S 🏆", pt: "Topo: Rank S 🏆", ru: "Вершина: Rank S 🏆", de: "Spitze: Rank S 🏆" })}
             </span>
           </div>
           <div className="stat-bar" style={{ height: 10 }}>
@@ -355,7 +357,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
         {nextRank && (
           <div style={{ marginTop: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, marginBottom: 3 }}>
-              <span className="muted">Progression vers {nextRank}</span>
+              <span className="muted">{pickLang(lang, { fr: "Progression vers", en: "Progress to", es: "Progreso hacia", pt: "Progresso para", ru: "Прогресс до", de: "Fortschritt zu" })} {nextRank}</span>
               <span style={{ fontFamily: "var(--mono)" }}>{rankProgress}%</span>
             </div>
             <div className="stat-bar">
@@ -371,13 +373,13 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
       {/* ESEA League Pass Subscriptions */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-          <h3>Abonnements ESEA League Pass</h3>
+          <h3>{pickLang(lang, { fr: "Abonnements ESEA League Pass", en: "ESEA League Pass Subscriptions", es: "Suscripciones ESEA League Pass", pt: "Assinaturas ESEA League Pass", ru: "Подписки ESEA League Pass", de: "ESEA League Pass Abos" })}</h3>
           {passActive ? (
             <span className="tag tag-ok">
-              ✅ Actif : {passPlan === "season" ? "Saison 3 mois" : "1 mois"} ({passMonthsLeft} mois)
+              ✅ {pickLang(lang, { fr: "Actif", en: "Active", es: "Activo", pt: "Ativo", ru: "Активен", de: "Aktiv" })}: {passPlan === "season" ? pickLang(lang, { fr: "Saison 3 mois", en: "3-Month Season", es: "Temporada 3 meses", pt: "Temporada 3 meses", ru: "Сезон 3 мес.", de: "3-Monats-Saison" }) : pickLang(lang, { fr: "1 mois", en: "1 Month", es: "1 mes", pt: "1 mês", ru: "1 мес.", de: "1 Monat" })} ({passMonthsLeft}m)
             </span>
           ) : (
-            <span className="tag tag-ko">⚠️ Requis pour jouer en ligue</span>
+            <span className="tag tag-ko">⚠️ {pickLang(lang, { fr: "Requis pour jouer en ligue", en: "Required to play league matches", es: "Requerido para liga", pt: "Necessário para liga", ru: "Нужно для лиги", de: "Für Ligamatches nötig" })}</span>
           )}
         </div>
 
@@ -395,20 +397,20 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                  <strong>{offer.id === "monthly" ? "1 mois — 12 $" : "Saison 3 mois — 30 $"}</strong>
+                  <strong>{offer.id === "monthly" ? pickLang(lang, { fr: "1 mois — 12 $", en: "1 Month — $12", es: "1 mes — $12", pt: "1 mês — $12", ru: "1 мес. — $12", de: "1 Monat — $12" }) : pickLang(lang, { fr: "Saison 3 mois — 30 $", en: "3-Month Season — $30", es: "Temporada 3 meses — $30", pt: "Temporada 3 meses — $30", ru: "Сезон 3 мес. — $30", de: "3-Monats-Saison — $30" })}</strong>
                   {isSelected ? (
-                    <span className="tag tag-ok">✅ Actif</span>
+                    <span className="tag tag-ok">✅ {pickLang(lang, { fr: "Actif", en: "Active", es: "Activo", pt: "Ativo", ru: "Активен", de: "Aktiv" })}</span>
                   ) : offer.id === "season" ? (
-                    <span className="tag tag-gold">Meilleure offre</span>
+                    <span className="tag tag-gold">{pickLang(lang, { fr: "Meilleure offre", en: "Best value", es: "Mejor oferta", pt: "Melhor oferta", ru: "Выгодно", de: "Bestes Angebot" })}</span>
                   ) : (
-                    <span className="tag">Mensuel</span>
+                    <span className="tag">{pickLang(lang, { fr: "Mensuel", en: "Monthly", es: "Mensual", pt: "Mensal", ru: "Месячный", de: "Monatlich" })}</span>
                   )}
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
                   {offer.perks.map((perk) => (
                     <div key={perk} style={{ fontSize: 12.5, color: isSelected ? "#d1fae5" : "var(--muted)" }}>
-                      {isSelected ? "✅" : "◻️"} {perk}
+                      {isSelected ? "✅" : "◻️"} {tr(lang, perk)}
                     </div>
                   ))}
                 </div>
@@ -419,8 +421,8 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                   onClick={() => subscribePass(offer)}
                 >
                   {isSelected
-                    ? `Prolonger (+${offer.duration} — ${formatMoney(offer.price)})`
-                    : `Activer (${formatMoney(offer.price)})`}
+                    ? `${pickLang(lang, { fr: "Prolonger", en: "Extend", es: "Extender", pt: "Estender", ru: "Продлить", de: "Verlängern" })} (+${offer.duration} — ${formatMoney(offer.price)})`
+                    : `${pickLang(lang, { fr: "Activer", en: "Activate", es: "Activar", pt: "Ativar", ru: "Активировать", de: "Aktivieren" })} (${formatMoney(offer.price)})`}
                 </button>
               </div>
             );
@@ -432,10 +434,10 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
           <div>
-            <h3>Classement Saison #{seasonNumber} (8 équipes EU/NA)</h3>
+            <h3>{pickLang(lang, { fr: `Classement Saison #${seasonNumber} (8 équipes EU/NA)`, en: `Season #${seasonNumber} Standings (8 EU/NA teams)`, es: `Tabla Temporada #${seasonNumber} (8 equipos)`, pt: `Tabela Temporada #${seasonNumber} (8 times)`, ru: `Таблица сезона #${seasonNumber} (8 команд)`, de: `Saison #${seasonNumber} Tabelle (8 Teams)` })}</h3>
             <div className="muted">
-              Position : <strong>#{playerPlace}/8</strong> • Matchs : {playerMatchesPlayed}/{SEASON_MATCHES_MAX}
-              {seasonFinished ? " • Saison terminée !" : ""}
+              {pickLang(lang, { fr: "Position", en: "Rank", es: "Posición", pt: "Posição", ru: "Место", de: "Platz" })}: <strong>#{playerPlace}/8</strong> • {pickLang(lang, { fr: "Matchs", en: "Matches", es: "Partidos", pt: "Partidas", ru: "Матчи", de: "Matches" })}: {playerMatchesPlayed}/{SEASON_MATCHES_MAX}
+              {seasonFinished ? pickLang(lang, { fr: " • Saison terminée !", en: " • Season finished!", es: " • ¡Temporada terminada!", pt: " • Temporada concluída!", ru: " • Сезон окончен!", de: " • Saison beendet!" }) : ""}
             </div>
           </div>
 
@@ -482,7 +484,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
 
         {!passActive && (
           <div className="row" style={{ marginBottom: 10, borderColor: "rgba(239, 83, 80, 0.45)", background: "rgba(239, 83, 80, 0.08)" }}>
-            <span style={{ fontSize: 12.5 }}>⚠️ Active un abonnement ESEA League Pass ci-dessus pour débloquer les matchs de ligue.</span>
+            <span style={{ fontSize: 12.5 }}>⚠️ {pickLang(lang, { fr: "Active un abonnement ESEA League Pass ci-dessus pour débloquer les matchs de ligue.", en: "Activate an ESEA League Pass above to unlock league matches.", es: "Activa un Pase ESEA arriba para jugar la liga.", pt: "Ative um Passe ESEA acima para jogar a liga.", ru: "Активируйте пропуск ESEA выше для матчей лиги.", de: "Aktiviere oben einen ESEA-Pass für Ligamatches." })}</span>
           </div>
         )}
 
@@ -491,11 +493,11 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
             <thead>
               <tr style={{ borderBottom: "1px solid var(--border)", color: "var(--muted)", textAlign: "left", fontSize: 11.5 }}>
                 <th style={{ padding: "8px 10px" }}>#</th>
-                <th style={{ padding: "8px 10px" }}>Équipe</th>
-                <th style={{ padding: "8px 10px" }}>Région</th>
-                <th style={{ padding: "8px 10px", textAlign: "center" }}>V</th>
-                <th style={{ padding: "8px 10px", textAlign: "center" }}>D</th>
-                <th style={{ padding: "8px 10px", textAlign: "center" }}>Diff. R</th>
+                <th style={{ padding: "8px 10px" }}>{pickLang(lang, { fr: "Équipe", en: "Team", es: "Equipo", pt: "Time", ru: "Команда", de: "Team" })}</th>
+                <th style={{ padding: "8px 10px" }}>{pickLang(lang, { fr: "Région", en: "Region", es: "Región", pt: "Região", ru: "Регион", de: "Region" })}</th>
+                <th style={{ padding: "8px 10px", textAlign: "center" }}>{lang === "fr" ? "V" : "W"}</th>
+                <th style={{ padding: "8px 10px", textAlign: "center" }}>{lang === "fr" ? "D" : "L"}</th>
+                <th style={{ padding: "8px 10px", textAlign: "center" }}>{lang === "fr" ? "Diff. R" : "RD"}</th>
                 <th style={{ padding: "8px 10px", textAlign: "center" }}>Pts</th>
               </tr>
             </thead>

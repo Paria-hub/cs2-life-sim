@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { pickLang } from "../../i18n/uiText";
-import { getEraTeams, isRealHltvPro, MAPS, PRO_PLAYERS } from "../../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS } from "../../data/gameData";
+import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { getDefunctOrgs, getTeamTrophiesForYear, resolvePlayerEraState } from "../../data/teamHistory";
 import { getArchivedBansForYear, getBanTypeLabel, getProBanStatus } from "../../data/bannedPros";
@@ -14,7 +15,7 @@ import { TrophySprite } from "../TrophySprite";
 import {
   clamp,
   formatMoney,
-  formatStars,
+  splitStars,
   getMarketValueByStars,
   getPlayerStars,
   rand
@@ -153,13 +154,14 @@ function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: num
     ? (winnerPros[rand(0, winnerPros.length - 1)]?.name ?? `${(aWins ? teamA : teamB).short} Star`)
     : `${(aWins ? teamA : teamB).short} Star`;
 
+  const activePool = getActiveMapPoolForDate(year, 0);
   return {
     id: `m-${Date.now()}-${indexSeed}-${rand(10, 999)}`,
     teamA: teamA.name,
     teamB: teamB.name,
     scoreA,
     scoreB,
-    map: MAPS[rand(0, MAPS.length - 1)] ?? "Mirage",
+    map: activePool[rand(0, activePool.length - 1)] ?? "Mirage",
     event: EVENTS_POOL[rand(0, EVENTS_POOL.length - 1)] ?? "IEM Katowice",
     mvp
   };
@@ -474,7 +476,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     const scoreA = fixture.bo === "BO3" ? (aWins ? 2 : rand(0, 1)) : (aWins ? 13 : rand(5, 11));
     const scoreB = fixture.bo === "BO3" ? (aWins ? rand(0, 1) : 2) : (aWins ? rand(5, 11) : 13);
     const scoreStr = `${scoreA}-${scoreB}`;
-    const map = fixture.bo === "BO3" ? "BO3" : (MAPS[rand(0, MAPS.length - 1)] ?? "Mirage");
+    const livePool = getActiveMapPoolForDate(state.year, state.month);
+    const map = fixture.bo === "BO3" ? "BO3" : (livePool[rand(0, livePool.length - 1)] ?? "Mirage");
 
     const betMatch: SimulatedMatch = {
       id: `bet-${Date.now()}-${rand(10, 999)}`,
@@ -1099,7 +1102,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           {/* Simulated Pro Matches Feed */}
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" }}>
-              <h3>Matchs Pro Simulés</h3>
+              <h3>{pickLang(lang, { fr: "Matchs Pro Simulés", en: "Simulated Pro Matches", es: "Partidos Pro Simulados", pt: "Partidas Pro Simuladas", ru: "Симулированные матчи", de: "Simulierte Pro-Matches" })}</h3>
               <button className="btn btn-sm" disabled={hltvQuota.sims >= MAX_MONTHLY_SIMS} onClick={handleSimulateMatch}>
                 🎲 {isFr ? "Simuler" : "Simulate"} ({hltvQuota.sims}/{MAX_MONTHLY_SIMS})
               </button>
@@ -1196,14 +1199,14 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
           <div>
-            <h3>Joueurs Pros &amp; Légendes HLTV</h3>
-            <div className="muted">Portraits studio, étoiles et valeur marchande estimée.</div>
+            <h3>{pickLang(lang, { fr: "Joueurs Pros & Légendes HLTV", en: "HLTV Pro Players & Legends", es: "Pros y Leyendas HLTV", pt: "Pros e Lendas HLTV", ru: "Про-игроки и легенды HLTV", de: "HLTV-Profis & Legenden" })}</h3>
+            <div className="muted">{pickLang(lang, { fr: "Portraits studio, étoiles et valeur marchande estimée.", en: "Studio portraits, star ratings, and estimated market value.", es: "Retratos, estrellas y valor estimado.", pt: "Retratos, estrelas e valor estimado.", ru: "Портреты, звёзды и оценка стоимости.", de: "Porträts, Sterne & Marktwert." })}</div>
           </div>
           <button
             className={`btn btn-sm ${onlyCurrentEra ? "btn-primary" : ""}`}
             onClick={() => setOnlyCurrentEra((v) => !v)}
           >
-            {onlyCurrentEra ? `Filtre : Ère ${state.year} ✓` : `Tous les pros (${PRO_PLAYERS.filter(isRealHltvPro).length})`}
+            {onlyCurrentEra ? `${pickLang(lang, { fr: "Filtre : Ère", en: "Filter: Era", es: "Filtro: Era", pt: "Filtro: Era", ru: "Фильтр: Эра", de: "Filter: Ära" })} ${state.year} ✓` : `${pickLang(lang, { fr: "Tous les pros", en: "All pros", es: "Todos los pros", pt: "Todos os pros", ru: "Все про", de: "Alle Profis" })} (${PRO_PLAYERS.filter(isRealHltvPro).length})`}
           </button>
         </div>
 
@@ -1238,7 +1241,12 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   <span className="muted" style={{ fontSize: 12 }}>{p.team}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6, fontSize: 12 }}>
-                  <span style={{ color: "var(--gold)", letterSpacing: 1 }}>{formatStars(p.stars)}</span>
+                  <span style={{ letterSpacing: 1 }}>
+                    {(() => {
+                      const sp = splitStars(p.stars);
+                      return (<><span style={{ color: "var(--gold)" }}>{sp.filled}</span><span style={{ color: "rgba(148,163,184,0.52)" }}>{sp.empty}</span></>);
+                    })()}
+                  </span>
                   <span style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--green)" }}>
                     {formatMoney(p.marketValue)}
                   </span>
@@ -1253,9 +1261,9 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
           <div>
-            <h3 style={{ margin: 0 }}>🌍 Qualification Major {state.year} — {majorInvites.format.label}</h3>
+            <h3 style={{ margin: 0 }}>🌍 {pickLang(lang, { fr: `Qualification Major ${state.year}`, en: `Major Qualification ${state.year}`, es: `Clasificación Major ${state.year}`, pt: `Classificação Major ${state.year}`, ru: `Квалификация Major ${state.year}`, de: `Major-Qualifikation ${state.year}` })} — {majorInvites.format.label}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
-              Seeding calculé en direct depuis les points HLTV / VRS • Roster Lock 3/5 •{" "}
+              {pickLang(lang, { fr: "Seeding calculé en direct depuis les points HLTV / VRS • Roster Lock 3/5 • ", en: "Live seeding from HLTV / VRS points (non-academy only) • Roster Lock 3/5 • ", es: "Seeding en vivo HLTV / VRS • Roster Lock 3/5 • ", pt: "Seeding ao vivo HLTV / VRS • Roster Lock 3/5 • ", ru: "Посев по очкам HLTV / VRS • Roster Lock 3/5 • ", de: "Live-Seeding nach HLTV / VRS • Roster Lock 3/5 • " })}
               EU: <strong>{majorInvites.regionalCounts.EU}</strong> •{" "}
               Americas: <strong>{majorInvites.regionalCounts.Americas}</strong> •{" "}
               APAC: <strong>{majorInvites.regionalCounts.APAC}</strong>
@@ -1263,7 +1271,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           </div>
           {state.contract && (
             <span className={`tag ${playerMajorEntry.qualified ? "tag-gold" : ""}`}>
-              TOI : {playerMajorEntry.poolLabel}
+              {lang === "fr" ? "TOI" : lang === "de" ? "DU" : lang === "ru" ? "ВЫ" : lang === "es" ? "TÚ" : lang === "pt" ? "VC" : "YOU"}: {playerMajorEntry.poolLabel}
             </span>
           )}
         </div>
@@ -1317,8 +1325,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
             <div>
-              <h3 style={{ margin: 0 }}>🚨 Archives des Bans &amp; Scandales (≤ {state.year})</h3>
-              <div className="muted" style={{ fontSize: 12 }}>Sanctions historiques VAC, Match-Fixing, LAN Cheat &amp; Coach Bug (zéro spoiler avant la date du ban).</div>
+              <h3 style={{ margin: 0 }}>🚨 {pickLang(lang, { fr: `Archives des Bans & Scandales (≤ ${state.year})`, en: `Bans & Scandals Archive (≤ ${state.year})`, es: `Archivo de Bans y Escándalos (≤ ${state.year})`, pt: `Arquivo de Bans e Escândalos (≤ ${state.year})`, ru: `Архив банов и скандалов (≤ ${state.year})`, de: `Bann- & Skandal-Archiv (≤ ${state.year})` })}</h3>
+              <div className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Sanctions historiques VAC, Match-Fixing, LAN Cheat & Coach Bug (zéro spoiler avant la date du ban).", en: "Historical VAC, match-fixing, LAN cheat & coach bug sanctions (zero spoilers).", es: "Sanciones históricas (sin spoilers).", pt: "Sanções históricas (sem spoilers).", ru: "Исторические санкции (без спойлеров).", de: "Historische Sperren (ohne Spoiler)." })}</div>
             </div>
             <span className="tag tag-ko">{archivedBans.length} sanctions</span>
           </div>
@@ -1544,8 +1552,11 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                         {rp.name.startsWith("Academy ") && <span className="tag" style={{ fontSize: 9.5, background: "rgba(56,189,248,0.16)", color: "#7dd3fc" }}>ACAD</span>}
                         {rp.transferred && <span className="tag tag-gold" style={{ fontSize: 9.5 }}>Transfert</span>}
                       </div>
-                      <div style={{ fontSize: 11.5, color: "var(--gold)" }}>
-                        {formatStars(rp.stars)} • <span className="muted">{formatMoney(rp.marketValue)}</span>
+                      <div style={{ fontSize: 11.5 }}>
+                        {(() => {
+                          const sp = splitStars(rp.stars);
+                          return (<><span style={{ color: "var(--gold)" }}>{sp.filled}</span><span style={{ color: "rgba(148,163,184,0.52)" }}>{sp.empty}</span></>);
+                        })()} • <span className="muted">{formatMoney(rp.marketValue)}</span>
                       </div>
                     </div>
                   </div>
@@ -1719,7 +1730,12 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             <div className="row" style={{ marginTop: 14 }}>
               <div>
                 <div className="muted" style={{ fontSize: 11 }}>Étoiles HLTV</div>
-                <div style={{ color: "var(--gold)", fontSize: 16, letterSpacing: 1.5 }}>{formatStars(player.stars)}</div>
+                <div style={{ fontSize: 16, letterSpacing: 1.5 }}>
+                  {(() => {
+                    const sp = splitStars(player.stars);
+                    return (<><span style={{ color: "var(--gold)" }}>{sp.filled}</span><span style={{ color: "rgba(148,163,184,0.52)" }}>{sp.empty}</span></>);
+                  })()}
+                </div>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div className="muted" style={{ fontSize: 11 }}>Valeur marchande</div>
@@ -1880,9 +1896,9 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       <div className="card" style={{ marginTop: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <div>
-            <h3 style={{ margin: 0 }}>🏅 HLTV Fantasy League (Budget 1 000 000 $)</h3>
+            <h3 style={{ margin: 0 }}>🏅 {pickLang(lang, { fr: "HLTV Fantasy League (Budget 1 000 000 $)", en: "HLTV Fantasy League ($1,000,000 Budget)", es: "HLTV Fantasy League ($1,000,000)", pt: "HLTV Fantasy League ($1,000,000)", ru: "HLTV Fantasy League ($1,000,000)", de: "HLTV Fantasy League ($1,000,000)" })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
-              Auto-draft 5 pros de l&apos;ère {state.year} et joue le classement Fantasy du mois.
+              {pickLang(lang, { fr: `Auto-draft 5 pros de l'ère ${state.year} et joue le classement Fantasy du mois.`, en: `Auto-draft 5 ${state.year} era pros and compete on the monthly Fantasy ladder.`, es: `Auto-draft de 5 pros de ${state.year}.`, pt: `Auto-draft de 5 pros de ${state.year}.`, ru: `Автодрафт 5 про-игроков ${state.year}.`, de: `Auto-Draft von 5 Profis (${state.year}).` })}
             </div>
           </div>
           {!state.fantasyTeam || state.fantasyTeam.eventKey !== `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? (
@@ -1936,9 +1952,9 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       <div className="card" style={{ marginTop: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div>
-            <h3 style={{ margin: 0 }}>🎙️ Desk Analyste / Caster HLTV</h3>
+            <h3 style={{ margin: 0 }}>🎙️ {pickLang(lang, { fr: "Desk Analyste / Caster HLTV", en: "HLTV Analyst / Caster Desk", es: "Mesa Analista / Caster HLTV", pt: "Bancada Analista / Caster HLTV", ru: "Студия аналитики / Кастер HLTV", de: "HLTV Analysten- / Caster-Desk" })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
-              Reconversion médias (26+ ans, 1 Major ou 15k fans) • jusqu&apos;à 3 broadcasts/mois.
+              {pickLang(lang, { fr: "Reconversion médias (26+ ans, 1 Major ou 15k fans) • jusqu'à 3 broadcasts/mois.", en: "Media career (26+ y/o, 1 Major or 15k fans) • up to 3 broadcasts/mo.", es: "Carrera en medios (26+ años, 1 Major o 15k fans) • hasta 3/mes.", pt: "Carreira de mídia (26+ anos, 1 Major ou 15k fans) • até 3/mês.", ru: "Медиа-карьера (26+ лет, 1 Major или 15k фан.) • до 3/мес.", de: "Medienkarriere (26+ J., 1 Major oder 15k Fans) • bis 3/Monat." })}
             </div>
           </div>
           {!state.casterDesk?.active ? (() => {
@@ -1954,7 +1970,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant qu'Analyste !");
                   }}
                 >
-                  {deskOk ? "" : "🔒 "}Rejoindre Analyste
+                  {deskOk ? "" : "🔒 "}{pickLang(lang, { fr: "Rejoindre Analyste", en: "Join as Analyst", es: "Unirse Analista", pt: "Entrar Analista", ru: "Аналитик", de: "Als Analyst beitreten" })}
                 </button>
                 <button
                   className={`btn btn-sm ${deskOk ? "btn-primary" : ""}`}
@@ -1965,7 +1981,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant que Caster !");
                   }}
                 >
-                  {deskOk ? "" : "🔒 "}Rejoindre Caster
+                  {deskOk ? "" : "🔒 "}{pickLang(lang, { fr: "Rejoindre Caster", en: "Join as Caster", es: "Unirse Caster", pt: "Entrar Caster", ru: "Кастер", de: "Als Caster beitreten" })}
                 </button>
               </div>
             );

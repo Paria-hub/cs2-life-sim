@@ -61,6 +61,13 @@ export function claimTwitchPartnerPayout(
 /**
  * LOT CD — Pro Gear & Config Summary.
  */
+const MONITOR_HZ_BY_TIER = [60, 144, 240, 360, 540] as const;
+
+export function getMonitorHzFromBuild(state: PlayerState): number {
+  const tier = state.pcBuild?.monitor ?? 0;
+  return MONITOR_HZ_BY_TIER[Math.max(0, Math.min(MONITOR_HZ_BY_TIER.length - 1, tier))] ?? 60;
+}
+
 export function getTotalGearBonusSummary(state: PlayerState): {
   gearCount: number;
   hz: number;
@@ -68,9 +75,10 @@ export function getTotalGearBonusSummary(state: PlayerState): {
   res: string;
 } {
   const cfg = state.proConfig;
+  const monitorHz = getMonitorHzFromBuild(state);
   return {
     gearCount: (cfg?.gearOwned ?? []).length,
-    hz: cfg?.hz ?? 144,
+    hz: monitorHz,
     edpi: cfg ? Math.round(cfg.dpi * cfg.sens) : 800,
     res: cfg?.res ?? "4:3 Stretched"
   };

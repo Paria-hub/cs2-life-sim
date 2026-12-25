@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
-import { tr } from "../../i18n/uiText";
+import { pickLang, tr } from "../../i18n/uiText";
+import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import { CASES, type CaseDef } from "../../data/extraData";
 import { formatMoney, rand } from "../../engine/utils";
 import { equipLoadoutSkin, rollSkinMetadata } from "../../engine/skinsEngine";
@@ -304,7 +305,7 @@ function rollFloat(min: number, max: number): number {
   return Math.round((min + Math.random() * (max - min)) * 100) / 100;
 }
 
-const PLAYOFF_SOUVENIR_MAPS = ["Mirage", "Dust2", "Inferno", "Nuke", "Ancient", "Anubis", "Overpass"] as const;
+const PLAYOFF_SOUVENIR_MAPS_FALLBACK = ["Ancient", "Anubis", "Cache", "Dust2", "Inferno", "Mirage", "Nuke"] as const;
 
 export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mode, setMode] = useState<CaseMode>("official");
@@ -482,7 +483,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <strong>{pkg.name}</strong>
                 <div className="muted">{pkg.desc}</div>
                 <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={state.money < pkg.price} onClick={() => openSouvenir(pkg)}>
-                  Ouvrir ({formatMoney(pkg.price)})
+                  {tr(lang, "Ouvrir")} ({formatMoney(pkg.price)})
                 </button>
               </div>
             ))}
@@ -502,9 +503,9 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           ).map((c) => (
             <div key={c.id} className="schedule-box">
               <strong>{c.name}</strong>
-              <div className="muted">Or {c.goldChance}% • Rouge {c.redChance}% • Violet {c.purpleChance}%</div>
+              <div className="muted">{pickLang(lang, { fr: "Or", en: "Gold", es: "Oro", pt: "Ouro", ru: "Золото", de: "Gold" })} {c.goldChance}% • {pickLang(lang, { fr: "Rouge", en: "Red", es: "Rojo", pt: "Vermelho", ru: "Красное", de: "Rot" })} {c.redChance}% • {pickLang(lang, { fr: "Violet", en: "Purple", es: "Morado", pt: "Roxo", ru: "Фиол.", de: "Lila" })} {c.purpleChance}%</div>
               <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={state.money < c.price} onClick={() => openCase(c)}>
-                Ouvrir ({formatMoney(c.price)})
+                {tr(lang, "Ouvrir")} ({formatMoney(c.price)})
               </button>
             </div>
           ))}
@@ -515,17 +516,17 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="schedule-box" style={{ marginBottom: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <div>
-            <strong>📦 Playoffs Souvenir Packages (Jetons: {souvenirTokens})</strong>
+            <strong>📦 {pickLang(lang, { fr: `Playoffs Souvenir Packages (Jetons: ${souvenirTokens})`, en: `Playoffs Souvenir Packages (Tokens: ${souvenirTokens})`, es: `Playoffs Souvenir Packages (Fichas: ${souvenirTokens})`, pt: `Playoffs Souvenir Packages (Tokens: ${souvenirTokens})`, ru: `Playoffs Souvenir (Жетоны: ${souvenirTokens})`, de: `Playoffs Souvenir (Token: ${souvenirTokens})` })}</strong>
             <div className="muted" style={{ fontSize: 12 }}>
-              Consomme 1 Jeton Souvenir (ou $45) par map Active Duty pour drop un skin Souvenir de Playoffs.
+              {pickLang(lang, { fr: "Consomme 1 Jeton Souvenir (ou $45) par map Active Duty pour drop un skin Souvenir de Playoffs.", en: "Spend 1 Souvenir Token (or $45) per Active Duty map to drop a Playoff Souvenir skin.", es: "Usa 1 ficha (o $45) por mapa Active Duty.", pt: "Use 1 token (ou $45) por mapa Active Duty.", ru: "1 жетон (или $45) за карту Active Duty.", de: "1 Token (oder $45) pro Active-Duty-Map." })}
             </div>
           </div>
           <span className={`tag ${souvenirTokens > 0 ? "tag-gold" : ""}`}>
-            {souvenirTokens > 0 ? `🎟️ ${souvenirTokens} Jeton${souvenirTokens > 1 ? "s" : ""} dispo` : "💵 $45 / ouverture"}
+            {souvenirTokens > 0 ? `🎟️ ${souvenirTokens} ${pickLang(lang, { fr: "Jeton(s)", en: "Token(s)", es: "Ficha(s)", pt: "Token(s)", ru: "Жетон.", de: "Token" })}` : `💵 $45 / ${pickLang(lang, { fr: "ouverture", en: "open", es: "apertura", pt: "abertura", ru: "открытие", de: "Öffnung" })}`}
           </span>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {PLAYOFF_SOUVENIR_MAPS.map((mapName) => (
+          {(getActiveMapPoolForDate(state.year, state.month) ?? PLAYOFF_SOUVENIR_MAPS_FALLBACK).map((mapName) => (
             <button
               key={mapName}
               type="button"
@@ -683,7 +684,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <button className="btn btn-sm" disabled={!tradeUpRarity} onClick={doTradeUp}>
           {tradeUpRarity
             ? `🔁 Trade-Up (10 ${tradeUpRarity} → ${NEXT_RARITY[tradeUpRarity]})`
-            : "🔁 Trade-Up (10 skins → rareté +1)"}
+            : pickLang(lang, { fr: "🔁 Trade-Up (10 skins → rareté +1)", en: "🔁 Trade-Up (10 skins → +1 rarity)", es: "🔁 Trade-Up (10 skins → +1 rareza)", pt: "🔁 Trade-Up (10 skins → +1 raridade)", ru: "🔁 Trade-Up (10 скинов → +1 редкость)", de: "🔁 Trade-Up (10 Skins → +1 Seltenheit)" })}
           </button>
         </div>
       </div>

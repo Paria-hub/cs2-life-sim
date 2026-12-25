@@ -1,4 +1,4 @@
-import { getEraTeams, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
+import { getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getTeamRosterForYear } from "../data/rostersByEra";
 import { generateTeammates } from "./gameLogic";
 import { applyRosterLockOnTransfer } from "./grandSlamAndCareerProEngine";
@@ -132,7 +132,7 @@ export function respondIncomingOffer(state: PlayerState, accept: boolean): { ok:
 
   const nextMetPros = { ...(state.metPros ?? {}) };
   for (const m of teammates) {
-    const def = PRO_PLAYERS.find((p) => p.name.toLowerCase() === m.name.toLowerCase());
+    const def = PRO_PLAYERS.find((p) => isRealHltvPro(p) && p.name.toLowerCase() === m.name.toLowerCase());
     if (def && !nextMetPros[def.id]) {
       nextMetPros[def.id] = { metAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`, source: "prac" };
     }

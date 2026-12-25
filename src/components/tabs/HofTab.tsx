@@ -351,13 +351,13 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             className="btn btn-sm"
             onClick={() => void copyShareableSummary()}
           >
-            📋 Copier Résumé (𝕏 / Discord)
+            📋 {pickLang(lang, { fr: "Copier Résumé (𝕏 / Discord)", en: "Copy Summary (𝕏 / Discord)", es: "Copiar Resumen", pt: "Copiar Resumo", ru: "Копировать сводку", de: "Zusammenfassung kopieren" })}
           </button>
           <button
             className="btn btn-sm"
             onClick={downloadMarkdownReport}
           >
-            📝 Bilan .md
+            📝 {pickLang(lang, { fr: "Bilan .md", en: "Report .md", es: "Informe .md", pt: "Relatório .md", ru: "Отчёт .md", de: "Bericht .md" })}
           </button>
           <button
             className="btn btn-sm"
@@ -798,7 +798,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
                 try { void navigator.clipboard.writeText(code); } catch { /* ignore */ }
               }}
             >
-              📋 Copier mon Code
+              📋 {pickLang(lang, { fr: "Copier mon Code", en: "Copy My Code", es: "Copiar mi Código", pt: "Copiar meu Código", ru: "Копировать код", de: "Code kopieren" })}
             </button>
           </div>
         </div>
