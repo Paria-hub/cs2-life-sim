@@ -90,6 +90,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const [timeoutUsed, setTimeoutUsed] = useState(false);
   const [timeoutRounds, setTimeoutRounds] = useState(0);
   const [liveHighlight, setLiveHighlight] = useState<RoundHighlight | null>(null);
+  const [halftimeBanner, setHalftimeBanner] = useState<string | null>(null);
   const [rivalryTaunt, setRivalryTaunt] = useState<string | null>(null);
   const [pressStance, setPressStance] = useState<PreMatchStance | null>(null);
   const pressStanceRef = useRef<PreMatchStance | null>(null);
@@ -192,6 +193,20 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     setLog((prev) => ["⏸ Timeout tactique activé (+6% morale/round pendant 2 rounds)", ...prev].slice(0, 6));
   };
 
+  const formatHalftimeMsg = (swap?: { from: "CT" | "T"; to: "CT" | "T" }) =>
+    swap
+      ? pickLang(lang, {
+          fr: `🔄 MI-TEMPS — Changement de side : ${swap.from} → ${swap.to}`,
+          en: `🔄 HALFTIME — Side swap: ${swap.from} → ${swap.to}`,
+          es: `🔄 DESCANSO — Cambio de lado: ${swap.from} → ${swap.to}`,
+          pt: `🔄 INTERVALO — Troca de lado: ${swap.from} → ${swap.to}`,
+          ru: `🔄 СМЕНА СТОРОН: ${swap.from} → ${swap.to}`,
+          de: `🔄 HALBZEIT — Seitenwechsel: ${swap.from} → ${swap.to}`
+        })
+      : null;
+
+  const isSaveDisabledNow = hm.teamCash < 400 || hm.rounds.length === 0 || isPistolWindowAvailable(hm) !== null;
+
   const playRound = (bonus: number, label: string) => {
     if (roundLockRef.current) return;
     roundLockRef.current = true;
@@ -201,7 +216,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     if (timeoutRounds > 0) setTimeoutRounds((r) => Math.max(0, r - 1));
 
     const safeBuyType: BuyType =
-      buyType === "save" && (hm.teamCash < 400 || hm.rounds.length === 0) ? "full" : buyType;
+      buyType === "save" && isSaveDisabledNow ? "full" : buyType;
     const res = resolveHeadlessMatchRound(
       hm,
       state,
@@ -237,8 +252,11 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       }
     }
 
+    const swapMsg = formatHalftimeMsg(res.halftimeSwap);
+    if (swapMsg) setHalftimeBanner(swapMsg);
     setHm(res.next);
     setLog((prev) => [
+      ...(swapMsg ? [swapMsg] : []),
       ...(res.highlight ? [`🌟 HIGHLIGHT [${res.highlight.kind}] : ${res.highlight.label}`] : []),
       `${res.wonRound ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${res.pct}%) → ${res.next.us}-${res.next.them}`,
       ...prev
@@ -290,7 +308,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
 
   const shootTimingRef = useRef(shootTiming);
   shootTimingRef.current = shootTiming;
-  const saveLockedNow = hm.teamCash < 400 || hm.rounds.length === 0;
+  const saveLockedNow = isSaveDisabledNow;
   const saveLockedRef = useRef(saveLockedNow);
   saveLockedRef.current = saveLockedNow;
   const activeScenarioRef = useRef(activeScenario);
@@ -324,8 +342,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     roundLockRef.current = true;
     window.setTimeout(() => { roundLockRef.current = false; }, 120);
     const res = resolveHeadlessPistolRound(hm, state, strategy, getRng());
+    const swapMsg = formatHalftimeMsg(res.halftimeSwap);
+    if (swapMsg) setHalftimeBanner(swapMsg);
     setHm(res.next);
-    setLog((prev) => [res.log, ...prev].slice(0, 6));
+    setLog((prev) => [...(swapMsg ? [swapMsg] : []), res.log, ...prev].slice(0, 6));
     if (res.finished) {
       const f = res.finished;
       queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, accumSusp, accumHack, accumMental, f.derbyLabel, f.highlights ?? f.trace.highlights ?? res.next.highlights);
@@ -489,7 +509,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
             <span>💰 ${teamCash} • Loss Bonus: ${getLossBonusAmount(lossStreak)}</span>
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
               {(["full", "force", "eco", "save"] as const).map((bt) => {
-                const saveLocked = bt === "save" && (hm.teamCash < 400 || hm.rounds.length === 0);
+                const saveLocked = bt === "save" && isSaveDisabledNow;
                 return (
                   <button
                     key={bt}
@@ -646,18 +666,57 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
 
       {phase === "knife" && (
         <div>
-          <div className="muted" style={{ marginBottom: 6 }}>
-            🔪 <strong>{isFr ? `Knife Round gagné sur ${pickedMap}` : `Knife Round won on ${pickedMap}`}</strong> ({isFr ? "tendance officielle" : "official bias"} : <strong>{MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}</strong>) — {isFr ? "choisis ton side :" : "pick your side:"}
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => ({ ...prev, side: "CT", phase: "play" }))}>🛡️ CT (!stay)</button>
-            <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => ({ ...prev, side: "T", phase: "play" }))}>💣 T (!switch)</button>
-          </div>
+          {hm.knifeWon !== false ? (
+            <>
+              <div className="muted" style={{ marginBottom: 6 }}>
+                🔪 <strong>{pickLang(lang, {
+                  fr: `Knife Round gagné sur ${pickedMap}`,
+                  en: `Knife Round won on ${pickedMap}`,
+                  es: `Knife Round ganado en ${pickedMap}`,
+                  pt: `Knife Round vencido em ${pickedMap}`,
+                  ru: `Ножевой раунд выигран на ${pickedMap}`,
+                  de: `Messerrunde gewonnen auf ${pickedMap}`
+                })}</strong> ({pickLang(lang, { fr: "tendance officielle", en: "official bias", es: "tendencia", pt: "tendência", ru: "перекос", de: "Tendenz" })} : <strong>{MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}</strong>) — {pickLang(lang, { fr: "choisis ton side :", en: "pick your side:", es: "elige lado:", pt: "escolha seu lado:", ru: "выбери сторону:", de: "wähle deine Seite:" })}
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, side: "CT", phase: "play" }))}>🛡️ CT (!stay)</button>
+                <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, side: "T", phase: "play" }))}>💣 T (!switch)</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="muted" style={{ marginBottom: 6 }}>
+                🔪 <strong>{pickLang(lang, {
+                  fr: `Knife Round perdu sur ${pickedMap}`,
+                  en: `Knife Round lost on ${pickedMap}`,
+                  es: `Knife Round perdido en ${pickedMap}`,
+                  pt: `Knife Round perdido em ${pickedMap}`,
+                  ru: `Ножевой раунд проигран на ${pickedMap}`,
+                  de: `Messerrunde verloren auf ${pickedMap}`
+                })}</strong> — {pickLang(lang, {
+                  fr: `l'adversaire choisit ${side === "CT" ? "T" : "CT"} (tendance : ${MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}). Tu démarres ${side}.`,
+                  en: `opponent picked ${side === "CT" ? "T" : "CT"} (bias: ${MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}). You start ${side}.`,
+                  es: `el rival eligió ${side === "CT" ? "T" : "CT"} (tendencia: ${MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}). Empiezas ${side}.`,
+                  pt: `o rival escolheu ${side === "CT" ? "T" : "CT"} (tendência: ${MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}). Você começa ${side}.`,
+                  ru: `соперник выбрал ${side === "CT" ? "T" : "CT"} (перекос: ${MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}). Старт за ${side}.`,
+                  de: `Gegner wählt ${side === "CT" ? "T" : "CT"} (Tendenz: ${MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}). Du startest ${side}.`
+                })}
+              </div>
+              <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, phase: "play" }))}>
+                ▶️ {pickLang(lang, { fr: `Commencer (${side})`, en: `Start (${side})`, es: `Empezar (${side})`, pt: `Começar (${side})`, ru: `Начать (${side})`, de: `Starten (${side})` })}
+              </button>
+            </>
+          )}
         </div>
       )}
 
       {phase === "play" && (
         <div>
+          {halftimeBanner && (
+            <div className="row" style={{ marginBottom: 8, padding: "5px 10px", fontSize: 12, borderColor: "var(--gold)", background: "rgba(250,204,21,0.12)" }} role="status">
+              <strong>{halftimeBanner}</strong>
+            </div>
+          )}
           {liveHighlight && (
             <div className="match-highlight-banner" role="status">
               <span className="tag tag-gold">🌟 HIGHLIGHT LIVE • {liveHighlight.kind}</span>

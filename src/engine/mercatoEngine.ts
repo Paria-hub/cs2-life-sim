@@ -3171,6 +3171,26 @@ export function buildAnnualSeasonSnapshot(state: PlayerState): AnnualSeasonSnaps
   };
 }
 
+export function buildCareerCompareVerdictText(opts: {
+  playerName: string;
+  rivalName: string;
+  myWins: number;
+  otherWins: number;
+  eloDiff: number;
+  ratingDiff: number;
+  majorsDiff: number;
+  lang?: "fr" | "en" | "es" | "pt" | "ru" | "de";
+}): string {
+  const fmtInt = (d: number) => {
+    const v = Number.isFinite(d) ? Math.round(d) || 0 : 0;
+    return `${v >= 0 ? "+" : ""}${v}`;
+  };
+  const rFixed = Number.isFinite(opts.ratingDiff) ? Number(opts.ratingDiff.toFixed(2)) || 0 : 0;
+  const fmtR = `${rFixed >= 0 ? "+" : ""}${rFixed.toFixed(2)}`;
+  const ratingWord = opts.lang === "ru" ? "Рейтинг" : "Rating";
+  return `⚖️ ${opts.playerName} vs ${opts.rivalName} : ${opts.myWins}-${opts.otherWins} | Elo ${fmtInt(opts.eloDiff)} | ${ratingWord} ${fmtR} | Majors ${fmtInt(opts.majorsDiff)}`;
+}
+
 export function buildMercatoCsv(history: MercatoHistoryItem[] | undefined): string {
   const header = "date,mode,cashDelta,summary";
   const rows = (history ?? []).map((m) => {

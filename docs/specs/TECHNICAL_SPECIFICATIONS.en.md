@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`99` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`100` Vitest tests, `0` build errors).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |
@@ -60,7 +60,7 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 
 ## 4. Quality, Testing & Release
 
-- **Unit Tests**: `npm test` (**Vitest**, `99/99` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–HN).
+- **Unit Tests**: `npm test` (**Vitest**, `100/100` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants, 240-month soak test & Lots CR–HT).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
 
@@ -108,3 +108,4 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots GZ–HD (v0.0.1+ Pre-Match Press Conference, Captain Monthly Roster Goal & Career JSON Export):** `buildPreMatchPressOutcome` (`MatchRoom` 6 langs, `1×/match`, `𝕏 Pulse` post), `activateCaptainRosterGoal` / `claimCaptainRosterGoal` (`chem`/`rating`/`matches`, anti-farm `+1` match gate, strict `saveManager` fuzzing, real `50M` cap toast), `buildCareerJsonExport` (`HofTab` **`📥 Export JSON`**, filename sanitization + deferred `1s` revoke), RU `Рейтинг ≥ 1.10` & `50M` `overpay` cap test, `97/97` Vitest, bundle **`340.84 kB` / `332.85 KiB < 360 KiB`**, revision `2026-12-26-r77`.
 - **Lots HE–HI (v0.0.1+ `Press` Filter, Captain Leadership Streak & JSON Comparator):** 6-lang `Press` chip (`SocialFeedTab`), `captainGoalsCompleted` `[0, 500]` + **`🎖️ Exemplary Leader (+10%)`** badge at 3 (`ContractsTab`, `HofTab`), strict `parseCareerJsonExport` (`≤ 64 KB`, anti-`__proto__`, `r77` compat) + **`📤 Compare JSON`** (`HofTab`), deferred `1s` `.md` revoke & `NaN`/`-1`/upper-bound `saveManager` fuzz, `98/98` Vitest, bundle **`346.99 kB` / `338.85 KiB < 360 KiB`**, revision `2026-12-26-r78`.
 - **Lots HJ–HN (v0.0.1+ Strict JSON Types, `vs` Verdict, Season Summary & Offline `HofTab`):** strict primitive type check (`invalid_types`) + `\u061C`/`\u2060-\u2064`/`\uFEFF` strip + `Math.floor` (`parseCareerJsonExport`), overall score + win/loss deltas in JSON comparator (`HofTab`), 6-lang **`📅 Career · ${year}`** card (separate Majors/S-Tier) (`buildAnnualSeasonSnapshot` in `HofTab` & `StructureTab`), `HofTab` kept in main bundle for 100% offline PWA resilience, `99/99` Vitest, bundle **`350.15 kB` / `341.94 KiB < 360 KiB`**, revision `2026-12-26-r79`.
+- **Lots HO–HT (v0.0.1+ `100/100` Tests Milestone: Real 50/50 Knife Round, Halftime `CT↔T`, Copy Verdict & SW `v2`):** `resolveKnifeRoundEntry` (AI best-side pick on loss), one-shot MR12/MR15 halftime `CT ↔ T` swap (`$800`/`lossStreak` reset & `MAP_SIDE_BIAS_EXT` flip), `buildCareerCompareVerdictText` + **`📋 Copy Verdict`** (`HofTab`), `cs2-life-sim-pwa-v2` cache (`sw.js`), `Moves ${year}` tooltip (`StructureTab`) & E2E veto stability, **`100/100`** Vitest, bundle **`351.62 kB` / `343.38 KiB < 360 KiB`**, revision `2026-12-26-r80`.

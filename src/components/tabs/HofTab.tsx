@@ -5,7 +5,7 @@ import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesDa
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { buildCareerTimelineEntries, buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
-import { buildAnnualSeasonSnapshot, buildCareerEconomySummary, buildCareerJsonExport, buildCareerMarkdownReport, parseCareerJsonExport, type ParsedCareerComparison } from "../../engine/mercatoEngine";
+import { buildAnnualSeasonSnapshot, buildCareerCompareVerdictText, buildCareerEconomySummary, buildCareerJsonExport, buildCareerMarkdownReport, parseCareerJsonExport, type ParsedCareerComparison } from "../../engine/mercatoEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
@@ -397,7 +397,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
 
       {retiredMsg && (
         <div className="row" style={{ marginBottom: 10 }}>
-          <span>{retiredMsg}</span>
+          <span style={{ overflowWrap: "anywhere", minWidth: 0 }}>{retiredMsg}</span>
         </div>
       )}
 
@@ -538,7 +538,18 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
                 {pickLang(lang, { fr: "Trophées", en: "Trophies", es: "Trofeos", pt: "Troféus", ru: "Трофеи", de: "Trophäen" })}: {snap.majorsWon}M · {snap.sTierWins}S
               </span>
-              <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+              <span
+                className="tag"
+                style={{ fontFamily: "var(--mono)" }}
+                title={pickLang(lang, {
+                  fr: "Basé sur les 24 derniers mouvements mercato enregistrés (hors trades IA↔IA).",
+                  en: "Based on up to the last 24 recorded transfer moves (excluding AI↔AI swaps).",
+                  es: "Basado en los últimos 24 movimientos registrados (sin IA↔IA).",
+                  pt: "Baseado nos últimos 24 movimentos registrados (sem IA↔IA).",
+                  ru: "По последним 24 записанным сделкам (без ИИ↔ИИ).",
+                  de: "Basierend auf bis zu 24 erfassten Transfers (ohne KI↔KI)."
+                })}
+              >
                 {pickLang(lang, { fr: `Moves ${snap.year}`, en: `Moves ${snap.year}`, es: `Mov. ${snap.year}`, pt: `Mov. ${snap.year}`, ru: `Сделки ${snap.year}`, de: `Deals ${snap.year}` })}: {snap.mercatoDealsThisYear}
               </span>
             </div>
@@ -650,6 +661,35 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         const myWins = rows.filter((r) => r.diff > 0).length;
         const otherWins = rows.filter((r) => r.diff < 0).length;
         const youLabel = pickLang(lang, { fr: "Toi", en: "You", es: "Tú", pt: "Você", ru: "Ты", de: "Du" });
+        const copyVerdict = async () => {
+          const text = buildCareerCompareVerdictText({
+            playerName: state.name,
+            rivalName: comparedJson.name,
+            myWins,
+            otherWins,
+            eloDiff,
+            ratingDiff: rDiff,
+            majorsDiff: mDiff,
+            lang
+          });
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+              await navigator.clipboard.writeText(text);
+              setRetiredMsg(pickLang(lang, {
+                fr: "📋 Verdict copié (Discord / 𝕏) !",
+                en: "📋 Verdict copied (Discord / 𝕏)!",
+                es: "📋 Veredicto copiado (Discord / 𝕏)!",
+                pt: "📋 Veredito copiado (Discord / 𝕏)!",
+                ru: "📋 Вердикт скопирован (Discord / 𝕏)!",
+                de: "📋 Vergleichs-Urteil kopiert (Discord / 𝕏)!"
+              }));
+              return;
+            }
+            throw new Error("Clipboard unavailable");
+          } catch {
+            setRetiredMsg(text);
+          }
+        };
         return (
           <div className="schedule-box" style={{ marginBottom: 14, borderLeftColor: "var(--accent)", minWidth: 0, overflowX: "hidden" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
@@ -661,14 +701,23 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
                   {youLabel} {myWins} – {otherWins} {comparedJson.name}
                 </span>
               </div>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setComparedJson(null)}
-                aria-label={pickLang(lang, { fr: "Fermer comparateur", en: "Close comparator", es: "Cerrar comparador", pt: "Fechar comparador", ru: "Закрыть сравнение", de: "Vergleich schließen" })}
-              >
-                ✕
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void copyVerdict()}
+                >
+                  📋 {pickLang(lang, { fr: "Copier Verdict", en: "Copy Verdict", es: "Copiar Veredicto", pt: "Copiar Veredito", ru: "Копировать", de: "Urteil kopieren" })}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setComparedJson(null)}
+                  aria-label={pickLang(lang, { fr: "Fermer comparateur", en: "Close comparator", es: "Cerrar comparador", pt: "Fechar comparador", ru: "Закрыть сравнение", de: "Vergleich schließen" })}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
               {rows.map((r) => (

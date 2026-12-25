@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r79";
+export const PATCH_REVISION = "2026-12-26-r80";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Vrai Knife Round 50/50, Mi-Temps CT↔T, Copier Verdict & SW v2 (Cap 100 Tests) : Le Knife Round FACEIT/MatchRoom peut désormais être gagné (tu choisis CT/T) ou perdu (l'adversaire choisit le meilleur side) ; bascule automatique CT ↔ T à la mi-temps (MR12 R13 / MR15 R16) avec reset économie $800 / série défaites et inversion du bonus de map ; bouton 📋 Copier Verdict dans HoF ; cache PWA v2 propre ; libellé Moves harmonisé avec infobulle.",
+        "Real 50/50 Knife Round, Halftime CT↔T Side Swap, Copy Verdict & SW v2 (100-Test Milestone): FACEIT/MatchRoom Knife Round can now be won (pick CT/T) or lost (opponent takes the best side); automatic CT ↔ T halftime swap (MR12 R13 / MR15 R16) resetting economy to $800 / loss streak and inverting map bias; 📋 Copy Verdict button in HoF; clean PWA cache v2; harmonized Moves label with tooltip.",
+        "Knife Round 50/50 Real, Cambio CT↔T al Descanso, Copiar Veredicto y SW v2: Knife Round ahora se gana o pierde; cambio automático CT ↔ T al descanso (MR12/MR15) con reset de economía y tendencia; botón 📋 Copiar Veredicto en HoF; caché PWA v2.",
+        "Knife Round 50/50 Real, Troca CT↔T no Intervalo, Copiar Veredito e SW v2: Knife Round pode ser vencido ou perdido; troca automática CT ↔ T no intervalo (MR12/MR15) com reset econômico e viés do mapa; botão 📋 Copiar Veredito no HoF; cache PWA v2.",
+        "Настоящий ножевой раунд 50/50, Смена сторон CT↔T, Копирование вердикта и SW v2: Ножевой раунд можно выиграть или проиграть; автосмена CT ↔ T в перерыве (MR12/MR15) со сбросом экономики $800 и бонуса карты; кнопка 📋 Копировать в HoF; кэш PWA v2.",
+        "Echte 50/50-Messerrunde, Halbzeit CT↔T, Urteil kopieren & SW v2: Messerrunde kann nun gewonnen oder verloren werden; automatischer Seitenwechsel CT ↔ T zur Halbzeit (MR12/MR15) mit $800-Reset & Map-Bias; Button 📋 Urteil kopieren im HoF; PWA-Cache v2."
+      ),
       item(
         "new",
         "Verdict Face-à-Face JSON, Snapshot Carrière & Typage Strict : Le comparateur JSON affiche désormais le score global (ex. Toi 4 – 3 Rival), les deltas (+200, -0.08) et des couleurs vert/rouge ; nouvelle mini-carte 📅 Carrière · ${year} (winrate, rating, salaire/cap, Majors/S-Tier séparés & mouvements de l'année) dans HoF et Structure ; validation stricte des types primitifs à l'import JSON + retrait BiDi complet + Math.floor strict (zéro -0) ; HofTab conservé dans le bundle principal pour résilience PWA hors-ligne 100 %.",

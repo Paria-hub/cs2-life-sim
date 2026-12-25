@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, 0 cycle, chunk principal `< 400 KiB` (`350.15 kB` / `341.94 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, 0 cycle, chunk principal `< 400 KiB` (`351.62 kB` / `343.38 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -86,6 +86,9 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-076 | P0 | Typage Strict JSON & `-0` (`2026-12-26-r79`) | `invalid_types` (`name` non-string/vide/invisible, `elo`, `netMercatoBalance`), strip invisibles élargi, `Math.floor` strict & normalisation `-0 → 0` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-077 | P0 | Verdict `vs` & Deltas JSON (`2026-12-26-r79`) | Score global `Toi X – Y Rival` (`overflowWrap` `360px`), couleurs vert/rouge & deltas dérivés des variables arrondies (zéro `(-0.00)`) | 🤖 `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-078 | P0 | Snapshot Carrière & Offline `HofTab` (`2026-12-26-r79`) | `buildAnnualSeasonSnapshot` (`Carrière · ${year}` 6 langues, `majorsWon`/`sTierWins` séparés, `year` `[2012, 2099]`, `avgRating=0` si 0 match) & `HofTab` statique 100% offline (`341.94 KiB`) | 🤖 `game.test.ts` + `full-career-qa.spec.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-079 | P0 | Vrai Knife Round & Mi-Temps `CT↔T` (`2026-12-26-r80`) | `resolveKnifeRoundEntry` (50/50 seedé, choix IA sur map CT/T/Balanced), `willFinalizeScore` partagé, bascule unique `CT↔T` MR12/MR15 (reset `$800`/`lossStreak`, inversion `pct` `-6%`, sans swap sur round final) & `Save AWP` verrouillé pistol | 🤖 `game.test.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-080 | P0 | Copier Verdict JSON & SW `v2` (`2026-12-26-r80`) | `buildCareerCompareVerdictText` (`NaN`/`Infinity`/`-0` sûrs, `Рейтинг` RU), **`📋 Copier Verdict`** (`overflowWrap` fallback `24` car. `360px`) & `cs2-life-sim-pwa-v2` purge scopée | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-081 | P1 | Harmonisation `Moves` & Cap **`100/100`** Tests (`2026-12-26-r80`) | FR `Moves ${year}` (`StructureTab` + `HofTab`, infobulle `24` max 6 langues), boucle veto E2E fiabilisée & **100e test Vitest** PASS | 🤖 `game.test.ts` + `captain-mercato.spec.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 

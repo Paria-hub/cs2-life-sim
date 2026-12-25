@@ -141,6 +141,8 @@ export interface HeadlessMatchState {
   remainingMaps: string[];
   pickedMap: string;
   side: "CT" | "T";
+  knifeWon?: boolean;
+  halftimeSwapped?: boolean;
   oppElo: number;
   oppTeamName?: string;
   derbyLabel?: string;
@@ -161,6 +163,16 @@ export interface HeadlessMatchState {
 
 export type PistolStrategy = "dualies_rush" | "usp_kevlar";
 
+function willFinalizeScore(
+  nUs: number,
+  nThem: number,
+  eraRules: ReturnType<typeof getMatchRulesForDate>
+): boolean {
+  const rWin = eraRules.roundsToWin;
+  const otStart = eraRules.otStart;
+  return (nUs >= rWin && nUs > nThem) || (nThem >= rWin && nThem > nUs) || (nUs >= otStart && nThem >= otStart);
+}
+
 function tryFinalizeRound(
   updated: HeadlessMatchState,
   prevRounds: MatchReplayTraceRound[],
@@ -169,6 +181,7 @@ function tryFinalizeRound(
   won: boolean,
   rng: () => number
 ): { finalUs: number; finalThem: number; fin: ReturnType<typeof finalizeHeadlessMatch> } | null {
+  if (!willFinalizeScore(updated.us, updated.them, updated.eraRules)) return null;
   const rWin = updated.eraRules.roundsToWin;
   const otStart = updated.eraRules.otStart;
   const nUs = updated.us;
@@ -215,6 +228,7 @@ export function resolveHeadlessPistolRound(
   next: HeadlessMatchState;
   tag: "R1" | "R13" | "R16" | null;
   won: boolean;
+  halftimeSwap?: { from: "CT" | "T"; to: "CT" | "T" };
   log: string;
   finished?: ReturnType<typeof finalizeHeadlessMatch>;
 } {
@@ -233,7 +247,12 @@ export function resolveHeadlessPistolRound(
   const rawThem = m.them + (won ? 0 : 2);
   const nUs = Math.min(rawUs, rWin + 4);
   const nThem = Math.min(rawThem, rWin + 4);
-  const nextCash = clamp(m.teamCash + (won ? 1800 : -900), 800, 16000);
+  const wouldFinish = willFinalizeScore(nUs, nThem, m.eraRules);
+  const shouldSwapHere = tag !== "R1" && !m.halftimeSwapped && !wouldFinish;
+  const nextSide: "CT" | "T" = shouldSwapHere ? (m.side === "CT" ? "T" : "CT") : m.side;
+  const halftimeSwap = shouldSwapHere ? { from: m.side, to: nextSide } : undefined;
+  const baseCash = shouldSwapHere ? 800 : m.teamCash;
+  const nextCash = clamp(baseCash + (won ? 1800 : -900), 800, 16000);
   const stratLabel = strategy === "dualies_rush" ? "Pistol Dualies Rush" : "Pistol Kevlar Hold";
   const traceRound: MatchReplayTraceRound = {
     roundIdx: m.rounds.length + 1,
@@ -246,6 +265,9 @@ export function resolveHeadlessPistolRound(
   };
   const updated: HeadlessMatchState = {
     ...m,
+    side: nextSide,
+    halftimeSwapped: m.halftimeSwapped || shouldSwapHere,
+    lossStreak: shouldSwapHere ? 0 : m.lossStreak,
     us: nUs,
     them: nThem,
     teamCash: nextCash,
@@ -258,6 +280,7 @@ export function resolveHeadlessPistolRound(
     return {
       tag,
       won,
+      halftimeSwap,
       log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${done.finalUs}-${done.finalThem}`,
       next: done.fin.next,
       finished: done.fin
@@ -266,6 +289,7 @@ export function resolveHeadlessPistolRound(
   return {
     tag,
     won,
+    halftimeSwap,
     log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${nUs}-${nThem}`,
     next: updated
   };
@@ -317,6 +341,19 @@ export function createHeadlessMatchState(player: PlayerState, rng?: () => number
   };
 }
 
+export function resolveKnifeRoundEntry(
+  m: HeadlessMatchState,
+  pickedMap: string,
+  remainingMaps: string[],
+  rng: () => number
+): HeadlessMatchState {
+  const knifeWon = rng() < 0.5;
+  const bias = MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced";
+  const oppSide: "CT" | "T" = bias === "CT" ? "CT" : bias === "T" ? "T" : (rng() < 0.5 ? "CT" : "T");
+  const playerSide: "CT" | "T" = knifeWon ? "CT" : (oppSide === "CT" ? "T" : "CT");
+  return { ...m, pickedMap, remainingMaps, phase: "knife", knifeWon, side: playerSide };
+}
+
 export function applyHeadlessVetoBan(
   m: HeadlessMatchState,
   mapName: string,
@@ -327,12 +364,12 @@ export function applyHeadlessVetoBan(
     const botBan = next[randIntWithRng(rng, 0, next.length - 1)];
     const after = next.filter((x) => x !== botBan);
     if (after.length === 1) {
-      return { ...m, pickedMap: after[0] ?? mapName, remainingMaps: after, phase: "knife" };
+      return resolveKnifeRoundEntry(m, after[0] ?? mapName, after, rng);
     }
     return { ...m, remainingMaps: after };
   }
   if (next.length === 1) {
-    return { ...m, pickedMap: next[0] ?? mapName, remainingMaps: next, phase: "knife" };
+    return resolveKnifeRoundEntry(m, next[0] ?? mapName, next, rng);
   }
   return m;
 }
@@ -456,6 +493,7 @@ export function resolveHeadlessMatchRound(
   wonRound: boolean;
   pct: number;
   highlight?: RoundHighlight;
+  halftimeSwap?: { from: "CT" | "T"; to: "CT" | "T" };
   finished?: ReturnType<typeof finalizeHeadlessMatch>;
   cheatImpact?: ReturnType<typeof computeCheatRoundImpact>;
   banTriggered?: { banType: BanReasonType; summary: string };
@@ -528,24 +566,31 @@ export function resolveHeadlessMatchRound(
     label: opts.label,
     ...(highlight ? { highlight } : {})
   };
+  const halfTrigger = Math.max(10, m.eraRules.roundsToWin - 1);
+  const wouldFinish = willFinalizeScore(nUs, nThem, m.eraRules);
+  const shouldSwap = !m.halftimeSwapped && !wouldFinish && nUs + nThem >= halfTrigger;
+  const nextSide: "CT" | "T" = shouldSwap ? (m.side === "CT" ? "T" : "CT") : m.side;
+  const halftimeSwap = shouldSwap ? { from: m.side, to: nextSide } : undefined;
   const nextHighlights = highlight ? [...(m.highlights ?? []), highlight].slice(0, 6) : (m.highlights ?? []);
 
   const updated: HeadlessMatchState = {
     ...m,
+    side: nextSide,
+    halftimeSwapped: m.halftimeSwapped || shouldSwap,
     chemBonusPct: chemV2.matchBonusPct,
     us: nUs,
     them: nThem,
-    teamCash,
-    lossStreak: nextStreak,
+    teamCash: shouldSwap ? 800 : teamCash,
+    lossStreak: shouldSwap ? 0 : nextStreak,
     highlights: nextHighlights,
     rounds: [...m.rounds.slice(-11), traceRound]
   };
 
   const done = tryFinalizeRound(updated, m.rounds, traceRound, player, wonRound, rng);
   if (done) {
-    return { next: done.fin.next, wonRound, pct, ...(highlight ? { highlight } : {}), finished: done.fin, cheatImpact };
+    return { next: done.fin.next, wonRound, pct, ...(highlight ? { highlight } : {}), halftimeSwap, finished: done.fin, cheatImpact };
   }
-  return { next: updated, wonRound, pct, ...(highlight ? { highlight } : {}), cheatImpact };
+  return { next: updated, wonRound, pct, ...(highlight ? { highlight } : {}), halftimeSwap, cheatImpact };
 }
 
 export function resolveIglCallBonus(role: PlayerState["role"], kind: "a_split" | "force_eco", rng: () => number): number {

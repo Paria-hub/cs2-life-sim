@@ -86,11 +86,11 @@ import {
   runProVideoCollab,
   startProTryout
 } from "./captainAndTryoutEngine";
-import { buildPreMatchPressOutcome } from "./matchRoomEngine";
 import {
   activateCaptainRosterGoal,
   activateDuoCareerPact,
   buildAnnualSeasonSnapshot,
+  buildCareerCompareVerdictText,
   buildCareerJsonExport,
   buildCareerMarkdownReport,
   buildCareerEconomySummary,
@@ -178,11 +178,13 @@ import {
 import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSummary } from "./replayAnalysisEngine";
 import {
   applyHeadlessVetoBan,
+  buildPreMatchPressOutcome,
   createHeadlessMatchState,
   detectRoundHighlight,
   isPistolWindowAvailable,
   resolveHeadlessMatchRound,
   resolveHeadlessPistolRound,
+  resolveKnifeRoundEntry,
   simulateHeadlessMatchToEnd
 } from "./matchRoomEngine";
 import {
@@ -4966,5 +4968,78 @@ describe("QA Red-Team Regression Guards", () => {
     expect(freeSnap.capPct).toBe(0);
     expect(freeSnap.avgRating).toBe(0);
     expect(Number.isFinite(freeSnap.salaryCap)).toBe(true);
+  });
+
+  it("Lots HO-HT (r80 — #100): Seeded Knife Round, MR12/MR15 halftime CT<->T swap, Copy Verdict, SW v2 & 24-char name", () => {
+    const base = createNewCareer({ name: "KnifePro", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const mr12 = createHeadlessMatchState(base, () => 0.1);
+
+    // 1. Seeded Knife Round win (rng < 0.5) & loss (rng >= 0.5) on CT-sided map (Nuke) & T-sided map (Anubis)
+    const krWin = resolveKnifeRoundEntry(mr12, "Nuke", ["Nuke"], () => 0.2);
+    expect(krWin.phase).toBe("knife");
+    expect(krWin.knifeWon).toBe(true);
+    const krLossCt = resolveKnifeRoundEntry(mr12, "Nuke", ["Nuke"], () => 0.8);
+    expect(krLossCt.knifeWon).toBe(false);
+    expect(krLossCt.side).toBe("T"); // opponent takes CT on Nuke -> player starts T
+    const krLossT = resolveKnifeRoundEntry(mr12, "Anubis", ["Anubis"], () => 0.8);
+    expect(krLossT.knifeWon).toBe(false);
+    expect(krLossT.side).toBe("CT"); // opponent takes T on Anubis -> player starts CT
+
+    // 2. MR12 halftime CT -> T swap once (resets teamCash to 800 & lossStreak to 0, inverts MAP_SIDE_BIAS_EXT pct!)
+    const preHalfMr12 = { ...mr12, phase: "play" as const, pickedMap: "Nuke", side: "CT" as const, us: 6, them: 5, teamCash: 7500, lossStreak: 3, halftimeSwapped: false, pistolR1Done: true };
+    const rSwap = resolveHeadlessMatchRound(preHalfMr12, base, { bonus: 0, label: "R12", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.2);
+    expect(rSwap.halftimeSwap).toEqual({ from: "CT", to: "T" });
+    expect(rSwap.next.side).toBe("T");
+    expect(rSwap.next.halftimeSwapped).toBe(true);
+    expect(rSwap.next.teamCash).toBe(800);
+    expect(rSwap.next.lossStreak).toBe(0);
+    // Subsequent round on T-side Nuke has -6% lower win pct than CT-side (+4 vs -2) and does NOT swap again
+    const rPost = resolveHeadlessMatchRound(rSwap.next, base, { bonus: 0, label: "R14", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.2);
+    expect(rPost.pct).toBe(rSwap.pct - 6);
+    expect(rPost.halftimeSwap).toBeUndefined();
+    expect(rPost.next.side).toBe("T");
+    const r13AfterSwap = resolveHeadlessPistolRound(rSwap.next, base, "usp_kevlar", () => 0.2);
+    expect(r13AfterSwap.halftimeSwap).toBeUndefined();
+    expect(r13AfterSwap.next.side).toBe("T");
+
+    // 3. Direct R16 pistol swap resets teamCash base to 800 (800 + 1800 = 2600) AND never swaps on match-ending pistol
+    const base15 = createNewCareer({ name: "Go15", originId: "FR", role: "Entry", startYear: 2018, birthYear: 1999, difficulty: "normal" });
+    const mr15 = createHeadlessMatchState(base15, () => 0.1);
+    const preR16 = { ...mr15, phase: "play" as const, pickedMap: "Train", side: "T" as const, us: 8, them: 7, teamCash: 9000, lossStreak: 2, pistolR1Done: true, halftimeSwapped: false };
+    const p16 = resolveHeadlessPistolRound(preR16, base15, "dualies_rush", () => 0.2);
+    expect(p16.tag).toBe("R16");
+    expect(p16.halftimeSwap).toEqual({ from: "T", to: "CT" });
+    expect(p16.next.side).toBe("CT");
+    expect(p16.next.teamCash).toBe(2600);
+    expect(p16.next.lossStreak).toBe(0);
+    const pFinish = resolveHeadlessPistolRound({ ...mr12, phase: "play" as const, pickedMap: "Nuke", side: "CT" as const, us: 11, them: 1, teamCash: 7500, pistolR1Done: true, halftimeSwapped: false }, base, "dualies_rush", () => 0.2);
+    expect(pFinish.finished).toBeDefined();
+    expect(pFinish.halftimeSwap).toBeUndefined();
+    expect(pFinish.next.side).toBe("CT");
+
+    // 4. buildCareerCompareVerdictText (FR/EN, RU Cyrillic & NaN/Infinity guards)
+    const vFr = buildCareerCompareVerdictText({ playerName: "ZywOo", rivalName: "s1mple", myWins: 4, otherWins: 3, eloDiff: 150, ratingDiff: 0.08, majorsDiff: -1, lang: "fr" });
+    expect(vFr).toBe("⚖️ ZywOo vs s1mple : 4-3 | Elo +150 | Rating +0.08 | Majors -1");
+    const vRu = buildCareerCompareVerdictText({ playerName: "A", rivalName: "B", myWins: 2, otherWins: 2, eloDiff: 0, ratingDiff: -0.001, majorsDiff: 0, lang: "ru" });
+    expect(vRu).toContain("Рейтинг +0.00");
+    const vNan = buildCareerCompareVerdictText({ playerName: "A", rivalName: "B", myWins: 0, otherWins: 0, eloDiff: Number.NaN, ratingDiff: Number.POSITIVE_INFINITY, majorsDiff: Number.NaN });
+    expect(vNan).toBe("⚖️ A vs B : 0-0 | Elo +0 | Rating +0.00 | Majors +0");
+
+    // 5. Service worker v2 + scoped purge + version.json & cross-origin cache exclusions
+    expect(swRaw).toContain('const CACHE_NAME = "cs2-life-sim-pwa-v2"');
+    expect(swRaw).toContain('k.startsWith("cs2-life-sim-pwa-") && k !== CACHE_NAME');
+    expect(swRaw).toContain("url.origin !== self.location.origin");
+    expect(swRaw).toContain('url.pathname.endsWith("version.json")');
+
+    // 6. 24-char non-breaking rival name in parseCareerJsonExport
+    const longName = "W".repeat(24);
+    const parsedLong = parseCareerJsonExport(JSON.stringify({
+      schema: "cs2-life-sim-career-export-v1",
+      identity: { name: `${longName}EXTRA`, team: "Vitality", year: 2026 },
+      career: { elo: 3100, rating: 1.2 },
+      economy: { netMercatoBalance: 5000 }
+    }));
+    expect(parsedLong.ok).toBe(true);
+    if (parsedLong.ok) expect(parsedLong.data.name).toBe(longName);
   });
 });

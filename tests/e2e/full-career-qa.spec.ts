@@ -48,10 +48,19 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
     await pressBtn.click();
     await expect(page.getByText(/✓\s*(Respectueux|Respectful|Respetuoso|Respeitoso|Уважительно|Respektvoll)/i)).toBeVisible();
     const banBtn = page.getByRole("button", { name: /^BAN /i }).first();
-    while (await banBtn.isVisible()) {
+    for (let i = 0; i < 10; i++) {
+      if (!(await banBtn.isVisible())) break;
+      await expect(banBtn).toBeEnabled();
       await banBtn.click();
     }
-    await page.getByRole("button", { name: /CT \(!stay\)/i }).click();
+    const stayBtn = page.getByRole("button", { name: /CT \(!stay\)/i });
+    const startLostBtn = page.getByRole("button", { name: /Commencer \(|Start \(|Empezar \(|Começar \(|Начать \(|Starten \(/i }).first();
+    await expect(stayBtn.or(startLostBtn)).toBeVisible();
+    if (await stayBtn.isVisible()) {
+      await stayBtn.click();
+    } else {
+      await startLostBtn.click();
+    }
     await expect(page.getByRole("button", { name: "Save AWP", exact: true })).toBeDisabled();
     const pistolR1Btn = page.getByRole("button", { name: /Dualies Rush/i }).first();
     await expect(pistolR1Btn).toBeVisible();

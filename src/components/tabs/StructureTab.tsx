@@ -336,8 +336,18 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>
               📅 {pickLang(lang, { fr: `Carrière · ${seasonSnap.year}`, en: `Career · ${seasonSnap.year}`, es: `Carrera · ${seasonSnap.year}`, pt: `Carreira · ${seasonSnap.year}`, ru: `Карьера · ${seasonSnap.year}`, de: `Karriere · ${seasonSnap.year}` })}
             </div>
-            <div style={{ fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 800, marginTop: 2 }}>
-              {seasonSnap.winratePct}% WR · {seasonSnap.avgRating.toFixed(2)} R · {seasonSnap.mercatoDealsThisYear} {pickLang(lang, { fr: `mov. ${seasonSnap.year}`, en: `moves ${seasonSnap.year}`, es: `mov. ${seasonSnap.year}`, pt: `mov. ${seasonSnap.year}`, ru: `сд. ${seasonSnap.year}`, de: `Deals ${seasonSnap.year}` })}
+            <div
+              style={{ fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 800, marginTop: 2 }}
+              title={pickLang(lang, {
+                fr: "Basé sur les 24 derniers mouvements mercato enregistrés (hors trades IA↔IA).",
+                en: "Based on up to the last 24 recorded transfer moves (excluding AI↔AI swaps).",
+                es: "Basado en los últimos 24 movimientos registrados (sin IA↔IA).",
+                pt: "Baseado nos últimos 24 movimentos registrados (sem IA↔IA).",
+                ru: "По последним 24 записанным сделкам (без ИИ↔ИИ).",
+                de: "Basierend auf bis zu 24 erfassten Transfers (ohne KI↔KI)."
+              })}
+            >
+              {seasonSnap.winratePct}% WR · {seasonSnap.avgRating.toFixed(2)} R · {seasonSnap.mercatoDealsThisYear} {pickLang(lang, { fr: `Moves ${seasonSnap.year}`, en: `Moves ${seasonSnap.year}`, es: `Mov. ${seasonSnap.year}`, pt: `Mov. ${seasonSnap.year}`, ru: `сд. ${seasonSnap.year}`, de: `Deals ${seasonSnap.year}` })}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
