@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`369.25 kB` / `360.60 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`369.85 kB` / `361.18 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -59,6 +59,8 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-049 | P0 | Elo FACEIT `5000` & Rappel de Prêt (`2026-12-26-r66`) | Cap `5000` Elo (`2800+` T2/T3, `3100+` T1), `recallLoanEarly` (`$15k`), blocage rachat joueur prêté & double expiration | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-050 | P1 | Sous-filtres Mercato & Alerte Roster Lock | Chips `Tous/Trades/Prêts/Agents Libres/Watchlist` (`SocialFeedTab`) & bandeau `🔒 ROSTER LOCK` bench/kick (`ContractsTab`) | 🤖 `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-051 | P0 | Option d'Achat Prêt `85%` & Protection Mania (`2026-12-26-r67`) | `buyOptionPrice`, `pendingLoanBuyOption` / `resolveLoanBuyOption` (gardes `captainRank`/`fromTeam`, `5/5`), `getProtectedLoanNames` (`activeLoans ∪ pendingLoanBuyOption`), auto-purge orpheline, exclusion Mania/Post-Major & i18n 6 langues | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-052 | P0 | Contre-Offre `+10%`, `7→5` & FFP (`2026-12-26-r68`) | `settleLoanBuyOptionSale` (`while > 5`), `counterLoanBuyOption` (`canAfford &&`), FFP `healthy/tight/red` + `pendingInstallmentDebt` remboursé à 100 % & `netMercatoBalance` cumulé | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-053 | P1 | Journal Filtrable & Prêts HLTV (`2026-12-26-r68`) | Puces `Tous/Buyouts/Ventes/3-Équipes/IA`, `Balance nette mercato` (`StructureTab`), prêts `📤`/`📥` (`HltvTab` modal) & E2E `360px` | 🤖 `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r67";
+export const PATCH_REVISION = "2026-12-26-r68";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Option d'Achat sur Prêt (85%), Protection Roster Mania & i18n Mercato 6 Langues : Ajoute une option d'achat FM-style (85% du buyout) sur tes prêts 6 mois avec décision Vendre / Refuser & rapatrier à l'échéance ; exclut les joueurs prêtés de Roster Mania et du mercato post-Major ; sous-filtres Mercato et alerte 🔒 ROSTER LOCK traduits en 6 langues ; migration v11 & verrous maintenus.",
-        "Loan Buy Option (85%), Roster Mania Protection & 6-Language Mercato i18n: Attach an FM-style buy option (85% buyout) on 6-month loans with Sell / Refuse & recall prompt on expiry; exclude loaned players from Roster Mania & post-Major swaps; Mercato sub-filters & 🔒 ROSTER LOCK alert localized in 6 languages; v11 migration & locks kept.",
-        "Opción de Compra en Préstamo (85%), Protección Roster Mania e i18n 6 Idiomas: Añade opción de compra (85%) a préstamos de 6m; protege cedidos en Roster Mania; subfiltros y alerta 🔒 ROSTER LOCK en 6 idiomas; migración v11 y bloqueos.",
-        "Opção de Compra em Empréstimo (85%), Proteção Roster Mania e i18n 6 Idiomas: Opção de compra (85%) em empréstimos de 6m; protege emprestados no Roster Mania; subfiltros e alerta 🔒 ROSTER LOCK em 6 idiomas; migração v11 e bloqueios.",
-        "Опция выкупа аренды (85%), Защита Roster Mania и i18n 6 языков: Опция выкупа (85%) на аренду 6м с выбором Продать / Вернуть; защита арендованных в Roster Mania; подфильтры и 🔒 ROSTER LOCK на 6 языках; миграция v11 и замки.",
-        "Leih-Kaufoption (85%), Roster-Mania-Schutz & 6-Sprachen-i18n: FM-Kaufoption (85%) für 6M-Leihen; schützt Leihspieler bei Roster Mania; Unterfilter & 🔒 ROSTER LOCK in 6 Sprachen; v11-Migration & Sperren."
+        "Option d'Achat sur Prêt (85%), Contre-Offre (+10%), Fair-Play Financier & Prêts HLTV : Badge Option sur prêts actifs, bouton Contre-offre (+10%) (acceptée selon besoins/budget IA) et boucle multi-prêts 7→5 ; jauge FFP (Sain / Tendu >75% / Rouge >90%) bloquant un buyout sec en déficit, Balance nette mercato & journal filtrable (Structure) + prêts entrants/sortants visibles dans la fiche équipe HLTV.",
+        "Loan Buy Option (85%), Counter-Offer (+10%), Financial Fair-Play & HLTV Loans: Option badge on active loans, Counter (+10%) button (accepted based on AI need/budget) & 7→5 multi-loan trim; FFP gauge (Healthy / Tight >75% / Red >90%) blocking deficit dry buyouts, Net transfer balance & filterable ledger (Structure) + incoming/outgoing loans in HLTV team modal.",
+        "Opción de Compra (85%), Contraoferta (+10%), Fair-Play Financiero y Préstamos HLTV: Insignia de opción en préstamos activos, botón Contraoferta (+10%) y recorte 7→5; barra FFP (Sano/Ajustado/Rojo), Balance neto y filtros en Structure + préstamos en la ficha HLTV.",
+        "Opção de Compra (85%), Contraproposta (+10%), Fair-Play Financeiro e Empréstimos HLTV: Selo de opção nos empréstimos ativos, botão Contraproposta (+10%) e corte 7→5; barra FFP (Saudável/Apertado/Vermelho), Balanço líquido e filtros em Structure + empréstimos no modal HLTV.",
+        "Опция выкупа (85%), Контрпредложение (+10%), ФФП и Аренды HLTV: Бейдж опции на активных арендах, кнопка Контрпредложение (+10%) и срез 7→5; шкала FFP (Норма/Напряжённо/Красный), чистый баланс и фильтры в Structure + аренды в карточке HLTV.",
+        "Kaufoption (85%), Gegenangebot (+10%), Financial Fair-Play & HLTV-Leihen: Options-Badge auf aktiven Leihen, Gegenangebot (+10%) & 7→5-Trim; FFP-Balken (Gesund/Knapp/Rot), Nettobilanz & Filter in Structure + Leihen im HLTV-Teammodal."
       )
     ]
   },

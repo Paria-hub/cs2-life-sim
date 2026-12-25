@@ -1599,6 +1599,48 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             })()}
 
             {(() => {
+              const outLoans = (state.activeLoans ?? []).filter((l) => l.fromTeam === selectedTeam.name);
+              const inLoans = (state.activeLoans ?? []).filter((l) => l.toTeam === selectedTeam.name);
+              const pendingOpt =
+                state.pendingLoanBuyOption &&
+                (state.pendingLoanBuyOption.fromTeam === selectedTeam.name || state.pendingLoanBuyOption.toTeam === selectedTeam.name)
+                  ? state.pendingLoanBuyOption
+                  : null;
+              if (outLoans.length === 0 && inLoans.length === 0 && !pendingOpt) return null;
+              return (
+                <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+                  <div className="muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>
+                    {pickLang(lang, {
+                      fr: `📤📥 Prêts actifs (${selectedTeam.name})`,
+                      en: `📤📥 Active loans (${selectedTeam.name})`,
+                      es: `📤📥 Préstamos activos (${selectedTeam.name})`,
+                      pt: `📤📥 Empréstimos ativos (${selectedTeam.name})`,
+                      ru: `📤📥 Активные аренды (${selectedTeam.name})`,
+                      de: `📤📥 Aktive Leihen (${selectedTeam.name})`
+                    })}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {outLoans.map((l) => (
+                      <div key={`out-${l.playerName}`} style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>
+                        📤 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft}m{l.buyOptionPrice ? ` • Option ${formatMoney(l.buyOptionPrice)}` : ""})
+                      </div>
+                    ))}
+                    {inLoans.map((l) => (
+                      <div key={`in-${l.playerName}`} style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>
+                        📥 <strong>{l.playerName}</strong> ← {l.fromTeam} ({l.monthsLeft}m{l.buyOptionPrice ? ` • Option ${formatMoney(l.buyOptionPrice)}` : ""})
+                      </div>
+                    ))}
+                    {pendingOpt && (
+                      <div style={{ fontSize: 11.5, color: "var(--gold)", overflowWrap: "anywhere" }}>
+                        💰 <strong>{pendingOpt.playerName}</strong> ({pendingOpt.fromTeam} → {pendingOpt.toTeam}, {formatMoney(pendingOpt.price)})
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {(() => {
               const escaped = selectedTeam.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
               const teamRe = new RegExp(`\\b${escaped}\\b`, "i");
               const teamMoves = (state.mercatoHistory ?? []).filter((m) => teamRe.test(m.summary)).slice(0, 4);

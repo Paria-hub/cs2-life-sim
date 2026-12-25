@@ -51,6 +51,7 @@ import {
 import {
   buildProMarketProfile,
   computeTeamMercatoNeeds,
+  counterLoanBuyOption,
   ensureOrgBudget,
   executeBuyoutOr2TeamTrade,
   execute3TeamTrade,
@@ -1439,6 +1440,16 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       de: `✅ Verkaufen (+${formatMoney(state.pendingLoanBuyOption.price)})`
                     })}
                   </button>
+                  <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(counterLoanBuyOption(state))}>
+                    {pickLang(lang, {
+                      fr: "📈 Contre-offre (+10%)",
+                      en: "📈 Counter (+10%)",
+                      es: "📈 Contraoferta (+10%)",
+                      pt: "📈 Contraproposta (+10%)",
+                      ru: "📈 Контрпредложение (+10%)",
+                      de: "📈 Gegenangebot (+10%)"
+                    })}
+                  </button>
                   <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveLoanBuyOption(state, false))}>
                     {pickLang(lang, {
                       fr: "🔙 Refuser & rapatrier",
@@ -1456,8 +1467,13 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
                 {loans.map((l) => (
                   <div key={l.playerName} className="muted" style={{ fontSize: 11.5, overflowWrap: "anywhere", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                    <span>
-                      🔄 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft} mois restants)
+                    <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                      <span>🔄 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft} mois restants)</span>
+                      {(l.buyOptionPrice ?? 0) > 0 && (
+                        <span className="tag tag-gold" style={{ fontSize: 10 }}>
+                          Option {formatMoney(l.buyOptionPrice!)}
+                        </span>
+                      )}
                     </span>
                     <button
                       type="button"

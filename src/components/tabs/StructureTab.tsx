@@ -41,6 +41,7 @@ const TIER_LABEL: Record<0 | 3 | 2 | 1, string> = {
 export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [newOrgName, setNewOrgName] = useState(`${state.name} Esports`);
   const [newOrgTag, setNewOrgTag] = useState("ORG");
+  const [mercatoFilter, setMercatoFilter] = useState<"all" | "buyout" | "sell" | "3team" | "ai">("all");
   const tier = getEffectiveOrgTier(state);
   const treasury = getOrgTreasury(state);
   const tierObj = getTierObjectives(state);
@@ -260,8 +261,31 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Masse salariale / mois</div>
-            <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: "var(--green)" }}>
+            <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: valuation.ffpStatus === "red" ? "var(--red)" : valuation.ffpStatus === "tight" ? "var(--gold)" : "var(--green)" }}>
               {formatMoney(valuation.monthlyPayroll)}
+            </div>
+            <div style={{ marginTop: 4 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontWeight: 700 }}>
+                <span>
+                  {valuation.ffpStatus === "red"
+                    ? pickLang(lang, { fr: "FFP Rouge", en: "FFP Red", es: "FFP Rojo", pt: "FFP Vermelho", ru: "FFP Красный", de: "FFP Rot" })
+                    : valuation.ffpStatus === "tight"
+                      ? pickLang(lang, { fr: "FFP Tendu", en: "FFP Tight", es: "FFP Ajustado", pt: "FFP Apertado", ru: "FFP Напряжённо", de: "FFP Knapp" })
+                      : pickLang(lang, { fr: "FFP Sain", en: "FFP Healthy", es: "FFP Sano", pt: "FFP Saudável", ru: "FFP Норма", de: "FFP Gesund" })}
+                </span>
+                <span style={{ fontFamily: "var(--mono)" }}>{valuation.payrollRatioPct}%</span>
+              </div>
+              <div style={{ height: 5, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden", marginTop: 2 }}>
+                <div style={{ height: "100%", width: `${Math.min(100, valuation.payrollRatioPct)}%`, background: valuation.ffpStatus === "red" ? "#ef4444" : valuation.ffpStatus === "tight" ? "#f59e0b" : "#22c55e" }} />
+              </div>
+            </div>
+          </div>
+          <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>
+              {pickLang(lang, { fr: "Balance nette mercato", en: "Net transfer balance", es: "Balance neto mercato", pt: "Balanço líquido mercato", ru: "Чистый баланс трансферов", de: "Netto-Transferbilanz" })}
+            </div>
+            <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: valuation.netMercatoBalance >= 0 ? "var(--green)" : "var(--red)" }}>
+              {valuation.netMercatoBalance >= 0 ? `+${formatMoney(valuation.netMercatoBalance)}` : formatMoney(valuation.netMercatoBalance)}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
@@ -293,21 +317,57 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         </div>
         <div style={{ minWidth: 0 }}>
-          <div className="muted" style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Derniers transferts mondiaux</div>
-          {valuation.recentGlobalMoves.length === 0 ? (
-            <div className="muted" style={{ fontSize: 12 }}>Aucun transfert récent</div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 180, overflowY: "auto", minWidth: 0 }}>
-              {valuation.recentGlobalMoves.slice(0, 8).map((mv) => (
-                <div key={mv.id} className="row" style={{ padding: "5px 8px", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
-                  <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
-                    {String(mv.month + 1).padStart(2, "0")}/{mv.year}
-                  </span>
-                  <span style={{ fontSize: 11.5, flex: "1 1 180px", minWidth: 0, wordBreak: "break-word" }}>{mv.summary}</span>
-                </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+            <div className="muted" style={{ fontSize: 11, fontWeight: 700 }}>
+              {pickLang(lang, { fr: "Derniers transferts mondiaux", en: "Recent global transfers", es: "Últimos fichajes globales", pt: "Últimas transferências globais", ru: "Последние трансферы мира", de: "Letzte Welt-Transfers" })}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+              {(
+                [
+                  ["all", { fr: "Tous", en: "All", es: "Todos", pt: "Todos", ru: "Все", de: "Alle" }],
+                  ["buyout", { fr: "Buyouts", en: "Buyouts", es: "Buyouts", pt: "Buyouts", ru: "Выкупы", de: "Buyouts" }],
+                  ["sell", { fr: "Ventes", en: "Sales", es: "Ventas", pt: "Vendas", ru: "Продажи", de: "Verkäufe" }],
+                  ["3team", { fr: "3-Équipes", en: "3-Team", es: "3-Equipos", pt: "3-Times", ru: "3-Команды", de: "3-Teams" }],
+                  ["ai", { fr: "IA", en: "AI", es: "IA", pt: "IA", ru: "ИИ", de: "KI" }]
+                ] as const
+              ).map(([fid, labels]) => (
+                <button
+                  key={fid}
+                  type="button"
+                  className={`btn btn-sm ${mercatoFilter === fid ? "btn-primary" : ""}`}
+                  style={{ padding: "2px 7px", fontSize: 10 }}
+                  onClick={() => setMercatoFilter(fid)}
+                >
+                  {pickLang(lang, labels)}
+                </button>
               ))}
             </div>
-          )}
+          </div>
+          {(() => {
+            const filteredMoves = valuation.recentGlobalMoves.filter((mv) => {
+              if (mercatoFilter === "all") return true;
+              if (mercatoFilter === "buyout") return mv.mode === "buyout" || mv.mode === "2team" || mv.mode === "counter";
+              if (mercatoFilter === "sell") return mv.mode === "sell";
+              if (mercatoFilter === "3team") return mv.mode === "3team";
+              return mv.mode === "ai_trade";
+            });
+            return filteredMoves.length === 0 ? (
+              <div className="muted" style={{ fontSize: 12 }}>
+                {pickLang(lang, { fr: "Aucun transfert dans cette catégorie", en: "No transfers in this category", es: "Sin traspasos en esta categoría", pt: "Sem transferências nesta categoria", ru: "Нет трансферов в этой категории", de: "Keine Transfers in dieser Kategorie" })}
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 180, overflowY: "auto", minWidth: 0 }}>
+                {filteredMoves.slice(0, 8).map((mv) => (
+                  <div key={mv.id} className="row" style={{ padding: "5px 8px", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
+                    <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                      {String(mv.month + 1).padStart(2, "0")}/{mv.year}
+                    </span>
+                    <span style={{ fontSize: 11.5, flex: "1 1 180px", minWidth: 0, wordBreak: "break-word" }}>{mv.summary}</span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       </div>
 

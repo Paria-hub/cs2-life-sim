@@ -225,17 +225,52 @@ export function extendTeammateContract(
     next: {
       ...state,
       orgBudget: budget - signingFee,
+      netMercatoBalance: addMercatoBalance(state, -signingFee),
       proMarket: nextMarket,
-      mercatoHistory: appendHistory(state, "counter", `Prolongation : ${mate.name} étendu à ${newMonths} mois (buyout ${formatMoney(newBuyout)})`),
+      mercatoHistory: appendHistory(state, "counter", `Prolongation : ${mate.name} étendu à ${newMonths} mois (buyout ${formatMoney(newBuyout)})`, -signingFee),
       contract: { ...contract, teammates: nextMates }
     },
     msg: `✍️ ${mate.name} prolongé à ${newMonths} mois (buyout ${formatMoney(newBuyout)}, prime ${formatMoney(signingFee)}) !`
   };
 }
 
+function parseFormattedMoneyAmount(text: string): number {
+  const m = text.match(/([+\-])?\s*([\d\s\u202f\u00a0]+(?:[.,]\d{1,2})?)\s*\$/);
+  if (!m) return 0;
+  const cleaned = (m[2] ?? "").replace(/[\s\u202f\u00a0]/g, "").replace(",", ".");
+  const val = parseFloat(cleaned);
+  return Number.isFinite(val) ? val : 0;
+}
+
+function sumHistoryNetBalance(history: MercatoHistoryItem[]): number {
+  let sum = 0;
+  for (const mv of history) {
+    if (typeof mv.cashDelta === "number" && Number.isFinite(mv.cashDelta)) {
+      sum += mv.cashDelta;
+    } else if (mv.mode === "sell") {
+      sum += parseFormattedMoneyAmount(mv.summary);
+    } else if (mv.mode === "buyout" || mv.mode === "2team" || mv.mode === "3team") {
+      sum -= parseFormattedMoneyAmount(mv.summary);
+    }
+  }
+  return Math.round(sum * 100) / 100;
+}
+
+function addMercatoBalance(state: PlayerState, delta: number): number {
+  const base =
+    typeof state.netMercatoBalance === "number" && Number.isFinite(state.netMercatoBalance)
+      ? state.netMercatoBalance
+      : sumHistoryNetBalance(state.mercatoHistory ?? []);
+  return Math.round((base + delta) * 100) / 100;
+}
+
 export function computeTeamValuationSummary(state: PlayerState): {
   totalValue: number;
   monthlyPayroll: number;
+  orgBudget: number;
+  payrollRatioPct: number;
+  ffpStatus: "healthy" | "tight" | "red";
+  netMercatoBalance: number;
   expiringSoon: Array<{ name: string; monthsLeft: number }>;
   recentGlobalMoves: MercatoHistoryItem[];
 } {
@@ -252,11 +287,25 @@ export function computeTeamValuationSummary(state: PlayerState): {
     const ml = entry?.contractMonthsLeft ?? 18;
     if (ml <= 6) expiringSoon.push({ name: m.name, monthsLeft: ml });
   }
+  const orgBudget = ensureOrgBudget(state);
+  const payrollRatioPct = Math.min(200, Math.round(((monthlyPayroll * 12) / Math.max(1, orgBudget)) * 100));
+  const ffpStatus: "healthy" | "tight" | "red" =
+    payrollRatioPct > 90 ? "red" : payrollRatioPct > 75 ? "tight" : "healthy";
+
+  const history = state.mercatoHistory ?? [];
+  const netMercatoBalance =
+    typeof state.netMercatoBalance === "number" && Number.isFinite(state.netMercatoBalance)
+      ? state.netMercatoBalance
+      : sumHistoryNetBalance(history);
   return {
     totalValue,
     monthlyPayroll,
+    orgBudget,
+    payrollRatioPct,
+    ffpStatus,
+    netMercatoBalance,
     expiringSoon,
-    recentGlobalMoves: (state.mercatoHistory ?? []).slice(0, 20)
+    recentGlobalMoves: history.slice(0, 24)
   };
 }
 
@@ -720,74 +769,76 @@ export function tickActiveLoans(state: PlayerState): { next: PlayerState; return
   };
 }
 
-export function resolveLoanBuyOption(
+type PendingLoanBuyOpt = NonNullable<PlayerState["pendingLoanBuyOption"]>;
+
+function settleLoanBuyOptionSale(
   state: PlayerState,
-  accept: boolean
-): { ok: boolean; next: PlayerState; msg: string } {
-  const opt = state.pendingLoanBuyOption;
-  if (!opt) return { ok: false, next: state, msg: "Aucune option d'achat en attente." };
-  if (!state.captainRank || !state.contract || state.contract.teamName !== opt.fromTeam) {
-    return {
-      ok: false,
-      next: state,
-      msg: `Le rôle de Capitaine chez ${opt.fromTeam} est requis pour statuer sur l'option d'achat.`
-    };
-  }
+  opt: PendingLoanBuyOpt,
+  price: number,
+  summary: string,
+  postIdPrefix: string
+): { ok: true; next: PlayerState; msg: string } {
   const key = opt.playerName.toLowerCase();
-  const market = { ...(state.proMarket ?? {}) };
+  const market = { ...buildProMarketProfile(state) };
   const entry = market[key];
-
-  if (accept) {
-    if (entry) market[key] = { ...entry, teamName: opt.toTeam };
-    let nextWorld = state.worldState;
-    const protectedNames = getProtectedLoanNames(state);
-    if (nextWorld?.rosters?.[opt.toTeam] && nextWorld.rosters[opt.toTeam]!.length > 5) {
-      const curRoster = [...nextWorld.rosters[opt.toTeam]!];
-      const cut = curRoster
-        .map((m, idx) => ({ m, idx }))
-        .filter(({ m }) => m.name.toLowerCase() !== key && !protectedNames.has(m.name.toLowerCase()))
-        .sort((a, b) => a.m.rating - b.m.rating)[0];
-      if (cut) {
-        nextWorld = {
-          ...nextWorld,
-          rosters: {
-            ...nextWorld.rosters,
-            [opt.toTeam]: curRoster.filter((_, i) => i !== cut.idx)
-          }
-        };
-        const cutKey = cut.m.name.toLowerCase();
-        if (market[cutKey]) {
-          market[cutKey] = { ...market[cutKey]!, teamName: "Agent Libre", contractMonthsLeft: 0, buyout: 0 };
-        }
+  if (entry) market[key] = { ...entry, teamName: opt.toTeam };
+  let nextWorld = state.worldState;
+  const protectedNames = getProtectedLoanNames(state);
+  while (nextWorld?.rosters?.[opt.toTeam] && nextWorld.rosters[opt.toTeam]!.length > 5) {
+    const curRoster = [...nextWorld.rosters[opt.toTeam]!];
+    const cut = curRoster
+      .map((m, idx) => ({ m, idx }))
+      .filter(({ m }) => m.name.toLowerCase() !== key && !protectedNames.has(m.name.toLowerCase()))
+      .sort((a, b) => a.m.rating - b.m.rating)[0];
+    if (!cut) break;
+    nextWorld = {
+      ...nextWorld,
+      rosters: {
+        ...nextWorld.rosters,
+        [opt.toTeam]: curRoster.filter((_, i) => i !== cut.idx)
       }
-    }
-    const summary = `OPTION D'ACHAT LEVÉE : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(opt.price)})`;
-    return {
-      ok: true,
-      next: {
-        ...state,
-        worldState: nextWorld,
-        proMarket: market,
-        orgBudget: ensureOrgBudget(state) + opt.price,
-        pendingLoanBuyOption: null,
-        mercatoHistory: appendHistory(state, "sell", summary),
-        socialFeed: appendSocialPosts(state.socialFeed, [{
-          id: `loan-sold-${state.year}-${state.month}-${opt.playerName}`,
-          author: "OverDrive",
-          handle: "@ABOverDrive",
-          role: "insider",
-          verified: true,
-          category: "mercato",
-          text: `💰 ${summary}`,
-          likes: 1290,
-          retweets: 280,
-          date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
-        }])
-      },
-      msg: `✅ ${summary}`
     };
+    const cutKey = cut.m.name.toLowerCase();
+    if (market[cutKey]) {
+      market[cutKey] = { ...market[cutKey]!, teamName: "Agent Libre", contractMonthsLeft: 0, buyout: 0 };
+    }
   }
+  return {
+    ok: true,
+    next: {
+      ...state,
+      worldState: nextWorld,
+      proMarket: market,
+      orgBudget: ensureOrgBudget(state) + price,
+      netMercatoBalance: addMercatoBalance(state, price),
+      pendingLoanBuyOption: null,
+      mercatoHistory: appendHistory(state, "sell", summary, price),
+      socialFeed: appendSocialPosts(state.socialFeed, [{
+        id: `${postIdPrefix}-${state.year}-${state.month}-${opt.playerName}`,
+        author: "OverDrive",
+        handle: "@ABOverDrive",
+        role: "insider",
+        verified: true,
+        category: "mercato",
+        text: `💰 ${summary}`,
+        likes: 1290,
+        retweets: 280,
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+      }])
+    },
+    msg: `✅ ${summary}`
+  };
+}
 
+function returnLoanOptionPlayer(
+  state: PlayerState,
+  opt: PendingLoanBuyOpt,
+  refSummary: string,
+  postIdPrefix: string
+): { ok: true; next: PlayerState; msg: string } {
+  const key = opt.playerName.toLowerCase();
+  const market = { ...buildProMarketProfile(state) };
+  const entry = market[key];
   let nextWorld = state.worldState;
   if (nextWorld?.rosters?.[opt.fromTeam]) {
     const fIdx = opt.fillerName
@@ -824,7 +875,6 @@ export function resolveLoanBuyOption(
     else if (nextMates.length < 4) nextMates.push(backMate);
   }
 
-  const refSummary = `OPTION REFUSÉE : ${opt.playerName} revient de prêt chez ${opt.fromTeam}`;
   return {
     ok: true,
     next: {
@@ -834,7 +884,7 @@ export function resolveLoanBuyOption(
       pendingLoanBuyOption: null,
       mercatoHistory: appendHistory(state, "ai_trade", refSummary),
       socialFeed: appendSocialPosts(state.socialFeed, [{
-        id: `loan-opt-ref-${state.year}-${state.month}-${opt.playerName}`,
+        id: `${postIdPrefix}-${state.year}-${state.month}-${opt.playerName}`,
         author: "HLTV Confirmed",
         handle: "@HLTVorg",
         role: "journalist",
@@ -847,8 +897,60 @@ export function resolveLoanBuyOption(
       }]),
       contract: state.contract && nextMates ? { ...state.contract, teammates: nextMates } : state.contract
     },
-    msg: `🔙 Option refusée : ${opt.playerName} revient chez ${opt.fromTeam}.`
+    msg: `🔙 ${refSummary}`
   };
+}
+
+export function resolveLoanBuyOption(
+  state: PlayerState,
+  accept: boolean
+): { ok: boolean; next: PlayerState; msg: string } {
+  const opt = state.pendingLoanBuyOption;
+  if (!opt) return { ok: false, next: state, msg: "Aucune option d'achat en attente." };
+  if (!state.captainRank || !state.contract || state.contract.teamName !== opt.fromTeam) {
+    return {
+      ok: false,
+      next: state,
+      msg: `Le rôle de Capitaine chez ${opt.fromTeam} est requis pour statuer sur l'option d'achat.`
+    };
+  }
+  if (!Number.isFinite(opt.price) || opt.price <= 0) {
+    return { ok: false, next: state, msg: "Montant d'option d'achat invalide." };
+  }
+  if (accept) {
+    const summary = `OPTION D'ACHAT LEVÉE : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(opt.price)})`;
+    return settleLoanBuyOptionSale(state, opt, opt.price, summary, "loan-sold");
+  }
+  const refSummary = `OPTION REFUSÉE : ${opt.playerName} revient de prêt chez ${opt.fromTeam}`;
+  return returnLoanOptionPlayer(state, opt, refSummary, "loan-opt-ref");
+}
+
+export function counterLoanBuyOption(
+  state: PlayerState
+): { ok: boolean; accepted?: boolean; next: PlayerState; msg: string } {
+  const opt = state.pendingLoanBuyOption;
+  if (!opt) return { ok: false, next: state, msg: "Aucune option d'achat en attente." };
+  if (!state.captainRank || !state.contract || state.contract.teamName !== opt.fromTeam) {
+    return {
+      ok: false,
+      next: state,
+      msg: `Le rôle de Capitaine chez ${opt.fromTeam} est requis pour contre-offrir.`
+    };
+  }
+  if (!Number.isFinite(opt.price) || opt.price <= 0) {
+    return { ok: false, next: state, msg: "Montant d'option d'achat invalide." };
+  }
+  const counterPrice = Math.round(opt.price * 1.1);
+  const market = buildProMarketProfile(state);
+  const needsB = computeTeamMercatoNeeds(state, opt.toTeam, market);
+  const canAfford = needsB.orgBudget >= counterPrice;
+  const accepted = canAfford && (needsB.neededRoles.includes(opt.originalRole) || needsB.orgBudget >= counterPrice * 1.25);
+  if (accepted) {
+    const summary = `CONTRE-OFFRE ACCEPTÉE (+10%) : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(counterPrice)})`;
+    return { ...settleLoanBuyOptionSale(state, opt, counterPrice, summary, "loan-cnt-ok"), accepted: true };
+  }
+  const refSummary = `CONTRE-OFFRE REFUSÉE (${formatMoney(counterPrice)}) : ${opt.playerName} revient chez ${opt.fromTeam}`;
+  return { ...returnLoanOptionPlayer(state, opt, refSummary, "loan-cnt-no"), accepted: false };
 }
 
 export function recallLoanEarly(
@@ -919,9 +1021,10 @@ export function recallLoanEarly(
       ...state,
       worldState: nextWorld,
       orgBudget: budget - fee,
+      netMercatoBalance: addMercatoBalance(state, -fee),
       proMarket: market,
       activeLoans: remaining,
-      mercatoHistory: appendHistory(state, "counter", summary),
+      mercatoHistory: appendHistory(state, "counter", summary, -fee),
       socialFeed: appendSocialPosts(state.socialFeed, [{
         id: `loan-rec-${state.year}-${state.month}-${target.playerName}`,
         author: "HLTV Confirmed",
@@ -1044,9 +1147,10 @@ export function signFreeAgent(
       ...state,
       worldState: nextWorld,
       orgBudget: budget - signingBonus,
+      netMercatoBalance: addMercatoBalance(state, -signingBonus),
       proMarket: nextMarket,
       nemesisNames: nextNemesis.slice(0, 12),
-      mercatoHistory: appendHistory(state, "buyout", summary),
+      mercatoHistory: appendHistory(state, "buyout", summary, -signingBonus),
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
       contract: { ...contract, teammates: nextMates.slice(0, 4) }
     },
@@ -1094,13 +1198,14 @@ export function computeTeamMercatoNeeds(
   };
 }
 
-function appendHistory(state: PlayerState, mode: MercatoHistoryItem["mode"], summary: string): MercatoHistoryItem[] {
+function appendHistory(state: PlayerState, mode: MercatoHistoryItem["mode"], summary: string, cashDelta?: number): MercatoHistoryItem[] {
   const entry: MercatoHistoryItem = {
     id: `mh_${state.year}_${state.month}_${(state.mercatoHistory?.length ?? 0)}_${Date.now() % 10000}`,
     year: state.year,
     month: state.month,
     mode,
-    summary
+    summary,
+    ...(typeof cashDelta === "number" && Number.isFinite(cashDelta) ? { cashDelta } : {})
   };
   return [entry, ...(state.mercatoHistory ?? [])].slice(0, 24);
 }
@@ -1159,6 +1264,22 @@ export function executeBuyoutOr2TeamTrade(
   if (departing.length > 2) return { ok: false, next: state, msg: "Max 2 joueurs inclus par package." };
   if (departing.length === 0 && contract.teammates.length >= 4) {
     return { ok: false, next: state, msg: "Effectif 5/5 plein : vends ou trade 1–2 joueurs pour faire de la place." };
+  }
+  if (dealType === "full" && departing.length === 0 && cleanCash > 0) {
+    const projectedPayroll =
+      contract.salary +
+      contract.teammates.reduce((s, m) => s + (market[m.name.toLowerCase()]?.salary ?? 3000), 0) +
+      target.salary;
+    const remainingBudget = budget - cleanCash;
+    const projectedRatio = (projectedPayroll * 12) / Math.max(1, remainingBudget);
+    const projectedRatioPct = Number.isFinite(projectedRatio) ? Math.min(200, Math.round(projectedRatio * 100)) : 200;
+    if (!Number.isFinite(projectedRatio) || projectedRatio > 0.9) {
+      return {
+        ok: false,
+        next: state,
+        msg: `Fair-Play Financier : buyout sec bloqué (masse salariale projetée ${projectedRatioPct}% du budget restant > 90%). Vends/prête 1 joueur ou choisis un deal échelonné.`
+      };
+    }
   }
 
   const needsB = computeTeamMercatoNeeds(state, target.teamName, market);
@@ -1257,19 +1378,25 @@ export function executeBuyoutOr2TeamTrade(
     dealType === "full"
       ? Math.min(Math.max(0, tradeValue - target.buyout), Math.round(needsB.orgBudget * 0.4))
       : 0;
+  const upfrontCash = dealType === "installment" ? Math.round(cleanCash * 0.5) : cleanCash;
+  const deferredDebt = dealType === "installment" ? cleanCash - upfrontCash : 0;
+  const cashDelta = cashBack - upfrontCash;
+  const fullSummary = cashBack > 0 ? `${summary} (cashback +${formatMoney(cashBack)})` : dealType === "installment" ? `${summary} (50% comptant: ${formatMoney(upfrontCash)}, solde ${formatMoney(deferredDebt)} échelonné)` : summary;
   return {
     ok: true,
     next: {
       ...state,
       worldState: nextWorld,
-      orgBudget: Math.max(0, budget - cleanCash + cashBack),
+      orgBudget: Math.max(0, budget - upfrontCash + cashBack),
+      pendingInstallmentDebt: (state.pendingInstallmentDebt ?? 0) + deferredDebt,
+      netMercatoBalance: addMercatoBalance(state, cashDelta),
       proMarket: nextMarket,
       nemesisNames: nextNemesis.slice(0, 12),
-      mercatoHistory: appendHistory(state, mode, summary),
+      mercatoHistory: appendHistory(state, mode, fullSummary, cashDelta),
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
       contract: { ...contract, teammates: nextMates.slice(0, 4) }
     },
-    msg: `✅ ${summary}`
+    msg: `✅ ${fullSummary}`
   };
 }
 
@@ -1409,9 +1536,10 @@ export function execute3TeamTrade(
       ...state,
       worldState: nextWorld3,
       orgBudget: Math.max(0, budget - cleanCash),
+      netMercatoBalance: addMercatoBalance(state, -cleanCash),
       proMarket: nextMarket,
       nemesisNames: nextNemesis.slice(0, 12),
-      mercatoHistory: appendHistory(state, "3team", summary),
+      mercatoHistory: appendHistory(state, "3team", summary, -cleanCash),
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
       contract: { ...contract, teammates: nextMates.slice(0, 4) }
     },
@@ -1427,6 +1555,21 @@ export function tickAutonomousAiMercato(
   // 0. LOT EP: Progress active 6-month loans & auto-return completed ones
   const loanTick = tickActiveLoans(state);
   let working = tickProPlayerDevelopment(loanTick.next, rng);
+  // 0b. LOT FG: Deduct monthly installment debt so 100% of agreed buyout is paid over time
+  if ((working.pendingInstallmentDebt ?? 0) > 0 && working.contract) {
+    const debt = working.pendingInstallmentDebt!;
+    const curBudget = ensureOrgBudget(working);
+    const installmentDue = Math.min(debt, Math.max(10_000, Math.round(debt / 6)));
+    const paid = Math.min(curBudget, installmentDue);
+    if (paid > 0) {
+      working = {
+        ...working,
+        orgBudget: curBudget - paid,
+        pendingInstallmentDebt: Math.max(0, debt - paid),
+        netMercatoBalance: addMercatoBalance(working, -paid)
+      };
+    }
+  }
   const market = working.proMarket ?? buildProMarketProfile(working);
   const teams = getEraTeams(working.year).filter((t) => t.name !== working.contract?.teamName);
   const news: string[] = loanTick.returnedNames.map((n) => `RETOUR PRÊT : ${n}`);
@@ -1577,7 +1720,8 @@ export function resolvePendingMercatoProposal(
         ...tradeRes.next,
         pendingMercatoProposal: null,
         orgBudget: ensureOrgBudget(tradeRes.next) + bonusCash,
-        mercatoHistory: appendHistory(tradeRes.next, "counter", `Contre-offre bouclée : ${prop.giveToPlayerName} + ${formatMoney(bonusCash)} bonus cash`)
+        netMercatoBalance: addMercatoBalance(tradeRes.next, bonusCash),
+        mercatoHistory: appendHistory(tradeRes.next, "counter", `Contre-offre bouclée : ${prop.giveToPlayerName} + ${formatMoney(bonusCash)} bonus cash`, bonusCash)
       },
       msg: `💰 Contre-offre acceptée par ${prop.initiatorTeam} (${prop.giveToPlayerName} rejoint l'équipe + ${formatMoney(bonusCash)}) !`
     };

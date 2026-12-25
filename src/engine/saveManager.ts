@@ -1038,9 +1038,18 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
             mode: (["buyout", "sell", "2team", "3team", "ai_trade", "counter"].includes(String(item.mode))
               ? String(item.mode)
               : "2team") as "buyout" | "sell" | "2team" | "3team" | "ai_trade" | "counter",
-            summary: typeof item.summary === "string" ? item.summary.slice(0, 160) : "Transfert"
+            summary: typeof item.summary === "string" ? item.summary.slice(0, 160) : "Transfert",
+            ...(typeof item.cashDelta === "number" && Number.isFinite(item.cashDelta)
+              ? { cashDelta: safeInt(item.cashDelta, 0, -50_000_000, 50_000_000) }
+              : {})
           }))
       : [],
+    netMercatoBalance: typeof raw.netMercatoBalance === "number" && Number.isFinite(raw.netMercatoBalance)
+      ? safeInt(raw.netMercatoBalance, 0, -500_000_000, 500_000_000)
+      : undefined,
+    pendingInstallmentDebt: typeof raw.pendingInstallmentDebt === "number" && Number.isFinite(raw.pendingInstallmentDebt) && raw.pendingInstallmentDebt > 0
+      ? safeInt(raw.pendingInstallmentDebt, 0, 0, 50_000_000)
+      : 0,
     duoPactActive: Boolean(raw.duoPactActive),
     captainMovesCount: typeof raw.captainMovesCount === "number" ? safeInt(raw.captainMovesCount, 0, 0, 200) : 0,
     nemesisNames: Array.isArray(raw.nemesisNames)

@@ -100,6 +100,7 @@ import {
   loanPlayerOut,
   recallLoanEarly,
   requestDuoPackTransfer,
+  counterLoanBuyOption,
   resolveLoanBuyOption,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
@@ -3309,7 +3310,9 @@ describe("QA Red-Team Regression Guards", () => {
     // S2 #1: pendingLoanBuyOption player stays protected from Roster Mania, Post-Major & Buyout
     const pendingPostMaj = runPostMajorMercatoTransfer({ ...postMajInput, activeLoans: [], pendingLoanBuyOption: cur.pendingLoanBuyOption }, () => 0);
     expect(pendingPostMaj.log).toBeNull();
-    expect(executeBuyoutOr2TeamTrade(cur, "OptKid", [], 500_000).ok).toBe(false);
+    const buyBlocked = executeBuyoutOr2TeamTrade(cur, "OptKid", [], 500_000);
+    expect(buyBlocked.ok).toBe(false);
+    expect(buyBlocked.msg).toMatch(/prêt|option/i);
 
     // S2 #2: resolveLoanBuyOption rejects without captainRank or wrong club; tickActiveLoans auto-clears orphaned buy option
     expect(resolveLoanBuyOption({ ...cur, captainRank: false }, true).ok).toBe(false);
@@ -3345,5 +3348,146 @@ describe("QA Red-Team Regression Guards", () => {
     expect(migratedV10.pendingLoanBuyOption).toBeNull();
     saveToSlot(2, { ...cur, pendingLoanBuyOption: { ...cur.pendingLoanBuyOption!, price: 0 } });
     expect(loadFromSlot(2)!.pendingLoanBuyOption).toBeNull();
+  });
+
+  it("Lots FF-FJ (r68): 7->5 multi-loan trim, counterLoanBuyOption (+10%), Financial Fair-Play & netMercatoBalance", () => {
+    const base = createNewCareer({ name: "FfpBoss", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const t2Team = getEraTeams(2026).find((t) => t.tier >= 2 && t.name !== "Team Vitality")!;
+    const st: PlayerState = {
+      ...base,
+      month: 2,
+      elo: 3300,
+      captainRank: true,
+      orgBudget: 2_500_000,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 18, trust: 78, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "f_1", name: "OptA", flag: "🇫🇷", role: "Entry", age: 18, affinity: 70, rating: 1.07 },
+          { id: "f_2", name: "OptB", flag: "🇩🇰", role: "Support", age: 24, affinity: 60, rating: 1.05 },
+          { id: "f_3", name: "Mate3", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 60, rating: 1.14 }
+        ]
+      }
+    };
+
+    // 7 -> 5 double loan trim
+    const sevenRoster = {
+      ...st.worldState!.rosters!,
+      [t2Team.name]: [
+        { name: "Orig1", flag: "🇪🇺", role: "AWPer" as const, rating: 1.10 },
+        { name: "Orig2", flag: "🇪🇺", role: "IGL" as const, rating: 1.02 },
+        { name: "Orig3", flag: "🇪🇺", role: "Lurker" as const, rating: 1.04 },
+        { name: "Orig4", flag: "🇪🇺", role: "Support" as const, rating: 0.99 },
+        { name: "Orig5", flag: "🇪🇺", role: "Entry" as const, rating: 0.96 },
+        { name: "OptA", flag: "🇫🇷", role: "Entry" as const, rating: 1.07 },
+        { name: "OptB", flag: "🇩🇰", role: "Support" as const, rating: 1.05 }
+      ]
+    };
+    const pendingOpt = {
+      playerName: "OptA", fromTeam: "Team Vitality", toTeam: t2Team.name, price: 120_000,
+      originalRole: "Entry" as const, originalRating: 1.07
+    };
+    const trimmed = resolveLoanBuyOption({
+      ...st,
+      worldState: { ...st.worldState!, rosters: sevenRoster },
+      pendingLoanBuyOption: pendingOpt
+    }, true);
+    expect(trimmed.ok).toBe(true);
+    expect(trimmed.next.worldState!.rosters![t2Team.name]!).toHaveLength(5);
+    expect(trimmed.next.worldState!.rosters![t2Team.name]!.some((m) => m.name === "OptA")).toBe(true);
+
+    // counterLoanBuyOption (+10%): accepted when AI budget covers 1.25x
+    const cntOk = counterLoanBuyOption({ ...st, pendingLoanBuyOption: { ...pendingOpt, price: 100_000 } });
+    expect(cntOk.ok).toBe(true);
+    expect(cntOk.accepted).toBe(true);
+    expect(cntOk.next.orgBudget).toBe(2_500_000 + 110_000);
+
+    // counterLoanBuyOption (+10%): refused when overpriced EVEN IF originalRole is needed (S2 #1 canAfford &&)
+    const t2Needs = computeTeamValuationSummary(st);
+    expect(t2Needs.ffpStatus).toBe("healthy");
+    const neededRole = computeTeamMercatoNeeds(st, t2Team.name).neededRoles[0] ?? "Entry";
+    const cntNo = counterLoanBuyOption({
+      ...st,
+      pendingLoanBuyOption: { ...pendingOpt, price: 9_000_000, originalRole: neededRole }
+    });
+    expect(cntNo.ok).toBe(true);
+    expect(cntNo.accepted).toBe(false);
+    expect(cntNo.next.pendingLoanBuyOption).toBeNull();
+    expect(cntNo.next.contract!.teammates.some((m) => m.name === "OptA")).toBe(true);
+    expect(resolveLoanBuyOption({ ...st, pendingLoanBuyOption: { ...pendingOpt, price: 0 } }, true).ok).toBe(false);
+
+    // Financial Fair-Play statuses (healthy / tight / red) + dry full buyout block + installment 50% debit
+    const tightBudget = Math.round((t2Needs.monthlyPayroll * 12) / 0.8);
+    expect(computeTeamValuationSummary({ ...st, orgBudget: tightBudget }).ffpStatus).toBe("tight");
+    const redBudget = Math.round((t2Needs.monthlyPayroll * 12) / 0.95);
+    expect(computeTeamValuationSummary({ ...st, orgBudget: redBudget }).ffpStatus).toBe("red");
+
+    const ffpTarget = {
+      name: "CheapStar", teamName: t2Team.name, role: "Entry" as const, age: 21,
+      rating: 1.12, potential: 1.2, peakAge: 24, declineAge: 30, formTrend: "rising" as const,
+      contractMonthsLeft: 18, salary: 12_000, buyout: 200_000, stars: 3
+    };
+    const ffpState: PlayerState = {
+      ...st,
+      orgBudget: 250_000,
+      proMarket: { ...(st.proMarket ?? {}), cheapstar: ffpTarget }
+    };
+    const dryBlocked = executeBuyoutOr2TeamTrade(ffpState, "CheapStar", [], 200_000, "full");
+    expect(dryBlocked.ok).toBe(false);
+    expect(dryBlocked.msg).toMatch(/Fair-Play/i);
+    const instOk = executeBuyoutOr2TeamTrade(ffpState, "CheapStar", [], 180_000, "installment");
+    expect(instOk.ok).toBe(true);
+    expect(instOk.next.orgBudget).toBe(250_000 - 90_000);
+    expect(instOk.next.pendingInstallmentDebt).toBe(90_000);
+    expect(instOk.next.netMercatoBalance).toBe(-90_000);
+
+    // Monthly ticks deduct remaining installment debt until 100% paid
+    let paidCur = instOk.next;
+    for (let i = 0; i < 12 && (paidCur.pendingInstallmentDebt ?? 0) > 0; i++) {
+      paidCur = tickAutonomousAiMercato(paidCur, () => 0.99).next;
+    }
+    expect(paidCur.pendingInstallmentDebt).toBe(0);
+    expect(paidCur.orgBudget).toBe(250_000 - 180_000);
+
+    // signFreeAgent keeps netMercatoBalance & cashDelta synced with orgBudget
+    const faSt: PlayerState = {
+      ...instOk.next,
+      orgBudget: 100_000,
+      netMercatoBalance: -90_000,
+      proMarket: {
+        ...(instOk.next.proMarket ?? {}),
+        faone: {
+          name: "FaOne", teamName: "Agent Libre", role: "Support", age: 21,
+          rating: 1.1, potential: 1.2, peakAge: 24, declineAge: 30, formTrend: "rising",
+          contractMonthsLeft: 0, salary: 4_000, buyout: 0, stars: 3
+        }
+      },
+      contract: { ...instOk.next.contract!, teammates: instOk.next.contract!.teammates.slice(0, 3) }
+    };
+    const faRes = signFreeAgent(faSt, "FaOne");
+    expect(faRes.ok).toBe(true);
+    expect(faRes.next.netMercatoBalance).toBe(-90_000 - 6_000);
+    expect(faRes.next.mercatoHistory?.[0]?.cashDelta).toBe(-6_000);
+
+    // Cumulative netMercatoBalance survives history eviction & parses decimals in legacy fallback
+    const legacyBalState: PlayerState = {
+      ...st,
+      netMercatoBalance: undefined,
+      mercatoHistory: [
+        { id: "m1", year: 2026, month: 2, mode: "sell", summary: "Vente (+1234.56 $)" },
+        { id: "m2", year: 2026, month: 1, mode: "buyout", summary: `Buyout sec : Star (${formatMoney(150_000)})` }
+      ]
+    };
+    expect(computeTeamValuationSummary(legacyBalState).netMercatoBalance).toBeCloseTo(1234.56 - 150_000, 2);
+    const evictedState: PlayerState = {
+      ...instOk.next,
+      mercatoHistory: Array.from({ length: 24 }, (_, i) => ({
+        id: `ai_${i}`, year: 2026, month: 2, mode: "ai_trade" as const, summary: `AI swap ${i}`
+      }))
+    };
+    expect(computeTeamValuationSummary(evictedState).netMercatoBalance).toBe(-90_000);
   });
 });

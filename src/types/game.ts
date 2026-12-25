@@ -442,7 +442,10 @@ export interface PlayerState {
     month: number;
     mode: "buyout" | "sell" | "2team" | "3team" | "ai_trade" | "counter";
     summary: string;
+    cashDelta?: number;
   }>;
+  netMercatoBalance?: number;
+  pendingInstallmentDebt?: number;
   duoPactActive?: boolean;
   scoutedPlayerNames?: string[];
   deadlineDayUsedKey?: string;
