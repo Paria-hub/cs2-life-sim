@@ -23,7 +23,7 @@
 
 ## 2. Technische Architektur, TypeScript & PWA
 
-Entwickelt mit **Vite + React 18 + striktem TypeScript** (`98` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Entwickelt mit **Vite + React 18 + striktem TypeScript** (`99` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Striktes TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — alle ✅ aktiv.
 - **Installierbare PWA (Android / iOS / PC)**: `manifest.webmanifest`, PNG-Icons `192×192` & `512×512`, Service Worker (`public/sw.js`) für Offline-Spiel, `📲 Install`-Button und mobiles Responsive-Design (`≤ 640px`, `safe-area-inset-*`).
@@ -35,7 +35,7 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`98` Vitest-Tests, `0`
 1. **Charakter-Creator & 4 Speicherplätze**: 8 Ären (`2013–2027+`), 6 Regionen, 6 Rollen (inkl. geheimem `Coach`), F5-geschützte Spins.
 2. **Wettkampf**: `5v5 Match Room` (Veto, Knife, 48 Rolle × Map-Szenarien, Integritätssystem), `FACEIT`, `ESEA`, `LAN / Cups`, `Struktur` & `Akademien`.
 3. **HLTV-Szene & Medien**: Jährliche Top 32 + Dezember-HLTV-Archiv, `480/480` echte Roster, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cases`, `Schwarzmarkt` & `Hall of Fame`.
-4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU / DE`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`98/98` PASS) & GitHub Pages CI/CD.
+4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU / DE`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`99/99` PASS) & GitHub Pages CI/CD.
 
 
 ---
@@ -80,3 +80,4 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`98` Vitest-Tests, `0`
 - **Lots GU–GY (v0.0.1+ `DEADLINE DAY`-Bietergefechte, Agent-Jahresziel, HoF-Rekorde & Volle i18n):** `pendingBiddingWar` / `resolveBiddingWar` (`+8%/+15%`), `getAgentAnnualGoal` / `claimAgentAnnualGoal` (`-3%` Prov.), `totalOrgPrizeMoney` / `sellOnEarnedTotal` / `deadlineDealsCount` (`HofTab`) & letzte 6-Sprachen-Mercato-Labels; `96/96` Vitest, Bundle **`338.88 kB` / `330.94 KiB`**, Revision `2026-12-26-r76`.
 - **Lots GZ–HD (v0.0.1+ Pre-Match-PK, Kapitäns-Monatsziel & JSON-Export):** `buildPreMatchPressOutcome` (`MatchRoom` 6 Sprachen, `1×/Match`), `activateCaptainRosterGoal` / `claimCaptainRosterGoal` (`+1` Spiel nötig, striktes `saveManager`-Fuzzing, `50M`-Deckel), `buildCareerJsonExport` (`HofTab` **`📥 JSON-Export`**), RU `Рейтинг ≥ 1.10` & `50M`-`overpay`-Test; `97/97` Vitest, Bundle **`340.84 kB` / `332.85 KiB`**, Revision `2026-12-26-r77`.
 - **Lots HE–HI (v0.0.1+ `Presse`-Filter, Führungsserie & JSON-Vergleich):** 6-Sprachen-`Presse`-Chip (`SocialFeedTab`), `captainGoalsCompleted` + **`🎖️ Vorbild-Leader (+10%)`** ab 3 (`ContractsTab`, `HofTab`), striktes `parseCareerJsonExport` (`≤ 64 KB`, anti-`__proto__`) + **`📤 JSON vergleichen`** & `NaN`/`-1`-`saveManager`-Fuzz; `98/98` Vitest, Bundle **`346.99 kB` / `338.85 KiB`**, Revision `2026-12-26-r78`.
+- **Lots HJ–HN (v0.0.1+ Strikte JSON-Typen, `vs`-Score, Saisonbilanz & `HofTab` Offline):** `invalid_types` + BiDi-Strip + `Math.floor`, Gesamtscore & Deltas (`HofTab`), Karte **`📅 Karriere · ${year}`** (Majors/S-Tier getrennt) (`HofTab`/`StructureTab`) & `HofTab` im Hauptbundle für 100% Offline-PWA; `99/99` Vitest, Bundle **`350.15 kB` / `341.94 KiB`**, Revision `2026-12-26-r79`.

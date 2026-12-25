@@ -5,7 +5,7 @@ import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesDa
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { buildCareerTimelineEntries, buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
-import { buildCareerEconomySummary, buildCareerJsonExport, buildCareerMarkdownReport, parseCareerJsonExport, type ParsedCareerComparison } from "../../engine/mercatoEngine";
+import { buildAnnualSeasonSnapshot, buildCareerEconomySummary, buildCareerJsonExport, buildCareerMarkdownReport, parseCareerJsonExport, type ParsedCareerComparison } from "../../engine/mercatoEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
@@ -213,7 +213,8 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         too_large: pickLang(lang, { fr: "max 64 Ko", en: "max 64 KB", es: "máx. 64 KB", pt: "máx. 64 KB", ru: "макс. 64 КБ", de: "max. 64 KB" }),
         invalid_json: pickLang(lang, { fr: "JSON corrompu", en: "malformed JSON", es: "JSON inválido", pt: "JSON inválido", ru: "ошибка JSON", de: "fehlerhaftes JSON" }),
         invalid_schema: pickLang(lang, { fr: "schéma incompatible", en: "incompatible schema", es: "esquema incompatible", pt: "esquema incompatível", ru: "неверная схема", de: "inkompatibles Schema" }),
-        missing_sections: pickLang(lang, { fr: "champs manquants", en: "missing fields", es: "campos faltantes", pt: "campos ausentes", ru: "нет нужных полей", de: "fehlende Felder" })
+        missing_sections: pickLang(lang, { fr: "champs manquants", en: "missing fields", es: "campos faltantes", pt: "campos ausentes", ru: "нет нужных полей", de: "fehlende Felder" }),
+        invalid_types: pickLang(lang, { fr: "types invalides", en: "invalid types", es: "tipos inválidos", pt: "tipos inválidos", ru: "неверные типы", de: "ungültige Typen" })
       };
       const reason = errMap[res.error] ?? errMap.invalid_json;
       setRetiredMsg(pickLang(lang, {
@@ -515,6 +516,36 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         </div>
       )}
 
+      {/* LOT HL — Mini-Carte Snapshot Carrière · Année */}
+      {(() => {
+        const snap = buildAnnualSeasonSnapshot(state);
+        return (
+          <div className="schedule-box" style={{ marginBottom: 14, minWidth: 0, overflowX: "hidden" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+              <strong>📅 {pickLang(lang, { fr: `Carrière · ${snap.year}`, en: `Career · ${snap.year}`, es: `Carrera · ${snap.year}`, pt: `Carreira · ${snap.year}`, ru: `Карьера · ${snap.year}`, de: `Karriere · ${snap.year}` })}</strong>
+              <span className="tag" style={{ fontFamily: "var(--mono)" }}>{snap.winratePct}% WR</span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12 }}>
+              <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, { fr: "Matchs", en: "Matches", es: "Partidos", pt: "Jogos", ru: "Матчи", de: "Spiele" })}: {snap.matchesPlayed} ({snap.wins}W)
+              </span>
+              <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, { fr: "Rating", en: "Rating", es: "Rating", pt: "Rating", ru: "Рейтинг", de: "Rating" })}: {snap.avgRating.toFixed(2)}
+              </span>
+              <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, { fr: "Sal./Cap", en: "Sal./Cap", es: "Sal./Cap", pt: "Sal./Cap", ru: "ЗП/Кэп", de: "Geh./Cap" })}: {snap.capPct}%
+              </span>
+              <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, { fr: "Trophées", en: "Trophies", es: "Trofeos", pt: "Troféus", ru: "Трофеи", de: "Trophäen" })}: {snap.majorsWon}M · {snap.sTierWins}S
+              </span>
+              <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, { fr: `Moves ${snap.year}`, en: `Moves ${snap.year}`, es: `Mov. ${snap.year}`, pt: `Mov. ${snap.year}`, ru: `Сделки ${snap.year}`, de: `Deals ${snap.year}` })}: {snap.mercatoDealsThisYear}
+              </span>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* LOT GC — Parcours Économique & Ères */}
       {(() => {
         const econ = buildCareerEconomySummary(state);
@@ -590,24 +621,46 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         );
       })()}
 
-      {/* LOT HG — Face-à-Face Comparateur JSON */}
+      {/* LOT HG / HK — Face-à-Face Comparateur JSON avec score & deltas */}
       {comparedJson && (() => {
         const myEcon = buildCareerEconomySummary(state);
-        const rows: Array<{ label: string; mine: string; other: string }> = [
-          { label: "Elo", mine: String(state.elo), other: String(comparedJson.elo) },
-          { label: pickLang(lang, { fr: "Rating", en: "Rating", es: "Rating", pt: "Rating", ru: "Рейтинг", de: "Rating" }), mine: rating.toFixed(2), other: comparedJson.rating.toFixed(2) },
-          { label: "Majors", mine: String(state.majorsWon), other: String(comparedJson.majorsWon) },
-          { label: pickLang(lang, { fr: "Pic Salaire", en: "Peak salary", es: "Récord sal.", pt: "Pico sal.", ru: "Пик ЗП", de: "Rekordgehalt" }), mine: formatMoney(myEcon.careerPeakSalary), other: formatMoney(comparedJson.careerPeakSalary) },
-          { label: pickLang(lang, { fr: "Plus gros buyout", en: "Biggest buyout", es: "Mayor buyout", pt: "Maior buyout", ru: "Макс. выкуп", de: "Größter Buyout" }), mine: formatMoney(myEcon.biggestBuyoutPaid), other: formatMoney(comparedJson.biggestBuyoutPaid) },
-          { label: pickLang(lang, { fr: "Balance Mercato", en: "Market balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" }), mine: formatMoney(myEcon.netMercatoBalance), other: formatMoney(comparedJson.netMercatoBalance) },
-          { label: pickLang(lang, { fr: "Obj. Capitaine", en: "Captain goals", es: "Obj. Capitán", pt: "Obj. Capitão", ru: "Цели кап.", de: "Kapitänsziele" }), mine: String(myEcon.captainGoalsCompleted), other: String(comparedJson.captainGoalsCompleted) }
+        const safeElo = Number.isFinite(state.elo) ? Math.round(state.elo) : 0;
+        const safeMajors = Number.isFinite(state.majorsWon) ? Math.round(state.majorsWon) : 0;
+        const safeMyPeak = Math.round(myEcon.careerPeakSalary);
+        const safeMyBuyout = Math.round(myEcon.biggestBuyoutPaid);
+        const safeMyBal = Math.round(myEcon.netMercatoBalance);
+        const eloDiff = safeElo - comparedJson.elo;
+        const rDiff = Number((rating - comparedJson.rating).toFixed(2)) || 0;
+        const mDiff = safeMajors - comparedJson.majorsWon;
+        const pDiff = safeMyPeak - comparedJson.careerPeakSalary;
+        const bDiff = safeMyBuyout - comparedJson.biggestBuyoutPaid;
+        const balDiff = safeMyBal - comparedJson.netMercatoBalance;
+        const gDiff = myEcon.captainGoalsCompleted - comparedJson.captainGoalsCompleted;
+        const fmtIntDelta = (d: number) => `${d >= 0 ? "+" : ""}${d}`;
+        const fmtMoneyDelta = (d: number) => `${d >= 0 ? "+" : ""}${formatMoney(d)}`;
+        const rows: Array<{ label: string; mine: string; other: string; diff: number; deltaStr: string }> = [
+          { label: "Elo", mine: String(safeElo), other: String(comparedJson.elo), diff: eloDiff, deltaStr: fmtIntDelta(eloDiff) },
+          { label: pickLang(lang, { fr: "Rating", en: "Rating", es: "Rating", pt: "Rating", ru: "Рейтинг", de: "Rating" }), mine: rating.toFixed(2), other: comparedJson.rating.toFixed(2), diff: rDiff, deltaStr: `${rDiff >= 0 ? "+" : ""}${rDiff.toFixed(2)}` },
+          { label: "Majors", mine: String(safeMajors), other: String(comparedJson.majorsWon), diff: mDiff, deltaStr: fmtIntDelta(mDiff) },
+          { label: pickLang(lang, { fr: "Pic Salaire", en: "Peak salary", es: "Récord sal.", pt: "Pico sal.", ru: "Пик ЗП", de: "Rekordgehalt" }), mine: formatMoney(safeMyPeak), other: formatMoney(comparedJson.careerPeakSalary), diff: pDiff, deltaStr: fmtMoneyDelta(pDiff) },
+          { label: pickLang(lang, { fr: "Plus gros buyout", en: "Biggest buyout", es: "Mayor buyout", pt: "Maior buyout", ru: "Макс. выкуп", de: "Größter Buyout" }), mine: formatMoney(safeMyBuyout), other: formatMoney(comparedJson.biggestBuyoutPaid), diff: bDiff, deltaStr: fmtMoneyDelta(bDiff) },
+          { label: pickLang(lang, { fr: "Balance Mercato", en: "Market balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" }), mine: formatMoney(safeMyBal), other: formatMoney(comparedJson.netMercatoBalance), diff: balDiff, deltaStr: fmtMoneyDelta(balDiff) },
+          { label: pickLang(lang, { fr: "Obj. Capitaine", en: "Captain goals", es: "Obj. Capitán", pt: "Obj. Capitão", ru: "Цели кап.", de: "Kapitänsziele" }), mine: String(myEcon.captainGoalsCompleted), other: String(comparedJson.captainGoalsCompleted), diff: gDiff, deltaStr: fmtIntDelta(gDiff) }
         ];
+        const myWins = rows.filter((r) => r.diff > 0).length;
+        const otherWins = rows.filter((r) => r.diff < 0).length;
+        const youLabel = pickLang(lang, { fr: "Toi", en: "You", es: "Tú", pt: "Você", ru: "Ты", de: "Du" });
         return (
           <div className="schedule-box" style={{ marginBottom: 14, borderLeftColor: "var(--accent)", minWidth: 0, overflowX: "hidden" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-              <strong style={{ overflowWrap: "anywhere" }}>
-                ⚖️ {state.name} vs {comparedJson.name} ({comparedJson.team} · {comparedJson.year})
-              </strong>
+              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
+                <strong style={{ overflowWrap: "anywhere" }}>
+                  ⚖️ {state.name} vs {comparedJson.name} ({comparedJson.team} · {comparedJson.year})
+                </strong>
+                <span className={`tag ${myWins > otherWins ? "tag-ok" : myWins < otherWins ? "tag-ko" : ""}`} style={{ fontFamily: "var(--mono)", overflowWrap: "anywhere", maxWidth: "100%" }}>
+                  {youLabel} {myWins} – {otherWins} {comparedJson.name}
+                </span>
+              </div>
               <button
                 type="button"
                 className="btn btn-sm"
@@ -621,8 +674,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               {rows.map((r) => (
                 <div key={r.label} className="row" style={{ padding: "4px 8px", flexWrap: "wrap", gap: 6 }}>
                   <span className="muted">{r.label}</span>
-                  <span style={{ fontFamily: "var(--mono)" }}>
-                    <strong>{r.mine}</strong> <span className="muted">vs</span> <strong>{r.other}</strong>
+                  <span style={{ fontFamily: "var(--mono)", display: "inline-flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                    <strong style={{ color: r.diff > 0 ? "var(--green)" : r.diff < 0 ? "var(--red)" : undefined }}>{r.mine}</strong>
+                    <span className="muted">vs</span>
+                    <strong>{r.other}</strong>
+                    <span style={{ fontSize: 10.5, color: r.diff > 0 ? "var(--green)" : r.diff < 0 ? "var(--red)" : "var(--muted)" }}>({r.deltaStr})</span>
                   </span>
                 </div>
               ))}

@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots HJ–HN (`r79` Typage Strict JSON, Verdict `vs`, Snapshot Carrière & Résilience Offline `HofTab`) | 🟢 **GO** (2 S2, 2 S3 & 2 S4 résolus & ré-audités indépendamment ; Vitest 99/99, Build 0 err / 0 cycle / 341.94 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots HE–HI (`r78` Filtre `Presse`, Série Leadership Capitaine & Comparateur JSON) | 🟢 **GO** (2 S2, 5 S3 & 2 S4 résolus & ré-audités indépendamment ; Vitest 98/98, Build 0 err / 0 cycle / 338.85 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots GZ–HD (`r77` Conférence de Presse Pré-Match, Objectif Mensuel Capitaine & Export JSON Carrière) | 🟢 **GO** (1 S2, 3 S3 & 4 S4 résolus & ré-audités indépendamment ; Vitest 97/97, Build 0 err / 0 cycle / 332.85 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots GU–GY (`r76` Enchères `DEADLINE DAY`, Objectif Annuel Agent, Records HoF & i18n Mercato Complet) | 🟢 **GO** (3 S2, 3 S3 & 1 S4 résolus & ré-audités indépendamment ; Vitest 96/96, Build 0 err / 0 cycle / 330.94 KiB, Playwright 16/16).

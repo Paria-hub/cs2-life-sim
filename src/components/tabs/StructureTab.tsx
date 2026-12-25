@@ -19,7 +19,7 @@ import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "../../engine/grandSlamAndCareerProEngine";
 import { triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
 import { applyDerbyOutcome, findActiveDerby, getDerbyRivalForTeam } from "../../engine/standInDerbyPinsEngine";
-import { buildMercatoCsv, computeTeamValuationSummary, extendTeammateContract } from "../../engine/mercatoEngine";
+import { buildAnnualSeasonSnapshot, buildMercatoCsv, computeTeamValuationSummary, extendTeammateContract } from "../../engine/mercatoEngine";
 import { clamp, computeEraSalaryMultiplier, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -52,6 +52,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const proposals = state.coachProposals ?? [];
   const pendingProposals = proposals.filter((p) => p.status === "pending");
   const valuation = computeTeamValuationSummary(state);
+  const seasonSnap = buildAnnualSeasonSnapshot(state);
 
   const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const proposalsRefreshedThisMonth = state.coachProposalMonthKey === currentMonthKey;
@@ -329,6 +330,14 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div style={{ height: 5, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden", marginTop: 2 }}>
                 <div style={{ height: "100%", width: `${Math.min(100, valuation.capUsagePct)}%`, background: valuation.capStatus === "crunch" ? "#ef4444" : valuation.capStatus === "luxury" ? "#f59e0b" : "#22c55e" }} />
               </div>
+            </div>
+          </div>
+          <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>
+              📅 {pickLang(lang, { fr: `Carrière · ${seasonSnap.year}`, en: `Career · ${seasonSnap.year}`, es: `Carrera · ${seasonSnap.year}`, pt: `Carreira · ${seasonSnap.year}`, ru: `Карьера · ${seasonSnap.year}`, de: `Karriere · ${seasonSnap.year}` })}
+            </div>
+            <div style={{ fontFamily: "var(--mono)", fontSize: 12.5, fontWeight: 800, marginTop: 2 }}>
+              {seasonSnap.winratePct}% WR · {seasonSnap.avgRating.toFixed(2)} R · {seasonSnap.mercatoDealsThisYear} {pickLang(lang, { fr: `mov. ${seasonSnap.year}`, en: `moves ${seasonSnap.year}`, es: `mov. ${seasonSnap.year}`, pt: `mov. ${seasonSnap.year}`, ru: `сд. ${seasonSnap.year}`, de: `Deals ${seasonSnap.year}` })}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>

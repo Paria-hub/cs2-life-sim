@@ -152,6 +152,7 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/FFP /i).first()).toBeVisible();
     await expect(page.getByText(/Salary Cap|Потолок зарплат/i).first()).toBeVisible();
     await expect(page.getByText(/Balance nette mercato|Net transfer balance/i)).toBeVisible();
+    await expect(page.getByText(/📅\s*(Carrière · 2026|Career · 2026|Carrera · 2026|Carreira · 2026|Карьера · 2026|Karriere · 2026)/i)).toBeVisible();
     await expect(page.getByText(/Ère ×|Era ×|Ära ×|Эра ×/i)).toBeVisible();
     await expect(page.getByText(/Dotations :|Prizes:|Premios:|Prêmios:|Призовые:|Preisgeld:/i)).toBeVisible();
     await expect(page.getByText(/Clauses dues|Sell-on owed|Cláusulas debidas|Cláusulas devidas|Долг по клаузулам|Weiterverkauf fällig/i)).toBeVisible();
@@ -312,7 +313,10 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
       buffer: Buffer.from(sampleExport, "utf8")
     });
     await expect(page.getByText(/vs RivalJSON/i)).toBeVisible();
+    await expect(page.getByText(/(Toi|You|Tú|Você|Ты|Du)\s+\d+\s+–\s+\d+\s+RivalJSON/i)).toBeVisible();
     await expect(page.getByText("3400", { exact: true })).toBeVisible();
+    await expect(page.getByText("(-150)", { exact: true })).toBeVisible();
+    await expect(page.getByText(/📅\s*(Carrière · 2025|Career · 2025|Carrera · 2025|Carreira · 2025|Карьера · 2025|Karriere · 2025)/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
     await page.getByRole("button", { name: /Fermer comparateur|Close comparator|Cerrar comparador|Fechar comparador|Закрыть сравнение|Vergleich schließen/i }).click();
     await expect(page.getByText(/vs RivalJSON/i)).toHaveCount(0);

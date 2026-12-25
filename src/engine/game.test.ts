@@ -90,6 +90,7 @@ import { buildPreMatchPressOutcome } from "./matchRoomEngine";
 import {
   activateCaptainRosterGoal,
   activateDuoCareerPact,
+  buildAnnualSeasonSnapshot,
   buildCareerJsonExport,
   buildCareerMarkdownReport,
   buildCareerEconomySummary,
@@ -4892,5 +4893,78 @@ describe("QA Red-Team Regression Guards", () => {
       captainRosterGoal: { kind: "matches", target: 99, baselineMatches: 5, monthKey: "2026-04", claimed: false }
     });
     expect(loadFromSlot(2)?.captainRosterGoal?.target).toBe(10);
+  });
+
+  it("Lots HJ-HN (r79): strict JSON primitive types, BiDi/BOM strip, Math.floor parity & buildAnnualSeasonSnapshot", () => {
+    const base = createNewCareer({ name: "SnapPro", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    // 1. Reject invalid primitive types in parseCareerJsonExport (incl. invisible-only name)
+    const badTypes = [
+      JSON.stringify({ schema: "cs2-life-sim-career-export-v1", identity: { name: null }, career: { elo: 2000 }, economy: { netMercatoBalance: 0 } }),
+      JSON.stringify({ schema: "cs2-life-sim-career-export-v1", identity: { name: "   " }, career: { elo: 2000 }, economy: { netMercatoBalance: 0 } }),
+      JSON.stringify({ schema: "cs2-life-sim-career-export-v1", identity: { name: "\u2060\uFEFF" }, career: { elo: 2000 }, economy: { netMercatoBalance: 0 } }),
+      JSON.stringify({ schema: "cs2-life-sim-career-export-v1", identity: { name: "Ok" }, career: { elo: "bad" }, economy: { netMercatoBalance: 0 } }),
+      JSON.stringify({ schema: "cs2-life-sim-career-export-v1", identity: { name: "Ok" }, career: { elo: 2000 }, economy: { netMercatoBalance: null } })
+    ];
+    for (const payload of badTypes) {
+      const res = parseCareerJsonExport(payload);
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.error).toBe("invalid_types");
+    }
+
+    // 2. Strip \u061C, \u2060-\u2064, \uFEFF, \u00AD + Math.floor parity + zero -0 leak
+    const trickyRaw = '{"schema":"cs2-life-sim-career-export-v1","identity":{"name":"\\uFEFFAl\\u061Cex\\u2060\\u00ADPro","team":"Vitality","year":2026.9},"career":{"elo":3200.9,"rating":1.25,"majorsWon":1.8},"economy":{"careerPeakSalary":15000.7,"biggestBuyoutPaid":400000.9,"netMercatoBalance":-0,"captainGoalsCompleted":2.6}}';
+    const parsedTricky = parseCareerJsonExport(trickyRaw);
+    expect(parsedTricky.ok).toBe(true);
+    if (parsedTricky.ok) {
+      expect(parsedTricky.data.name).toBe("AlexPro");
+      expect(parsedTricky.data.year).toBe(2026);
+      expect(parsedTricky.data.elo).toBe(3200);
+      expect(parsedTricky.data.majorsWon).toBe(1);
+      expect(parsedTricky.data.captainGoalsCompleted).toBe(2);
+      expect(Object.is(parsedTricky.data.netMercatoBalance, 0)).toBe(true);
+    }
+    const negFloor = parseCareerJsonExport(JSON.stringify({
+      schema: "cs2-life-sim-career-export-v1",
+      identity: { name: "Neg" },
+      career: { elo: 2000 },
+      economy: { netMercatoBalance: -1.2 }
+    }));
+    expect(negFloor.ok).toBe(true);
+    if (negFloor.ok) expect(negFloor.data.netMercatoBalance).toBe(-2);
+
+    // 3. buildAnnualSeasonSnapshot (separate Majors/S-Tier, year clamped, free agent fallback, zero NaN)
+    const snap = buildAnnualSeasonSnapshot({
+      ...base,
+      year: 2026,
+      matchesPlayed: 20,
+      wins: 14,
+      ratingSum: 24.4,
+      majorsWon: 1,
+      sTierWins: 2,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 12_000, yearsTotal: 2,
+        monthsLeft: 18, monthsPlayed: 6, matchesInTeam: 20, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: []
+      },
+      mercatoHistory: [
+        { id: "m1", year: 2026, month: 1, mode: "buyout", summary: "Buy" },
+        { id: "m2", year: 2026, month: 2, mode: "ai_trade", summary: "AI" },
+        { id: "m3", year: 2025, month: 5, mode: "sell", summary: "Old" }
+      ]
+    });
+    expect(snap.winratePct).toBe(70);
+    expect(snap.avgRating).toBe(1.22);
+    expect(snap.majorsWon).toBe(1);
+    expect(snap.sTierWins).toBe(2);
+    expect(snap.mercatoDealsThisYear).toBe(1);
+    expect(snap.capPct).toBeGreaterThan(0);
+
+    const freeSnap = buildAnnualSeasonSnapshot({ ...base, year: 9999, contract: null, matchesPlayed: 0, wins: 0 });
+    expect(freeSnap.year).toBe(2099);
+    expect(freeSnap.winratePct).toBe(0);
+    expect(freeSnap.capPct).toBe(0);
+    expect(freeSnap.avgRating).toBe(0);
+    expect(Number.isFinite(freeSnap.salaryCap)).toBe(true);
   });
 });

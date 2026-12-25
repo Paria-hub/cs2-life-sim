@@ -3052,7 +3052,7 @@ const MAX_CAREER_JSON_BYTES = 65_536;
 function cleanPlainString(raw: unknown, fallback: string, maxLen: number): string {
   if (typeof raw !== "string") return fallback;
   const cleaned = raw
-    .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "")
+    .replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u2800\u3164\uFEFF\uFFA0]/g, "")
     .trim()
     .slice(0, maxLen);
   return cleaned || fallback;
@@ -3060,7 +3060,8 @@ function cleanPlainString(raw: unknown, fallback: string, maxLen: number): strin
 
 function clampFiniteInt(raw: unknown, fallback: number, min: number, max: number): number {
   if (typeof raw !== "number" || !Number.isFinite(raw)) return fallback;
-  return Math.max(min, Math.min(max, Math.round(raw)));
+  const v = Math.max(min, Math.min(max, Math.floor(raw)));
+  return v === 0 ? 0 : v;
 }
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
@@ -3092,6 +3093,16 @@ export function parseCareerJsonExport(
   if (!identity || !career || !economy || !hasOwn(identity, "name") || !hasOwn(career, "elo") || !hasOwn(economy, "netMercatoBalance")) {
     return { ok: false, error: "missing_sections" };
   }
+  if (
+    typeof identity.name !== "string" ||
+    cleanPlainString(identity.name, "", 24).length === 0 ||
+    typeof career.elo !== "number" ||
+    !Number.isFinite(career.elo) ||
+    typeof economy.netMercatoBalance !== "number" ||
+    !Number.isFinite(economy.netMercatoBalance)
+  ) {
+    return { ok: false, error: "invalid_types" };
+  }
   const rawRating = hasOwn(career, "rating") ? career.rating : 0;
   const rating = typeof rawRating === "number" && Number.isFinite(rawRating)
     ? Math.max(0, Math.min(5, Number(rawRating.toFixed(2))))
@@ -3100,18 +3111,63 @@ export function parseCareerJsonExport(
   return {
     ok: true,
     data: {
-      name: cleanPlainString(hasOwn(identity, "name") ? identity.name : "", "Rival", 24),
+      name: cleanPlainString(identity.name, "Rival", 24),
       team: cleanPlainString(hasOwn(identity, "team") ? identity.team : "", "—", 48),
       role: cleanPlainString(hasOwn(identity, "role") ? identity.role : "", "Entry", 16),
       year: clampFiniteInt(hasOwn(identity, "year") ? identity.year : 2026, 2026, 2012, 2099),
-      elo: clampFiniteInt(hasOwn(career, "elo") ? career.elo : 0, 0, 0, 10_000),
+      elo: clampFiniteInt(career.elo, 0, 0, 10_000),
       rating,
       majorsWon: clampFiniteInt(hasOwn(career, "majorsWon") ? career.majorsWon : 0, 0, 0, 200),
       careerPeakSalary: clampFiniteInt(hasOwn(economy, "careerPeakSalary") ? economy.careerPeakSalary : 0, 0, 0, 5_000_000),
       biggestBuyoutPaid: clampFiniteInt(hasOwn(economy, "biggestBuyoutPaid") ? economy.biggestBuyoutPaid : 0, 0, 0, 50_000_000),
-      netMercatoBalance: clampFiniteInt(hasOwn(economy, "netMercatoBalance") ? economy.netMercatoBalance : 0, 0, -500_000_000, 500_000_000),
+      netMercatoBalance: clampFiniteInt(economy.netMercatoBalance, 0, -500_000_000, 500_000_000),
       captainGoalsCompleted: clampFiniteInt(hasOwn(economy, "captainGoalsCompleted") ? economy.captainGoalsCompleted : 0, 0, 0, 500)
     }
+  };
+}
+
+export interface AnnualSeasonSnapshot {
+  year: number;
+  matchesPlayed: number;
+  wins: number;
+  winratePct: number;
+  avgRating: number;
+  currentSalary: number;
+  salaryCap: number;
+  capPct: number;
+  majorsWon: number;
+  sTierWins: number;
+  mercatoDealsThisYear: number;
+}
+
+export function buildAnnualSeasonSnapshot(state: PlayerState): AnnualSeasonSnapshot {
+  const year = typeof state.year === "number" && Number.isFinite(state.year)
+    ? Math.max(2012, Math.min(2099, Math.floor(state.year)))
+    : 2026;
+  const matchesPlayed = Math.round(safeNonNegFinite(state.matchesPlayed));
+  const wins = Math.min(matchesPlayed, Math.round(safeNonNegFinite(state.wins)));
+  const winratePct = matchesPlayed > 0 ? Math.round((wins / matchesPlayed) * 100) : 0;
+  const rawRating = getCareerRating(state);
+  const avgRating = matchesPlayed > 0 && Number.isFinite(rawRating) ? Number(Math.max(0, rawRating).toFixed(2)) : 0;
+  const currentSalary = Math.round(safeNonNegFinite(state.contract?.salary));
+  const tier = state.contract?.tier ?? 3;
+  const majorsWon = Math.round(safeNonNegFinite(state.majorsWon));
+  const sTierWins = Math.round(safeNonNegFinite(state.sTierWins));
+  const salaryCap = getStructureSalaryCap(tier, year, majorsWon, sTierWins);
+  const capPct = salaryCap > 0 && currentSalary > 0 ? Math.min(999, Math.round((currentSalary / salaryCap) * 100)) : 0;
+  const mercatoDealsThisYear = (state.mercatoHistory ?? []).filter((m) => m.year === year && m.mode !== "ai_trade").length;
+  return {
+    year,
+    matchesPlayed,
+    wins,
+    winratePct,
+    avgRating,
+    currentSalary,
+    salaryCap,
+    capPct,
+    majorsWon,
+    sTierWins,
+    mercatoDealsThisYear
   };
 }
 

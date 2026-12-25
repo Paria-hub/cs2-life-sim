@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r78";
+export const PATCH_REVISION = "2026-12-26-r79";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Verdict Face-à-Face JSON, Snapshot Carrière & Typage Strict : Le comparateur JSON affiche désormais le score global (ex. Toi 4 – 3 Rival), les deltas (+200, -0.08) et des couleurs vert/rouge ; nouvelle mini-carte 📅 Carrière · ${year} (winrate, rating, salaire/cap, Majors/S-Tier séparés & mouvements de l'année) dans HoF et Structure ; validation stricte des types primitifs à l'import JSON + retrait BiDi complet + Math.floor strict (zéro -0) ; HofTab conservé dans le bundle principal pour résilience PWA hors-ligne 100 %.",
+        "JSON Face-to-Face Verdict, Career Snapshot & Strict Types: The JSON comparator now displays the overall score (e.g. You 4 – 3 Rival), numeric deltas (+200, -0.08) and win/loss coloring; new 📅 Career · ${year} card (winrate, rating, salary/cap, separate Majors/S-Tier & moves this year) in HoF and Structure; strict primitive type validation, full BiDi stripping & Math.floor parity on JSON import (no -0); HofTab kept in main bundle for 100% offline PWA resilience.",
+        "Veredicto JSON Cara a Cara, Resumen Carrera y Tipos Estrictos: El comparador JSON muestra el marcador global, deltas y colores verde/rojo; nueva tarjeta 📅 Carrera · ${year} en HoF y Structure (Majors/S-Tier separados); validación estricta de tipos y Math.floor en import JSON; HofTab incluido para soporte PWA offline 100%.",
+        "Veredito JSON Frente a Frente, Resumo Carreira e Tipos Estritos: O comparador JSON mostra placar geral, deltas e cores verde/vermelho; novo cartão 📅 Carreira · ${year} no HoF e Structure (Majors/S-Tier separados); validação estrita de tipos e Math.floor no import JSON; HofTab incluído para resiliência PWA offline 100%.",
+        "Счёт сравнения JSON, Сводка карьеры и строгие типы: Сравнение JSON теперь показывает общий счёт, разницу (дельты) и зелёную/красную подсветку; новая карточка 📅 Карьера · ${year} в HoF и Structure (Majors и S-Tier раздельно); строгая проверка типов и Math.floor при импорте JSON; HofTab остаётся в основном бандле для 100% офлайн-PWA.",
+        "JSON-Vergleichsscore, Karriere-Snapshot & strikte Typen: Der JSON-Vergleich zeigt jetzt Gesamtscore, Deltas & Grün/Rot-Färbung; neue Karte 📅 Karriere · ${year} in HoF & Structure (Majors/S-Tier getrennt); strikte Typprüfung & Math.floor beim JSON-Import; HofTab bleibt im Hauptbundle für 100% Offline-PWA-Stabilität."
+      ),
       item(
         "new",
         "Filtre Presse 𝕏 Pulse, Série de Leadership Capitaine & Comparateur JSON : Nouveau filtre Presse dans 𝕏 Pulse (conférences @HLTVPress, Nemesis & HLTV) ; compteur cumulatif d'objectifs capitaine avec badge 🎖️ Leader Exemplaire à 3 réussites (+10% bonus budget org) ; nouveau bouton 📤 Comparer JSON dans HoF pour importer en sécurité un export et comparer deux carrières face à face ; révocation différée 1s sur l'export .md.",
