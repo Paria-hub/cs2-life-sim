@@ -6,7 +6,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 6;
+export const CURRENT_SCHEMA_VERSION = 7;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -167,6 +167,15 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
       captainMovesCount: typeof raw.captainMovesCount === "number" ? raw.captainMovesCount : 0,
       nemesisNames: Array.isArray(raw.nemesisNames) ? raw.nemesisNames : [],
       schemaVersion: 6
+    })
+  },
+  {
+    fromVersion: 6,
+    toVersion: 7,
+    migrate: (raw) => ({
+      ...raw,
+      lastTryoutMonthKey: typeof raw.lastTryoutMonthKey === "string" ? raw.lastTryoutMonthKey : undefined,
+      schemaVersion: 7
     })
   }
 ];
@@ -922,6 +931,7 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
     loyaltyBonusYear: typeof raw.loyaltyBonusYear === "number" ? safeInt(raw.loyaltyBonusYear, 2013, 2013, 2100) : undefined,
     watchPartyMonthKey: typeof raw.watchPartyMonthKey === "string" ? raw.watchPartyMonthKey.slice(0, 12) : undefined,
     lastCaptainMoveKey: typeof raw.lastCaptainMoveKey === "string" ? raw.lastCaptainMoveKey.slice(0, 12) : undefined,
+    lastTryoutMonthKey: typeof raw.lastTryoutMonthKey === "string" ? raw.lastTryoutMonthKey.slice(0, 12) : undefined,
     captainMovesCount: typeof raw.captainMovesCount === "number" ? safeInt(raw.captainMovesCount, 0, 0, 200) : 0,
     nemesisNames: Array.isArray(raw.nemesisNames)
       ? (raw.nemesisNames as unknown[])

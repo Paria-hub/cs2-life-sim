@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r59";
+export const PATCH_REVISION = "2026-12-26-r60";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Team Chemistry 2.0, Dialogues Critiques, MatchRoom V3 & Migrations v6 : Cohésion dynamique, Score d'Attitude & Bench/Kick de Star (+ Rédemption), Drops Gear Signature (fonds vérifiés), Clutches 1v3/1v4 & Aces live, Top 20 HLTV d'ère, Autographes/Souvenirs, migration v6 F5 sans perte, bundle < 400 Ko et verrou maintenu sur Difficile / Coach / 5 Défis Carrières.",
-        "Team Chemistry 2.0, Critical Dialogues, MatchRoom V3 & v6 Migrations: Dynamic chemistry, Attitude Score & Star Bench/Kick (+ Redemption), Signature Gear Drops (funds gated), live 1v3/1v4 Clutches & Aces, era-bounded HLTV Top 20, Autographs/Souvenirs, lossless v6 F5 migration, bundle < 400 KB & Hard / Coach / 5 Career Challenges kept locked.",
-        "Team Chemistry 2.0, Diálogos Críticos, MatchRoom V3 y Migración v6: Química dinámica, Actitud y Bench/Kick de estrella, Drops Signature, Clutches/Aces live, Top 20 HLTV, Autógrafos/Souvenirs, migración v6 F5, bundle < 400 KB y Difícil / Coach / 5 Desafíos bloqueados.",
-        "Team Chemistry 2.0, Diálogos Críticos, MatchRoom V3 e Migração v6: Química dinâmica, Atitude e Bench/Kick de estrela, Drops Signature, Clutches/Aces ao vivo, Top 20 HLTV, Autógrafos/Souvenirs, migração v6 F5, bundle < 400 KB e Difícil / Coach / 5 Desafios bloqueados.",
-        "Team Chemistry 2.0, Критические Диалоги, MatchRoom V3 и Миграция v6: Динамическая химия, Отношение и Бенч/Кик звезды, именной мерч, клатчи/эйсы, Топ-20 HLTV, Автографы/Сувениры, миграция v6, бандл < 400 КБ и блокировка Сложного / Тренера / 5 челленджей.",
-        "Team Chemistry 2.0, Kritische Dialoge, MatchRoom V3 & v6-Migration: Dynamische Chemie, Attitude & Star-Bench/Kick, Signature-Drops, Live-Clutches/Aces, Ära-Top-20, Autogramme/Souvenirs, verlustfreie v6-Migration, Bundle < 400 KB & Schwer / Coach / 5 Challenges gesperrt."
+        "Rivalités Nemesis, Veto Intelligent, Frise Chronologique & Migrations v7 : Bandeau ⚔️ RIVALITÉ ACTIVE face aux ex-coéquipiers kickés/tradés (+2 Rép / +400 Fans & taunt 𝕏 Pulse) ; winrate personnel affiché sur chaque map en Veto MatchRoom et Major Bracket ; Frise Chronologique année par année dans HoF ; cooldown mensuel Tryout après échec, Watch Party adaptée au calendrier du mois, migration v7 F5 sans perte, bundle < 400 Ko et verrou maintenu sur Difficile / Coach / 5 Défis Carrières.",
+        "Active Nemesis Rivalries, Smart Veto, Career Timeline & v7 Migrations: ⚔️ ACTIVE RIVALRY banner vs kicked/traded teammates (+2 Rep / +400 Fans & 𝕏 Pulse taunt); personal map winrate shown in MatchRoom & Major Bracket Veto; year-by-year Career Timeline in HoF; monthly Tryout fail cooldown, event-aware Watch Party, lossless v7 F5 migration, bundle < 400 KB & Hard / Coach / 5 Career Challenges kept locked.",
+        "Rivalidades Némesis, Veto Inteligente, Línea de Tiempo y Migración v7: Banner ⚔️ RIVALIDAD ACTIVA contra excompañeros (+2 Rep / +400 Fans); winrate personal por mapa en Veto; Línea de tiempo anual en HoF; cooldown mensual Tryout, Watch Party adaptada al calendario, migración v7 F5 y Difícil / Coach / 5 Desafíos bloqueados.",
+        "Rivalidades Nêmesis, Veto Inteligente, Linha do Tempo e Migração v7: Banner ⚔️ RIVALIDADE ATIVA contra ex-colegas (+2 Rep / +400 Fans); winrate pessoal por mapa no Veto; Linha do tempo anual no HoF; cooldown mensal Tryout, Watch Party do calendário, migração v7 F5 e Difícil / Coach / 5 Desafios bloqueados.",
+        "Соперничества Немезиды, Умное Вето, Хронология Карьеры и Миграция v7: Баннер ⚔️ АКТИВНОЕ СОПЕРНИЧЕСТВО (+2 Реп / +400 Фанатов); винрейт карт прямо в Veto; годовая хронология в Зале славы; кулдаун трай-аутов, Watch Party по календарю, миграция v7 и блокировка Сложного / Тренера / 5 челленджей.",
+        "Nemesis-Rivalitäten, Smart-Veto, Karriere-Timeline & v7-Migration: ⚔️ AKTIVE RIVALITÄT-Banner (+2 Rep / +400 Fans); persönliche Map-Winrate im Veto; jährliche Karriere-Timeline im HoF; monatlicher Tryout-Cooldown, Event-Watch-Party, verlustfreie v7-Migration & Schwer / Coach / 5 Challenges gesperrt."
       )
     ]
   },

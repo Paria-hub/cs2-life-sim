@@ -69,9 +69,12 @@ import {
 } from "./orgOwnerEngine";
 import { ACHIEVEMENT_DEFS, syncAchievements } from "./achievementsEngine";
 import {
+  applyNemesisRivalryOutcome,
+  buildCareerTimelineEntries,
   buildShareableCareerSummary,
   claimAnnualLoyaltyBonus,
   executeCaptainRosterMove,
+  findActiveNemesisRivalry,
   getCaptainQuarterKey,
   hostMajorWatchParty,
   playTryoutMatch,
@@ -2456,11 +2459,11 @@ describe("QA Red-Team Regression Guards", () => {
     // F5 v5 round-trip + v4 -> v6 migration check
     saveToSlot(2, souvDrop.next);
     const loadedV5 = loadFromSlot(2)!;
-    expect(loadedV5.schemaVersion).toBe(6);
+    expect(loadedV5.schemaVersion).toBe(7);
     expect(loadedV5.signatureDrop?.itemName).toContain("StarTop");
     expect(loadedV5.playerAutographs).toHaveLength(1);
     const migratedV4 = migrateRawSaveRecord({ schemaVersion: 4, name: "OldV4" });
-    expect(migratedV4.schemaVersion).toBe(6);
+    expect(migratedV4.schemaVersion).toBe(7);
     expect(migratedV4.attitudeScore).toBe(78);
   });
 
@@ -2560,14 +2563,71 @@ describe("QA Red-Team Regression Guards", () => {
       expect(bm.next.activeMajorBracket?.matches.at(-1)?.roundLabel).toContain("Mirage");
     }
 
-    // LOT DO: v5 -> v6 migration & F5 round-trip
+    // LOT DO: v5 -> v7 migration & F5 round-trip
     saveToSlot(2, badMove.next);
     const reloadedV6 = loadFromSlot(2)!;
-    expect(reloadedV6.schemaVersion).toBe(6);
+    expect(reloadedV6.schemaVersion).toBe(7);
     expect(reloadedV6.nemesisNames).toContain("ropz");
     expect(reloadedV6.captainMovesCount).toBe(1);
     const migratedV5 = migrateRawSaveRecord({ schemaVersion: 5, name: "OldV5" });
-    expect(migratedV5.schemaVersion).toBe(6);
+    expect(migratedV5.schemaVersion).toBe(7);
     expect(migratedV5.nemesisNames).toEqual([]);
+  });
+
+  it("Lots DP-DT (r60): Nemesis rivalries, Tryout monthly cooldown, event Watch Party, Career Timeline & v7 migration", () => {
+    const base = createNewCareer({ name: "RivalPro", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const stateNem: PlayerState = {
+      ...base,
+      ap: 6,
+      elo: 2600,
+      fans: 2000,
+      stats: { ...base.stats, rep: 40 },
+      nemesisNames: ["ropz"],
+      namedMvpMedals: [{ year: 2026, eventName: "IEM Cologne", rating: 1.31 }],
+      majorStickers: [{ year: 2026, majorName: "CS Major 2026", team: "Team Vitality", rarity: "Gold", passiveIncome: 120, monthsLeft: 6 }],
+      captainRank: true
+    };
+
+    // LOT DP: Nemesis rivalry detection (exact roster match only when opponent provided) & win bonus
+    const riv = findActiveNemesisRivalry(stateNem, "Team Vitality");
+    expect(riv?.rivalName).toBe("ropz");
+    expect(findActiveNemesisRivalry(stateNem, "Team Spirit")).toBeNull();
+    const rivWin = applyNemesisRivalryOutcome(stateNem, "ropz", true);
+    expect(rivWin.next.fans).toBe(2400);
+    expect(rivWin.next.stats.rep).toBe(42);
+    expect(rivWin.taunt).toContain("ropz");
+    expect(rivWin.next.socialFeed?.[0]?.category).toBe("drama");
+
+    // LOT DQ: Failed Tryout locks same-month retry via lastTryoutMonthKey
+    const trStart = startProTryout({ ...base, ap: 6, elo: 2500, contract: null, attitudeScore: 80 }, "Team Vitality");
+    expect(trStart.ok).toBe(true);
+    const f1 = playTryoutMatch(trStart.next, () => 0.99);
+    const f2 = playTryoutMatch(f1.next, () => 0.99);
+    const f3 = playTryoutMatch(f2.next, () => 0.99);
+    expect(f3.finished).toBe(true);
+    expect(f3.signed).toBe(false);
+    expect(f3.next.lastTryoutMonthKey).toBeDefined();
+    expect(startProTryout(f3.next, "Team Vitality").ok).toBe(false);
+
+    // LOT DQ: Watch Party adapts message to current month event or fallback
+    const wp = hostMajorWatchParty({ ...stateNem, month: 0 }, () => 0.5);
+    expect(wp.ok).toBe(true);
+    expect(wp.msg).toContain("Watch Party");
+
+    // LOT DR: Year-by-year Career Timeline includes titles & Captain milestone
+    const timeline = buildCareerTimelineEntries(stateNem);
+    expect(timeline.length).toBeGreaterThanOrEqual(1);
+    expect(timeline[0]!.titles).toContain("MVP IEM Cologne");
+    expect(timeline[0]!.titles).toContain("Major CS Major 2026");
+    expect(timeline[0]!.milestones.some((m) => m.includes("Capitaine"))).toBe(true);
+
+    // LOT DT: v6 -> v7 migration & F5 round-trip
+    saveToSlot(2, f3.next);
+    const reloadedV7 = loadFromSlot(2)!;
+    expect(reloadedV7.schemaVersion).toBe(7);
+    expect(reloadedV7.lastTryoutMonthKey).toBe(f3.next.lastTryoutMonthKey);
+    const migratedV6 = migrateRawSaveRecord({ schemaVersion: 6, name: "OldV6", lastTryoutMonthKey: "2026-01" });
+    expect(migratedV6.schemaVersion).toBe(7);
+    expect(migratedV6.lastTryoutMonthKey).toBe("2026-01");
   });
 });

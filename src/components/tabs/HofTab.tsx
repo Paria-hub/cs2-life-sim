@@ -4,7 +4,7 @@ import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
-import { buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
+import { buildCareerTimelineEntries, buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
@@ -379,6 +379,53 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
           </div>
         </div>
       )}
+
+      {/* LOT DR — Year-by-Year Career Timeline */}
+      {(() => {
+        const timelineRows = buildCareerTimelineEntries(state);
+        if (timelineRows.length === 0) return null;
+        return (
+          <div className="schedule-box" style={{ marginBottom: 14, minWidth: 0, overflowX: "hidden" }}>
+            <strong style={{ display: "block", marginBottom: 6 }}>📅 Frise Chronologique de Carrière</strong>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {timelineRows.map((row) => (
+                <div
+                  key={row.year}
+                  className="row"
+                  style={{
+                    fontSize: 11.5,
+                    padding: "6px 8px",
+                    flexWrap: "wrap",
+                    alignItems: "flex-start",
+                    gap: 6
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
+                    <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>{row.year}</span>
+                    <strong style={{ wordBreak: "break-word" }}>{row.team}</strong>
+                    <span className="muted">{row.role}</span>
+                    <span className="tag tag-ok" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>{row.rating.toFixed(2)} R</span>
+                  </div>
+                  {(row.titles.length > 0 || row.milestones.length > 0) && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0 }}>
+                      {row.titles.map((t, idx) => (
+                        <span key={`t-${row.year}-${idx}`} className="tag tag-gold" style={{ fontSize: 10 }}>
+                          🏆 {t}
+                        </span>
+                      ))}
+                      {row.milestones.map((ms, idx) => (
+                        <span key={`m-${row.year}-${idx}`} className="tag" style={{ fontSize: 10 }}>
+                          {ms}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* LOT AN — Comparateur de Carrière Ami & Badge Realism+ */}
       <div className="schedule-box" style={{ marginBottom: 14 }}>

@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { COACH_DEFS, getLocalLansForPlayer, ONLINE_CUPS, type LocalLanDef, type OnlineCupDef } from "../../data/tournamentsData";
-import { INTL_BOOTCAMPS, startIntlBootcamp } from "../../engine/realismMissionsExportEngine";
+import { computeMapPoolWinrates, INTL_BOOTCAMPS, startIntlBootcamp } from "../../engine/realismMissionsExportEngine";
+import { findActiveNemesisRivalry } from "../../engine/captainAndTryoutEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import {
@@ -40,6 +41,9 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [tacticalTimeout, setTacticalTimeout] = useState<boolean>(false);
   const activeCoachId = state.activeCoachId ?? null;
   const activeMapPool = getActiveMapPoolForDate(state.year, state.month);
+  const mapPoolWinrates = computeMapPoolWinrates(state);
+  const mapWinrateByName = new Map(mapPoolWinrates.map((m) => [m.map, m]));
+  const activeRivalry = findActiveNemesisRivalry(state);
 
   const activeCoach = COACH_DEFS.find((c) => c.id === activeCoachId) ?? null;
   const coachesUnlocked = state.elo >= COACH_MIN_ELO;
@@ -342,6 +346,13 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <div className="muted" style={{ fontSize: 12 }}>
               Phase Suisse (3W = Playoffs, 3L = Out) → Quarts, Demis, Finale BO3/BO5 avec Overtime MR3 & MVP/EVP.
             </div>
+            {activeRivalry && (
+              <div style={{ marginTop: 6 }}>
+                <span className="tag tag-ko" style={{ fontSize: 11 }}>
+                  ⚔️ Rivalité Active : {activeRivalry.rivalName}
+                </span>
+              </div>
+            )}
           </div>
           {(!state.activeMajorBracket || state.activeMajorBracket.stage === "done") ? (
             <button
@@ -366,11 +377,16 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 style={{ fontSize: 12, padding: "4px 6px", maxWidth: "100%" }}
               >
                 <option value="">🗺️ Map aléatoire</option>
-                {activeMapPool.map((mapName) => (
-                  <option key={mapName} value={mapName}>
-                    Pick: {mapName} (+3% win)
-                  </option>
-                ))}
+                {activeMapPool.map((mapName) => {
+                  const mr = mapWinrateByName.get(mapName);
+                  return (
+                    <option key={mapName} value={mapName}>
+                      {mr && mr.total > 0
+                        ? `Pick: ${mapName} (${mr.winrate}% • +3% win)`
+                        : `Pick: ${mapName} (+3% win)`}
+                    </option>
+                  );
+                })}
               </select>
               <label
                 style={{

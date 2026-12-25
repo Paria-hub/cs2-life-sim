@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
 import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
+import { applyNemesisRivalryOutcome, findActiveNemesisRivalry } from "../engine/captainAndTryoutEngine";
 import { computeTeamChemistryV2 } from "../engine/chemistryAndAttitudeEngine";
 import { canUseCheatToggle, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
+import { computeMapPoolWinrates } from "../engine/realismMissionsExportEngine";
 import { clamp } from "../engine/utils";
 import { isSoundEnabled, playArenaCue, playCsfx, toggleSound } from "../engine/sound";
 import { getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
@@ -19,7 +21,7 @@ import {
   type RoundHighlight
 } from "../engine/matchRoomEngine";
 import { stepSeededRng } from "../engine/seedRngEngine";
-import type { LangCode, MatchRecord, PlayerState } from "../types/game";
+import type { LangCode, MatchRecord, PlayerState, SocialPost } from "../types/game";
 
 interface Props {
   state: PlayerState;
@@ -41,6 +43,7 @@ interface Props {
     cheatMentalDelta?: number;
     scenarioRepDelta?: number;
     scenarioFanDelta?: number;
+    nemesisSocialPost?: SocialPost;
     interviewFx: { mental?: number; rep?: number; form?: number; attitudeDelta?: number };
   }) => void;
 }
@@ -82,7 +85,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const [timeoutUsed, setTimeoutUsed] = useState(false);
   const [timeoutRounds, setTimeoutRounds] = useState(0);
   const [liveHighlight, setLiveHighlight] = useState<RoundHighlight | null>(null);
+  const [rivalryTaunt, setRivalryTaunt] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
+  const activeRivalry = findActiveNemesisRivalry(state, hm.oppTeamName);
+  const mapStats = new Map(computeMapPoolWinrates(state).map((m) => [m.map, m]));
 
   // Mini-jeu timing
   const [cursor, setCursor] = useState(10);
@@ -129,6 +135,15 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     derbyLabel = hm.derbyLabel,
     highlights = trace?.highlights ?? hm.highlights
   ) => {
+    const nemOutcome = activeRivalry
+      ? applyNemesisRivalryOutcome(state, activeRivalry.rivalName, won)
+      : null;
+    const nemRepDelta = nemOutcome ? nemOutcome.next.stats.rep - state.stats.rep : 0;
+    const nemFanDelta = nemOutcome ? nemOutcome.next.fans - state.fans : 0;
+    if (nemOutcome) {
+      setRivalryTaunt(nemOutcome.taunt);
+      setLog((prev) => [nemOutcome.taunt, ...prev].slice(0, 6));
+    }
     pendingResultRef.current = {
       won,
       eloDelta,
@@ -139,8 +154,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       cheatSuspicionDelta: onCheatTick ? 0 : suspDelta,
       cheatHackDelta: onCheatTick ? 0 : hackDelta,
       cheatMentalDelta: onCheatTick ? 0 : mentalDelta,
-      scenarioRepDelta: accumRep,
-      scenarioFanDelta: accumFans,
+      scenarioRepDelta: accumRep + nemRepDelta,
+      scenarioFanDelta: accumFans + nemFanDelta,
+      nemesisSocialPost: nemOutcome?.next.socialFeed?.[0],
       interviewFx: {},
       record
     };
@@ -328,13 +344,18 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
         cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
         cheatHackDelta: onCheatTick ? 0 : accumHack,
         cheatMentalDelta: onCheatTick ? 0 : accumMental,
-        scenarioRepDelta: accumRep,
-        scenarioFanDelta: accumFans,
+        scenarioRepDelta: prev.scenarioRepDelta ?? accumRep,
+        scenarioFanDelta: prev.scenarioFanDelta ?? accumFans,
         interviewFx: fx
       });
       return;
     }
     const fin = simulateHeadlessMatchToEnd(hm, state, getRng());
+    const nemOutcome = activeRivalry
+      ? applyNemesisRivalryOutcome(state, activeRivalry.rivalName, fin.record.won)
+      : null;
+    const nemRepDelta = nemOutcome ? nemOutcome.next.stats.rep - state.stats.rep : 0;
+    const nemFanDelta = nemOutcome ? nemOutcome.next.fans - state.fans : 0;
     onComplete({
       won: fin.record.won,
       eloDelta: fin.eloDelta,
@@ -345,8 +366,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
       cheatHackDelta: onCheatTick ? 0 : accumHack,
       cheatMentalDelta: onCheatTick ? 0 : accumMental,
-      scenarioRepDelta: accumRep,
-      scenarioFanDelta: accumFans,
+      scenarioRepDelta: accumRep + nemRepDelta,
+      scenarioFanDelta: accumFans + nemFanDelta,
+      nemesisSocialPost: nemOutcome?.next.socialFeed?.[0],
       interviewFx: fx,
       record: fin.record
     });
@@ -365,6 +387,21 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
 
   return (
     <div className="schedule-box" style={{ borderColor: "var(--accent)", marginBottom: 14 }}>
+      {activeRivalry && (
+        <div
+          className="row"
+          style={{
+            marginBottom: 8,
+            padding: "5px 10px",
+            fontSize: 12,
+            borderColor: "var(--red)",
+            background: "rgba(239, 68, 68, 0.12)"
+          }}
+          role="status"
+        >
+          <strong>⚔️ RIVALITÉ ACTIVE : vs {activeRivalry.rivalName} (+2 Rép / +400 Fans si victoire)</strong>
+        </div>
+      )}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <strong>🎮 MATCH ROOM 5v5 [{eraRules.engineLabel} {eraRules.format}] — {pickedMap} ({side}) • {us} : {them}</strong>
@@ -512,9 +549,20 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
         <div>
           <div className="muted" style={{ marginBottom: 6 }}><strong>Veto Lobby King</strong> — {isFr ? "clique sur une map à bannir :" : "click a map to ban:"}</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {remainingMaps.map((m) => (
-              <button key={m} className="btn btn-danger btn-sm" onClick={() => banMap(m)}>BAN {m}</button>
-            ))}
+            {remainingMaps.map((m) => {
+              const stats = mapStats.get(m);
+              const hasStats = Boolean(stats && stats.total > 0);
+              return (
+                <button
+                  key={m}
+                  className="btn btn-danger btn-sm"
+                  style={{ whiteSpace: "normal" }}
+                  onClick={() => banMap(m)}
+                >
+                  BAN {m}{hasStats ? ` (${stats!.winrate}%)` : ""}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -604,6 +652,20 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
           <strong style={{ color: us > them ? "var(--green)" : "var(--red)" }}>
             {us > them ? (isFr ? "🏆 VICTOIRE" : "🏆 VICTORY") : (isFr ? "💔 DÉFAITE" : "💔 DEFEAT")} {us} – {them} ({pickedMap})
           </strong>
+          {rivalryTaunt && (
+            <div
+              className="row"
+              style={{
+                marginTop: 6,
+                padding: "5px 10px",
+                fontSize: 12,
+                borderColor: "var(--red)",
+                background: "rgba(239, 68, 68, 0.1)"
+              }}
+            >
+              {rivalryTaunt}
+            </div>
+          )}
           {highlights.length > 0 && (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
               {highlights.map((hl, idx) => (

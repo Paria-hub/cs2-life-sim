@@ -1076,7 +1076,7 @@ export function App() {
                   commit(bannedState, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
-                onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, interviewFx }) => {
+                onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, nemesisSocialPost, interviewFx }) => {
                   const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
@@ -1140,6 +1140,9 @@ export function App() {
                     recentMatches: [record, ...state.recentMatches].slice(0, 14)
                   }, "match", 1);
                   let finalState = derbyLabel ? applyDerbyOutcome(withMatchMission, derbyLabel, won) : withMatchMission;
+                  if (nemesisSocialPost) {
+                    finalState = { ...finalState, socialFeed: appendSocialPosts(finalState.socialFeed, [nemesisSocialPost]) };
+                  }
                   const matchHighlights = highlights.length > 0 ? highlights : (replayTrace?.highlights ?? []);
                   if (matchHighlights.length > 0) {
                     const dateStr = `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`;

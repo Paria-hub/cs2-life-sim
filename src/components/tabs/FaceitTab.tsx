@@ -6,6 +6,7 @@ import { isFplEligible, playFplMatch } from "../../engine/proCareerEngine";
 import { reviewOverwatchCase } from "../../engine/overwatchAndUpgradesEngine";
 import { getTrustFactorStatus } from "../../engine/prestigePerksEngine";
 import { analyzeLastMatchReplay } from "../../engine/replayAnalysisEngine";
+import { findActiveNemesisRivalry } from "../../engine/captainAndTryoutEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -144,6 +145,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
   const activeQueue = QUEUE_OPTIONS.find((q) => q.id === queueMode) ?? QUEUE_OPTIONS[0]!;
   const playDisabled = state.ap <= 0 || state.stats.energy < 16;
   const currentLadder = getCurrentLadderStep(state.elo);
+  const rivalry = state.nemesisNames && state.nemesisNames.length > 0 ? findActiveNemesisRivalry(state) : null;
 
   const handleSelectMode = (option: QueueOption) => {
     setQueueMode(option.id);
@@ -187,6 +189,26 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {/* LOT DP — Active Nemesis Rivalry Banner */}
+      {rivalry && (
+        <div
+          className="card"
+          style={{
+            padding: "8px 12px",
+            borderColor: "rgba(239, 68, 68, 0.55)",
+            background: "rgba(239, 68, 68, 0.08)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 6,
+            fontSize: 12
+          }}
+        >
+          <strong>⚔️ RIVALITÉ ACTIVE : {rivalry.rivalName} (+2 Rép / +400 Fans en jeu)</strong>
+        </div>
+      )}
+
       {/* LOT AZ — Overwatch Demo Review */}
       <div className="card" style={{ padding: "10px 14px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>

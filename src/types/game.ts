@@ -401,6 +401,7 @@ export interface PlayerState {
   captainMovesCount?: number;
   nemesisNames?: string[];
   teamCoachName?: string;
+  lastTryoutMonthKey?: string;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";

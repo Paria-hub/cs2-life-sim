@@ -8,6 +8,7 @@ import { activateVipFanClub, dropTeamMerchBatch } from "../../engine/merchAndFan
 import { runCharityShowmatch } from "../../engine/charityAndPortfolioEngine";
 import { claimTwitchPartnerPayout } from "../../engine/replayAnalysisEngine";
 import { hostMajorWatchParty } from "../../engine/captainAndTryoutEngine";
+import { getFullYearEvents } from "../../data/eventCalendar";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
 interface Props {
@@ -125,6 +126,11 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     state.completedSponsors.includes(s.id)
   ).length;
   const allSponsorsDone = completedSponsorCount === CS_SPONSORS.length;
+  const activeWatchPartyEvents = getFullYearEvents(state.year).filter(
+    (e) => e.month === state.month && (e.category === "major" || e.category === "stier")
+  );
+  const watchPartyEventName = activeWatchPartyEvents[0]?.name ?? "Match de la Semaine";
+  const isMajorWatchParty = activeWatchPartyEvents.length > 0;
 
   const publishVideo = (v: VideoType) => {
     if (videosLeft <= 0) {
@@ -386,9 +392,11 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div style={{ minWidth: 0 }}>
-            <h3 style={{ margin: 0, fontSize: 14 }}>📺 Watch Party Major / S-Tier (1x/mois • -1 AP)</h3>
+            <h3 style={{ margin: 0, fontSize: 14 }}>📺 Watch Party — {watchPartyEventName} (1x/mois • -1 AP)</h3>
             <div className="muted" style={{ fontSize: 11.5 }}>
-              Commente les playoffs en live : boost subs YT/Twitch, fans &amp; revenus pub.
+              {isMajorWatchParty
+                ? `Événement du mois actif (${watchPartyEventName}) : boost subs YT/Twitch, fans & revenus pub.`
+                : "Aucun Major / S-Tier ce mois — Watch Party Match de la Semaine (subs YT/Twitch, fans & pub)."}
             </div>
           </div>
           <button

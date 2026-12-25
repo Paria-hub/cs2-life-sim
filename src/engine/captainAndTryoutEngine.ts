@@ -1,3 +1,4 @@
+import { getFullYearEvents } from "../data/eventCalendar";
 import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getTeamRosterForYear } from "../data/rostersByEra";
 import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
@@ -262,6 +263,10 @@ export function startProTryout(
 ): { ok: boolean; next: PlayerState; msg: string } {
   if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée." };
   if (state.pendingTryout) return { ok: false, next: state, msg: "Un Tryout est déjà en cours !" };
+  const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  if (state.lastTryoutMonthKey === currentMonthKey) {
+    return { ok: false, next: state, msg: "Cooldown : déjà un Tryout tenté ce mois-ci. Réessaie le mois prochain." };
+  }
   if (state.contract && state.contract.tier === 1) {
     return { ok: false, next: state, msg: "Déjà sous contrat Tier 1 !" };
   }
@@ -333,7 +338,8 @@ export function playTryoutMatch(
         ...state,
         ap: state.ap - 1,
         rngStep: (state.rngStep ?? 0) + 1,
-        pendingTryout: null
+        pendingTryout: null,
+        lastTryoutMonthKey: `${state.year}-${String(state.month + 1).padStart(2, "0")}`
       },
       msg: `Tryout ${tr.teamName} non concluant (${wins}W/3, ${avgR.toFixed(2)} R moy.) — continue le grind !`
     };
@@ -426,9 +432,14 @@ export function hostMajorWatchParty(
   }
   if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis." };
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 17);
-  const subsGain = randIntWithRng(rng, 120, 260);
-  const fansGain = randIntWithRng(rng, 600, 1500);
-  const adCash = randIntWithRng(rng, 80, 240);
+  const activeEvents = getFullYearEvents(state.year).filter(
+    (e) => e.month === state.month && (e.category === "major" || e.category === "stier")
+  );
+  const eventLabel = activeEvents[0]?.name ?? "Match de la Semaine";
+  const isMajorOrSTier = activeEvents.length > 0;
+  const subsGain = isMajorOrSTier ? randIntWithRng(rng, 140, 280) : randIntWithRng(rng, 90, 180);
+  const fansGain = isMajorOrSTier ? randIntWithRng(rng, 700, 1600) : randIntWithRng(rng, 350, 850);
+  const adCash = isMajorOrSTier ? randIntWithRng(rng, 100, 260) : randIntWithRng(rng, 60, 160);
 
   const post: SocialPost = {
     id: `wp-${state.year}-${state.month}-${state.fans}`,
@@ -437,9 +448,9 @@ export function hostMajorWatchParty(
     role: "fan",
     verified: false,
     category: "results",
-    text: `📺 ${state.name} casse les chiffres en Watch Party (${subsGain}+ subs, ${fansGain}+ viewers) !`,
-    likes: 540,
-    retweets: 82,
+    text: `📺 ${state.name} casse les chiffres en Watch Party ${eventLabel} (${subsGain}+ subs, ${fansGain}+ viewers) !`,
+    likes: isMajorOrSTier ? 680 : 390,
+    retweets: isMajorOrSTier ? 110 : 54,
     date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
   };
 
@@ -458,7 +469,7 @@ export function hostMajorWatchParty(
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
       stats: { ...state.stats, energy: clamp(state.stats.energy - 8, 0, 100) }
     },
-    msg: `📺 Watch Party Major/S-Tier réussie : +${subsGain} subs, +${fansGain} fans, +${formatMoney(adCash)} !`
+    msg: `📺 Watch Party (${eventLabel}) réussie : +${subsGain} subs, +${fansGain} fans, +${formatMoney(adCash)} !`
   };
 }
 
@@ -501,4 +512,119 @@ export function buildShareableCareerSummary(state: PlayerState): string {
     `Attitude: ${state.attitudeScore ?? 78}% • Pins: ${state.genuinePins?.length ?? 0} • Autographes: ${state.playerAutographs?.length ?? 0}`,
     `Highlight #1: ${topHl}`
   ].join("\n");
+}
+
+// ── LOT DP — Active Nemesis Rivalries (Head-to-Head + Drama) ─────────────────
+export interface ActiveNemesisRivalry {
+  rivalName: string;
+  teamName: string;
+  reason: "nemesis" | "ex_teammate";
+}
+
+export function findActiveNemesisRivalry(
+  state: PlayerState,
+  opponentTeamName?: string
+): ActiveNemesisRivalry | null {
+  const nemeses = state.nemesisNames ?? [];
+  if (nemeses.length === 0) return null;
+
+  if (opponentTeamName) {
+    const roster = getTeamRosterForYear(opponentTeamName, state.year) ?? [];
+    for (const nem of nemeses) {
+      if (roster.some((m) => m.name.toLowerCase() === nem.toLowerCase())) {
+        return { rivalName: nem, teamName: opponentTeamName, reason: "nemesis" };
+      }
+    }
+    return null;
+  }
+
+  return { rivalName: nemeses[0]!, teamName: "Rival Mix", reason: "nemesis" };
+}
+
+export function applyNemesisRivalryOutcome(
+  state: PlayerState,
+  rivalName: string,
+  won: boolean
+): { next: PlayerState; taunt: string } {
+  const repDelta = won ? 2 : -1;
+  const fansDelta = won ? 400 : -100;
+  const taunt = won
+    ? `⚔️ ${state.name} a dominé son Némésis ${rivalName} : « La vérité est sur le serveur. »`
+    : `⚔️ ${rivalName} prend sa revanche contre ${state.name} : « Merci pour le kick, bon retour au prac. »`;
+
+  const post: SocialPost = {
+    id: `nem-match-${state.year}-${state.month}-${state.matchesPlayed}-${state.fans}`,
+    author: "HLTV Live",
+    handle: "@HLTVorg",
+    role: "journalist",
+    verified: true,
+    category: "drama",
+    text: taunt,
+    likes: won ? 1620 : 1940,
+    retweets: won ? 310 : 420,
+    date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+  };
+
+  return {
+    next: {
+      ...state,
+      fans: Math.max(0, state.fans + fansDelta),
+      socialFeed: appendSocialPosts(state.socialFeed, [post]),
+      stats: { ...state.stats, rep: clamp(state.stats.rep + repDelta, 0, 100) }
+    },
+    taunt
+  };
+}
+
+// ── LOT DR — Year-by-Year Career Timeline (Awards & Milestones) ──────────────
+export interface CareerTimelineRow {
+  year: number;
+  team: string;
+  role: string;
+  rating: number;
+  titles: string[];
+  milestones: string[];
+}
+
+export function buildCareerTimelineEntries(state: PlayerState): CareerTimelineRow[] {
+  const startYear = state.startYear ?? state.year;
+  const endYear = Math.max(startYear, state.year);
+  const currentTeam = state.contract?.teamName ?? state.ownTeam?.name ?? "Agent Libre";
+  const avgR = Number(getCareerRating(state).toFixed(2));
+  const rows: CareerTimelineRow[] = [];
+
+  for (let y = endYear; y >= startYear; y--) {
+    const titles: string[] = [];
+    const milestones: string[] = [];
+
+    const yMvps = (state.namedMvpMedals ?? []).filter((m) => m.year === y);
+    for (const m of yMvps) titles.push(`MVP ${m.eventName}`);
+
+    const yStickers = (state.majorStickers ?? []).filter((s) => s.year === y && s.rarity === "Gold");
+    for (const s of yStickers) titles.push(`Major ${s.majorName}`);
+
+    const yAutos = (state.playerAutographs ?? []).filter((a) => a.year === y);
+    if (yAutos.length > 0) milestones.push(`Autographe ${yAutos[0]!.rarity}`);
+
+    const yHighlights = (state.careerHighlights ?? []).filter((h) => h.year === y);
+    if (yHighlights.length > 0) milestones.push(yHighlights[0]!.label);
+
+    if (y === endYear) {
+      if (state.captainRank) milestones.push("🎖️ Capitaine");
+      if (state.contract?.benched) milestones.push("🪑 Sur le banc");
+      if (state.redemptionRequired) milestones.push("🚨 Crise / Kick");
+      if ((state.nemesisNames?.length ?? 0) > 0) milestones.push(`⚔️ ${state.nemesisNames!.length} Némésis`);
+    }
+
+    rows.push({
+      year: y,
+      team: y === endYear ? currentTeam : (state.contract?.teamName ?? "Circuit Pro"),
+      role: state.role,
+      rating: avgR,
+      titles,
+      milestones
+    });
+  }
+
+  return rows;
 }

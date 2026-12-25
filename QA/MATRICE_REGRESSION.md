@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`374.71 kB` / `365.92 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`376.75 kB` / `367.92 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -19,7 +19,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-009 | P1 | FSM & Invariants Carrière | `deriveCareerPhase` + `assertCareerInvariants` sur fuzzing 1000 transitions | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-010 | P1 | Anti-Exploit Gear & Integrity | Non-cumul sponsors équipementiers, Overwatch & Ban définitif `ended=true` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-011 | P0 | Headless MatchRoom & Trace | Moteur pur `matchRoomEngine.ts` + persistance F5 `MatchReplayTrace` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
-| REG-012 | P0 | Migrations & Quota Storage | Pipeline versionné `v0→v1→v2→v3→v4→v5→v6`, compaction `logs`/`feed` & garde `ROSTER_COUNT === 32` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-012 | P0 | Migrations & Quota Storage | Pipeline versionné `v0→v1→v2→v3→v4→v5→v6→v7`, compaction `logs`/`feed` & garde `ROSTER_COUNT === 32` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-013 | P0 | Soak Test 240 mois (20 ans) | Simulation continue `2013→2033` sans doublon roster, NaN ni désynchro HLTV | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-014 | P0 | Verrou Hard/Coach/Défis & Offline A11y | `Coach`, `Hard/Realism+` & `#cs2-challenge` (5 Défis) `disabled` sur `StartScreen`, `Tab/Escape` & mode offline | 🤖 `full-career-qa.spec.ts` + `pwa-mobile.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-015 | P1 | Budget Build CI | Verification automatique chunk principal `< 400 KiB` et `i18n-pack` en CI | 🤖 `scripts/check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
@@ -42,6 +42,9 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-032 | P0 | Tryouts Pro & Bonus Fidélité | Essai 3 matchs (`+15%` salaire) & Bonus Fidélité annuel (`12+` mois, `1×/an`) | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-033 | P1 | Major BO3 V2, Watch Parties & Collabs | `preferredMap` + timeout `+4%` + Cérémonie Trophée/MVP ; Watch Parties (`YoutubeTab`) & Collabs Pro (`RelationsTab`) | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-034 | P1 | Carte HLTV V2 & Raccourcis MatchRoom | PNG V2 (`CAPITAINE`, `ATTITUDE`, `AUTOGRAPHS`, `PINS`, Highlight #1), Copier Résumé & `[1-4]`/`[Espace]` | 🤖 `game.test.ts` + `MatchRoom` | ✅ PASS (2026-12-25) |
+| REG-035 | P0 | Rivalités Nemesis (`2026-12-26-r60`) | `findActiveNemesisRivalry` / `applyNemesisRivalryOutcome` (`+2 Rép / +400 Fans` & taunt `𝕏`) | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-036 | P0 | Tryout Cooldown & Watch Party Event | `lastTryoutMonthKey` bloque relance après échec ; Watch Party liée à `getFullYearEvents` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-037 | P1 | Frise Chronologique & Veto Intelligent | `buildCareerTimelineEntries` (`HofTab`) & winrate map en Veto (`MatchRoom` + `CompsTab`) | 🤖 `game.test.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 
