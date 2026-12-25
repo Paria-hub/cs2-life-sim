@@ -4019,4 +4019,182 @@ describe("QA Red-Team Regression Guards", () => {
     expect(dumpRes.next.sellOnClauses?.["pricey"]).toBeUndefined();
     expect(dumpRes.next.orgBudget).toBe(100_000 + Math.round(Math.round(200_000 * 0.85) * 0.85));
   });
+
+  it("Lots GF-GJ (r73): careerPeakSalary, biggestBuyoutPaid, totalOrgPrizeMoney, ESL One Katowice 2015 guard & two-way incoming sell-on payout", () => {
+    const c26 = createNewCareer({ name: "TwoWay26", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const c15 = createNewCareer({ name: "Kato15", originId: "SE", role: "AWPer", startYear: 2015, birthYear: 1995, difficulty: "normal" });
+    const c18 = createNewCareer({ name: "Kato18", originId: "SE", role: "AWPer", startYear: 2018, birthYear: 1995, difficulty: "normal" });
+
+    // 1. ESL One Katowice bounded strictly to 2015 (LOT GH) + cumulative totalOrgPrizeMoney
+    const k15 = recordGrandSlamEventResult({ ...c15, orgBudget: 100_000 }, "ESL One Katowice", "Fnatic", true);
+    expect(k15.next.orgBudget).toBe(100_000 + Math.round(250_000 * computeEraSalaryMultiplier(2015)));
+    expect(k15.next.totalOrgPrizeMoney).toBe(Math.round(250_000 * computeEraSalaryMultiplier(2015)));
+    const k18 = recordGrandSlamEventResult({ ...c18, orgBudget: 100_000 }, "ESL One Katowice", "Astralis", true);
+    expect(k18.next.orgBudget).toBe(100_000 + Math.round(90_000 * computeEraSalaryMultiplier(2018)));
+
+    // 2. careerPeakSalary & biggestBuyoutPaid persist across paycuts / club changes (LOT GF)
+    const seller = getEraTeams(2026).find((t) => t.name !== "Team Vitality")!;
+    const baseSt: PlayerState = {
+      ...c26,
+      month: 2,
+      captainRank: true,
+      careerPeakSalary: 12_000,
+      orgBudget: 2_000_000,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 12_000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "g_1", name: "Gm1", flag: "🇫🇷", role: "Support", age: 23, affinity: 65, rating: 1.06 },
+          { id: "g_2", name: "Gm2", flag: "🇩🇰", role: "Lurker", age: 23, affinity: 65, rating: 1.06 },
+          { id: "g_3", name: "Gm3", flag: "🇸🇪", role: "AWPer", age: 23, affinity: 65, rating: 1.06 }
+        ]
+      },
+      proMarket: {
+        sellstar: { name: "SellStar", teamName: seller.name, role: "Entry", age: 20, rating: 1.15, potential: 1.26, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 5_000, buyout: 250_000, stars: 4 }
+      }
+    };
+    const buy = executeBuyoutOr2TeamTrade(baseSt, "SellStar", [], 250_000, "full");
+    expect(buy.ok).toBe(true);
+    expect(buy.next.biggestBuyoutPaid).toBe(250_000);
+    const raised = renegotiatePlayerContract({ ...buy.next, matchesPlayed: 10, ratingSum: 13 }, "raise");
+    expect(raised.ok).toBe(true);
+    expect(raised.next.careerPeakSalary).toBeGreaterThan(12_000);
+    const summaryAfterDrop = buildCareerEconomySummary({
+      ...raised.next,
+      contract: { ...raised.next.contract!, salary: 5_000 }
+    });
+    expect(summaryAfterDrop.currentSalary).toBe(5_000);
+    expect(summaryAfterDrop.careerPeakSalary).toBe(raised.next.careerPeakSalary);
+    expect(summaryAfterDrop.biggestBuyoutPaid).toBe(250_000);
+
+    // 3. Loan buy option sale records incomingSellOnClauses -> AI<->AI swap pays 15% automatically (LOT GG)
+    const otherIdx = getEraTeams(2026).filter((t) => t.name !== "Team Vitality");
+    const clubA = otherIdx[0]!;
+    const clubB = otherIdx[1]!;
+    const loanOptSale = resolveLoanBuyOption({
+      ...raised.next,
+      pendingLoanBuyOption: {
+        playerName: "SellStar", fromTeam: "Team Vitality", toTeam: clubA.name,
+        price: 300_000, originalRole: "Entry", originalRating: 1.15
+      }
+    }, true);
+    expect(loanOptSale.ok).toBe(true);
+    expect(loanOptSale.next.incomingSellOnClauses?.["sellstar"]).toEqual({ buyerClub: clubA.name, pct: 15 });
+
+    const aiMarketBase: PlayerState = {
+      ...loanOptSale.next,
+      orgBudget: 500_000,
+      month: 5,
+      proMarket: {
+        sellstar: { name: "SellStar", teamName: clubA.name, role: "Entry", age: 20, rating: 1.15, potential: 1.26, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 6_000, buyout: 400_000, stars: 4 },
+        otherp: { name: "OtherP", teamName: clubB.name, role: "Support", age: 24, rating: 1.06, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 5_000, buyout: 100_000, stars: 3 }
+      }
+    };
+    // rng = 0.0 deterministically picks clubA (idx 0) and clubB (idx 0 of remaining) and runs the AI<->AI swap
+    const aiTick = tickAutonomousAiMercato(aiMarketBase, () => 0);
+    expect(aiTick.news.some((n) => n.includes("sell-on") && n.includes("SellStar"))).toBe(true);
+    expect(aiTick.next.incomingSellOnClauses?.["sellstar"]).toBeUndefined();
+    const postSellStar = aiTick.next.proMarket!["sellstar"]!;
+    const expectedBonus = Math.round(Math.max(postSellStar.buyout, Math.round(postSellStar.salary * 12)) * 0.15);
+    expect(expectedBonus).toBeGreaterThan(0);
+    expect(aiTick.next.orgBudget).toBe(500_000 + expectedBonus);
+
+    // 4. Club switch purges incomingSellOnClauses while keeping careerPeakSalary + saveManager sanitization
+    const swapped = applyClubChangeReset("Team Vitality", {
+      ...loanOptSale.next,
+      contract: { ...loanOptSale.next.contract!, teamName: "NAVI", salary: 8_000 }
+    });
+    expect(swapped.incomingSellOnClauses).toEqual({});
+    expect(swapped.careerPeakSalary).toBe(raised.next.careerPeakSalary);
+
+    const parsedProto = JSON.parse('{"__proto__":{"buyerClub":"Evil","pct":50},"realin":{"buyerClub":"FaZe","pct":99}}') as Record<string, unknown>;
+    saveToSlot(3, {
+      ...swapped,
+      careerPeakSalary: 9_999_999,
+      biggestBuyoutPaid: -500,
+      totalOrgPrizeMoney: 250_000,
+      incomingSellOnClauses: { ...parsedProto, constructor: { buyerClub: "Bad", pct: 50 } } as PlayerState["incomingSellOnClauses"]
+    });
+    const loaded = loadFromSlot(3)!;
+    expect(loaded.careerPeakSalary).toBe(5_000_000);
+    expect(loaded.biggestBuyoutPaid).toBe(0);
+    expect(loaded.totalOrgPrizeMoney).toBe(250_000);
+    expect(Object.prototype.hasOwnProperty.call(loaded.incomingSellOnClauses ?? {}, "__proto__")).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(loaded.incomingSellOnClauses ?? {}, "constructor")).toBe(false);
+    expect(loaded.incomingSellOnClauses?.["realin"]).toEqual({ buyerClub: "FaZe", pct: 50 });
+
+    // 5. Extra QA regression guards (r73 Round 1 S2/S3/S4):
+    // 5a. ESL One Katowice explicit/other years
+    const c14 = createNewCareer({ name: "Kato14", originId: "SE", role: "AWPer", startYear: 2014, birthYear: 1995, difficulty: "normal" });
+    const c16 = createNewCareer({ name: "Kato16", originId: "SE", role: "AWPer", startYear: 2016, birthYear: 1995, difficulty: "normal" });
+    expect(recordGrandSlamEventResult({ ...c14, orgBudget: 100_000 }, "ESL One Katowice", "Fnatic", true).next.orgBudget).toBe(100_000 + Math.round(90_000 * computeEraSalaryMultiplier(2014)));
+    expect(recordGrandSlamEventResult({ ...c16, orgBudget: 100_000 }, "ESL One Katowice", "Fnatic", true).next.orgBudget).toBe(100_000 + Math.round(90_000 * computeEraSalaryMultiplier(2016)));
+    expect(recordGrandSlamEventResult({ ...c18, orgBudget: 100_000 }, "ESL One Katowice 2015", "Fnatic", true).next.orgBudget).toBe(100_000 + Math.round(250_000 * computeEraSalaryMultiplier(2018)));
+    expect(recordGrandSlamEventResult({ ...c15, orgBudget: 100_000 }, "ESL One Katowice 2016", "Fnatic", true).next.orgBudget).toBe(100_000 + Math.round(90_000 * computeEraSalaryMultiplier(2015)));
+
+    // 5b. Salary Dump does NOT add a phantom incomingSellOnClauses receivable
+    const dumpGhostCheck = evaluateSalaryCapCrunchMonthly({
+      ...c26,
+      orgBudget: 49_950_000,
+      netMercatoBalance: 0,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 5_000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "dp1", name: "Pricey2", flag: "🇫🇷", role: "Entry", age: 22, affinity: 60, rating: 1.18 },
+          { id: "dp2", name: "Mate2", flag: "🇫🇷", role: "Support", age: 22, affinity: 60, rating: 1.06 },
+          { id: "dp3", name: "Mate3", flag: "🇫🇷", role: "Lurker", age: 22, affinity: 60, rating: 1.06 },
+          { id: "dp4", name: "Mate4", flag: "🇫🇷", role: "AWPer", age: 22, affinity: 60, rating: 1.06 }
+        ]
+      },
+      proMarket: {
+        pricey2: { name: "Pricey2", teamName: "Team Vitality", role: "Entry", age: 22, rating: 1.18, potential: 1.24, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 120_000, buyout: 200_000, stars: 4 },
+        mate2: { name: "Mate2", teamName: "Team Vitality", role: "Support", age: 22, rating: 1.06, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 30_000, buyout: 50_000, stars: 3 },
+        mate3: { name: "Mate3", teamName: "Team Vitality", role: "Lurker", age: 22, rating: 1.06, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 30_000, buyout: 50_000, stars: 3 },
+        mate4: { name: "Mate4", teamName: "Team Vitality", role: "AWPer", age: 22, rating: 1.06, potential: 1.1, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 30_000, buyout: 50_000, stars: 3 }
+      }
+    }, () => 0.1);
+    expect(dumpGhostCheck.next.incomingSellOnClauses?.["pricey2"]).toBeUndefined();
+    expect(dumpGhostCheck.next.orgBudget).toBe(50_000_000);
+    expect(dumpGhostCheck.next.netMercatoBalance).toBe(50_000); // clamped to actual orgBudget delta
+
+    // 5c. 3-team trade updates biggestBuyoutPaid & settles incomingSellOnClauses on bridge player
+    const third3 = getEraTeams(2026).find((t) => t.name !== "Team Vitality" && t.name !== seller.name && t.tier === 1)!;
+    const tr3Base: PlayerState = {
+      ...baseSt,
+      orgBudget: 3_000_000,
+      incomingSellOnClauses: { bridgein: { buyerClub: third3.name, pct: 15 } },
+      contract: {
+        ...baseSt.contract!,
+        teammates: [
+          ...baseSt.contract!.teammates,
+          { id: "g_4", name: "SendMe", flag: "🇫🇷", role: "Entry", age: 21, affinity: 60, rating: 1.1 }
+        ]
+      },
+      proMarket: {
+        wantstar: { name: "WantStar", teamName: seller.name, role: "AWPer", age: 22, rating: 1.22, potential: 1.3, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 12_000, buyout: 400_000, stars: 5 },
+        bridgein: { name: "BridgeIn", teamName: third3.name, role: "Entry", age: 21, rating: 1.12, potential: 1.2, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 8_000, buyout: 200_000, stars: 3 },
+        sendme: { name: "SendMe", teamName: "Team Vitality", role: "Entry", age: 21, rating: 1.1, potential: 1.18, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 5_000, buyout: 200_000, stars: 3 }
+      }
+    };
+    const tr3Out = execute3TeamTrade(tr3Base, "WantStar", third3.name, ["g_4"], 450_000);
+    expect(tr3Out.ok).toBe(true);
+    expect(tr3Out.next.biggestBuyoutPaid).toBe(450_000);
+    expect(tr3Out.next.incomingSellOnClauses?.["bridgein"]).toBeUndefined();
+    expect(tr3Out.next.orgBudget).toBe(3_000_000 - 450_000 + 30_000); // 15% of 200k
+
+    // 5d. In-memory NaN/Infinity guard on buildCareerEconomySummary
+    const nanSafeSum = buildCareerEconomySummary({
+      ...c26,
+      careerPeakSalary: Number.NaN,
+      biggestBuyoutPaid: Number.POSITIVE_INFINITY,
+      totalOrgPrizeMoney: Number.NaN
+    });
+    expect(nanSafeSum.careerPeakSalary).toBe(0);
+    expect(nanSafeSum.biggestBuyoutPaid).toBe(0);
+    expect(nanSafeSum.totalOrgPrizeMoney).toBe(0);
+  });
 });

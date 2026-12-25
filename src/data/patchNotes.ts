@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r72";
+export const PATCH_REVISION = "2026-12-26-r73";
 
 const item = (
   type: PatchItemType,
@@ -78,6 +78,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
         "Poder do Capitão, Major BO3 V2, Rivalidades Nêmesis e Veto Inteligente: Kick/Trade/Coach trimestral, crise GM, Pausa Tática (1×/Major), Cerimônia MVP, banner ⚔️ RIVALIDADE ATIVA e winrate pessoal no Veto.",
         "Власть Капитана, Major BO3 V2, Немезиды и Умное Вето: Кик/трейд/тренер, кризис GM, таймаут (1×/Major), церемония MVP, баннер ⚔️ СОПЕРНИЧЕСТВО и винрейт карт в Veto.",
         "Kapitänsmacht, Major BO3 V2, Nemesis-Rivalitäten & Smart-Veto: Quartals-Kick/Trade/Coach, GM-Krise, Timeout (1×/Major), MVP-Zeremonie, ⚔️ RIVALITÄT-Banner & Map-Winrate im Veto."
+      ),
+      item(
+        "new",
+        "Record Salarial, Clauses sell-on Bidirectionnelles (15%), Contexte d'Ère & Touche Escape HLTV : Ton vrai record salarial historique et plus gros buyout sont tracés dans HoF ; les clauses sell-on 15% sont visibles dans Structure et te rapportent automatiquement 15% quand l'IA revend un de tes anciens joueurs ; multiplicateur économique d'ère + total dotations org affichés ; fermeture des modales HLTV au clavier (Escape).",
+        "Peak Salary, Two-Way Sell-On Clauses (15%), Era Economy Context & HLTV Escape Key: True career peak salary and biggest buyout tracked in HoF; active 15% sell-on clauses displayed in Structure and automatically pay you 15% when AI resells a former player; era salary multiplier & total org prize money shown; Escape key closes HLTV modals.",
+        "Récord Salarial, Cláusulas sell-on Bidireccionales (15%), Contexto de Era y Tecla Escape HLTV: Récord salarial y mayor buyout en HoF; cláusulas 15% visibles en Structure que cobran automáticamente cuando la IA revende a un exjugador; multiplicador de era y premios org; tecla Escape en modales HLTV.",
+        "Recorde Salarial, Cláusulas sell-on Bidirecionais (15%), Contexto de Era e Tecla Escape HLTV: Recorde salarial e maior buyout no HoF; cláusulas 15% visíveis em Structure pagam automaticamente quando a IA revende um ex-jogador; multiplicador de era e prêmios org; tecla Escape nos modais HLTV.",
+        "Пик ЗП, Двусторонние клаузулы sell-on (15%), Контекст эры и Escape в HLTV: Рекорд зарплаты и выкупа в HoF; активные 15% клаузулы в Structure автоматически приносят бонус при перепродаже бывшего игрока ИИ; множитель эры и призовые клуба; закрытие модалок HLTV по Escape.",
+        "Rekordgehalt, Zweiseitige Sell-On-Klauseln (15%), Ära-Kontext & HLTV Escape-Taste: Echtes Karriere-Rekordgehalt und größter Buyout im HoF; aktive 15%-Klauseln in Structure zahlen automatisch bei KI-Weiterverkauf; Ära-Multiplikator & Vereins-Preisgelder; Escape schließt HLTV-Modale."
       ),
       item(
         "new",

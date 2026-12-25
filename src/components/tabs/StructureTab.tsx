@@ -20,7 +20,7 @@ import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } f
 import { triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
 import { applyDerbyOutcome, findActiveDerby, getDerbyRivalForTeam } from "../../engine/standInDerbyPinsEngine";
 import { computeTeamValuationSummary, extendTeammateContract } from "../../engine/mercatoEngine";
-import { clamp, formatMoney, rand } from "../../engine/utils";
+import { clamp, computeEraSalaryMultiplier, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
 
@@ -250,7 +250,31 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
           <h3 style={{ margin: 0 }}>💼 Valeur d&apos;Équipe &amp; Mercato Mondial</h3>
-          <span className="tag tag-gold">{state.year}</span>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+              {pickLang(lang, {
+                fr: `Ère ×${computeEraSalaryMultiplier(state.year).toFixed(2)}`,
+                en: `Era ×${computeEraSalaryMultiplier(state.year).toFixed(2)}`,
+                es: `Era ×${computeEraSalaryMultiplier(state.year).toFixed(2)}`,
+                pt: `Era ×${computeEraSalaryMultiplier(state.year).toFixed(2)}`,
+                ru: `Эра ×${computeEraSalaryMultiplier(state.year).toFixed(2)}`,
+                de: `Ära ×${computeEraSalaryMultiplier(state.year).toFixed(2)}`
+              })}
+            </span>
+            {(state.totalOrgPrizeMoney ?? 0) > 0 && (
+              <span className="tag tag-ok" style={{ fontFamily: "var(--mono)" }}>
+                {pickLang(lang, {
+                  fr: `Dotations : +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
+                  en: `Prizes: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
+                  es: `Premios: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
+                  pt: `Prêmios: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
+                  ru: `Призовые: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
+                  de: `Preisgeld: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`
+                })}
+              </span>
+            )}
+            <span className="tag tag-gold">{state.year}</span>
+          </div>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
@@ -372,6 +396,39 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             })}
           </div>
         )}
+        {(() => {
+          const outClauses = Object.entries(state.sellOnClauses ?? {});
+          const inClauses = Object.entries(state.incomingSellOnClauses ?? {});
+          if (outClauses.length === 0 && inClauses.length === 0) return null;
+          return (
+            <div className="schedule-box" style={{ marginBottom: 0, display: "flex", flexDirection: "column", gap: 4, fontSize: 11.5, overflowWrap: "anywhere" }}>
+              {outClauses.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                  <strong style={{ color: "var(--gold)" }}>
+                    {pickLang(lang, { fr: "Clauses dues :", en: "Sell-on owed:", es: "Cláusulas debidas:", pt: "Cláusulas devidas:", ru: "Долг по клаузулам:", de: "Weiterverkauf fällig:" })}
+                  </strong>
+                  {outClauses.map(([pKey, cl]) => (
+                    <span key={`out-${pKey}`} className="tag tag-gold" style={{ fontSize: 10.5 }}>
+                      {pKey} → {cl.club} ({cl.pct}%)
+                    </span>
+                  ))}
+                </div>
+              )}
+              {inClauses.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                  <strong style={{ color: "var(--green)" }}>
+                    {pickLang(lang, { fr: "Clauses à encaisser :", en: "Sell-on receivable:", es: "Por cobrar:", pt: "A receber:", ru: "К получению:", de: "Weiterverkauf-Guthaben:" })}
+                  </strong>
+                  {inClauses.map(([pKey, cl]) => (
+                    <span key={`in-${pKey}`} className="tag tag-ok" style={{ fontSize: 10.5 }}>
+                      {pKey} ({cl.buyerClub}, {cl.pct}%)
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
         <div style={{ minWidth: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
             <div className="muted" style={{ fontSize: 11, fontWeight: 700 }}>

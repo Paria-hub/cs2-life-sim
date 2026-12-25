@@ -356,6 +356,17 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
   }, [state.year]);
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(true);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
+  useEffect(() => {
+    if (!selectedTeam && !selectedPlayer && !showFullCalendar) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (selectedPlayer) setSelectedPlayer(null);
+      else if (selectedTeam) setSelectedTeam(null);
+      else if (showFullCalendar) setShowFullCalendar(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedTeam, selectedPlayer, showFullCalendar]);
   const maxBetStake = calcMaxBetStake(state.money);
   const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const hltvQuota = state.hltvQuota?.monthKey === currentMonthKey

@@ -23,7 +23,7 @@
 
 ## 2. Technische Architektur, TypeScript & PWA
 
-Entwickelt mit **Vite + React 18 + striktem TypeScript** (`92` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Entwickelt mit **Vite + React 18 + striktem TypeScript** (`93` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Striktes TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — alle ✅ aktiv.
 - **Installierbare PWA (Android / iOS / PC)**: `manifest.webmanifest`, PNG-Icons `192×192` & `512×512`, Service Worker (`public/sw.js`) für Offline-Spiel, `📲 Install`-Button und mobiles Responsive-Design (`≤ 640px`, `safe-area-inset-*`).
@@ -35,7 +35,7 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`92` Vitest-Tests, `0`
 1. **Charakter-Creator & 4 Speicherplätze**: 8 Ären (`2013–2027+`), 6 Regionen, 6 Rollen (inkl. geheimem `Coach`), F5-geschützte Spins.
 2. **Wettkampf**: `5v5 Match Room` (Veto, Knife, 48 Rolle × Map-Szenarien, Integritätssystem), `FACEIT`, `ESEA`, `LAN / Cups`, `Struktur` & `Akademien`.
 3. **HLTV-Szene & Medien**: Jährliche Top 32 + Dezember-HLTV-Archiv, `480/480` echte Roster, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cases`, `Schwarzmarkt` & `Hall of Fame`.
-4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU / DE`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`92/92` PASS) & GitHub Pages CI/CD.
+4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU / DE`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`93/93` PASS) & GitHub Pages CI/CD.
 
 
 ---
@@ -74,3 +74,4 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`92` Vitest-Tests, `0`
 - **Lots FQ–FU (v0.0.1+ Ära-Gehälter 2013–2027+, `5/5` Zwangs-Trade, Nachverhandlung & Preisgeld):** `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), strikte `5/5` in `force_trade`, projizierter Salary Cap für alle Buyouts ohne Abgang, `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24M`), Preisgeld in `orgBudget` & `🏆 Cap-Bonus`; Revision `2026-12-26-r70`.
 - **Lots FV–FZ (v0.0.1+ Ära-Rückholgebühr, KI-Trophäen-Cap, `Cap Crunch`-Filter `-15%` & Inflations-News):** `getLoanRecallFee` nach Ära, KI-Trophäen in `getTeamCapSnapshot`, Filter `💸 Cap Crunch` (`HltvTab`), `-15%` Buyout-Rabatt bei Krise & historische `𝕏 Pulse`-Meldungen (`2015–2025+`); `91/91` Vitest, Bundle `370.89 kB` / `362.20 KiB`, Revision `2026-12-26-r71`.
 - **Lots GA–GE (v0.0.1+ Persistentes Inflations-Flag, Exakte Majors 2013–2019, `sell-on` 15% & HoF-Wirtschaftsbilanz):** `eraInflationShownYears`, exakte 2013–2019 Major-Preisgelder, aktive `sell-on` 15%-Klauseln bei `resale_clause` (Auto-Abzug bei Weiterverkauf/Salary Dump + Bereinigung bei Vereinswechsel) & Bilanz-Karte in `HofTab`; `92/92` Vitest, Bundle `374.00 kB` / `365.24 KiB`, Revision `2026-12-26-r72`.
+- **Lots GF–GJ (v0.0.1+ Rekordgehalt, Zweiseitige `sell-on` 15%, Ära-Kontext & HLTV `Escape`):** `careerPeakSalary` / `biggestBuyoutPaid`, `incomingSellOnClauses` 15% bei KI↔KI-Trades, Klauselliste + Ära-Multiplikator + `totalOrgPrizeMoney` (`StructureTab`), `ESL One Katowice` auf `2015` begrenzt & `Escape` in `HltvTab`; `93/93` Vitest, Bundle `378.26 kB` / `369.40 KiB`, Revision `2026-12-26-r73`.

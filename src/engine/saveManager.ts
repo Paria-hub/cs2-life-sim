@@ -1051,6 +1051,15 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
       ? safeInt(raw.pendingInstallmentDebt, 0, 0, 50_000_000)
       : 0,
     lastRenegotiationKey: typeof raw.lastRenegotiationKey === "string" ? raw.lastRenegotiationKey.slice(0, 16) : undefined,
+    careerPeakSalary: typeof raw.careerPeakSalary === "number" && Number.isFinite(raw.careerPeakSalary) && raw.careerPeakSalary > 0
+      ? safeInt(raw.careerPeakSalary, 0, 0, 5_000_000)
+      : 0,
+    biggestBuyoutPaid: typeof raw.biggestBuyoutPaid === "number" && Number.isFinite(raw.biggestBuyoutPaid) && raw.biggestBuyoutPaid > 0
+      ? safeInt(raw.biggestBuyoutPaid, 0, 0, 50_000_000)
+      : 0,
+    totalOrgPrizeMoney: typeof raw.totalOrgPrizeMoney === "number" && Number.isFinite(raw.totalOrgPrizeMoney) && raw.totalOrgPrizeMoney > 0
+      ? safeInt(raw.totalOrgPrizeMoney, 0, 0, 500_000_000)
+      : 0,
     eraInflationShownYears: Array.isArray(raw.eraInflationShownYears)
       ? [...new Set((raw.eraInflationShownYears as unknown[])
           .filter((x): x is number => typeof x === "number" && Number.isFinite(x) && x >= 2013 && x <= 2099)
@@ -1069,6 +1078,22 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
         const club = safeStr(obj.club, "", 48).trim();
         const pct = typeof obj.pct === "number" && Number.isFinite(obj.pct) ? safeInt(obj.pct, 15, 1, 50) : 15;
         if (club) out[safeKey] = { club, pct };
+      }
+      return out;
+    })(),
+    incomingSellOnClauses: (() => {
+      if (!raw.incomingSellOnClauses || typeof raw.incomingSellOnClauses !== "object" || Array.isArray(raw.incomingSellOnClauses)) return {};
+      const out: Record<string, { buyerClub: string; pct: number }> = {};
+      const blocked = new Set(["__proto__", "constructor", "prototype"]);
+      for (const [k, v] of Object.entries(raw.incomingSellOnClauses as Record<string, unknown>)) {
+        if (Object.keys(out).length >= 40) break;
+        const safeKey = k.trim().toLowerCase().slice(0, 40);
+        if (!safeKey || blocked.has(safeKey)) continue;
+        if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+        const obj = v as Record<string, unknown>;
+        const buyerClub = safeStr(obj.buyerClub, "", 48).trim();
+        const pct = typeof obj.pct === "number" && Number.isFinite(obj.pct) ? safeInt(obj.pct, 15, 1, 50) : 15;
+        if (buyerClub) out[safeKey] = { buyerClub, pct };
       }
       return out;
     })(),

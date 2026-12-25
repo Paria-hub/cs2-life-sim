@@ -21,7 +21,7 @@
 
 ## 2. Arquitetura Técnica, TypeScript e PWA
 
-Desenvolvido em **Vite + React 18 + TypeScript estrito** (`92` testes Vitest, `0` erros) com **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Desenvolvido em **Vite + React 18 + TypeScript estrito** (`93` testes Vitest, `0` erros) com **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **TypeScript estrito**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ ativos.
 - **PWA instalável (Android / iOS / PC)**: `manifest.webmanifest`, ícones PNG `192×192` e `512×512`, Service Worker (`public/sw.js`) com modo offline, botão `📲 Instalar` e layout responsivo móvel (`≤ 640px`, `safe-area-inset-*`).
@@ -33,7 +33,7 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`92` testes Vitest, `0
 1. **Criador e 4 Slots**: 8 eras (`2013–2027+`), 6 regiões, 6 funções (incl. `Coach` secreto), spins persistidos contra F5.
 2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 cenários Função × Mapa, sistema de integridade), `FACEIT`, `ESEA`, `LAN / Cups`, `Estrutura` e `Academias`.
 3. **Cenário HLTV e Mídia**: Top 32 anual + Arquivo histórico de dezembro, `480/480` rosters reais, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Caixas`, `Mercado Negro` e `Hall of Fame`.
-4. **6 Idiomas e QA**: Suporte integral **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`92/92` PASS) + CI/CD GitHub Pages.
+4. **6 Idiomas e QA**: Suporte integral **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`93/93` PASS) + CI/CD GitHub Pages.
 
 
 ---
@@ -72,3 +72,4 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`92` testes Vitest, `0
 - **Lots FQ–FU (v0.0.1+ Salários por Era 2013–2027+, `5/5` Troca Forçada, Renegociação e Prêmios Org):** `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`), `5/5` estrito em `force_trade`, Salary Cap projetado em todo buyout sem saída, selo `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), prêmios org no `orgBudget` e `🏆 Bonus Cap`; revisão `2026-12-26-r70`.
 - **Lots FV–FZ (v0.0.1+ Taxa Retorno Era, Bônus Troféus IA, Filtro `Cap Crunch` `-15%` e Notas Inflação):** `getLoanRecallFee` por era, troféus IA em `getTeamCapSnapshot`, filtro `💸 Cap Crunch` (`HltvTab`), desconto `-15%` buyout em crise e notas `𝕏 Pulse` históricas (`2015–2025+`); `91/91` Vitest, bundle `370.89 kB` / `362.20 KiB`, revisão `2026-12-26-r71`.
 - **Lots GA–GE (v0.0.1+ Inflação Persistente, Majors 2013–2019 Exatos, Cláusulas `sell-on` 15% e Resumo HoF):** `eraInflationShownYears`, prêmios Major 2013–2019 exatos, cláusulas `sell-on` 15% em `resale_clause` (desconto auto na revenda/Salary Dump + limpeza ao trocar de clube) e card econômico no `HofTab`; `92/92` Vitest, bundle `374.00 kB` / `365.24 KiB`, revisão `2026-12-26-r72`.
+- **Lots GF–GJ (v0.0.1+ Recorde Salarial, Cláusulas `sell-on` Bidirecionais, Contexto Era e `Escape` HLTV):** `careerPeakSalary` / `biggestBuyoutPaid`, `incomingSellOnClauses` 15% em trocas IA↔IA, lista de cláusulas + multiplicador de era + `totalOrgPrizeMoney` (`StructureTab`), `ESL One Katowice` limitado a `2015` e tecla `Escape` no `HltvTab`; `93/93` Vitest, bundle `378.26 kB` / `369.40 KiB`, revisão `2026-12-26-r73`.

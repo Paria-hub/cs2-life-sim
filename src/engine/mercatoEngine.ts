@@ -244,12 +244,22 @@ function parseFormattedMoneyAmount(text: string): number {
   return Number.isFinite(val) ? val : 0;
 }
 
+const safeNonNegFinite = (v: unknown): number =>
+  typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
+
+const normClauseKey = (name: string): string => name.trim().toLowerCase().slice(0, 40);
+
 export function applyClubChangeReset(prevClub: string | undefined, nextState: PlayerState): PlayerState {
-  if (prevClub === nextState.contract?.teamName) return nextState;
+  const nextPeak = Math.max(safeNonNegFinite(nextState.careerPeakSalary), safeNonNegFinite(nextState.contract?.salary));
+  if (prevClub === nextState.contract?.teamName) {
+    return nextPeak > safeNonNegFinite(nextState.careerPeakSalary) ? { ...nextState, careerPeakSalary: nextPeak } : nextState;
+  }
   return {
     ...nextState,
+    ...(nextPeak > 0 ? { careerPeakSalary: nextPeak } : {}),
     pendingInstallmentDebt: 0,
     sellOnClauses: {},
+    incomingSellOnClauses: {},
     onTradeBlock: false,
     pendingMercatoDrama: null
   };
@@ -272,9 +282,9 @@ function settleSellOnClause(
   playerName: string,
   grossPrice: number
 ): { netPrice: number; clauseCut: number; note: string; nextClauses: Record<string, { club: string; pct: number }> } {
-  const key = playerName.trim().toLowerCase();
+  const key = normClauseKey(playerName);
   const prevClauses = state.sellOnClauses ?? {};
-  const blocked = key === "__proto__" || key === "constructor" || key === "prototype";
+  const blocked = !key || key === "__proto__" || key === "constructor" || key === "prototype";
   const hasKey = !blocked && Object.prototype.hasOwnProperty.call(prevClauses, key);
   const clause = hasKey ? prevClauses[key] : undefined;
   if (!clause || typeof clause.pct !== "number" || !Number.isFinite(clause.pct) || grossPrice <= 0) {
@@ -293,17 +303,63 @@ function settleSellOnClause(
   };
 }
 
+function recordIncomingSellOnClause(
+  state: PlayerState,
+  playerName: string,
+  buyerClub: string,
+  pct = 15
+): Record<string, { buyerClub: string; pct: number }> {
+  const key = normClauseKey(playerName);
+  const prev = { ...(state.incomingSellOnClauses ?? {}) };
+  if (!key || key === "__proto__" || key === "constructor" || key === "prototype") return prev;
+  if (!Object.prototype.hasOwnProperty.call(prev, key) && Object.keys(prev).length >= 40) return prev;
+  const cleanClub = buyerClub.trim().slice(0, 48) || "AI Market";
+  prev[key] = { buyerClub: cleanClub, pct: Math.min(50, Math.max(1, Math.round(pct))) };
+  return prev;
+}
+
+function settleIncomingSellOnBonus(
+  state: PlayerState,
+  playerName: string,
+  resaleBase: number
+): { bonus: number; note: string; nextIncoming: Record<string, { buyerClub: string; pct: number }> } {
+  const key = normClauseKey(playerName);
+  const prev = state.incomingSellOnClauses ?? {};
+  const blocked = !key || key === "__proto__" || key === "constructor" || key === "prototype";
+  const hasKey = !blocked && Object.prototype.hasOwnProperty.call(prev, key);
+  const clause = hasKey ? prev[key] : undefined;
+  if (!clause || typeof clause.pct !== "number" || !Number.isFinite(clause.pct) || !Number.isFinite(resaleBase) || resaleBase <= 0) {
+    return { bonus: 0, note: "", nextIncoming: prev };
+  }
+  const safePct = Math.min(50, Math.max(1, Math.round(clause.pct)));
+  const bonus = Math.round(resaleBase * (safePct / 100));
+  const nextIncoming = { ...prev };
+  delete nextIncoming[key];
+  return {
+    bonus,
+    note: `💰 Clause sell-on ${safePct}% encaissée sur ${playerName} (+${formatMoney(bonus)}) !`,
+    nextIncoming
+  };
+}
+
 export function buildCareerEconomySummary(state: PlayerState): {
   currentSalary: number;
+  careerPeakSalary: number;
+  biggestBuyoutPaid: number;
+  totalOrgPrizeMoney: number;
   movesCount: number;
   activeLoansCount: number;
   activeSellOnCount: number;
+  incomingSellOnCount: number;
   netMercatoBalance: number;
   styleBadge: "econome" | "galactique" | "mercenaire" | "equilibre";
 } {
   const val = computeTeamValuationSummary(state);
   const movesCount = (state.mercatoHistory ?? []).filter((m) => m.mode !== "ai_trade").length;
-  const currentSalary = state.contract?.salary ?? 0;
+  const currentSalary = safeNonNegFinite(state.contract?.salary);
+  const careerPeakSalary = Math.max(safeNonNegFinite(state.careerPeakSalary), currentSalary);
+  const biggestBuyoutPaid = Math.round(safeNonNegFinite(state.biggestBuyoutPaid));
+  const totalOrgPrizeMoney = Math.round(safeNonNegFinite(state.totalOrgPrizeMoney));
   const styleBadge: "econome" | "galactique" | "mercenaire" | "equilibre" =
     val.netMercatoBalance <= -200_000
       ? "galactique"
@@ -314,9 +370,13 @@ export function buildCareerEconomySummary(state: PlayerState): {
           : "equilibre";
   return {
     currentSalary,
+    careerPeakSalary,
+    biggestBuyoutPaid,
+    totalOrgPrizeMoney,
     movesCount,
     activeLoansCount: (state.activeLoans ?? []).length,
     activeSellOnCount: Object.keys(state.sellOnClauses ?? {}).length,
+    incomingSellOnCount: Object.keys(state.incomingSellOnClauses ?? {}).length,
     netMercatoBalance: val.netMercatoBalance,
     styleBadge
   };
@@ -416,6 +476,7 @@ export function renegotiatePlayerContract(
         ...state,
         proMarket: market,
         lastRenegotiationKey: negKey,
+        careerPeakSalary: Math.max(safeNonNegFinite(state.careerPeakSalary), raised),
         contract: {
           ...contract,
           salary: raised,
@@ -1066,6 +1127,10 @@ function settleLoanBuyOptionSale(
     }
   }
   const sellOn = settleSellOnClause(state, opt.playerName, price);
+  const nextIncomingOnLoanSale = recordIncomingSellOnClause(state, opt.playerName, opt.toTeam, 15);
+  const prevBudgetLoanSale = ensureOrgBudget(state);
+  const nextBudgetLoanSale = clamp(prevBudgetLoanSale + sellOn.netPrice, 0, 50_000_000);
+  const actualCreditLoanSale = Math.max(0, nextBudgetLoanSale - prevBudgetLoanSale);
   const finalSummary = `${summary}${sellOn.note}`;
   return {
     ok: true,
@@ -1074,10 +1139,11 @@ function settleLoanBuyOptionSale(
       worldState: nextWorld,
       proMarket: market,
       sellOnClauses: sellOn.nextClauses,
-      orgBudget: ensureOrgBudget(state) + sellOn.netPrice,
-      netMercatoBalance: addMercatoBalance(state, sellOn.netPrice),
+      incomingSellOnClauses: nextIncomingOnLoanSale,
+      orgBudget: nextBudgetLoanSale,
+      netMercatoBalance: addMercatoBalance(state, actualCreditLoanSale),
       pendingLoanBuyOption: null,
-      mercatoHistory: appendHistory(state, "sell", finalSummary, sellOn.netPrice),
+      mercatoHistory: appendHistory(state, "sell", finalSummary, actualCreditLoanSale),
       socialFeed: appendSocialPosts(state.socialFeed, [{
         id: `${postIdPrefix}-${state.year}-${state.month}-${opt.playerName}`,
         author: "OverDrive",
@@ -1415,13 +1481,16 @@ export function signFreeAgent(
   };
 
   const nextSellOnClauses = { ...(state.sellOnClauses ?? {}) };
-  if (departing) delete nextSellOnClauses[departing.name.toLowerCase()];
+  if (departing) delete nextSellOnClauses[normClauseKey(departing.name)];
+  const nextIncomingFa = { ...(state.incomingSellOnClauses ?? {}) };
+  delete nextIncomingFa[normClauseKey(target.name)];
   return {
     ok: true,
     next: {
       ...state,
       worldState: nextWorld,
       sellOnClauses: nextSellOnClauses,
+      incomingSellOnClauses: nextIncomingFa,
       orgBudget: budget - signingBonus,
       netMercatoBalance: addMercatoBalance(state, -signingBonus),
       proMarket: nextMarket,
@@ -1694,17 +1763,25 @@ export function executeBuyoutOr2TeamTrade(
         : undefined;
   const nextSellOnClauses = { ...(state.sellOnClauses ?? {}) };
   for (const d of departing) {
-    delete nextSellOnClauses[d.name.toLowerCase()];
+    delete nextSellOnClauses[normClauseKey(d.name)];
   }
   if (dealType === "resale_clause") {
-    nextSellOnClauses[target.name.toLowerCase()] = { club: target.teamName, pct: 15 };
+    const tKey = normClauseKey(target.name);
+    if (tKey && tKey !== "__proto__" && tKey !== "constructor" && tKey !== "prototype") {
+      nextSellOnClauses[tKey] = { club: target.teamName, pct: 15 };
+    }
   }
+  const nextIncomingBuy = { ...(state.incomingSellOnClauses ?? {}) };
+  delete nextIncomingBuy[normClauseKey(target.name)];
+  const nextBiggestBuyout = cleanCash > 0 ? Math.max(safeNonNegFinite(state.biggestBuyoutPaid), cleanCash) : safeNonNegFinite(state.biggestBuyoutPaid);
   return {
     ok: true,
     next: {
       ...state,
       worldState: nextWorld,
       sellOnClauses: nextSellOnClauses,
+      incomingSellOnClauses: nextIncomingBuy,
+      ...(nextBiggestBuyout > 0 ? { biggestBuyoutPaid: nextBiggestBuyout } : {}),
       orgBudget: Math.max(0, budget - upfrontCash + cashBack),
       pendingInstallmentDebt: (state.pendingInstallmentDebt ?? 0) + deferredDebt,
       netMercatoBalance: addMercatoBalance(state, cashDelta),
@@ -1851,23 +1928,34 @@ export function execute3TeamTrade(
   }
   const nextSellOnClauses3 = { ...(state.sellOnClauses ?? {}) };
   for (const d of departing) {
-    delete nextSellOnClauses3[d.name.toLowerCase()];
+    delete nextSellOnClauses3[normClauseKey(d.name)];
   }
+  const bridgeSettled = settleIncomingSellOnBonus(state, bridge.name, Math.max(bridge.buyout, Math.round(bridge.salary * 12)));
+  const nextIncoming3 = { ...bridgeSettled.nextIncoming };
+  delete nextIncoming3[normClauseKey(target.name)];
+  const nextBiggest3 = cleanCash > 0 ? Math.max(safeNonNegFinite(state.biggestBuyoutPaid), cleanCash) : safeNonNegFinite(state.biggestBuyoutPaid);
+  const rawAfterSpend3 = Math.max(0, budget - cleanCash);
+  const nextBudget3 = clamp(rawAfterSpend3 + bridgeSettled.bonus, 0, 50_000_000);
+  const actualBridgeBonus3 = Math.max(0, nextBudget3 - rawAfterSpend3);
+  const netDelta3 = actualBridgeBonus3 - cleanCash;
+  const fullSummary3 = actualBridgeBonus3 > 0 ? `${summary} • ${bridgeSettled.note}` : summary;
   return {
     ok: true,
     next: {
       ...state,
       worldState: nextWorld3,
       sellOnClauses: nextSellOnClauses3,
-      orgBudget: Math.max(0, budget - cleanCash),
-      netMercatoBalance: addMercatoBalance(state, -cleanCash),
+      incomingSellOnClauses: nextIncoming3,
+      ...(nextBiggest3 > 0 ? { biggestBuyoutPaid: nextBiggest3 } : {}),
+      orgBudget: nextBudget3,
+      netMercatoBalance: addMercatoBalance(state, netDelta3),
       proMarket: nextMarket,
       nemesisNames: nextNemesis.slice(0, 12),
-      mercatoHistory: appendHistory(state, "3team", summary, -cleanCash),
+      mercatoHistory: appendHistory(state, "3team", fullSummary3, netDelta3),
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
       contract: { ...contract, teammates: nextMates.slice(0, 4) }
     },
-    msg: `💣 ${summary}`
+    msg: `💣 ${fullSummary3}`
   };
 }
 
@@ -1979,16 +2067,20 @@ export function evaluateSalaryCapCrunchMonthly(
     };
   }
   const dumpSellOn = settleSellOnClause(state, dumpable.mate.name, saleValue);
-  const msg = `💸 SALARY DUMP : ${contract.teamName} vend ${dumpable.mate.name} (+${formatMoney(dumpSellOn.netPrice)})${dumpSellOn.note} pour repasser sous le Salary Cap (${subName} promu).`;
+  const prevBudgetDump = ensureOrgBudget(state);
+  const nextBudgetDump = clamp(prevBudgetDump + dumpSellOn.netPrice, 0, 50_000_000);
+  const actualCreditDump = Math.max(0, nextBudgetDump - prevBudgetDump);
+  // Salary Dump releases to free agency (no purchasing club), so do NOT create a phantom incomingSellOnClauses receivable
+  const msg = `💸 SALARY DUMP : ${contract.teamName} vend ${dumpable.mate.name} (+${formatMoney(actualCreditDump)})${dumpSellOn.note} pour repasser sous le Salary Cap (${subName} promu).`;
   return {
     next: {
       ...state,
       worldState: nextWorld,
       proMarket: nextMarket,
       sellOnClauses: dumpSellOn.nextClauses,
-      orgBudget: ensureOrgBudget(state) + dumpSellOn.netPrice,
-      netMercatoBalance: addMercatoBalance(state, dumpSellOn.netPrice),
-      mercatoHistory: appendHistory(state, "sell", msg, dumpSellOn.netPrice),
+      orgBudget: nextBudgetDump,
+      netMercatoBalance: addMercatoBalance(state, actualCreditDump),
+      mercatoHistory: appendHistory(state, "sell", msg, actualCreditDump),
       socialFeed: appendSocialPosts(state.socialFeed, [{
         id: `sd-${state.year}-${state.month}-${dumpable.mate.name}`,
         author: "HLTV Confirmed",
@@ -2347,6 +2439,38 @@ export function tickAutonomousAiMercato(
           mercatoHistory: appendHistory(working, "ai_trade", summary),
           socialFeed: appendSocialPosts(working.socialFeed, [post])
         };
+        if (working.contract) {
+          for (const moved of [pA, pB]) {
+            const resaleBase = Math.max(moved.buyout, Math.round(moved.salary * 12));
+            const settled = settleIncomingSellOnBonus(working, moved.name, resaleBase);
+            if (settled.bonus > 0) {
+              const prevOrgAi = ensureOrgBudget(working);
+              const nextOrgAi = clamp(prevOrgAi + settled.bonus, 0, 50_000_000);
+              const actualBonusAi = Math.max(0, nextOrgAi - prevOrgAi);
+              const noteAi = actualBonusAi === settled.bonus ? settled.note : `💰 Clause sell-on encaissée sur ${moved.name} (+${formatMoney(actualBonusAi)}) !`;
+              news.push(noteAi);
+              working = {
+                ...working,
+                incomingSellOnClauses: settled.nextIncoming,
+                orgBudget: nextOrgAi,
+                netMercatoBalance: addMercatoBalance(working, actualBonusAi),
+                mercatoHistory: appendHistory(working, "sell", noteAi, actualBonusAi),
+                socialFeed: appendSocialPosts(working.socialFeed, [{
+                  id: `in-so-${working.year}-${working.month}-${moved.name}`,
+                  author: "Club Finance",
+                  handle: "@HLTVorg",
+                  role: "journalist",
+                  verified: true,
+                  category: "mercato",
+                  text: noteAi,
+                  likes: 640,
+                  retweets: 112,
+                  date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
+                }])
+              };
+            }
+          }
+        }
       }
     }
   }

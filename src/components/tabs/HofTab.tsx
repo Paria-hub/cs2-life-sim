@@ -422,6 +422,16 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               <span className="tag" style={{ fontFamily: "var(--mono)" }}>
                 {pickLang(lang, { fr: "Salaire actuel", en: "Current salary", es: "Salario actual", pt: "Salário atual", ru: "Текущая ЗП", de: "Akt. Gehalt" })}: {formatMoney(econ.currentSalary)}
               </span>
+              {econ.careerPeakSalary > econ.currentSalary && (
+                <span className="tag" style={{ fontFamily: "var(--mono)" }}>
+                  {pickLang(lang, { fr: "Record salarial", en: "Peak salary", es: "Récord salarial", pt: "Recorde salarial", ru: "Пик ЗП", de: "Rekordgehalt" })}: {formatMoney(econ.careerPeakSalary)}
+                </span>
+              )}
+              {econ.biggestBuyoutPaid > 0 && (
+                <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
+                  {pickLang(lang, { fr: "Plus gros buyout", en: "Biggest buyout", es: "Mayor buyout", pt: "Maior buyout", ru: "Макс. выкуп", de: "Größter Buyout" })}: {formatMoney(econ.biggestBuyoutPaid)}
+                </span>
+              )}
               <span className="tag" style={{ fontFamily: "var(--mono)" }}>
                 {pickLang(lang, { fr: "Moves mercato", en: "Market moves", es: "Movimientos", pt: "Movimentos", ru: "Сделки", de: "Transfers" })}: {econ.movesCount}
               </span>
@@ -431,6 +441,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               {econ.activeSellOnCount > 0 && (
                 <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
                   {pickLang(lang, { fr: "Clause revente 15%", en: "15% sell-on", es: "Cláusula reventa 15%", pt: "Cláusula revenda 15%", ru: "Клаузула 15%", de: "Weiterverkauf 15%" })}: {econ.activeSellOnCount}
+                </span>
+              )}
+              {econ.incomingSellOnCount > 0 && (
+                <span className="tag tag-ok" style={{ fontFamily: "var(--mono)" }}>
+                  {pickLang(lang, { fr: "À encaisser 15%", en: "15% receivable", es: "Por cobrar 15%", pt: "A receber 15%", ru: "К получению 15%", de: "Guthaben 15%" })}: {econ.incomingSellOnCount}
                 </span>
               )}
             </div>

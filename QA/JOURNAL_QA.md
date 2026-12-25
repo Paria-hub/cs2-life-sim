@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots GF–GJ (`r73` Record Salarial, Clauses `sell-on` Bidirectionnelles, Contexte d'Ère & Touche `Escape` HLTV) | 🟢 **GO** (1 S2, 3 S3 & 3 S4 résolus & ré-audités indépendamment ; Vitest 93/93, Build 0 err / 369.40 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots GA–GE (`r72` Inflation Persistante, Majors 2013–2019 Exacts, Clauses `sell-on` 15% & Parcours Économique HoF) | 🟢 **GO** (3 S2, 2 S3 & 4 S4 résolus & ré-audités indépendamment ; Vitest 92/92, Build 0 err / 365.24 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots FV–FZ (`r71` Frais Rappel par Ère, Bonus Trophées IA, Filtre `Cap Crunch` `-15%` & Brèves Inflation + ré-audit indépendant `r70`) | 🟢 **GO** (`r70` + `r71` ré-audités indépendamment ; 4 S3 & S4 fermés ; Vitest 91/91, Build 0 err / 362.19 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots FQ–FU (`r70` Salaires & Caps par Ère `2013–2027+`, `force_trade` `5/5`, Renégociation & Primes Org) | 🟠 **GO (ré-audit local post-429 → fermé en indépendant `r71`)** (2 S2 & 3 S3 corrigés ; Vitest 90/90, Build 0 err / 362.50 KiB, Playwright 16/16).

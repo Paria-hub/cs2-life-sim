@@ -41,7 +41,11 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
         captainRank: true,
         attitudeScore: 88,
         orgBudget: 2500000,
+        careerPeakSalary: 14000,
+        biggestBuyoutPaid: 420000,
+        totalOrgPrizeMoney: 250000,
         sellOnClauses: { resalekid: { club: "Team Liquid", pct: 15 } },
+        incomingSellOnClauses: { exstar: { buyerClub: "MOUZ", pct: 15 } },
         lastFaceitLvlForSkipAp: 10,
         skipAp: { month: 1, week: 1, year: 1 },
         eseaRankIdx: 12,
@@ -115,12 +119,12 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
 
     const contractsTab = page.getByRole("tab", { name: /Contracts|Contrats|Contratos|Контракты|Verträge/i }).first();
     await contractsTab.click();
-    await expect(page.getByLabel("Type de deal")).toBeVisible();
-    await expect(page.getByText(/Scout Jeunes Prodiges/i)).toBeVisible();
-    await expect(page.getByText(/Agents Libres \(\$0 Buyout\)/i)).toBeVisible();
-    await expect(page.getByText(/Prêts 6 mois/i)).toBeVisible();
+    await expect(page.getByLabel(/Type de deal|Deal type/i)).toBeVisible();
+    await expect(page.getByText(/Scout Jeunes Prodiges|Scout Youth Prodigies/i)).toBeVisible();
+    await expect(page.getByText(/Agents Libres \(\$0 Buyout\)|Free Agents \(\$0 Buyout\)/i)).toBeVisible();
+    await expect(page.getByText(/Prêts 6 mois|6-month Loans/i)).toBeVisible();
     await page.getByLabel(/Option achat \(85%\)|Buy option \(85%\)/i).check();
-    await page.getByRole("button", { name: /Prêter \(6m\)/i }).click();
+    await page.getByRole("button", { name: /Prêter \(6m\)|Loan out \(6m\)/i }).click();
     await expect(page.getByText(/Option [\d\s\u202f\u00a0]+\$/i).first()).toBeVisible();
     const recallBtn = page.getByRole("button", { name: /Rappeler \(15[\s\u202f\u00a0]000 \$\)|Recall \(15[\s\u202f\u00a0]000 \$\)/i }).first();
     await expect(recallBtn).toBeVisible();
@@ -135,6 +139,10 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/FFP /i).first()).toBeVisible();
     await expect(page.getByText(/Salary Cap|Потолок зарплат/i).first()).toBeVisible();
     await expect(page.getByText(/Balance nette mercato|Net transfer balance/i)).toBeVisible();
+    await expect(page.getByText(/Ère ×|Era ×|Ära ×|Эра ×/i)).toBeVisible();
+    await expect(page.getByText(/Dotations :|Prizes:|Premios:|Prêmios:|Призовые:|Preisgeld:/i)).toBeVisible();
+    await expect(page.getByText(/Clauses dues|Sell-on owed|Cláusulas debidas|Cláusulas devidas|Долг по клаузулам|Weiterverkauf fällig/i)).toBeVisible();
+    await expect(page.getByText(/Clauses à encaisser|Sell-on receivable|Por cobrar|A receber|К получению|Weiterverkauf-Guthaben/i)).toBeVisible();
     await page.getByRole("button", { name: /^Ventes$|^Sales$/i }).click();
     await page.getByRole("button", { name: /^Tous$|^All$/i }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
@@ -179,12 +187,17 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/Cap\s?:\s*\d+%|Кэп:\s*\d+%/i)).toBeVisible();
     await expect(page.getByText(/Prêts actifs|Active loans/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
-    await page.getByRole("dialog").getByRole("button", { name: "✕" }).click();
+    // Test real Escape keyboard dismissal on HLTV team modal (LOT GI)
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    // Verify HoF Economic & Era Journey card (incl. active 15% sell-on tag) renders cleanly without overflow
+    // Verify HoF Economic & Era Journey card (peak salary, biggest buyout, outgoing & incoming 15% sell-on tags)
     await page.getByRole("tab", { name: /HoF|Hall of Fame|Palmar|Зал славы|Ruhmeshalle/i }).first().click();
     await expect(page.getByText(/Parcours Économique|Economic & Era Journey|Recorrido Económico|Percurso Econômico|Экономика и Эры|Wirtschafts-/i)).toBeVisible();
+    await expect(page.getByText(/Record salarial|Peak salary|Récord salarial|Recorde salarial|Пик ЗП|Rekordgehalt/i)).toBeVisible();
+    await expect(page.getByText(/Plus gros buyout|Biggest buyout|Mayor buyout|Maior buyout|Макс\. выкуп|Größter Buyout/i)).toBeVisible();
     await expect(page.getByText(/Clause revente 15%|15% sell-on|Cláusula reventa 15%|Cláusula revenda 15%|Клаузула 15%|Weiterverkauf 15%/i)).toBeVisible();
+    await expect(page.getByText(/À encaisser 15%|15% receivable|Por cobrar 15%|A receber 15%|К получению 15%|Guthaben 15%/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
     expect(errors).toEqual([]);

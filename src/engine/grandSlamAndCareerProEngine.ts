@@ -34,11 +34,18 @@ export function recordGrandSlamEventResult(
     : Math.round(tierBase * eraOrgMult);
   const trimmedEvent = eventName.trim();
   const isMajorEvent =
-    /major|dreamhack winter 201[34]|ems one katowice|esl one katowice(?:\s+2015)?$|dreamhack cluj-napoca|mlg columbus|eleague (?:atlanta|boston)|pgl krak[oó]w|faceit london|starladder berlin 2019/i.test(trimmedEvent) ||
+    /major|dreamhack winter 201[34]|ems one katowice|esl one katowice 2015$|dreamhack cluj-napoca|mlg columbus|eleague (?:atlanta|boston)|pgl krak[oó]w|faceit london|starladder berlin 2019/i.test(trimmedEvent) ||
+    (/^esl one katowice$/i.test(trimmedEvent) && state.year === 2015) ||
     /^esl one cologne\s+201[4-6]$/i.test(trimmedEvent) ||
     (/^esl one cologne$/i.test(trimmedEvent) && state.year >= 2014 && state.year <= 2016);
   const orgPrizeInjection = wonTitle ? Math.round((isMajorEvent ? 250_000 : 90_000) * eraSalMult) : 0;
   const nextOrgBudget = clamp(Math.round(prevOrgBudget + orgPrizeInjection), 0, 50_000_000);
+  const prevTotalOrgPrize = typeof state.totalOrgPrizeMoney === "number" && Number.isFinite(state.totalOrgPrizeMoney) && state.totalOrgPrizeMoney > 0
+    ? state.totalOrgPrizeMoney
+    : 0;
+  const nextTotalOrgPrize = wonTitle
+    ? clamp(Math.round(prevTotalOrgPrize + orgPrizeInjection), 0, 500_000_000)
+    : prevTotalOrgPrize > 0 ? prevTotalOrgPrize : state.totalOrgPrizeMoney;
 
   if (winsInWindow >= 4 && wonTitle) {
     const payout = Math.round(200_000 * eraSalMult);
@@ -48,6 +55,7 @@ export function recordGrandSlamEventResult(
         money: Math.round((state.money + payout) * 100) / 100,
         totalEarned: Math.round((state.totalEarned + payout) * 100) / 100,
         orgBudget: nextOrgBudget,
+        totalOrgPrizeMoney: nextTotalOrgPrize,
         fans: state.fans + 18000,
         grandSlamWins: (state.grandSlamWins ?? 0) + 1,
         grandSlamProgress: [],
@@ -59,7 +67,7 @@ export function recordGrandSlamEventResult(
   }
 
   return {
-    next: { ...state, grandSlamProgress: nextWindow, ...(wonTitle ? { orgBudget: nextOrgBudget } : {}) },
+    next: { ...state, grandSlamProgress: nextWindow, ...(wonTitle ? { orgBudget: nextOrgBudget, totalOrgPrizeMoney: nextTotalOrgPrize } : {}) },
     wonGrandSlam: false,
     message: wonTitle
       ? `🥇 Grand Slam : ${winsInWindow}/4 titres (${nextWindow.length}/10 events) • +${orgPrizeInjection.toLocaleString("fr-FR")} $ dotation org`

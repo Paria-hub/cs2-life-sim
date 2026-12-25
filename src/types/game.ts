@@ -447,8 +447,12 @@ export interface PlayerState {
   netMercatoBalance?: number;
   pendingInstallmentDebt?: number;
   lastRenegotiationKey?: string;
+  careerPeakSalary?: number;
+  biggestBuyoutPaid?: number;
+  totalOrgPrizeMoney?: number;
   eraInflationShownYears?: number[];
   sellOnClauses?: Record<string, { club: string; pct: number }>;
+  incomingSellOnClauses?: Record<string, { buyerClub: string; pct: number }>;
   onTradeBlock?: boolean;
   pendingMercatoDrama?: {
     kind: "big_buyout" | "star_exit" | "loan_option" | "salary_dump" | "trade_block";

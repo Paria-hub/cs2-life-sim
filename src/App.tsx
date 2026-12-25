@@ -357,8 +357,12 @@ export function App() {
     skipClubReset = false
   ) => {
     const resetNext = skipClubReset ? next : applyClubChangeReset(state?.contract?.teamName, next);
+    const prevPeakSafe = typeof resetNext.careerPeakSalary === "number" && Number.isFinite(resetNext.careerPeakSalary) && resetNext.careerPeakSalary > 0 ? resetNext.careerPeakSalary : 0;
+    const curSalSafe = typeof resetNext.contract?.salary === "number" && Number.isFinite(resetNext.contract.salary) && resetNext.contract.salary > 0 ? resetNext.contract.salary : 0;
+    const nextPeakSal = Math.max(prevPeakSafe, curSalSafe);
     const cappedNext: PlayerState = {
       ...resetNext,
+      ...(nextPeakSal > 0 ? { careerPeakSalary: nextPeakSal } : {}),
       stats: clampStatsToAgeCaps(resetNext.stats, resetNext.age)
     };
     const updated: PlayerState = log

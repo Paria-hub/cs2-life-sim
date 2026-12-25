@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`92` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`93` tests Vitest, `0` erreur de build).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |
@@ -60,7 +60,7 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 
 ## 4. Qualité, Tests & Déploiement
 
-- **Tests unitaires** : `npm test` (**Vitest**, `92/92` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–GE).
+- **Tests unitaires** : `npm test` (**Vitest**, `93/93` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–GJ).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
 
@@ -101,3 +101,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots FQ–FU (v0.0.1+ Salaires & Caps par Ère 2013–2027+, Trade Forcé `5/5`, Renégociation & Primes Org) :** Multiplicateur historique `computeEraSalaryMultiplier` / `getEraScaledSalaryRange` (`0.35× → 1.15×`) sur **tous** les salaires, offres, tryouts, promotions, caps et primes ; parité `5/5` stricte sur `force_trade`, garde `Salary Cap` projeté sur **tout** buyout sans départ (`full/installment/resale_clause`), tag `Cap : X%` (`HltvTab`), `renegotiatePlayerContract` (`+15%` / `+24m`), dotations org S-Tier/Major dans `orgBudget` & bandeau `🏆 Bonus Cap` (`StructureTab`) ; révision `2026-12-26-r70`.
 - **Lots FV–FZ (v0.0.1+ Frais Rappel par Ère, Bonus Trophées IA, Filtre `Cap Crunch` `-15%` & Brèves Inflation) :** `getLoanRecallFee` (`5 250 $` en 2014 → `15 000 $` en 2026+), bonus trophées historiques/simulés IA dans `getTeamCapSnapshot`, filtre **`💸 Cap Crunch`** (`HltvTab`) + rabais buyout **`-15%`** sur club vendeur en crise, brèves **`𝕏 Pulse`** historiques (`2015/2017/2020/2023/2025+`), `91/91` Vitest, bundle `370.89 kB` / `362.20 KiB < 400 KiB`, révision `2026-12-26-r71`.
 - **Lots GA–GE (v0.0.1+ Inflation Persistante, Majors 2013–2019 Exacts, Clauses `sell-on` 15% & Parcours Économique HoF) :** drapeau persistant `eraInflationShownYears`, détection exacte des Majors historiques (`DreamHack Winter 2013/2014`, `EMS One Katowice`, `ESL One Cologne/Katowice`, `MLG Columbus`, `ELEAGUE`, `PGL Kraków`, `FACEIT London`), clauses **`sell-on` 15%** actives sur `resale_clause` (déduction auto à la revente/Salary Dump + purge au changement de club), carte **« Parcours Économique & Ères »** dans `HofTab` (`buildCareerEconomySummary`), `92/92` Vitest, bundle `374.00 kB` / `365.24 KiB < 400 KiB`, révision `2026-12-26-r72`.
+- **Lots GF–GJ (v0.0.1+ Record Salarial, Clauses `sell-on` Bidirectionnelles, Contexte d'Ère & Touche `Escape` HLTV) :** `careerPeakSalary` & `biggestBuyoutPaid` dans `HofTab`, créances **`incomingSellOnClauses` 15%** encaissées automatiquement lors des trades IA↔IA (`tickAutonomousAiMercato`), détail des clauses + multiplicateur d'ère + `totalOrgPrizeMoney` dans `StructureTab`, bornage `ESL One Katowice` à `2015`, touche clavier **`Escape`** sur modales `HltvTab`, `93/93` Vitest, bundle `378.26 kB` / `369.40 KiB < 400 KiB`, révision `2026-12-26-r73`.
