@@ -4,6 +4,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates } from "../../engine/socialFeedEngine";
 import { runImageRedemptionPr } from "../../engine/hardcoreAndPrEngine";
 import { generateInsiderLeakChoices, publishInsiderLeak } from "../../engine/coachKpiInsiderEngine";
+import { appearOnPodcast } from "../../engine/coachGearPodcastEngine";
 import { clamp } from "../../engine/utils";
 import type { PlayerState, SocialPost } from "../../types/game";
 
@@ -126,6 +127,31 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 }}
               >
                 {ch.confidence === "verified" ? "✅ Leak fiable" : "🎲 Rumeur risquée"} : {ch.targetPlayer} → {ch.targetTeam}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="muted" style={{ fontSize: 12, marginBottom: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+            <strong>🎙️ {pickLang(lang, { fr: "Talk-Show HLTV Confirmed", en: "HLTV Confirmed Podcast", es: "Podcast HLTV Confirmed", pt: "Podcast HLTV Confirmed", ru: "Подкаст HLTV Confirmed", de: "HLTV Confirmed Podcast" })}</strong>
+            <span className="tag">{state.podcastMonthKey === monthKey ? "✓ Passé ce mois" : "Invitation ouverte"}</span>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {(["diplomat", "analyst", "trashtalk"] as const).map((stance) => (
+              <button
+                key={stance}
+                type="button"
+                className="btn btn-sm"
+                disabled={state.podcastMonthKey === monthKey}
+                onClick={() => {
+                  const res = appearOnPodcast(state, stance);
+                  if (!res.ok) { notify(res.msg); return; }
+                  onUpdate(res.next, res.msg);
+                  notify(res.msg);
+                }}
+              >
+                {stance === "diplomat" ? "🤝 Diplomate" : stance === "analyst" ? "📊 Analyste" : "🔥 Trash-Talk"}
               </button>
             ))}
           </div>

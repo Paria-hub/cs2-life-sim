@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-25-r39";
+export const PATCH_REVISION = "2026-12-25-r40";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès, Config Pro (540Hz), Coach Live BO3, Mode Realism+ (1.35× HoF), Missions du Jour & Streaks, Bootcamp International (EU/NA/ASIA), Export Stats CSV/JSON + Map Pool Winrate, KPI Coach, Mode Insider 𝕏 Pulse, Maps Workshop, Conférence RP, Desk Analyste/Caster, Prêt Académie T2, Marché Steam & Code-Splitting Vite.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Badges, Pro Config (540Hz), Live Coach BO3, Realism+ Mode (1.35× HoF), Daily Missions & Streaks, International Bootcamp (EU/NA/ASIA), CSV/JSON Stats Export + Map Pool Winrate, Coach KPI, X Pulse Insider Mode, Role Workshop Maps, PR Redemption, Analyst/Caster Desk, Academy T2 Loan, Steam Market & Vite Code-Splitting.",
-        "Técnica y PWA: Alemán (DE), Cloud Save, Sonido CS2, Gráfico Elo, Logros, Config Pro, Coach BO3, Realism+ (1.35×), Misiones Diarias, Bootcamp Internacional, Export CSV/JSON + Map Pool, KPI Coach, Modo Insider, Mapas Workshop, Desk Caster, Préstamo T2 y Mercado Steam.",
-        "Técnica e PWA: Alemão (DE), Cloud Save, Som CS2, Gráfico Elo, Conquistas, Config Pro, Coach BO3, Realism+ (1.35×), Missões Diárias, Bootcamp Internacional, Export CSV/JSON + Map Pool, KPI Coach, Modo Insider, Mapas Workshop, Desk Caster e Mercado Steam.",
-        "Техника и PWA: Немецкий (DE), Облако, Звуки CS2, График Elo, Достижения, Про-конфиг, Коуч BO3, Realism+ (1.35×), Ежедневные задания, Междунар. буткемп, Экспорт CSV/JSON + Мап-пул, KPI тренера, Режим Инсайдера, Карты Workshop и Рынок Steam.",
-        "Technik & PWA: Deutsch (DE), Cloud-Save, CS2-Sound, Elo-SVG, Erfolge, Pro-Config, Live Coach BO3, Realism+ (1.35×), Tagesmissionen, Int. Bootcamp, CSV/JSON-Export + Map-Pool, Coach-KPI, Insider-Modus, Workshop-Maps & Steam-Markt."
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (PC ↔ Mobile + auto-sync), Sound Design CS2, Courbe Elo SVG, Succès, Config Pro (540Hz), Rôle Head Coach jouable, Coach Live BO3, Sponsors Équipementiers (ZOWIE/Logitech/Razer/Wooting), Podcast HLTV Confirmed, Comparateur Ami + Badge Realism+ (1.35× HoF), Missions du Jour & Streaks, Bootcamp International, Export CSV/JSON + Map Pool Winrate, KPI Coach, Mode Insider 𝕏 Pulse, Maps Workshop, Desk Caster, Prêt T2, Marché Steam & Code-Splitting Vite.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (PC ↔ Mobile + auto-sync), CS2 WebAudio SFX, SVG Elo Chart, Badges, Pro Config (540Hz), Playable Head Coach Role, Live Coach BO3, Gear Sponsors (ZOWIE/Logitech/Razer/Wooting), HLTV Confirmed Podcast, Friend Comparator + Realism+ Badge (1.35× HoF), Daily Missions & Streaks, International Bootcamp, CSV/JSON Export + Map Pool Winrate, Coach KPI, X Pulse Insider Mode, Role Workshop Maps, Caster Desk, Academy T2 Loan, Steam Market & Vite Code-Splitting.",
+        "Técnica y PWA: Alemán (DE), Cloud Save, Sonido CS2, Gráfico Elo, Logros, Config Pro, Rol Head Coach jugable, Coach BO3, Sponsors Hardware, Podcast HLTV Confirmed, Comparador + Realism+, Misiones Diarias, Bootcamp Int., Export CSV/JSON, KPI Coach, Modo Insider y Mapas Workshop.",
+        "Técnica e PWA: Alemão (DE), Cloud Save, Som CS2, Gráfico Elo, Conquistas, Config Pro, Função Head Coach jogável, Coach BO3, Patrocinadores Hardware, Podcast HLTV Confirmed, Comparador + Realism+, Missões Diárias, Bootcamp Int., Export CSV/JSON, KPI Coach e Modo Insider.",
+        "Техника и PWA: Немецкий (DE), Облако, Звуки CS2, График Elo, Достижения, Про-конфиг, Роль Head Coach, Коуч BO3, Спонсоры девайсов, Подкаст HLTV Confirmed, Сравнение карьер + Realism+, Ежедневные задания, Буткемп, Экспорт CSV/JSON и KPI тренера.",
+        "Technik & PWA: Deutsch (DE), Cloud-Save, CS2-Sound, Elo-SVG, Erfolge, Pro-Config, Spielbare Head-Coach-Rolle, Live Coach BO3, Hardware-Sponsoren, HLTV Confirmed Podcast, Karriere-Vergleich + Realism+, Tagesmissionen, Int. Bootcamp & CSV/JSON-Export."
       )
     ]
   },

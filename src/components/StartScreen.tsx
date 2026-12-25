@@ -599,21 +599,25 @@ export function StartScreen({
             <div className="aaa-role-segment">
               {CREATOR_ROLES.map((r) => {
                 const isCoachRole = r.id === "Coach";
-                const locked = isCoachRole; // Gameplay Coach dédié prévu dans une prochaine MAJ
+                const locked = false;
                 const active = role === r.id;
-                const coachTitle = hofUnlocked
-                  ? pickLang(lang, { fr: "Débloqué (Retraite + 100% HoF) — Gameplay Coach en préparation (prochaine MAJ)", en: "Unlocked (Retired + 100% HoF) — Coach gameplay coming soon", es: "Desbloqueado (100% HoF) — Gameplay Coach pronto", pt: "Desbloqueado (100% HoF) — Gameplay Coach em breve", ru: "Открыто (100% HoF) — Геймплей тренера скоро" })
-                  : pickLang(lang, { fr: "Requis : Retraite + 100% objectifs Hall of Fame (gameplay en préparation)", en: "Requires: Retirement + 100% HoF objectives (coming soon)", es: "Requiere: Retiro + 100% objetivos HoF (pronto)", pt: "Requer: Reforma + 100% objetivos HoF (em breve)", ru: "Нужно: Завершение карьеры + 100% целей HoF (скоро)" });
+                const coachTitle = pickLang(lang, {
+                  fr: "Head Coach : recrutement IA, prep tactique, budget structure & Coach of the Year",
+                  en: "Head Coach: AI roster building, tactical prep, org budget & Coach of the Year",
+                  es: "Head Coach: fichajes IA, prep táctica, presupuesto y Coach of the Year",
+                  pt: "Head Coach: plantel IA, prep tática, orçamento e Coach of the Year",
+                  ru: "Head Coach: подбор ИИ-состава, тактика, бюджет и Coach of the Year"
+                });
                 return (
                   <button
                     key={r.id}
                     type="button"
                     disabled={locked}
                     onClick={() => setRole(r.id)}
-                    className={`aaa-role-btn ${active ? "active" : ""} ${locked ? "locked" : ""}`}
+                    className={`aaa-role-btn ${active ? "active" : ""}`}
                     title={isCoachRole ? coachTitle : getRoleDesc(r.id, lang, r.desc)}
                   >
-                    {isCoachRole ? (hofUnlocked ? "🔓 Coach*" : "🔒 Coach") : r.id}
+                    {isCoachRole ? "🧠 Coach" : r.id}
                   </button>
                 );
               })}

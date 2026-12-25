@@ -319,6 +319,8 @@ export interface PlayerState {
     streak: number;
   } | null;
   intlBootcamp?: { region: "EU" | "NA" | "ASIA"; cost: number; jetlagShield: number; chemBoost: number; monthKey: string } | null;
+  gearSponsor?: { id: "zowie" | "logitech" | "razer" | "wooting"; name: string; monthlyPay: number; majorBonus: number } | null;
+  podcastMonthKey?: string;
 }
 
 export interface SaveSlotSummary {

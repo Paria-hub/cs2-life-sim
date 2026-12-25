@@ -4,6 +4,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { PRO_STAFF_ACTIONS } from "../../data/extraData";
 import { generateAmateurOpponent, getEseaPromotion } from "../../engine/betrayalEngine";
 import { generateMonthlyCoachKpi, getCoachKpiProgress } from "../../engine/coachKpiInsiderEngine";
+import { GEAR_SPONSORS, signGearSponsor } from "../../engine/coachGearPodcastEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { OwnTeamState, PlayerState } from "../../types/game";
 
@@ -386,6 +387,41 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   }}
                 >
                   {!unlocked ? `🔒 Tier ${a.minTier}` : state.proStaffMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? "⏳ Utilisé ce mois" : `Utiliser (${formatMoney(a.price)})`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* LOT AL — Contrats Équipementiers (Zowie / Logitech / Razer / Wooting) */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <h2>🖱️ {pickLang(lang, { fr: "Sponsors Équipementiers", en: "Gear Sponsors", es: "Patrocinadores Hardware", pt: "Patrocinadores Hardware", ru: "Спонсоры девайсов", de: "Hardware-Sponsoren" })}</h2>
+          <span className="tag tag-gold">{state.gearSponsor ? `✅ ${state.gearSponsor.name}` : "Aucun contrat"}</span>
+        </div>
+        <div className="grid-auto">
+          {GEAR_SPONSORS.map((gs) => {
+            const active = state.gearSponsor?.id === gs.id;
+            return (
+              <div key={gs.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                <strong>{gs.name}</strong>
+                <div className="muted" style={{ fontSize: 11.5 }}>
+                  +${gs.monthlyPay}/mois • Major +${gs.majorBonus} • +{gs.statBonus} {gs.statKey} ({gs.minElo} Elo, {gs.minSubs} subs)
+                </div>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${active ? "btn-primary" : ""}`}
+                  style={{ marginTop: 8 }}
+                  disabled={active}
+                  onClick={() => {
+                    const res = signGearSponsor(state, gs.id);
+                    if (!res.ok) { notify(res.msg); return; }
+                    onUpdate(res.next, res.msg);
+                    notify(res.msg);
+                  }}
+                >
+                  {active ? "✅ Actif" : "Signer"}
                 </button>
               </div>
             );

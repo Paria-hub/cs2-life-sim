@@ -52,6 +52,7 @@ import { rollIncomingTeamOffer, updateCareerRecords } from "./engine/mentorsAndC
 import { tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./engine/marketAndDeskEngine";
 import { evaluateCoachKpiMonthly, getWorkshopTier, resolveInsiderLeaksMonthly, trainWorkshopMap, WORKSHOP_MAPS } from "./engine/coachKpiInsiderEngine";
 import { claimDailyMission, ensureDailyMissions, progressDailyMission } from "./engine/realismMissionsExportEngine";
+import { runHeadCoachPrep, tickGearSponsorMonthly } from "./engine/coachGearPodcastEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -654,7 +655,8 @@ export function App() {
     const afterLoan = tickAcademyLoanMonthly(afterMarket.next);
     const afterKpi = evaluateCoachKpiMonthly(afterLoan.next);
     const afterInsider = resolveInsiderLeaksMonthly(afterKpi.next);
-    const afterChallenge = evaluateChallengeStatus(afterInsider.next);
+    const afterGearSponsor = tickGearSponsorMonthly(afterInsider.next);
+    const afterChallenge = evaluateChallengeStatus(afterGearSponsor.next);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
@@ -678,6 +680,9 @@ export function App() {
         : []),
       ...(afterInsider.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterInsider.log, kind: afterInsider.log.includes("démentie") ? "bad" as const : "good" as const }]
+        : []),
+      ...(afterGearSponsor.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterGearSponsor.log, kind: "good" as const }]
         : []),
       ...(afterRealEstate.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterRealEstate.log, kind: "good" as const }]
@@ -1101,6 +1106,22 @@ export function App() {
               <div className="fm-action-grid">
                 <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>{t.home.startFaceit}</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1)</button>
+                {state.isCoach && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ gridColumn: "1 / -1" }}
+                    disabled={state.ap <= 0}
+                    onClick={() => {
+                      const res = runHeadCoachPrep(state);
+                      if (!res.ok) { notify(res.msg); return; }
+                      commit(res.next, { text: res.msg, kind: "good" });
+                      notify(res.msg);
+                    }}
+                  >
+                    🧠 Head Coach Prep (+8% PRAC, +$140)
+                  </button>
+                )}
               </div>
             </div>
 

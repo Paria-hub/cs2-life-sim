@@ -7,6 +7,7 @@ import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
+import { buildCareerCompareCode, parseCareerCompareCode, type CareerCompareSnapshot } from "../../engine/coachGearPodcastEngine";
 import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
 
@@ -92,6 +93,8 @@ function calcLegacyScore(state: PlayerState, rating: number): number {
 export function HofTab({ state, lang = "fr", onRetire }: Props) {
   const isFr = lang === "fr";
   const [subtab, setSubtab] = useState<HofSubtab>("global");
+  const [compareInput, setCompareInput] = useState("");
+  const [friendSnap, setFriendSnap] = useState<CareerCompareSnapshot | null>(null);
   const [globalRows, setGlobalRows] = useState<HofRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [localRows] = useState<LocalHofEntry[]>(() => loadLocalHof());
@@ -352,6 +355,49 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
           </div>
         </div>
       )}
+
+      {/* LOT AN — Comparateur de Carrière Ami & Badge Realism+ */}
+      <div className="schedule-box" style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
+          <strong>⚖️ {pickLang(lang, { fr: "Comparateur de Carrière (Code Ami)", en: "Friend Career Comparator", es: "Comparador de Carrera", pt: "Comparador de Carreira", ru: "Сравнение карьер", de: "Karriere-Vergleich" })}</strong>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            {state.difficulty === "hard" && <span className="tag tag-gold">🔥 Realism+</span>}
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                const code = buildCareerCompareCode(state);
+                setCompareInput(code);
+                try { void navigator.clipboard.writeText(code); } catch { /* ignore */ }
+              }}
+            >
+              📋 Copier mon Code
+            </button>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <input
+            className="input"
+            style={{ flex: 1, minWidth: 200 }}
+            placeholder={pickLang(lang, { fr: "Colle le Code JSON d'un ami pour comparer...", en: "Paste a friend's JSON compare code...", es: "Pega el código JSON...", pt: "Cola o código JSON...", ru: "Вставь JSON код друга...", de: "Freundes-Code einfügen..." })}
+            value={compareInput}
+            onChange={(e) => setCompareInput(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            onClick={() => setFriendSnap(parseCareerCompareCode(compareInput))}
+          >
+            Comparer
+          </button>
+        </div>
+        {friendSnap && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8, fontSize: 12 }}>
+            <div className="row"><strong>{state.name} {state.difficulty === "hard" ? "🔥" : ""}</strong><span>{state.elo} Elo • {rating.toFixed(2)} R • {state.majorsWon}M</span></div>
+            <div className="row"><strong>{friendSnap.name} {friendSnap.difficulty === "hard" ? "🔥 Realism+" : ""}</strong><span>{friendSnap.elo} Elo • {friendSnap.rating.toFixed(2)} R • {friendSnap.majors}M</span></div>
+          </div>
+        )}
+      </div>
 
       {/* Succès & Badges de Compte */}
       <div style={{ marginBottom: 14 }}>

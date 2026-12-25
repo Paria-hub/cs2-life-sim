@@ -74,6 +74,7 @@ import { applyStickerToSkin, openTeamStickerCapsule, playAllStarShowmatch, respo
 import { broadcastDeskMatch, getSkinMarketSellPrice, joinCasterDesk, requestAcademyLoan, tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./marketAndDeskEngine";
 import { evaluateCoachKpiMonthly, generateInsiderLeakChoices, generateMonthlyCoachKpi, publishInsiderLeak, resolveInsiderLeaksMonthly, trainWorkshopMap } from "./coachKpiInsiderEngine";
 import { buildCareerStatsCsv, buildCareerStatsJson, claimDailyMission, computeMapPoolWinrates, getRealismTravelMultiplier, progressDailyMission, startIntlBootcamp } from "./realismMissionsExportEngine";
+import { appearOnPodcast, buildCareerCompareCode, parseCareerCompareCode, runHeadCoachPrep, signGearSponsor, tickGearSponsorMonthly } from "./coachGearPodcastEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1566,5 +1567,25 @@ describe("QA Red-Team Regression Guards", () => {
     expect(buildCareerStatsCsv(camp.next)).toContain("Date,Enemy,Map,Won,Score,Rating,EloDelta,Side");
     expect(JSON.parse(buildCareerStatsJson(camp.next)).name).toBe(camp.next.name);
     expect(computeMapPoolWinrates(camp.next).length).toBeGreaterThan(0);
+
+    // Lots AK-AN: Head Coach Role, Gear Sponsors, HLTV Confirmed Podcast, Friend Comparator
+    const coachCareer = createNewCareer({ name: "HeadCoach", originId: "FR", role: "Coach", startYear: 2027, birthYear: 1995, difficulty: "hard" });
+    const coachPrep = runHeadCoachPrep(coachCareer);
+    expect(coachPrep.ok).toBe(true);
+    expect(coachPrep.next.pracLevel).toBeGreaterThan(coachCareer.pracLevel);
+
+    const gs = signGearSponsor({ ...coachPrep.next, elo: 2200, ytSubs: 600 }, "logitech");
+    expect(gs.ok).toBe(true);
+    const gsTick = tickGearSponsorMonthly(gs.next);
+    expect(gsTick.next.money).toBeGreaterThan(gs.next.money);
+
+    const pod = appearOnPodcast(gsTick.next, "analyst");
+    expect(pod.ok).toBe(true);
+    expect(pod.next.fans).toBeGreaterThan(gsTick.next.fans);
+
+    const cmpCode = buildCareerCompareCode(pod.next);
+    const parsedCmp = parseCareerCompareCode(cmpCode);
+    expect(parsedCmp?.difficulty).toBe("hard");
+    expect(parsedCmp?.name).toBe("HeadCoach");
   });
 });
