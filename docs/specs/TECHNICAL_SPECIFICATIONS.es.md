@@ -22,7 +22,7 @@
 
 ## 2. Arquitectura Técnica, TypeScript y PWA
 
-Basado en **Vite + React 18 + TypeScript estricto** (`95` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Basado en **Vite + React 18 + TypeScript estricto** (`96` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **TypeScript estricto**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ activos.
 - **PWA instalable (Android / iOS / PC)**: `manifest.webmanifest`, iconos PNG `192×192` y `512×512`, Service Worker (`public/sw.js`) con modo sin conexión, botón `📲 Instalar` en pantalla de inicio, metaetiquetas Apple y diseño responsive móvil (`≤ 640px`, `safe-area-inset-*`).
@@ -34,7 +34,7 @@ Basado en **Vite + React 18 + TypeScript estricto** (`95` tests Vitest, `0` erro
 1. **Creador y 4 Ranuras**: 8 eras (`2013–2027+`), 6 regiones, 6 roles (incl. `Coach` secreto), spins persistentes contra F5.
 2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 escenarios Rol × Mapa, sistema de integridad), `FACEIT`, `ESEA`, `LAN / Cups`, `Estructura` y `Academias`.
 3. **Escena HLTV y Medios**: Top 32 por año + Archivo histórico de diciembre, `480/480` rosters reales, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cajas`, `Mercado Negro` y `Hall of Fame`.
-4. **6 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`95/95` PASS) + despliegue automático en GitHub Pages.
+4. **6 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`96/96` PASS) + despliegue automático en GitHub Pages.
 
 
 ---
@@ -76,3 +76,4 @@ Basado en **Vite + React 18 + TypeScript estricto** (`95` tests Vitest, `0` erro
 - **Lots GF–GJ (v0.0.1+ Récord Salarial, Cláusulas `sell-on` Bidireccionales, Contexto Era y `Escape` HLTV):** `careerPeakSalary` / `biggestBuyoutPaid`, `incomingSellOnClauses` 15% en trades IA↔IA, detalle de cláusulas + multiplicador de era + `totalOrgPrizeMoney` (`StructureTab`), `ESL One Katowice` acotado a `2015` y tecla `Escape` en `HltvTab`; `93/93` Vitest, bundle `378.26 kB` / `369.40 KiB`, revisión `2026-12-26-r73`.
 - **Lots GK–GO (v0.0.1+ Bundle `< 340 KiB`, Niveles `sell-on` `10/15/25%`, Tope `50M` y CSV Mercato):** chunk `patch-notes` (`vite.config.ts`) bajando el bundle a **`336.73 kB` / `328.84 KiB`**, niveles negociables `10/15/25%`, mensajes exactos y silencio `(+0 $)` en `50M`, prioridad `Escape` E2E y exportación **`buildMercatoCsv`** segura (`= + - @ \t \r` y espacios iniciales, `StructureTab`); `94/94` Vitest, revisión `2026-12-26-r74`.
 - **Lots GP–GT (v0.0.1+ Agentes Esport Unificados, `sell-on` Ventas Préstamo, `DEADLINE DAY` e i18n 6 Idiomas):** `getAgentMercatoPerks` en `agentTier` (`0..3`), `resolveLoanBuyOption(..., 10|15|25)` (`100%/95%/88%`), banner `⏰ DEADLINE DAY` (`ContractsTab` + `SocialFeedTab`) y etiquetas mercato en 6 idiomas; `95/95` Vitest, bundle **`336.73 kB` / `328.84 KiB`**, revisión `2026-12-26-r75`.
+- **Lots GU–GY (v0.0.1+ Pujas `DEADLINE DAY`, Meta Anual Agente, Récords HoF e i18n Completo):** `pendingBiddingWar` / `resolveBiddingWar` (`+8%/+15%`), `getAgentAnnualGoal` / `claimAgentAnnualGoal` (`-3%` comisión), `totalOrgPrizeMoney` / `sellOnEarnedTotal` / `deadlineDealsCount` (`HofTab`) y micro-etiquetas mercato en 6 idiomas; `96/96` Vitest, bundle **`338.88 kB` / `330.94 KiB`**, revisión `2026-12-26-r76`.

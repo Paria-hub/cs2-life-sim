@@ -94,6 +94,47 @@ export function getAgentMercatoPerks(tier: number | undefined): {
   return { commissionPct: 0, salaryBonusPct: 0, tradeBlockShield: 0, proposalBoost: 0 };
 }
 
+export function getAgentAnnualGoal(state: PlayerState): {
+  active: boolean;
+  code: "t3" | "t2" | "t1" | "none";
+  label: string;
+  met: boolean;
+  claimed: boolean;
+  bonusCash: number;
+} {
+  const tier = state.agentTier ?? 0;
+  if (tier < 1) return { active: false, code: "none", label: "", met: false, claimed: false, bonusCash: 0 };
+  const rating = getCareerRating(state);
+  const eraMult = computeEraSalaryMultiplier(state.year);
+  const bonusCash = Math.round((tier === 3 ? 12_000 : tier === 2 ? 5_000 : 2_000) * eraMult);
+  const claimed = state.agentGoalClaimedYear === state.year;
+  if (tier === 3) {
+    return { active: true, code: "t3", label: "Rating ≥ 1.15 ou 1 Major", met: rating >= 1.15 || state.majorsWon >= 1, claimed, bonusCash };
+  }
+  if (tier === 2) {
+    return { active: true, code: "t2", label: "Elo ≥ 2600 ou 1 S-Tier", met: state.elo >= 2600 || state.sTierWins >= 1, claimed, bonusCash };
+  }
+  return { active: true, code: "t1", label: "Rating ≥ 1.10", met: rating >= 1.1, claimed, bonusCash };
+}
+
+export function claimAgentAnnualGoal(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
+  if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée ou suspendue." };
+  const goal = getAgentAnnualGoal(state);
+  if (!goal.active) return { ok: false, next: state, msg: "Recrute un agent pour débloquer l'objectif annuel." };
+  if (goal.claimed) return { ok: false, next: state, msg: "Bonus d'objectif agent déjà réclamé cette année." };
+  if (!goal.met) return { ok: false, next: state, msg: `Objectif non atteint : ${goal.label}.` };
+  return {
+    ok: true,
+    next: {
+      ...state,
+      agentGoalClaimedYear: state.year,
+      money: Math.round((state.money + goal.bonusCash) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + goal.bonusCash) * 100) / 100
+    },
+    msg: `🎁 Objectif agent validé : +${formatMoney(goal.bonusCash)} & -3% commission sur tes prolongations (${state.year}) !`
+  };
+}
+
 export interface EraProspectDef {
   name: string;
   flag: string;
@@ -276,6 +317,7 @@ export function applyClubChangeReset(prevClub: string | undefined, nextState: Pl
     pendingInstallmentDebt: 0,
     sellOnClauses: {},
     incomingSellOnClauses: {},
+    pendingBiddingWar: null,
     onTradeBlock: false,
     pendingMercatoDrama: null
   };
@@ -363,6 +405,8 @@ export function buildCareerEconomySummary(state: PlayerState): {
   careerPeakSalary: number;
   biggestBuyoutPaid: number;
   totalOrgPrizeMoney: number;
+  sellOnEarnedTotal: number;
+  deadlineDealsCount: number;
   movesCount: number;
   activeLoansCount: number;
   activeSellOnCount: number;
@@ -376,6 +420,8 @@ export function buildCareerEconomySummary(state: PlayerState): {
   const careerPeakSalary = Math.max(safeNonNegFinite(state.careerPeakSalary), currentSalary);
   const biggestBuyoutPaid = Math.round(safeNonNegFinite(state.biggestBuyoutPaid));
   const totalOrgPrizeMoney = Math.round(safeNonNegFinite(state.totalOrgPrizeMoney));
+  const sellOnEarnedTotal = Math.round(safeNonNegFinite(state.sellOnEarnedTotal));
+  const deadlineDealsCount = Math.round(safeNonNegFinite(state.deadlineDealsCount));
   const styleBadge: "econome" | "galactique" | "mercenaire" | "equilibre" =
     val.netMercatoBalance <= -200_000
       ? "galactique"
@@ -389,6 +435,8 @@ export function buildCareerEconomySummary(state: PlayerState): {
     careerPeakSalary,
     biggestBuyoutPaid,
     totalOrgPrizeMoney,
+    sellOnEarnedTotal,
+    deadlineDealsCount,
     movesCount,
     activeLoansCount: (state.activeLoans ?? []).length,
     activeSellOnCount: Object.keys(state.sellOnClauses ?? {}).length,
@@ -515,7 +563,9 @@ export function renegotiatePlayerContract(
     return { ok: false, next: state, msg: `Budget org insuffisant pour la prime (${formatMoney(signingBonus)} requis).` };
   }
   const agentDefExt = getAgentMercatoPerks(state.agentTier);
-  const agentCommission = Math.round(signingBonus * (agentDefExt.commissionPct / 100));
+  const goalDiscount = state.agentGoalClaimedYear === state.year && agentDefExt.commissionPct > 0 ? 3 : 0;
+  const effCommissionPct = Math.max(0, agentDefExt.commissionPct - goalDiscount);
+  const agentCommission = Math.round(signingBonus * (effCommissionPct / 100));
   const netPlayerBonus = Math.max(0, signingBonus - agentCommission);
   const newMonths = contract.monthsLeft + 24;
   const newBuyoutExt = computeBuyoutClause(contract.salary, newMonths, contract.tier);
@@ -540,7 +590,7 @@ export function renegotiatePlayerContract(
         trust: clamp(contract.trust + 6, 0, 100)
       }
     },
-    msg: `✍️ Contrat prolongé (+24m) ! Prime nette : +${formatMoney(netPlayerBonus)}${agentCommission > 0 ? ` (comm. agent ${agentDefExt.commissionPct}% : -${formatMoney(agentCommission)})` : ""}.`
+    msg: `✍️ Contrat prolongé (+24m) ! Prime nette : +${formatMoney(netPlayerBonus)}${agentCommission > 0 ? ` (comm. agent ${effCommissionPct}% : -${formatMoney(agentCommission)})` : ""}.`
   };
 }
 
@@ -1613,7 +1663,8 @@ export function executeBuyoutOr2TeamTrade(
   sellIds: string[],
   cashOffer: number,
   dealType: BuyoutDealType = "full",
-  sellOnPct: 10 | 15 | 25 = 15
+  sellOnPct: 10 | 15 | 25 = 15,
+  options?: { skipBiddingWar?: boolean; customRng?: () => number }
 ): { ok: boolean; next: PlayerState; refusedForNeed?: boolean; msg: string } {
   const contract = state.contract;
   if (!contract || !state.captainRank) {
@@ -1708,6 +1759,53 @@ export function executeBuyoutOr2TeamTrade(
       next: state,
       msg: `Offre trop basse (${formatMoney(totalOffer)} < seuil ${formatMoney(effectiveThreshold)} en ${dealLabel}${actualCrunchPct > 0 ? ` / rabais Cap Crunch -${actualCrunchPct}%` : ""}).`
     };
+  }
+
+  // LOT GU: AI rival bidding war during DEADLINE DAY on high-tier stars (>= 1.15 R)
+  const ddStatus = getDeadlineDayStatus(state);
+  if (ddStatus.active && target.rating >= 1.15 && !options?.skipBiddingWar && !state.pendingBiddingWar) {
+    const warRng = options?.customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.day * 13 + target.name.length * 7);
+    if (warRng() < 0.35) {
+      const rivals = getEraTeams(state.year).filter((t) => t.tier <= 2 && t.name !== contract.teamName && t.name !== target.teamName);
+      const rival = rivals[randIntWithRng(warRng, 0, Math.max(0, rivals.length - 1))];
+      if (rival) {
+        const boostPct = warRng() < 0.5 ? 8 : 15;
+        // Subtract tradeValue so 2-team deals never double-bill departed teammates
+        const boostedTotal = Math.round(Math.max(effectiveThreshold, totalOffer) * (1 + boostPct / 100));
+        const matchCash = clamp(Math.max(cleanCash + 10_000, boostedTotal - tradeValue), 1, 50_000_000);
+        const warMsg = `⚔️ ENCHÈRE DEADLINE DAY : ${rival.name} surenchérit (+${boostPct}%) pour ${target.name} ! Offre à matcher : ${formatMoney(matchCash)}.`;
+        return {
+          ok: true,
+          next: {
+            ...state,
+            rngStep: (state.rngStep ?? 0) + 1,
+            pendingBiddingWar: {
+              rivalTeam: rival.name,
+              targetName: target.name,
+              baseCash: cleanCash,
+              matchCash,
+              dealType,
+              sellOnPct: safeSellOnPct,
+              sellIds: [...sellIds],
+              boostPct
+            },
+            socialFeed: appendSocialPosts(state.socialFeed, [{
+              id: `bwar-${state.year}-${state.month}-${target.name}`,
+              author: "OverDrive",
+              handle: "@ABOverDrive",
+              role: "insider",
+              verified: true,
+              category: "mercato",
+              text: warMsg,
+              likes: 3420,
+              retweets: 910,
+              date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+            }])
+          },
+          msg: warMsg
+        };
+      }
+    }
   }
 
   const incomingMate: Teammate = {
@@ -1812,6 +1910,11 @@ export function executeBuyoutOr2TeamTrade(
   const nextIncomingBuy = { ...(state.incomingSellOnClauses ?? {}) };
   delete nextIncomingBuy[normClauseKey(target.name)];
   const nextBiggestBuyout = cleanCash > 0 ? Math.max(safeNonNegFinite(state.biggestBuyoutPaid), cleanCash) : safeNonNegFinite(state.biggestBuyoutPaid);
+  const nextDeadlineCount = clamp(
+    ddStatus.active ? Math.round(safeNonNegFinite(state.deadlineDealsCount)) + 1 : Math.round(safeNonNegFinite(state.deadlineDealsCount)),
+    0,
+    500
+  );
   return {
     ok: true,
     next: {
@@ -1820,6 +1923,7 @@ export function executeBuyoutOr2TeamTrade(
       sellOnClauses: nextSellOnClauses,
       incomingSellOnClauses: nextIncomingBuy,
       ...(nextBiggestBuyout > 0 ? { biggestBuyoutPaid: nextBiggestBuyout } : {}),
+      ...(nextDeadlineCount > 0 ? { deadlineDealsCount: nextDeadlineCount } : {}),
       orgBudget: Math.max(0, budget - upfrontCash + cashBack),
       pendingInstallmentDebt: (state.pendingInstallmentDebt ?? 0) + deferredDebt,
       netMercatoBalance: addMercatoBalance(state, cashDelta),
@@ -1980,6 +2084,14 @@ export function execute3TeamTrade(
     ? bridgeSettled.note
     : `${bridgeSettled.note} [crédité : +${formatMoney(actualBridgeBonus3)}, plafond 50M]`;
   const fullSummary3 = actualBridgeBonus3 > 0 ? `${summary} • ${bridgeNote3}` : summary;
+  const nextDeadline3 = clamp(
+    getDeadlineDayStatus(state).active
+      ? Math.round(safeNonNegFinite(state.deadlineDealsCount)) + 1
+      : Math.round(safeNonNegFinite(state.deadlineDealsCount)),
+    0,
+    500
+  );
+  const nextSellOnEarned3 = clamp(Math.round(safeNonNegFinite(state.sellOnEarnedTotal)) + actualBridgeBonus3, 0, 500_000_000);
   return {
     ok: true,
     next: {
@@ -1988,6 +2100,8 @@ export function execute3TeamTrade(
       sellOnClauses: nextSellOnClauses3,
       incomingSellOnClauses: nextIncoming3,
       ...(nextBiggest3 > 0 ? { biggestBuyoutPaid: nextBiggest3 } : {}),
+      ...(nextDeadline3 > 0 ? { deadlineDealsCount: nextDeadline3 } : {}),
+      ...(nextSellOnEarned3 > 0 ? { sellOnEarnedTotal: nextSellOnEarned3 } : {}),
       orgBudget: nextBudget3,
       netMercatoBalance: addMercatoBalance(state, netDelta3),
       proMarket: nextMarket,
@@ -2499,6 +2613,7 @@ export function tickAutonomousAiMercato(
                   ...working,
                   incomingSellOnClauses: settled.nextIncoming,
                   orgBudget: nextOrgAi,
+                  sellOnEarnedTotal: clamp(Math.round(safeNonNegFinite(working.sellOnEarnedTotal) + actualBonusAi), 0, 500_000_000),
                   netMercatoBalance: addMercatoBalance(working, actualBonusAi),
                   mercatoHistory: appendHistory(working, "sell", noteAi, actualBonusAi),
                   socialFeed: appendSocialPosts(working.socialFeed, [{
@@ -2722,6 +2837,40 @@ function csvSafeCell(raw: string | number): string {
   const normalized = String(raw ?? "").replace(/\r\n|\r|\n/g, " ");
   const neutralized = /^[=+\-@\t]|^\s+[=+\-@\t]/.test(normalized) ? `'${normalized}` : normalized;
   return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
+export function resolveBiddingWar(
+  state: PlayerState,
+  decision: "match" | "overpay" | "walk_away"
+): { ok: boolean; next: PlayerState; msg: string } {
+  const war = state.pendingBiddingWar;
+  if (!war) return { ok: false, next: state, msg: "Aucune enchère en cours." };
+  if (decision === "walk_away") {
+    return {
+      ok: true,
+      next: { ...state, pendingBiddingWar: null },
+      msg: `🤝 Tu laisses ${war.rivalTeam} filer avec ${war.targetName} (budget préservé).`
+    };
+  }
+  const offerCash = clamp(decision === "overpay" ? Math.round(war.matchCash * 1.12) : war.matchCash, 1, 50_000_000);
+  const res = executeBuyoutOr2TeamTrade(
+    { ...state, pendingBiddingWar: null },
+    war.targetName,
+    war.sellIds,
+    offerCash,
+    war.dealType,
+    war.sellOnPct,
+    { skipBiddingWar: true }
+  );
+  if (!res.ok) return res;
+  if (decision === "overpay" && res.next.contract) {
+    return {
+      ok: true,
+      next: { ...res.next, contract: { ...res.next.contract, trust: clamp(res.next.contract.trust - 5, 0, 100) } },
+      msg: `🔥 Surenchère gagnée face à ${war.rivalTeam} (${formatMoney(offerCash)}, -5 Trust vestiaire) ! ${res.msg}`
+    };
+  }
+  return { ok: true, next: res.next, msg: `⚔️ Enchère matchée face à ${war.rivalTeam} ! ${res.msg}` };
 }
 
 export function buildMercatoCsv(history: MercatoHistoryItem[] | undefined): string {

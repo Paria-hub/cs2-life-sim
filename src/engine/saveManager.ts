@@ -1060,6 +1060,32 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
     totalOrgPrizeMoney: typeof raw.totalOrgPrizeMoney === "number" && Number.isFinite(raw.totalOrgPrizeMoney) && raw.totalOrgPrizeMoney > 0
       ? safeInt(raw.totalOrgPrizeMoney, 0, 0, 500_000_000)
       : 0,
+    sellOnEarnedTotal: typeof raw.sellOnEarnedTotal === "number" && Number.isFinite(raw.sellOnEarnedTotal) && raw.sellOnEarnedTotal > 0
+      ? safeInt(raw.sellOnEarnedTotal, 0, 0, 500_000_000)
+      : 0,
+    deadlineDealsCount: typeof raw.deadlineDealsCount === "number" && Number.isFinite(raw.deadlineDealsCount) && raw.deadlineDealsCount > 0
+      ? safeInt(raw.deadlineDealsCount, 0, 0, 500)
+      : 0,
+    agentGoalClaimedYear: typeof raw.agentGoalClaimedYear === "number" && Number.isFinite(raw.agentGoalClaimedYear) && raw.agentGoalClaimedYear >= 2013
+      ? safeInt(raw.agentGoalClaimedYear, 2013, 2013, 2099)
+      : undefined,
+    pendingBiddingWar: (() => {
+      const bw = raw.pendingBiddingWar;
+      if (!bw || typeof bw !== "object" || Array.isArray(bw)) return null;
+      const obj = bw as Record<string, unknown>;
+      const rivalTeam = safeStr(obj.rivalTeam, "", 48).trim();
+      const targetName = safeStr(obj.targetName, "", 48).trim();
+      const dealType = obj.dealType === "installment" || obj.dealType === "resale_clause" ? obj.dealType : "full";
+      const sellOnPct: 10 | 15 | 25 = obj.sellOnPct === 10 || obj.sellOnPct === 25 ? obj.sellOnPct : 15;
+      const matchCash = typeof obj.matchCash === "number" && Number.isFinite(obj.matchCash) && obj.matchCash > 0 ? safeInt(obj.matchCash, 0, 1, 50_000_000) : 0;
+      const baseCash = typeof obj.baseCash === "number" && Number.isFinite(obj.baseCash) && obj.baseCash >= 0 ? safeInt(obj.baseCash, 0, 0, matchCash || 50_000_000) : 0;
+      const boostPct = typeof obj.boostPct === "number" && Number.isFinite(obj.boostPct) ? safeInt(obj.boostPct, 8, 5, 25) : 8;
+      const sellIds = Array.isArray(obj.sellIds)
+        ? obj.sellIds.filter((x): x is string => typeof x === "string").map((x) => safeStr(x, "", 48).trim()).filter(Boolean).slice(0, 2)
+        : [];
+      if (!rivalTeam || !targetName || matchCash <= 0) return null;
+      return { rivalTeam, targetName, baseCash, matchCash, dealType, sellOnPct, sellIds, boostPct };
+    })(),
     eraInflationShownYears: Array.isArray(raw.eraInflationShownYears)
       ? [...new Set((raw.eraInflationShownYears as unknown[])
           .filter((x): x is number => typeof x === "number" && Number.isFinite(x) && x >= 2013 && x <= 2099)

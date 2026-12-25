@@ -438,6 +438,21 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               <span className={`tag ${econ.netMercatoBalance >= 0 ? "tag-ok" : "tag-ko"}`} style={{ fontFamily: "var(--mono)" }}>
                 {pickLang(lang, { fr: "Balance", en: "Balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" })}: {econ.netMercatoBalance >= 0 ? `+${formatMoney(econ.netMercatoBalance)}` : formatMoney(econ.netMercatoBalance)}
               </span>
+              {econ.totalOrgPrizeMoney > 0 && (
+                <span className="tag tag-ok" style={{ fontFamily: "var(--mono)" }}>
+                  {pickLang(lang, { fr: "Dotations org", en: "Org prizes", es: "Premios club", pt: "Prêmios org", ru: "Призовые клуба", de: "Vereins-Preisgeld" })}: +{formatMoney(econ.totalOrgPrizeMoney)}
+                </span>
+              )}
+              {econ.sellOnEarnedTotal > 0 && (
+                <span className="tag tag-ok" style={{ fontFamily: "var(--mono)" }}>
+                  {pickLang(lang, { fr: "Sell-on encaissés", en: "Sell-on earned", es: "Sell-on cobrado", pt: "Sell-on ganho", ru: "Доход sell-on", de: "Sell-on Erlös" })}: +{formatMoney(econ.sellOnEarnedTotal)}
+                </span>
+              )}
+              {econ.deadlineDealsCount > 0 && (
+                <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
+                  {pickLang(lang, { fr: "Deals Deadline Day", en: "Deadline deals", es: "Deals Deadline", pt: "Deals Deadline", ru: "Сделки дедлайна", de: "Deadline-Deals" })}: {econ.deadlineDealsCount}
+                </span>
+              )}
               {econ.activeSellOnCount > 0 && (
                 <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
                   {pickLang(lang, { fr: "Clauses revente", en: "Sell-on clauses", es: "Cláusulas reventa", pt: "Cláusulas revenda", ru: "Клаузулы", de: "Weiterverkauf" })}: {econ.activeSellOnCount}

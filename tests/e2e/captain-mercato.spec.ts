@@ -164,6 +164,19 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
       raw.year = 2025;
       raw.month = 1;
       raw.day = 28;
+      raw.agentTier = 3;
+      raw.sellOnEarnedTotal = 60000;
+      raw.deadlineDealsCount = 2;
+      raw.pendingBiddingWar = {
+        rivalTeam: "MOUZ",
+        targetName: "StarTarget",
+        baseCash: 250000,
+        matchCash: 270000,
+        dealType: "full",
+        sellOnPct: 15,
+        sellIds: [],
+        boostPct: 8
+      };
       raw.onTradeBlock = true;
       raw.pendingLoanBuyOption = {
         playerName: "LoanStar",
@@ -185,7 +198,14 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await page.getByRole("tab", { name: /Contracts|Contrats|Contratos|Контракты|Verträge/i }).first().click();
     await expect(page.getByRole("button", { name: /Contre-offre \(\+10%\)|Counter \(\+10%\)/i })).toBeVisible();
     await expect(page.getByText(/DEADLINE DAY|ДЕДЛАЙН/i).first()).toBeVisible();
+    await expect(page.getByText(/BIDDING WAR|ENCHÈRE|PUJA|LEILÃO|ТОРГИ|BIETERGEFECHT/i)).toBeVisible();
+    await expect(page.getByText(/Agent annual goal|Objectif annuel agent|Meta anual agente|Цель агента|Agent-Jahresziel/i)).toBeVisible();
     await expect(page.getByLabel(/Clause revente vente|Sale sell-on %/i)).toBeVisible();
+    // Verify DEADLINE DAY banner also renders cleanly in SocialFeedTab (𝕏 Pulse) without overflow
+    await page.getByRole("tab", { name: /Pulse|𝕏|Social/i }).first().click();
+    await expect(page.getByText(/DEADLINE DAY|ДЕДЛАЙН/i).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+    await page.getByRole("tab", { name: /Contracts|Contrats|Contratos|Контракты|Verträge/i }).first().click();
     await expect(page.getByRole("button", { name: /Baisse salaire \(-20%\)|Take -20% paycut/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /Trade forcé|Force trade/i })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
@@ -220,6 +240,9 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/Parcours Économique|Economic & Era Journey|Recorrido Económico|Percurso Econômico|Экономика и Эры|Wirtschafts-/i)).toBeVisible();
     await expect(page.getByText(/Record salarial|Peak salary|Récord salarial|Recorde salarial|Пик ЗП|Rekordgehalt/i)).toBeVisible();
     await expect(page.getByText(/Plus gros buyout|Biggest buyout|Mayor buyout|Maior buyout|Макс\. выкуп|Größter Buyout/i)).toBeVisible();
+    await expect(page.getByText(/Org prizes|Dotations org|Premios club|Prêmios org|Призовые клуба|Vereins-Preisgeld/i)).toBeVisible();
+    await expect(page.getByText(/Sell-on earned|Sell-on encaissés|Sell-on cobrado|Sell-on ganho|Доход sell-on|Sell-on Erlös/i)).toBeVisible();
+    await expect(page.getByText(/Deadline deals|Deals Deadline|Сделки дедлайна|Deadline-Deals/i)).toBeVisible();
     await expect(page.getByText(/Clauses revente|Sell-on clauses|Cláusulas reventa|Cláusulas revenda|Клаузулы|Weiterverkauf/i)).toBeVisible();
     await expect(page.getByText(/Sell-on à encaisser|Sell-on receivable|Por cobrar|A receber|К получению|Sell-on Guthaben/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);

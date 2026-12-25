@@ -450,6 +450,19 @@ export interface PlayerState {
   careerPeakSalary?: number;
   biggestBuyoutPaid?: number;
   totalOrgPrizeMoney?: number;
+  sellOnEarnedTotal?: number;
+  deadlineDealsCount?: number;
+  agentGoalClaimedYear?: number;
+  pendingBiddingWar?: {
+    rivalTeam: string;
+    targetName: string;
+    baseCash: number;
+    matchCash: number;
+    dealType: "full" | "installment" | "resale_clause";
+    sellOnPct: 10 | 15 | 25;
+    sellIds: string[];
+    boostPct: number;
+  } | null;
   eraInflationShownYears?: number[];
   sellOnClauses?: Record<string, { club: string; pct: number }>;
   incomingSellOnClauses?: Record<string, { buyerClub: string; pct: number }>;

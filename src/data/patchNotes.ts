@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r75";
+export const PATCH_REVISION = "2026-12-26-r76";
 
 const item = (
   type: PatchItemType,
@@ -78,6 +78,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
         "Poder do Capitão, Major BO3 V2, Rivalidades Nêmesis e Veto Inteligente: Kick/Trade/Coach trimestral, crise GM, Pausa Tática (1×/Major), Cerimônia MVP, banner ⚔️ RIVALIDADE ATIVA e winrate pessoal no Veto.",
         "Власть Капитана, Major BO3 V2, Немезиды и Умное Вето: Кик/трейд/тренер, кризис GM, таймаут (1×/Major), церемония MVP, баннер ⚔️ СОПЕРНИЧЕСТВО и винрейт карт в Veto.",
         "Kapitänsmacht, Major BO3 V2, Nemesis-Rivalitäten & Smart-Veto: Quartals-Kick/Trade/Coach, GM-Krise, Timeout (1×/Major), MVP-Zeremonie, ⚔️ RIVALITÄT-Banner & Map-Winrate im Veto."
+      ),
+      item(
+        "new",
+        "Enchères IA en Deadline Day, Objectif Annuel d'Agent, Records Économiques HoF & i18n Mercato Complet : Lors d'un buyout star (≥ 1.15 R) en DEADLINE DAY, un rival IA peut surenchérir (+8%/+15% : Matcher / Surenchérir / Laisser filer) ; défi annuel d'agent offrant prime + -3% de commission sur la prolongation ; compteurs dotations org, sell-on encaissés et deals Deadline Day dans HoF ; traduction 6 langues des derniers libellés mercato.",
+        "Deadline Day AI Bidding Wars, Annual Agent Goal, HoF Economy Records & Complete Mercato i18n: Buying a star (≥ 1.15 R) on DEADLINE DAY can trigger an AI rival bidding war (+8%/+15%: Match / Overpay / Walk away); annual agent goal granting cash bonus + -3% extension cut; org prizes, sell-on earned & Deadline Day deal counters in HoF; full 6-language mercato labels.",
+        "Pujas IA en Deadline Day, Meta Anual de Agente, Récords HoF e i18n Mercato Completo: Fichar una estrella (≥ 1.15 R) en DEADLINE DAY puede abrir puja IA (+8%/+15%); meta anual de agente con bono + -3% comisión; contadores de premios, sell-on cobrados y deals Deadline en HoF; i18n 6 idiomas completo.",
+        "Leilões IA no Deadline Day, Meta Anual de Agente, Recordes HoF e i18n Mercato Completo: Comprar estrela (≥ 1.15 R) no DEADLINE DAY pode gerar leilão IA (+8%/+15%); meta anual com bônus + -3% comissão; contadores de prêmios, sell-on ganhos e deals Deadline no HoF; i18n 6 idiomas completo.",
+        "Торги ИИ в Deadline Day, Годовая цель агента, Рекорды HoF и полный i18n: Покупка звезды (≥ 1.15 R) в DEADLINE DAY может вызвать торги ИИ (+8%/+15%); годовая цель агента с бонусом и скидкой -3% к комиссии; счётчики призовых, sell-on и сделок дедлайна в HoF.",
+        "Deadline-Day-Bietergefechte, Agent-Jahresziel, HoF-Rekorde & Volle Mercato-i18n: Stars (≥ 1.15 R) am DEADLINE DAY können KI-Bietergefechte (+8%/+15%) auslösen; Agent-Jahresziel mit Bonus & -3% Provision; Zähler für Preisgelder, Sell-on-Erlöse & Deadline-Deals im HoF."
       ),
       item(
         "new",

@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`95` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`96` tests Vitest, `0` erreur de build).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |
@@ -60,7 +60,7 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 
 ## 4. Qualité, Tests & Déploiement
 
-- **Tests unitaires** : `npm test` (**Vitest**, `95/95` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–GT).
+- **Tests unitaires** : `npm test` (**Vitest**, `96/96` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–GY).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
 
@@ -104,3 +104,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots GF–GJ (v0.0.1+ Record Salarial, Clauses `sell-on` Bidirectionnelles, Contexte d'Ère & Touche `Escape` HLTV) :** `careerPeakSalary` & `biggestBuyoutPaid` dans `HofTab`, créances **`incomingSellOnClauses` 15%** encaissées automatiquement lors des trades IA↔IA (`tickAutonomousAiMercato`), détail des clauses + multiplicateur d'ère + `totalOrgPrizeMoney` dans `StructureTab`, bornage `ESL One Katowice` à `2015`, touche clavier **`Escape`** sur modales `HltvTab`, `93/93` Vitest, bundle `378.26 kB` / `369.40 KiB < 400 KiB`, révision `2026-12-26-r73`.
 - **Lots GK–GO (v0.0.1+ Cure Bundle `< 340 KiB`, Paliers `sell-on` `10/15/25%`, Plafond `50M` & Export Mercato CSV) :** extraction du chunk **`patch-notes`** (`vite.config.ts`) ramenant le bundle principal à **`336.73 kB` / `328.84 KiB`**, clauses `resale_clause` négociables (`10% / 15% / 25%`, rabais/salaire gradués), messages crédit réel & silence `(+0 $)` au plafond `50M`, priorité clavier **`Escape`** E2E (`selectedPlayer → selectedTeam → showFullCalendar`), export **`buildMercatoCsv`** anti-injection formule (`= + - @ \t \r` & espaces initiaux) dans `StructureTab`, `94/94` Vitest, révision `2026-12-26-r74`.
 - **Lots GP–GT (v0.0.1+ Agents Esport Unifiés, `sell-on` Vente Prêt, `DEADLINE DAY` & i18n Mercato 6 Langues) :** `getAgentMercatoPerks` branché sur l'agent existant (`0..3` : bonus négo `+4/+8/+15%`, bouclier `Trade Block`, boost offres IA, comm. `5/10/15%` sur prolongation), `resolveLoanBuyOption(..., 10|15|25)` (`100% / 95% / 88%`), bandeau **`⏰ DEADLINE DAY`** (`J-X` + clubs `Cap Crunch` dans `ContractsTab` & `SocialFeedTab`), i18n 6 langues mercato + `Sell-on %` élargi (`minWidth: 165`), `95/95` Vitest, bundle **`336.73 kB` / `328.84 KiB < 360 KiB`**, révision `2026-12-26-r75`.
+- **Lots GU–GY (v0.0.1+ Enchères `DEADLINE DAY`, Objectif Annuel Agent, Records HoF & i18n Mercato Complet) :** `pendingBiddingWar` / `resolveBiddingWar` (`+8%/+15%` : Matcher / Surenchérir / Laisser filer), `getAgentAnnualGoal` / `claimAgentAnnualGoal` (prime + `-3%` comm. prolongation), compteurs `totalOrgPrizeMoney` / `sellOnEarnedTotal` / `deadlineDealsCount` (`HofTab`), derniers micro-labels mercato en 6 langues + check `DEADLINE DAY` dans `SocialFeedTab` E2E, `96/96` Vitest, bundle **`338.88 kB` / `330.94 KiB < 360 KiB`**, révision `2026-12-26-r76`.

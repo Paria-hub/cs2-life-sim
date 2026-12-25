@@ -91,6 +91,7 @@ import {
   buildCareerEconomySummary,
   buildMercatoCsv,
   buildProMarketProfile,
+  claimAgentAnnualGoal,
   computePlayerBuyout,
   computeTeamMercatoNeeds,
   computeTeamValuationSummary,
@@ -99,6 +100,7 @@ import {
   extendTeammateContract,
   findCompatibleThirdTeam,
   getDeadlineDayStatus,
+  getAgentAnnualGoal,
   getDefaultOrgBudget,
   getEraProspects,
   loanPlayerOut,
@@ -114,6 +116,7 @@ import {
   renegotiatePlayerContract,
   resolveLoanBuyOption,
   resolveMercatoDrama,
+  resolveBiddingWar,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
   signFreeAgent,
@@ -4394,16 +4397,18 @@ describe("QA Red-Team Regression Guards", () => {
       expect(resolveLoanBuyOption(optSt, true, bad as 10 | 15 | 25).ok).toBe(false);
     }
 
-    // 5. Raise capped strictly at 35% of salaryCap even with Tier 3 agency
+    // 5. Raise capped strictly at 35% of salaryCap even with Tier 3 agency (deterministic: start at 32% of cap)
+    const baseCapVal = computeTeamValuationSummary({ ...contSt, lastRenegotiationKey: undefined });
+    const startAt32 = Math.round(baseCapVal.salaryCap * 0.32);
     const capEdgeSt: PlayerState = {
       ...contSt,
       lastRenegotiationKey: undefined,
-      contract: { ...contSt.contract!, salary: 65_000 }
+      contract: { ...contSt.contract!, salary: startAt32 }
     };
-    const capVal = computeTeamValuationSummary(capEdgeSt);
-    const capMax35 = Math.max(capEdgeSt.contract!.salary, Math.round(capVal.salaryCap * 0.35));
+    const capMax35 = Math.round(computeTeamValuationSummary(capEdgeSt).salaryCap * 0.35);
     const cappedRaise = renegotiatePlayerContract(capEdgeSt, "raise");
-    if (cappedRaise.ok) expect(cappedRaise.next.contract!.salary).toBeLessThanOrEqual(capMax35);
+    expect(cappedRaise.ok).toBe(true);
+    expect(cappedRaise.next.contract!.salary).toBe(capMax35);
 
     // 6. Trade Block shield NOT applied when player is NOT overpaid (Salary Dump unaffected by Tier 3 agent)
     const dumpT3: PlayerState = {
@@ -4440,5 +4445,145 @@ describe("QA Red-Team Regression Guards", () => {
     expect(loadFromSlot(3)?.agentTier).toBe(0);
     saveToSlot(3, t3.next);
     expect(loadFromSlot(3)?.agentTier).toBe(3);
+  });
+
+  it("Lots GU-GY (r76): Deadline Day bidding war, annual agent goal (-3% cut), sellOnEarnedTotal & deadlineDealsCount", () => {
+    const c25 = createNewCareer({ name: "War25", originId: "FR", role: "IGL", startYear: 2025, birthYear: 2004, difficulty: "normal" });
+    const seller = getEraTeams(2025).find((t) => t.name !== "Team Vitality")!;
+    const baseSt: PlayerState = {
+      ...c25,
+      year: 2025,
+      month: 1, // Feb 2025 = DEADLINE DAY active
+      day: 25,
+      captainRank: true,
+      agentTier: 3,
+      elo: 3200,
+      matchesPlayed: 10,
+      ratingSum: 12.5,
+      orgBudget: 3_000_000,
+      worldState: initWorldState(2025, 1),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 10_000, yearsTotal: 2,
+        monthsLeft: 10, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "w_1", name: "Wm1", flag: "🇫🇷", role: "Support", age: 23, affinity: 65, rating: 1.06 },
+          { id: "w_2", name: "Wm2", flag: "🇩🇰", role: "Lurker", age: 23, affinity: 65, rating: 1.06 },
+          { id: "w_3", name: "Wm3", flag: "🇸🇪", role: "AWPer", age: 23, affinity: 65, rating: 1.06 }
+        ]
+      },
+      proMarket: {
+        starwar: { name: "StarWar", teamName: seller.name, role: "Entry", age: 20, rating: 1.2, potential: 1.3, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 10_000, buyout: 250_000, stars: 5 }
+      }
+    };
+
+    // 1. Trigger bidding war during DEADLINE DAY on 1.20 R star -> walk_away (0 rep farm!) & match + rngStep increment
+    const warTriggered = executeBuyoutOr2TeamTrade(baseSt, "StarWar", [], 250_000, "full", 15, { customRng: () => 0.1 });
+    expect(warTriggered.ok).toBe(true);
+    expect(warTriggered.next.pendingBiddingWar).toBeTruthy();
+    expect(warTriggered.next.rngStep).toBe((baseSt.rngStep ?? 0) + 1);
+    expect(warTriggered.next.orgBudget).toBe(3_000_000); // untouched until resolved
+
+    const walked = resolveBiddingWar(warTriggered.next, "walk_away");
+    expect(walked.ok).toBe(true);
+    expect(walked.next.pendingBiddingWar).toBeNull();
+    expect(walked.next.stats.rep).toBe(baseSt.stats.rep); // zero infinite rep farm!
+    expect(walked.next.orgBudget).toBe(3_000_000);
+
+    // 1b. 2-team trade bidding war subtracts tradeValue (never double-bills departed player)
+    const twoTeamWar = executeBuyoutOr2TeamTrade(
+      {
+        ...baseSt,
+        proMarket: {
+          ...baseSt.proMarket,
+          starwar: { ...baseSt.proMarket!["starwar"]!, buyout: 500_000 },
+          wm3: { name: "Wm3", teamName: "Team Vitality", role: "AWPer", age: 23, rating: 1.18, potential: 1.24, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 20, salary: 10_000, buyout: 400_000, stars: 4 }
+        }
+      },
+      "StarWar",
+      ["w_3"],
+      60_000,
+      "full",
+      15,
+      { customRng: () => 0.1 }
+    );
+    expect(twoTeamWar.ok).toBe(true);
+    expect(twoTeamWar.next.pendingBiddingWar!.matchCash).toBeLessThan(200_000);
+
+    // 1c. Club change purges pendingBiddingWar
+    expect(applyClubChangeReset("Team Vitality", { ...warTriggered.next, contract: { ...warTriggered.next.contract!, teamName: "NAVI" } }).pendingBiddingWar).toBeNull();
+
+    const matched = resolveBiddingWar(warTriggered.next, "match");
+    expect(matched.ok).toBe(true);
+    expect(matched.next.pendingBiddingWar).toBeNull();
+    expect(matched.next.deadlineDealsCount).toBe(1);
+    expect(matched.next.orgBudget).toBeLessThan(3_000_000 - 250_000);
+
+    // 2. Overpay path hits trust (-5), caps at 50M and clears bidding war
+    const overpaid = resolveBiddingWar(warTriggered.next, "overpay");
+    expect(overpaid.ok).toBe(true);
+    expect(overpaid.next.contract!.trust).toBe(70);
+
+    // 3. Annual agent goal codes (0/1/2/3), ended/ban guard & -3% commission discount on extend (15% -> 12%)
+    expect(getAgentAnnualGoal({ ...baseSt, agentTier: 0 }).code).toBe("none");
+    expect(getAgentAnnualGoal({ ...baseSt, agentTier: 1 }).code).toBe("t1");
+    expect(getAgentAnnualGoal({ ...baseSt, agentTier: 2 }).code).toBe("t2");
+    const goalBefore = getAgentAnnualGoal(baseSt);
+    expect(goalBefore.code).toBe("t3");
+    expect(goalBefore.met).toBe(true);
+    expect(claimAgentAnnualGoal({ ...baseSt, ended: true }).ok).toBe(false);
+    expect(claimAgentAnnualGoal({ ...baseSt, banType: "VAC BAN" }).ok).toBe(false);
+    const claimed = claimAgentAnnualGoal(baseSt);
+    expect(claimed.ok).toBe(true);
+    expect(claimed.next.agentGoalClaimedYear).toBe(2025);
+    expect(claimAgentAnnualGoal(claimed.next).ok).toBe(false); // 1x/year
+    const ext = renegotiatePlayerContract(claimed.next, "extend");
+    expect(ext.ok).toBe(true);
+    expect(ext.msg).toMatch(/12%/);
+
+    // 4. REAL sellOnEarnedTotal credit from execute3TeamTrade + saveManager fuzzing (sellIds len, baseCash <= matchCash)
+    const thirdR = getEraTeams(2025).find((t) => t.name !== "Team Vitality" && t.name !== seller.name && t.tier === 1)!;
+    const neededR = computeTeamMercatoNeeds(baseSt, seller.name).neededRoles[0] ?? "Entry";
+    const realSo3 = execute3TeamTrade(
+      {
+        ...baseSt,
+        orgBudget: 3_000_000,
+        incomingSellOnClauses: { brg76: { buyerClub: thirdR.name, pct: 15 } },
+        proMarket: {
+          want76: { name: "Want76", teamName: seller.name, role: "AWPer", age: 22, rating: 1.22, potential: 1.3, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 12_000, buyout: 400_000, stars: 5 },
+          brg76: { name: "Brg76", teamName: thirdR.name, role: neededR, age: 21, rating: 1.12, potential: 1.2, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 8_000, buyout: 200_000, stars: 3 },
+          wm3: { name: "Wm3", teamName: "Team Vitality", role: "AWPer", age: 21, rating: 1.24, potential: 1.3, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 24, salary: 12_000, buyout: 450_000, stars: 5 }
+        }
+      },
+      "Want76",
+      thirdR.name,
+      ["w_3"],
+      0
+    );
+    expect(realSo3.ok).toBe(true);
+    expect(realSo3.next.sellOnEarnedTotal).toBe(30_000);
+    expect(realSo3.next.deadlineDealsCount).toBe(1);
+    const sum = buildCareerEconomySummary({ ...realSo3.next, totalOrgPrizeMoney: 250_000 });
+    expect(sum.sellOnEarnedTotal).toBe(30_000);
+    expect(sum.deadlineDealsCount).toBe(1);
+    expect(sum.totalOrgPrizeMoney).toBe(250_000);
+
+    saveToSlot(3, {
+      ...warTriggered.next,
+      sellOnEarnedTotal: -10,
+      deadlineDealsCount: 999,
+      pendingBiddingWar: {
+        ...warTriggered.next.pendingBiddingWar!,
+        baseCash: 999_999_999,
+        matchCash: 300_000,
+        sellIds: ["x".repeat(100), "ok_id", "third_drop"]
+      }
+    });
+    const loaded = loadFromSlot(3)!;
+    expect(loaded.sellOnEarnedTotal).toBe(0);
+    expect(loaded.deadlineDealsCount).toBe(500);
+    expect(loaded.pendingBiddingWar?.baseCash).toBe(300_000);
+    expect(loaded.pendingBiddingWar?.sellIds).toHaveLength(2);
+    expect(loaded.pendingBiddingWar?.sellIds[0]).toHaveLength(48);
   });
 });
