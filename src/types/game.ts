@@ -329,6 +329,7 @@ export interface PlayerState {
   vipFanClub?: boolean;
   academyBonusMonthKey?: string;
   charityYear?: number;
+  mentalResetMonthKey?: string;
 }
 
 export interface SaveSlotSummary {

@@ -83,6 +83,7 @@ import { activateVipFanClub, dropTeamMerchBatch, filterRecentMatches, tickVipFan
 import { claimAcademyScholarship, getEraLegendsComparison } from "./academyScholarshipEngine";
 import { computeSkinPortfolioValue, runCharityShowmatch } from "./charityAndPortfolioEngine";
 import { getTrustFactorStatus, loadUnlockedPerks } from "./prestigePerksEngine";
+import { getNationalEloRank, runMentalResetSession } from "./mentalCoachEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1735,5 +1736,12 @@ describe("QA Red-Team Regression Guards", () => {
     const unperked = createNewCareer({ name: "Unperked", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
     expect(perked.stats.aim).toBe(unperked.stats.aim + 2);
     expect(perked.fans).toBe(138);
+
+    // Lots BX-CA: Esports Psychologist & National Elo Rank
+    const psy = runMentalResetSession({ ...perked, money: 500, ap: 2, tiltLevel: 40 });
+    expect(psy.ok).toBe(true);
+    expect(psy.next.tiltLevel).toBe(10);
+    expect(runMentalResetSession(psy.next).ok).toBe(false);
+    expect(getNationalEloRank({ ...psy.next, elo: 2950 }).rankLabel).toBe("#1 National");
   });
 });

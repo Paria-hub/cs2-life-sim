@@ -49,3 +49,4 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`63` testes Vitest, `0
 - **Lotes BL–BO (v0.0.1+):** Code-splitting `MatchRoom`/`FaceitTab`/`RelationsTab`, Bolsa Academia (`+$200`) e Comparação vs Lenda Top 1 da Era.
 - **Lotes BP–BS (v0.0.1+):** Portfolio Skins ao vivo (`CasesTab`), Showmatch Caritativo anual (`1×/ano`) e hardening completo.
 - **Lotes BT–BW (v0.0.1+):** Perks Prestige permanentes (`HofTab`), Trust Factor Matchmaking (`FaceitTab`) e Recordes Pessoais.
+- **Lotes BX–CA (v0.0.1+):** Psicólogo Esports (`1×/mês`, `$120`, `-30 Tilt`), Ranking Elo Nacional por país (`HltvTab`) e polimento global.

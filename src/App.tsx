@@ -53,6 +53,7 @@ import { tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./engine/marketAn
 import { evaluateCoachKpiMonthly, getWorkshopTier, resolveInsiderLeaksMonthly, trainWorkshopMap, WORKSHOP_MAPS } from "./engine/coachKpiInsiderEngine";
 import { claimDailyMission, ensureDailyMissions, progressDailyMission } from "./engine/realismMissionsExportEngine";
 import { runHeadCoachPrep, tickGearSponsorMonthly } from "./engine/coachGearPodcastEngine";
+import { runMentalResetSession } from "./engine/mentalCoachEngine";
 import { runPostMajorMercatoTransfer } from "./engine/matchEconAndHardeningEngine";
 import { tickGamingHouseUpgradesMonthly } from "./engine/overwatchAndUpgradesEngine";
 import { tickVipFanClubMonthly } from "./engine/merchAndFanClubEngine";
@@ -1139,6 +1140,20 @@ export function App() {
                     🧠 Head Coach Prep (+8% PRAC, +$140)
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ gridColumn: "1 / -1" }}
+                  disabled={state.ap <= 0 || state.money < 120 || state.mentalResetMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+                  onClick={() => {
+                    const res = runMentalResetSession(state);
+                    if (!res.ok) { notify(res.msg); return; }
+                    commit(res.next, { text: res.msg, kind: "good" });
+                    notify(res.msg);
+                  }}
+                >
+                  🧘 Psychologue Esport ($120, -30 Tilt)
+                </button>
               </div>
             </div>
 

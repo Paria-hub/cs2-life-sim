@@ -78,3 +78,4 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots BL–BO (v0.0.1+):** `MatchRoom`/`FaceitTab`/`RelationsTab` code-splitting (`< 450 kB`), Academy Scholarship (`+$200`, trust ≥ 75) & Era Top 1 Legend comparison in Trophy Cabinet.
 - **Lots BP–BS (v0.0.1+):** Live Skin Portfolio valuation (`CasesTab`), Annual Charity Showmatch (`1×/year`, `+800 fans`, `+6 Rep`, `-10% Suspicion` in `YoutubeTab`) & full hardening.
 - **Lots BT–BW (v0.0.1+):** Permanent Prestige Perks (`HofTab`), Matchmaking Trust Factor (`Green/Yellow/Red` in `FaceitTab`), Personal Records showcase & full hardening.
+- **Lots BX–CA (v0.0.1+):** Esports Psychologist (`1×/month`, `$120`, `-30 Tilt`, `+3 Mental`, `+2 Form`), National Elo Rank by origin country (`HltvTab`) & global polish.
