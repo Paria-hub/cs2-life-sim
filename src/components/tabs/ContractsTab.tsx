@@ -27,6 +27,7 @@ import {
 import { PRESET_STRATS, trainStratbookEntry } from "../../engine/tacticsAndMediaEngine";
 import { resolveLockerDrama } from "../../engine/coachLiveAndGearEngine";
 import { respondIncomingOffer } from "../../engine/mentorsAndCraftEngine";
+import { triggerEarlyContractExtension } from "../../engine/coachRosterMgmtEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -433,6 +434,20 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               onClick={handleTeamBuilding}
             >
               🤝 Team building (-1 AP)
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={contract.monthsLeft > 6}
+              onClick={() => {
+                const res = triggerEarlyContractExtension(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+              title="Prolonger +12 mois (+15% salaire) quand ≤ 6 mois restants"
+            >
+              ✍️ Prolonger +12m (+15%)
             </button>
             <button
               className="btn btn-danger btn-sm"

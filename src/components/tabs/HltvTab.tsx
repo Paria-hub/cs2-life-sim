@@ -24,6 +24,7 @@ import { ProPortrait } from "../ProPortrait";
 import { TeamLogo } from "../TeamLogo";
 import { PickemCoin } from "../PickemCoin";
 import { buildCareerStatsCsv, buildCareerStatsJson, computeMapPoolWinrates } from "../../engine/realismMissionsExportEngine";
+import { computeAdvancedCareerMetrics } from "../../engine/coachRosterMgmtEngine";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -636,11 +637,18 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
 
       {/* Active Duty Map Pool Winrates */}
       <div className="card" style={{ padding: "12px 16px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
           <strong style={{ fontSize: 12, color: "var(--accent)", textTransform: "uppercase" }}>
             🗺️ {pickLang(lang, { fr: "Map Pool Active Duty (Winrate)", en: "Active Duty Map Pool (Winrate)", es: "Map Pool Active Duty", pt: "Map Pool Active Duty", ru: "Мап-пул Active Duty", de: "Active Duty Map-Pool" })}
           </strong>
-          <span className="muted" style={{ fontSize: 11 }}>{state.matchesPlayed} matchs</span>
+          {(() => {
+            const adv = computeAdvancedCareerMetrics(state);
+            return (
+              <span className="muted" style={{ fontSize: 11 }}>
+                {state.matchesPlayed} matchs • Winrate {adv.winratePct}% • ΔElo {adv.avgEloDelta >= 0 ? `+${adv.avgEloDelta}` : adv.avgEloDelta} • Best Streak {adv.bestStreak}
+              </span>
+            );
+          })()}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
           {computeMapPoolWinrates(state).map((mp) => (

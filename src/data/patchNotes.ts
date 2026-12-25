@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-25-r44";
+export const PATCH_REVISION = "2026-12-25-r45";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + rétro-compatibilité branchés dans saveManager), Économie MatchRoom (Loss Bonus $1400-$3400, Full/Force/Eco), Mercato IA Post-Major, Overwatch Demo Review & Badge Intégrité, Upgrades Gaming House, Vitrine des Trophées, Sound Design CS2 & Audio LAN Arena, Accessibilité ARIA, Head Coach (+ProTeamTab), Pick'Em Playoffs BO3 Live, Défis Communautaires, Sponsors Équipementiers, Podcast HLTV Confirmed, Comparateur Ami + Badge Realism+, Missions du Jour, Bootcamp Int., Export CSV/JSON + E2E étendu.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + backward compat wired in saveManager), MatchRoom Economy (Loss Bonus $1400-$3400, Full/Force/Eco), Post-Major AI Mercato, Overwatch Demo Review & Integrity Badge, Gaming House Upgrades, Trophy Cabinet, CS2 Sound & LAN Arena Audio, ARIA Accessibility, Playable Head Coach (+ProTeamTab), Pick'Em Playoffs BO3 Live, Community Bounties, Gear Sponsors, HLTV Confirmed Podcast, Friend Comparator + Realism+ Badge, Daily Missions, Int. Bootcamp, CSV/JSON Export & extended E2E.",
-        "Técnica y PWA: Alemán (DE), Cloud Save (checksum), Economía MatchRoom, Mercato IA, Overwatch Demo Review, Mejoras Gaming House, Vitrina Trofeos, Sonido CS2 & Arena, ARIA, Head Coach, Pick'Em BO3, Bounties, Sponsors Hardware, Podcast HLTV Confirmed, Comparador + Realism+ y E2E Playwright.",
-        "Técnica e PWA: Alemão (DE), Cloud Save (checksum), Economia MatchRoom, Mercato IA, Overwatch Demo Review, Melhorias Gaming House, Vitrina Troféus, Som CS2 & Arena, ARIA, Head Coach, Pick'Em BO3, Bounties, Patrocinadores Hardware, Podcast HLTV Confirmed, Comparador + Realism+ e E2E.",
-        "Техника и PWA: Немецкий (DE), Облако (checksum), Экономика MatchRoom, ИИ-Меркато, Патруль Overwatch, Улучшения Gaming House, Витрина трофеев, Звуки CS2 и Арены, ARIA, Head Coach, Pick'Em BO3, Задания, Спонсоры девайсов, Подкаст HLTV Confirmed и E2E Playwright.",
-        "Technik & PWA: Deutsch (DE), Cloud-Save (Checksum), MatchRoom-Ökonomie, KI-Mercato, Overwatch Demo-Analyse, Gaming-House-Upgrades, Trophäenvitrine, CS2-Sound & LAN-Arena, ARIA, Head Coach, Pick'Em BO3, Community-Bounties, Hardware-Sponsoren & Playwright E2E."
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + rétro-compatibilité), Économie MatchRoom (Loss Bonus $1400-$3400, Full/Force/Eco), Mercato IA Post-Major, Overwatch Demo Review & Badge Intégrité, Upgrades Gaming House, Vitrine des Trophées, Vente Joueurs Structure, Prolongation Contrat Pro (+15%), Métriques Avancées HLTV, Sound Design CS2 & LAN Arena, ARIA, Head Coach, Pick'Em BO3, Défis Communautaires, Sponsors Équipementiers, Podcast HLTV Confirmed, Comparateur Ami + Realism+ & E2E 6 tests.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + backward compat), MatchRoom Economy (Loss Bonus $1400-$3400, Full/Force/Eco), Post-Major AI Mercato, Overwatch Demo Review & Integrity Badge, Gaming House Upgrades, Trophy Cabinet, Org Player Sale, Pro Contract Extension (+15%), HLTV Advanced Metrics, CS2 Sound & LAN Arena, ARIA, Head Coach, Pick'Em BO3, Community Bounties, Gear Sponsors, HLTV Confirmed Podcast, Friend Comparator + Realism+ & 6-test E2E.",
+        "Técnica y PWA: Alemán (DE), Cloud Save (checksum), Economía MatchRoom, Mercato IA, Overwatch, Mejoras Gaming House, Vitrina Trofeos, Venta Jugadores Org, Extensión Contrato (+15%), Métricas HLTV, Sonido Arena, ARIA, Head Coach, Pick'Em BO3, Bounties y E2E Playwright.",
+        "Técnica e PWA: Alemão (DE), Cloud Save (checksum), Economia MatchRoom, Mercato IA, Overwatch, Melhorias Gaming House, Vitrina Troféus, Venda Jogadores Org, Extensão Contrato (+15%), Métricas HLTV, Som Arena, ARIA, Head Coach, Pick'Em BO3, Bounties e E2E.",
+        "Техника и PWA: Немецкий (DE), Облако (checksum), Экономика MatchRoom, ИИ-Меркато, Патруль Overwatch, Улучшения Gaming House, Витрина трофеев, Продажа игроков, Продление контракта (+15%), Метрики HLTV, Звуки Арены, ARIA, Head Coach, Pick'Em BO3 и E2E.",
+        "Technik & PWA: Deutsch (DE), Cloud-Save (Checksum), MatchRoom-Ökonomie, KI-Mercato, Overwatch, Gaming-House-Upgrades, Trophäenvitrine, Org-Spielerverkauf, Vertragsverlängerung (+15%), HLTV-Metriken, LAN-Arena-Sound, ARIA, Head Coach, Pick'Em BO3 & 6-Test-E2E."
       )
     ]
   },

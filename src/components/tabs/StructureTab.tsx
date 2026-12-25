@@ -15,6 +15,7 @@ import { buyRealEstate, REAL_ESTATE_DEFS } from "../../engine/rmrAndInvestmentsE
 import { draftNewgenIntoOrg, generateNewgensForYear, inferRegionFromOrigin } from "../../engine/regionalAndNewgenEngine";
 import { startLiveCoachBo3, stepLiveCoachBo3 } from "../../engine/coachLiveAndGearEngine";
 import { buyGamingHouseUpgrade, GAMING_HOUSE_UPGRADES } from "../../engine/overwatchAndUpgradesEngine";
+import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -338,6 +339,27 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 {state.ownTeam.org.prestige >= 60 ? "🏆 Circuit Major (-1 AP)" : "🔒 Circuit Major (60+ Prestige)"}
               </button>
             </div>
+
+            {state.ownTeam.members.length > 1 && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+                {state.ownTeam.members.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      const res = releaseOrgRosterMember(state, m.id);
+                      if (!res.ok) { notify(res.msg); return; }
+                      onUpdate(res.next, res.msg);
+                      notify(res.msg);
+                    }}
+                    title="Transférer / Libérer (+$250 Trésorerie)"
+                  >
+                    💼 Vendre {m.name} (+$250)
+                  </button>
+                ))}
+              </div>
+            )}
 
             {state.ownTeam.members.length < 5 && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 8 }}>

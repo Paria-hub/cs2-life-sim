@@ -78,6 +78,7 @@ import { appearOnPodcast, buildCareerCompareCode, parseCareerCompareCode, runHea
 import { claimCommunityBounty, simulatePlayoffBo3Series } from "./bountiesPickemAudioEngine";
 import { computeNextTeamCash, getLossBonusAmount, runPostMajorMercatoTransfer, unwrapCloudSaveEnvelope, wrapCloudSaveEnvelope } from "./matchEconAndHardeningEngine";
 import { buildTrophyCabinetSummary, buyGamingHouseUpgrade, getIntegrityBadge, reviewOverwatchCase, tickGamingHouseUpgradesMonthly } from "./overwatchAndUpgradesEngine";
+import { computeAdvancedCareerMetrics, releaseOrgRosterMember, triggerEarlyContractExtension } from "./coachRosterMgmtEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1636,5 +1637,37 @@ describe("QA Red-Team Regression Guards", () => {
     const ghTick = tickGamingHouseUpgradesMonthly(gh.next);
     expect(ghTick.next.pracLevel).toBeGreaterThan(gh.next.pracLevel);
     expect(buildTrophyCabinetSummary(ghTick.next).majors).toBe(ghTick.next.majorsWon);
+
+    // Lots BD-BG: Org Roster Sale, Advanced Metrics, Contract Extension
+    const ext = triggerEarlyContractExtension({
+      ...proState,
+      stats: { ...proState.stats, rep: 50 },
+      contract: { ...proState.contract!, monthsLeft: 4 }
+    });
+    expect(ext.ok).toBe(true);
+    expect(ext.next.contract!.monthsLeft).toBe(16);
+    expect(computeAdvancedCareerMetrics(ext.next).winratePct).toBeGreaterThan(0);
+
+    const withOrgRoster: PlayerState = {
+      ...ext.next,
+      ownTeam: {
+        name: "TestOrg",
+        tag: "TO",
+        tier: 2,
+        members: [
+          { id: "m1", name: "P1", flag: "🇫🇷", role: "AWPer", elo: 2200 },
+          { id: "m2", name: "P2", flag: "🇫🇷", role: "Entry", elo: 2100 }
+        ],
+        localLanWins: 0,
+        eseaDiv: "Open",
+        eseaWins: 0,
+        createdAt: "1/01/2026",
+        org: { name: "TestOrg", treasury: 1000, revenueSplit: 0.7, prestige: 50 }
+      }
+    };
+    const rel = releaseOrgRosterMember(withOrgRoster, "m2");
+    expect(rel.ok).toBe(true);
+    expect(rel.next.ownTeam!.members).toHaveLength(1);
+    expect(rel.next.ownTeam!.org!.treasury).toBe(1250);
   });
 });
