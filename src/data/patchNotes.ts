@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r76";
+export const PATCH_REVISION = "2026-12-26-r77";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Conférence de Presse Pré-Match, Objectif Mensuel Capitaine & Export JSON Carrière : Choisis ta posture avant le match (Respectueux / Confiant / Trash-talk, 1×/match) pour ajuster hype, fans, mental et générer un post 𝕏 Pulse ; le Capitaine peut activer 1 objectif mensuel de roster (Chimie ≥ 75%, Rating ≥ 1.12 ou 3 matchs joués) pour +6 Trust et un bonus budget org ; nouveau bouton 📥 Export JSON dans HoF (identité, palmarès, seed & records éco) ; traduction russe Рейтинг ≥ 1.10.",
+        "Pre-Match Press Conference, Captain Monthly Roster Goal & Career JSON Export: Pick your stance pre-match (Respectful / Confident / Trash-talk, 1×/match) to shift rep, fans, mental and generate an 𝕏 Pulse post; Captains can activate 1 monthly roster goal (Chem ≥ 75%, Rating ≥ 1.12, or 3 matches) for +6 Trust & era-scaled org budget bonus; new 📥 Export JSON button in HoF (identity, trophies, seed & economy records); RU translation Рейтинг ≥ 1.10.",
+        "Rueda de Prensa Previa, Objetivo Mensual Capitán y Exportación JSON: Elige postura pre-partido (Respetuoso / Confiado / Trash-talk, 1×/partido) con post 𝕏 Pulse; Capitán puede activar 1 objetivo mensual (Química ≥ 75%, Rating ≥ 1.12 o 3 partidos) por +6 Trust y bono org; nuevo botón 📥 Exportar JSON en HoF; i18n ruso Рейтинг ≥ 1.10.",
+        "Coletiva Pré-Jogo, Objetivo Mensal Capitão e Exportação JSON: Escolha postura pré-jogo (Respeitoso / Confiante / Trash-talk, 1×/jogo) com post 𝕏 Pulse; Capitão ativa 1 objetivo mensal (Química ≥ 75%, Rating ≥ 1.12 ou 3 jogos) por +6 Trust e bônus org; novo botão 📥 Exportar JSON no HoF; i18n russo Рейтинг ≥ 1.10.",
+        "Пресс-конференция перед матчем, Цель капитана на месяц и Экспорт JSON: Выбери тон перед матчем (Уважительно / Уверенно / Трэш-ток, 1×/матч) с постом в 𝕏 Pulse; Капитан выбирает 1 цель состава в месяц (Химия ≥ 75%, Рейтинг ≥ 1.12 или 3 матча) за +6 Trust и бонус бюджета; новая кнопка 📥 Экспорт JSON в HoF; перевод Рейтинг ≥ 1.10.",
+        "Pre-Match-Pressekonferenz, Kapitäns-Monatsziel & JSON-Export: Wähle deine Haltung vor dem Match (Respektvoll / Selbstbewusst / Trash-Talk, 1×/Match) mit 𝕏 Pulse Post; Kapitän aktiviert 1 Monatsziel (Chemie ≥ 75%, Rating ≥ 1.12 oder 3 Spiele) für +6 Trust & Vereinsbonus; neuer 📥 JSON-Export im HoF; russ. Übersetzung Рейтинг ≥ 1.10."
+      ),
       item(
         "new",
         "Mercato FM / NBA 2K (Buyout, Besoins IA & Trades à 2/3 Équipes) : Chaque pro de chaque ère a un contrat (12–36m), potentiel, âge de déclin et buyout réaliste. L'IA détecte les besoins de toutes les écuries, fait ses propres trades autonomes IA↔IA en arrière-plan (breaking news 𝕏 Pulse), et peut t'inviter dans un deal à 2 ou 3 équipes (Accepter / Contre-offrir / Refuser). Héritage strict des contrats et auto-complétion 5/5.",

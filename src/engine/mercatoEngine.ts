@@ -4,6 +4,7 @@ import { getTeamRosterForYear } from "../data/rostersByEra";
 import { getTeamTrophiesForYear } from "../data/teamHistory";
 import { getMajorRosterLockStatus } from "./grandSlamAndCareerProEngine";
 import { buildCareerTimelineEntries } from "./captainAndTryoutEngine";
+import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
 import { clamp, computeEraBuyoutMultiplier, computeEraSalaryMultiplier, formatMoney, getCareerRating, getEraScaledSalaryRange } from "./utils";
@@ -319,7 +320,103 @@ export function applyClubChangeReset(prevClub: string | undefined, nextState: Pl
     incomingSellOnClauses: {},
     pendingBiddingWar: null,
     onTradeBlock: false,
-    pendingMercatoDrama: null
+    pendingMercatoDrama: null,
+    captainRosterGoal: null
+  };
+}
+
+export type CaptainRosterGoalKind = "chem" | "rating" | "matches";
+
+export function getCaptainRosterGoalProgress(state: PlayerState): {
+  active: boolean;
+  monthKey: string;
+  goal: NonNullable<PlayerState["captainRosterGoal"]> | null;
+  current: number;
+  target: number;
+  matchesOk: boolean;
+  met: boolean;
+  claimed: boolean;
+  bonusBudget: number;
+  trustBonus: number;
+} {
+  const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  const tier = state.contract?.tier ?? 3;
+  const baseBonus = tier === 1 ? 50_000 : tier === 2 ? 30_000 : 15_000;
+  const bonusBudget = Math.max(5_000, Math.round(baseBonus * computeEraSalaryMultiplier(state.year)));
+  const trustBonus = 6;
+  const g = state.captainRosterGoal;
+  if (!g || g.monthKey !== monthKey) {
+    return { active: false, monthKey, goal: null, current: 0, target: 0, matchesOk: false, met: false, claimed: false, bonusBudget, trustBonus };
+  }
+  const baseline = typeof g.baselineMatches === "number" && Number.isFinite(g.baselineMatches) && g.baselineMatches >= 0 ? g.baselineMatches : state.matchesPlayed;
+  const playedSince = Math.max(0, state.matchesPlayed - baseline);
+  if (g.kind === "chem") {
+    const cur = computeTeamChemistryV2(state).score;
+    const matchesOk = playedSince >= 1;
+    return { active: true, monthKey, goal: g, current: cur, target: g.target, matchesOk, met: cur >= g.target && matchesOk, claimed: g.claimed, bonusBudget, trustBonus };
+  }
+  if (g.kind === "rating") {
+    const cur = Number(getCareerRating(state).toFixed(2));
+    const matchesOk = playedSince >= 1;
+    return { active: true, monthKey, goal: g, current: cur, target: g.target, matchesOk, met: cur >= g.target && matchesOk, claimed: g.claimed, bonusBudget, trustBonus };
+  }
+  const matchesOk = playedSince >= g.target;
+  return { active: true, monthKey, goal: g, current: playedSince, target: g.target, matchesOk, met: matchesOk, claimed: g.claimed, bonusBudget, trustBonus };
+}
+
+export function activateCaptainRosterGoal(
+  state: PlayerState,
+  kind: CaptainRosterGoalKind
+): { ok: boolean; next: PlayerState; msg: string } {
+  if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée ou suspendue." };
+  if (!state.contract || !state.captainRank || state.contract.benched) {
+    return { ok: false, next: state, msg: "Rôle de Capitaine titulaire requis." };
+  }
+  const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  if (state.captainRosterGoal?.monthKey === monthKey) {
+    return { ok: false, next: state, msg: "Un objectif mensuel est déjà actif ce mois-ci." };
+  }
+  const goal: NonNullable<PlayerState["captainRosterGoal"]> =
+    kind === "chem"
+      ? { kind: "chem", target: 75, baselineMatches: state.matchesPlayed, monthKey, claimed: false }
+      : kind === "rating"
+        ? { kind: "rating", target: 1.12, baselineMatches: state.matchesPlayed, monthKey, claimed: false }
+        : { kind: "matches", target: 3, baselineMatches: state.matchesPlayed, monthKey, claimed: false };
+  return {
+    ok: true,
+    next: { ...state, captainRosterGoal: goal },
+    msg: `🎯 Objectif mensuel capitaine activé (${kind === "chem" ? "Chimie ≥ 75%" : kind === "rating" ? "Rating ≥ 1.12" : "3 matchs joués"}) !`
+  };
+}
+
+export function claimCaptainRosterGoal(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
+  if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée ou suspendue." };
+  if (!state.contract || !state.captainRank || state.contract.benched) {
+    return { ok: false, next: state, msg: "Rôle de Capitaine titulaire requis." };
+  }
+  const prog = getCaptainRosterGoalProgress(state);
+  if (!prog.active || !prog.goal) return { ok: false, next: state, msg: "Aucun objectif actif ce mois-ci." };
+  if (prog.claimed) return { ok: false, next: state, msg: "Objectif déjà validé ce mois-ci." };
+  if (!prog.matchesOk && prog.goal.kind !== "matches") {
+    return { ok: false, next: state, msg: "Joue au moins 1 match après activation pour valider cet objectif." };
+  }
+  if (!prog.met) return { ok: false, next: state, msg: `Objectif non atteint (${prog.current}/${prog.target}).` };
+  const prevBudget = ensureOrgBudget(state);
+  const nextBudget = Math.min(50_000_000, prevBudget + prog.bonusBudget);
+  const credited = Math.max(0, nextBudget - prevBudget);
+  const budgetNote = credited > 0 ? `+${formatMoney(credited)} budget org` : "budget org au plafond 50M";
+  return {
+    ok: true,
+    next: {
+      ...state,
+      orgBudget: nextBudget,
+      captainRosterGoal: { ...prog.goal, claimed: true },
+      contract: {
+        ...state.contract,
+        trust: clamp(state.contract.trust + prog.trustBonus, 0, 100)
+      }
+    },
+    msg: `🏆 Objectif capitaine validé : +${prog.trustBonus} Trust & ${budgetNote} !`
   };
 }
 
@@ -2871,6 +2968,53 @@ export function resolveBiddingWar(
     };
   }
   return { ok: true, next: res.next, msg: `⚔️ Enchère matchée face à ${war.rivalTeam} ! ${res.msg}` };
+}
+
+export function buildCareerJsonExport(state: PlayerState): string {
+  const econ = buildCareerEconomySummary(state);
+  const payload = {
+    schema: "cs2-life-sim-career-export-v1",
+    exportedAt: new Date().toISOString(),
+    runSeed: state.runSeed ?? null,
+    identity: {
+      name: state.name,
+      origin: state.origin,
+      role: state.role,
+      difficulty: state.difficulty,
+      age: state.age,
+      year: state.year,
+      month: state.month + 1,
+      team: state.contract?.teamName ?? "Agent Libre",
+      captainRank: Boolean(state.captainRank)
+    },
+    career: {
+      elo: Math.round(safeNonNegFinite(state.elo)),
+      rating: Number(safeNonNegFinite(getCareerRating(state)).toFixed(2)),
+      matchesPlayed: Math.round(safeNonNegFinite(state.matchesPlayed)),
+      wins: Math.round(safeNonNegFinite(state.wins)),
+      majorsWon: Math.round(safeNonNegFinite(state.majorsWon)),
+      sTierWins: Math.round(safeNonNegFinite(state.sTierWins)),
+      mvps: Math.round(safeNonNegFinite(state.mvps)),
+      fans: Math.round(safeNonNegFinite(state.fans)),
+      totalEarned: Math.round(safeNonNegFinite(state.totalEarned) * 100) / 100,
+      ended: Boolean(state.ended),
+      banType: state.banType ?? null
+    },
+    economy: {
+      currentSalary: econ.currentSalary,
+      careerPeakSalary: econ.careerPeakSalary,
+      biggestBuyoutPaid: econ.biggestBuyoutPaid,
+      totalOrgPrizeMoney: econ.totalOrgPrizeMoney,
+      sellOnEarnedTotal: econ.sellOnEarnedTotal,
+      deadlineDealsCount: econ.deadlineDealsCount,
+      netMercatoBalance: econ.netMercatoBalance,
+      activeLoansCount: econ.activeLoansCount,
+      activeSellOnCount: econ.activeSellOnCount,
+      incomingSellOnCount: econ.incomingSellOnCount,
+      styleBadge: econ.styleBadge
+    }
+  };
+  return JSON.stringify(payload, null, 2);
 }
 
 export function buildMercatoCsv(history: MercatoHistoryItem[] | undefined): string {

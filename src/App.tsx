@@ -1095,7 +1095,7 @@ export function App() {
                   commit(bannedState, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
-                onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, nemesisSocialPost, interviewFx }) => {
+                onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, nemesisSocialPost, pressOutcome, interviewFx }) => {
                   const nextElo = Math.max(500, Math.min(5000, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
@@ -1151,16 +1151,19 @@ export function App() {
                     stats: {
                       ...state.stats,
                       energy: clamp(state.stats.energy - 16),
-                      mental: clamp(state.stats.mental + (won ? 2 : -6) + (interviewFx.mental ?? 0) + cheatMentalDelta),
-                      rep: clamp(state.stats.rep + (interviewFx.rep ?? 0) + scenarioRepDelta),
-                      form: clamp(state.stats.form + (interviewFx.form ?? 0))
+                      mental: clamp(state.stats.mental + (won ? 2 : -6) + (interviewFx.mental ?? 0) + cheatMentalDelta + (pressOutcome?.mentalDelta ?? 0)),
+                      rep: clamp(state.stats.rep + (interviewFx.rep ?? 0) + scenarioRepDelta + (pressOutcome?.repDelta ?? 0)),
+                      form: clamp(state.stats.form + (interviewFx.form ?? 0) + (pressOutcome?.formDelta ?? 0))
                     },
-                    fans: state.fans + scenarioFanDelta,
+                    fans: Math.max(0, state.fans + scenarioFanDelta + (pressOutcome?.fanDelta ?? 0)),
                     recentMatches: [record, ...state.recentMatches].slice(0, 14)
                   }, "match", 1);
                   let finalState = derbyLabel ? applyDerbyOutcome(withMatchMission, derbyLabel, won) : withMatchMission;
                   if (nemesisSocialPost) {
                     finalState = { ...finalState, socialFeed: appendSocialPosts(finalState.socialFeed, [nemesisSocialPost]) };
+                  }
+                  if (pressOutcome?.post) {
+                    finalState = { ...finalState, socialFeed: appendSocialPosts(finalState.socialFeed, [pressOutcome.post]) };
                   }
                   const matchHighlights = highlights.length > 0 ? highlights : (replayTrace?.highlights ?? []);
                   if (matchHighlights.length > 0) {
@@ -1204,7 +1207,7 @@ export function App() {
                       map: record.map
                     });
                   }
-                  const nextAttitude = clamp((finalState.attitudeScore ?? 78) + (interviewFx.attitudeDelta ?? 0), 0, 100);
+                  const nextAttitude = clamp((finalState.attitudeScore ?? 78) + (interviewFx.attitudeDelta ?? 0) + (pressOutcome?.attitudeDelta ?? 0), 0, 100);
                   finalState = rollCriticalDialogue({ ...finalState, attitudeScore: nextAttitude }, "post_match");
                   const behaviorRes = evaluateBehaviorConsequences(finalState);
                   finalState =

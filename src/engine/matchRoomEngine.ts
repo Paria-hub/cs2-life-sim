@@ -5,7 +5,120 @@ import { computeNextTeamCash, getBuyTypeWinBonus, type BuyType } from "./matchEc
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { findActiveDerby, getDerbyRivalForTeam } from "./standInDerbyPinsEngine";
 import { calcOfficialFaceitElo, clamp } from "./utils";
-import type { MatchRecord, PlayerState } from "../types/game";
+import type { LangCode, MatchRecord, PlayerState, SocialPost } from "../types/game";
+
+export type PreMatchStance = "respectful" | "confident" | "trashtalk";
+
+export interface PreMatchPressOutcome {
+  stance: PreMatchStance;
+  repDelta: number;
+  fanDelta: number;
+  mentalDelta: number;
+  formDelta: number;
+  attitudeDelta: number;
+  post: SocialPost;
+}
+
+export function buildPreMatchPressOutcome(
+  player: PlayerState,
+  stance: PreMatchStance,
+  oppTeamName: string,
+  won: boolean,
+  mapName: string,
+  score: string,
+  lang: LangCode = "fr"
+): PreMatchPressOutcome {
+  const dateStr = `${player.day}/${String(player.month + 1).padStart(2, "0")}/${player.year}`;
+  const opp = oppTeamName.trim() || "Rival";
+  const fx =
+    stance === "respectful"
+      ? { repDelta: 1, fanDelta: won ? 150 : 50, mentalDelta: 2, formDelta: 0, attitudeDelta: 2 }
+      : stance === "confident"
+        ? won
+          ? { repDelta: 3, fanDelta: 400, mentalDelta: 0, formDelta: 2, attitudeDelta: 1 }
+          : { repDelta: -1, fanDelta: 0, mentalDelta: -1, formDelta: 0, attitudeDelta: 0 }
+        : won
+          ? { repDelta: 8, fanDelta: 900, mentalDelta: 0, formDelta: 1, attitudeDelta: -4 }
+          : { repDelta: -4, fanDelta: -150, mentalDelta: -6, formDelta: 0, attitudeDelta: -4 };
+
+  const text =
+    stance === "respectful"
+      ? lang === "en"
+        ? `🎙️ Respectful presser from ${player.name} before ${opp} (${mapName} ${score}). Solid team spirit.`
+        : lang === "es"
+          ? `🎙️ Rueda respetuosa de ${player.name} ante ${opp} (${mapName} ${score}). Buen espíritu de equipo.`
+          : lang === "pt"
+            ? `🎙️ Coletiva respeitosa de ${player.name} contra ${opp} (${mapName} ${score}). Bom espírito de equipe.`
+            : lang === "ru"
+              ? `🎙️ Уважительная пресс-конференция ${player.name} перед матчем с ${opp} (${mapName} ${score}). Отличный командный дух.`
+              : lang === "de"
+                ? `🎙️ Respektvolle PK von ${player.name} vor ${opp} (${mapName} ${score}). Starker Teamgeist.`
+                : `🎙️ Conférence respectueuse de ${player.name} avant ${opp} (${mapName} ${score}). Esprit sain.`
+      : stance === "confident"
+        ? won
+          ? lang === "en"
+            ? `🎙️ ${player.name} called the win vs ${opp} and backed it up on ${mapName} (${score})!`
+            : lang === "es"
+              ? `🎙️ ¡${player.name} prometió la victoria ante ${opp} y cumplió en ${mapName} (${score})!`
+              : lang === "pt"
+                ? `🎙️ ${player.name} prometeu a vitória contra ${opp} e cumpriu em ${mapName} (${score})!`
+                : lang === "ru"
+                  ? `🎙️ ${player.name} пообещал победу над ${opp} и доказал на ${mapName} (${score})!`
+                  : lang === "de"
+                    ? `🎙️ ${player.name} sagte den Sieg gegen ${opp} voraus und lieferte auf ${mapName} (${score})!`
+                    : `🎙️ ${player.name} l'avait annoncé face à ${opp} et assume sur ${mapName} (${score}) !`
+          : lang === "en"
+            ? `🎙️ ${player.name} talked big pre-match, ${opp} answered on ${mapName} (${score}).`
+            : lang === "es"
+              ? `🎙️ ${player.name} habló alto en la previa, ${opp} respondió en ${mapName} (${score}).`
+              : lang === "pt"
+                ? `🎙️ ${player.name} falou forte antes do jogo, ${opp} respondeu em ${mapName} (${score}).`
+                : lang === "ru"
+                  ? `🎙️ ${player.name} был уверен до матча, но ${opp} ответил на ${mapName} (${score}).`
+                  : lang === "de"
+                    ? `🎙️ ${player.name} gab sich vorab selbstbewusst, ${opp} konterte auf ${mapName} (${score}).`
+                    : `🎙️ ${player.name} s'est montré confiant avant le match, ${opp} a répondu sur ${mapName} (${score}).`
+        : won
+          ? lang === "en"
+            ? `🔥 MIC DROP! ${player.name} trash-talked ${opp} pre-match and closed ${mapName} (${score})!`
+            : lang === "es"
+              ? `🔥 ¡MIC DROP! ${player.name} provocó a ${opp} en la previa y cerró ${mapName} (${score})!`
+              : lang === "pt"
+                ? `🔥 MIC DROP! ${player.name} provocou ${opp} antes do jogo e fechou ${mapName} (${score})!`
+                : lang === "ru"
+                  ? `🔥 МИКРОФОН НА ПОЛ! ${player.name} жестко задел ${opp} и закрыл ${mapName} (${score})!`
+                  : lang === "de"
+                    ? `🔥 MIC DROP! ${player.name} trash-talkte ${opp} vorab und holte ${mapName} (${score})!`
+                    : `🔥 MIC DROP ! ${player.name} avait trash-talk ${opp} en conf et clôt ${mapName} (${score}) !`
+          : lang === "en"
+            ? `💀 BACKFIRE! ${player.name} trash-talked ${opp} pre-match and fell ${score} on ${mapName}.`
+            : lang === "es"
+              ? `💀 ¡BOOMERANG! ${player.name} provocó a ${opp} y cayó ${score} en ${mapName}.`
+              : lang === "pt"
+                ? `💀 TIRO NO PÉ! ${player.name} provocou ${opp} e caiu ${score} em ${mapName}.`
+                : lang === "ru"
+                  ? `💀 БУМЕРАНГ! ${player.name} задел ${opp} и проиграл ${score} на ${mapName}.`
+                  : lang === "de"
+                    ? `💀 EIGENTOR! ${player.name} trash-talkte ${opp} und verlor ${score} auf ${mapName}.`
+                    : `💀 RETOUR DE FLAMME ! ${player.name} avait trash-talk ${opp} et s'incline ${score} sur ${mapName}.`;
+
+  return {
+    stance,
+    ...fx,
+    post: {
+      id: `press-${player.year}-${player.month}-${player.matchesPlayed}-${stance}`,
+      author: "HLTV Press Desk",
+      handle: "@HLTVPress",
+      role: "journalist",
+      verified: true,
+      category: "results",
+      date: dateStr,
+      text,
+      likes: stance === "trashtalk" ? (won ? 3800 : 5100) : stance === "confident" ? 1600 : 750,
+      retweets: stance === "trashtalk" ? (won ? 920 : 1450) : stance === "confident" ? 340 : 120
+    }
+  };
+}
 
 export interface LobbyPlayer {
   name: string;

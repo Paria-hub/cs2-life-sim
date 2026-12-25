@@ -1141,6 +1141,38 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
       };
     })(),
     duoPactActive: Boolean(raw.duoPactActive),
+    captainRosterGoal: (() => {
+      const g = raw.captainRosterGoal;
+      if (!g || typeof g !== "object" || Array.isArray(g)) return null;
+      const obj = g as Record<string, unknown>;
+      const kind = String(obj.kind);
+      if (kind !== "chem" && kind !== "rating" && kind !== "matches") return null;
+      const monthKey = safeStr(obj.monthKey, "", 12).trim();
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) return null;
+      const safeMatchesPlayed = safeInt(raw.matchesPlayed, 0, 0, 50_000);
+      if (kind === "matches") {
+        if (typeof obj.baselineMatches !== "number" || !Number.isFinite(obj.baselineMatches) || obj.baselineMatches < 0) {
+          return null;
+        }
+      }
+      const baselineMatches =
+        typeof obj.baselineMatches === "number" && Number.isFinite(obj.baselineMatches) && obj.baselineMatches >= 0
+          ? safeInt(obj.baselineMatches, safeMatchesPlayed, 0, safeMatchesPlayed)
+          : safeMatchesPlayed;
+      const target =
+        kind === "chem"
+          ? safeInt(obj.target, 75, 75, 100)
+          : kind === "rating"
+            ? Number(safeNum(obj.target, 1.12, 1.12, 1.5).toFixed(2))
+            : safeInt(obj.target, 3, 3, 10);
+      return {
+        kind,
+        target,
+        baselineMatches,
+        monthKey,
+        claimed: Boolean(obj.claimed)
+      };
+    })(),
     captainMovesCount: typeof raw.captainMovesCount === "number" ? safeInt(raw.captainMovesCount, 0, 0, 200) : 0,
     nemesisNames: Array.isArray(raw.nemesisNames)
       ? (raw.nemesisNames as unknown[])

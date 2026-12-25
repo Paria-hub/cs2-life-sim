@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { pickLang } from "../i18n/uiText";
 import { MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
 import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
 import { applyNemesisRivalryOutcome, findActiveNemesisRivalry } from "../engine/captainAndTryoutEngine";
@@ -10,6 +11,7 @@ import { isSoundEnabled, playArenaCue, playCsfx, toggleSound } from "../engine/s
 import { getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
 import {
   applyHeadlessVetoBan,
+  buildPreMatchPressOutcome,
   createHeadlessMatchState,
   isPistolWindowAvailable,
   resolveHeadlessMatchRound,
@@ -18,6 +20,8 @@ import {
   simulateHeadlessMatchToEnd,
   type HeadlessMatchState,
   type PistolStrategy,
+  type PreMatchPressOutcome,
+  type PreMatchStance,
   type RoundHighlight
 } from "../engine/matchRoomEngine";
 import { stepSeededRng } from "../engine/seedRngEngine";
@@ -44,6 +48,7 @@ interface Props {
     scenarioRepDelta?: number;
     scenarioFanDelta?: number;
     nemesisSocialPost?: SocialPost;
+    pressOutcome?: PreMatchPressOutcome;
     interviewFx: { mental?: number; rep?: number; form?: number; attitudeDelta?: number };
   }) => void;
 }
@@ -86,6 +91,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const [timeoutRounds, setTimeoutRounds] = useState(0);
   const [liveHighlight, setLiveHighlight] = useState<RoundHighlight | null>(null);
   const [rivalryTaunt, setRivalryTaunt] = useState<string | null>(null);
+  const [pressStance, setPressStance] = useState<PreMatchStance | null>(null);
+  const pressStanceRef = useRef<PreMatchStance | null>(null);
+  const pressLockedRef = useRef(false);
   const [log, setLog] = useState<string[]>([]);
   const activeRivalry = findActiveNemesisRivalry(state, hm.oppTeamName);
   const mapStats = new Map(computeMapPoolWinrates(state).map((m) => [m.map, m]));
@@ -144,6 +152,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       setRivalryTaunt(nemOutcome.taunt);
       setLog((prev) => [nemOutcome.taunt, ...prev].slice(0, 6));
     }
+    const pressOutcome = pressStanceRef.current
+      ? buildPreMatchPressOutcome(state, pressStanceRef.current, hm.oppTeamName ?? "Rival", won, record.map, record.score, lang)
+      : undefined;
     pendingResultRef.current = {
       won,
       eloDelta,
@@ -157,6 +168,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       scenarioRepDelta: accumRep + nemRepDelta,
       scenarioFanDelta: accumFans + nemFanDelta,
       nemesisSocialPost: nemOutcome?.next.socialFeed?.[0],
+      pressOutcome,
       interviewFx: {},
       record
     };
@@ -356,6 +368,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       : null;
     const nemRepDelta = nemOutcome ? nemOutcome.next.stats.rep - state.stats.rep : 0;
     const nemFanDelta = nemOutcome ? nemOutcome.next.fans - state.fans : 0;
+    const pressOutcome = pressStanceRef.current
+      ? buildPreMatchPressOutcome(state, pressStanceRef.current, hm.oppTeamName ?? "Rival", fin.record.won, fin.record.map, fin.record.score, lang)
+      : undefined;
     onComplete({
       won: fin.record.won,
       eloDelta: fin.eloDelta,
@@ -369,6 +384,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       scenarioRepDelta: accumRep + nemRepDelta,
       scenarioFanDelta: accumFans + nemFanDelta,
       nemesisSocialPost: nemOutcome?.next.socialFeed?.[0],
+      pressOutcome,
       interviewFx: fx,
       record: fin.record
     });
@@ -544,6 +560,67 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
         <div>{allies.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong style={{ color: p.isYou ? "var(--gold)" : "var(--text)" }}>{p.name}</strong> • {p.elo}</div>)}</div>
         <div>{opps.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong>{p.name}</strong> • {p.elo}</div>)}</div>
       </div>
+
+      {(phase === "veto" || phase === "knife") && (
+        <div
+          className="row"
+          style={{
+            marginBottom: 8,
+            padding: "6px 10px",
+            fontSize: 11.5,
+            flexWrap: "wrap",
+            gap: 6,
+            alignItems: "center",
+            borderColor: pressStance ? "var(--gold)" : "var(--border)"
+          }}
+        >
+          <span>
+            🎙️{" "}
+            <strong>
+              {pickLang(lang, {
+                fr: "Conférence pré-match :",
+                en: "Pre-match press:",
+                es: "Rueda previa:",
+                pt: "Coletiva pré-jogo:",
+                ru: "Пресс-конференция:",
+                de: "Pre-Match-PK:"
+              })}
+            </strong>
+          </span>
+          {pressStance ? (
+            <span className="tag tag-gold" style={{ fontSize: 10.5 }}>
+              ✓{" "}
+              {pressStance === "respectful"
+                ? pickLang(lang, { fr: "Respectueux", en: "Respectful", es: "Respetuoso", pt: "Respeitoso", ru: "Уважительно", de: "Respektvoll" })
+                : pressStance === "confident"
+                  ? pickLang(lang, { fr: "Confiant", en: "Confident", es: "Confiado", pt: "Confiante", ru: "Уверенно", de: "Selbstbewusst" })
+                  : pickLang(lang, { fr: "Trash-talk", en: "Trash-talk", es: "Trash-talk", pt: "Trash-talk", ru: "Трэш-ток", de: "Trash-Talk" })}
+            </span>
+          ) : (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {([
+                ["respectful", { fr: "Respectueux", en: "Respectful", es: "Respetuoso", pt: "Respeitoso", ru: "Уважительно", de: "Respektvoll" }, ""],
+                ["confident", { fr: "Confiant", en: "Confident", es: "Confiado", pt: "Confiante", ru: "Уверенно", de: "Selbstbewusst" }, "btn-primary"],
+                ["trashtalk", { fr: "Trash-talk", en: "Trash-talk", es: "Trash-talk", pt: "Trash-talk", ru: "Трэш-ток", de: "Trash-Talk" }, "btn-danger"]
+              ] as const).map(([key, labels, cls]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`btn btn-sm ${cls}`}
+                  onClick={() => {
+                    if (pressLockedRef.current) return;
+                    pressLockedRef.current = true;
+                    pressStanceRef.current = key;
+                    setPressStance(key);
+                  }}
+                >
+                  {pickLang(lang, labels)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {phase === "veto" && (
         <div>

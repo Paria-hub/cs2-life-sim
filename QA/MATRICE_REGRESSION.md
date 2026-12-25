@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, 0 cycle, chunk principal `< 400 KiB` (`336.73 kB` / `328.84 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, 0 cycle, chunk principal `< 400 KiB` (`340.84 kB` / `332.85 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -77,6 +77,9 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-067 | P1 | Bandeau `DEADLINE DAY` & i18n Mercato 6 Langues (`2026-12-26-r75`) | `getDeadlineDayStatus` (`Date.UTC` + garde `NaN`), bandeau live `ContractsTab` & `SocialFeedTab` + clubs `Cap Crunch`, 6 labels mercato + carte Agent en 6 langues & `Sell-on %` élargi | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-068 | P0 | Enchères IA `DEADLINE DAY` (`2026-12-26-r76`) | `pendingBiddingWar` / `resolveBiddingWar` (`+8%/+15%`, `tradeValue` déduit, `0` rep sur `walk_away` + `rngStep + 1`, clamp `50M`, purge changement club & fuzz `sellIds`/`baseCash`) | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-069 | P0 | Objectif Annuel Agent & Records HoF (`2026-12-26-r76`) | `getAgentAnnualGoal` (`code` 6 langues) / `claimAgentAnnualGoal` (garde `banType \|\| ended`, `-3%` comm. prolongations), `sellOnEarnedTotal` réel, `deadlineDealsCount` & `totalOrgPrizeMoney` (`HofTab` 6 langues) | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-070 | P0 | Conférence de Presse Pré-Match (`2026-12-26-r77`) | `buildPreMatchPressOutcome` (6 langues, win/loss), `pressLockedRef` `1×/match` (`MatchRoom`), post `𝕏 Pulse` sans double-application (`App.tsx`) & clic E2E | 🤖 `game.test.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-071 | P0 | Objectif Mensuel Roster Capitaine (`2026-12-26-r77`) | `activateCaptainRosterGoal` / `claimCaptainRosterGoal` (`chem`/`rating`/`matches`, `+1` match requis anti-farm, plafond `50M` réel, purge club, sanitisation stricte `saveManager`) | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-072 | P1 | Export JSON Carrière & i18n `t1` RU (`2026-12-26-r77`) | `buildCareerJsonExport` (`safeNonNegFinite`), **`📥 Export JSON`** (`safeName`, révocation différée `1s`, JSON E2E parsé), RU `Рейтинг ≥ 1.10` & test `overpay` `50M` (`trust === 70`) | 🤖 `game.test.ts` + `captain-mercato.spec.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 

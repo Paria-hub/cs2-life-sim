@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { expect, test } from "@playwright/test";
 
 test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Renewals)", () => {
@@ -130,6 +131,11 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/Scout Jeunes Prodiges|Scout Youth Prodigies/i)).toBeVisible();
     await expect(page.getByText(/Agents Libres \(\$0 Buyout\)|Free Agents \(\$0 Buyout\)/i)).toBeVisible();
     await expect(page.getByText(/Prêts 6 mois|6-month Loans/i)).toBeVisible();
+    await expect(page.getByText(/Objectif mensuel du roster|Monthly roster objective|Objetivo mensual del roster|Objetivo mensal do elenco|Цель состава на месяц|Monatsziel des Kaders/i)).toBeVisible();
+    const goalBtn = page.getByRole("button", { name: /3 matchs joués|3 matches played|3 partidos jugados|3 jogos feitos|3 матча сыграно|3 Spiele absolviert/i });
+    await expect(goalBtn).toBeVisible();
+    await goalBtn.click();
+    await expect(page.getByText(/\(0 \/ 3\)/)).toBeVisible();
     await page.getByLabel(/Option achat \(85%\)|Buy option \(85%\)/i).check();
     await page.getByRole("button", { name: /Prêter \(6m\)|Loan out \(6m\)/i }).click();
     await expect(page.getByText(/Option [\d\s\u202f\u00a0]+\$/i).first()).toBeVisible();
@@ -245,6 +251,21 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/Deadline deals|Deals Deadline|Сделки дедлайна|Deadline-Deals/i)).toBeVisible();
     await expect(page.getByText(/Clauses revente|Sell-on clauses|Cláusulas reventa|Cláusulas revenda|Клаузулы|Weiterverkauf/i)).toBeVisible();
     await expect(page.getByText(/Sell-on à encaisser|Sell-on receivable|Por cobrar|A receber|К получению|Sell-on Guthaben/i)).toBeVisible();
+    const jsonBtn = page.getByRole("button", { name: /Export JSON|Exportar JSON|Экспорт JSON|JSON-Export/i });
+    await expect(jsonBtn).toBeVisible();
+    const [jsonDownload] = await Promise.all([page.waitForEvent("download"), jsonBtn.click()]);
+    expect(jsonDownload.suggestedFilename()).toMatch(/^cs2-career-.*\.json$/);
+    const jsonPath = await jsonDownload.path();
+    expect(jsonPath).not.toBeNull();
+    const jsonObj = JSON.parse(fs.readFileSync(jsonPath!, "utf8")) as {
+      schema?: string;
+      economy?: { careerPeakSalary?: number; biggestBuyoutPaid?: number; sellOnEarnedTotal?: number; deadlineDealsCount?: number };
+    };
+    expect(jsonObj.schema).toBe("cs2-life-sim-career-export-v1");
+    expect(jsonObj.economy?.careerPeakSalary).toBe(14000);
+    expect(jsonObj.economy?.biggestBuyoutPaid).toBe(420000);
+    expect(jsonObj.economy?.sellOnEarnedTotal).toBe(60000);
+    expect(jsonObj.economy?.deadlineDealsCount).toBe(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
     expect(errors).toEqual([]);

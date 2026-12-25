@@ -85,13 +85,17 @@ import {
   runProVideoCollab,
   startProTryout
 } from "./captainAndTryoutEngine";
+import { buildPreMatchPressOutcome } from "./matchRoomEngine";
 import {
+  activateCaptainRosterGoal,
   activateDuoCareerPact,
+  buildCareerJsonExport,
   buildCareerMarkdownReport,
   buildCareerEconomySummary,
   buildMercatoCsv,
   buildProMarketProfile,
   claimAgentAnnualGoal,
+  claimCaptainRosterGoal,
   computePlayerBuyout,
   computeTeamMercatoNeeds,
   computeTeamValuationSummary,
@@ -99,6 +103,7 @@ import {
   executeBuyoutOr2TeamTrade,
   extendTeammateContract,
   findCompatibleThirdTeam,
+  getCaptainRosterGoalProgress,
   getDeadlineDayStatus,
   getAgentAnnualGoal,
   getDefaultOrgBudget,
@@ -4519,10 +4524,35 @@ describe("QA Red-Team Regression Guards", () => {
     expect(matched.next.deadlineDealsCount).toBe(1);
     expect(matched.next.orgBudget).toBeLessThan(3_000_000 - 250_000);
 
-    // 2. Overpay path hits trust (-5), caps at 50M and clears bidding war
+    // 2. Overpay path hits trust (-5) and clears bidding war
     const overpaid = resolveBiddingWar(warTriggered.next, "overpay");
     expect(overpaid.ok).toBe(true);
     expect(overpaid.next.contract!.trust).toBe(70);
+    expect(overpaid.next.pendingBiddingWar).toBeNull();
+
+    // 2b. Dedicated deterministic overpay cap test at 50M ceiling (48M * 1.12 = 53.76M -> clamped to 50M)
+    const capWar = resolveBiddingWar(
+      {
+        ...baseSt,
+        orgBudget: 50_000_000,
+        pendingBiddingWar: {
+          rivalTeam: "MOUZ",
+          targetName: "StarWar",
+          baseCash: 45_000_000,
+          matchCash: 48_000_000,
+          dealType: "full",
+          sellOnPct: 15,
+          sellIds: ["w_3"],
+          boostPct: 8
+        }
+      },
+      "overpay"
+    );
+    expect(capWar.ok).toBe(true);
+    expect(capWar.next.orgBudget).toBe(0);
+    expect(capWar.next.biggestBuyoutPaid).toBe(50_000_000);
+    expect(capWar.next.contract!.trust).toBe(70);
+    expect(capWar.next.pendingBiddingWar).toBeNull();
 
     // 3. Annual agent goal codes (0/1/2/3), ended/ban guard & -3% commission discount on extend (15% -> 12%)
     expect(getAgentAnnualGoal({ ...baseSt, agentTier: 0 }).code).toBe("none");
@@ -4585,5 +4615,150 @@ describe("QA Red-Team Regression Guards", () => {
     expect(loaded.pendingBiddingWar?.baseCash).toBe(300_000);
     expect(loaded.pendingBiddingWar?.sellIds).toHaveLength(2);
     expect(loaded.pendingBiddingWar?.sellIds[0]).toHaveLength(48);
+  });
+
+  it("Lots GZ-HD (r77): Pre-match press stance outcomes, Captain monthly roster goal & Career JSON export", () => {
+    const base = createNewCareer({ name: "PressCap", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const st: PlayerState = {
+      ...base,
+      year: 2026,
+      month: 3,
+      day: 10,
+      runSeed: "SEED-R77",
+      elo: 3150,
+      captainRank: true,
+      matchesPlayed: 10,
+      ratingSum: 12.0,
+      orgBudget: 1_000_000,
+      careerPeakSalary: 14_000,
+      biggestBuyoutPaid: 420_000,
+      totalOrgPrizeMoney: 250_000,
+      sellOnEarnedTotal: 45_000,
+      deadlineDealsCount: 2,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 10_000, yearsTotal: 2,
+        monthsLeft: 18, monthsPlayed: 6, matchesInTeam: 10, trust: 70, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: [
+          { id: "g_1", name: "Gm1", flag: "🇫🇷", role: "Support", age: 24, affinity: 80, rating: 1.1 },
+          { id: "g_2", name: "Gm2", flag: "🇩🇰", role: "Entry", age: 23, affinity: 80, rating: 1.12 },
+          { id: "g_3", name: "Gm3", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 80, rating: 1.12 },
+          { id: "g_4", name: "Gm4", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 80, rating: 1.15 }
+        ]
+      }
+    };
+
+    // 1. Pre-match press stance outcomes (win & loss + 6-language post)
+    const pResp = buildPreMatchPressOutcome(st, "respectful", "NAVI", true, "Mirage", "13-9", "ru");
+    expect(pResp.repDelta).toBe(1);
+    expect(pResp.mentalDelta).toBe(2);
+    expect(pResp.attitudeDelta).toBe(2);
+    expect(pResp.fanDelta).toBe(150);
+    expect(pResp.post.text).toMatch(/NAVI/);
+    expect(pResp.post.text).toMatch(/[А-Яа-яЁё]/);
+    expect(buildPreMatchPressOutcome(st, "respectful", "NAVI", true, "Mirage", "13-9", "es").post.text).toMatch(/Rueda respetuosa/);
+    expect(buildPreMatchPressOutcome(st, "confident", "MOUZ", true, "Mirage", "13-9", "pt").post.text).toMatch(/prometeu a vitória/);
+    expect(buildPreMatchPressOutcome(st, "trashtalk", "NAVI", false, "Mirage", "8-13", "de").post.text).toMatch(/EIGENTOR/);
+    const pConfLoss = buildPreMatchPressOutcome(st, "confident", "MOUZ", false, "Inferno", "9-13", "en");
+    expect(pConfLoss.repDelta).toBe(-1);
+    expect(pConfLoss.fanDelta).toBe(0);
+    const pTrashWin = buildPreMatchPressOutcome(st, "trashtalk", "FaZe Clan", true, "Nuke", "13-11", "fr");
+    expect(pTrashWin.repDelta).toBe(8);
+    expect(pTrashWin.fanDelta).toBe(900);
+    expect(pTrashWin.attitudeDelta).toBe(-4);
+    const pTrashLoss = buildPreMatchPressOutcome(st, "trashtalk", "FaZe Clan", false, "Nuke", "6-13", "fr");
+    expect(pTrashLoss.repDelta).toBe(-4);
+    expect(pTrashLoss.mentalDelta).toBe(-6);
+    expect(pTrashLoss.fanDelta).toBe(-150);
+
+    // 2. Captain monthly roster goal: guards, 1x/month lock, anti-farm +1 match check, 50M cap toast, club reset & fuzz
+    expect(activateCaptainRosterGoal({ ...st, ended: true }, "matches").ok).toBe(false);
+    expect(activateCaptainRosterGoal({ ...st, banType: "VAC BAN" }, "matches").ok).toBe(false);
+    expect(activateCaptainRosterGoal({ ...st, captainRank: false }, "matches").ok).toBe(false);
+    expect(activateCaptainRosterGoal({ ...st, contract: { ...st.contract!, benched: true } }, "matches").ok).toBe(false);
+
+    const act = activateCaptainRosterGoal(st, "matches");
+    expect(act.ok).toBe(true);
+    expect(activateCaptainRosterGoal(act.next, "rating").ok).toBe(false); // 1x/month anti-repick
+    expect(claimCaptainRosterGoal(act.next).ok).toBe(false); // 0/3
+
+    const after3 = { ...act.next, matchesPlayed: 13 };
+    const prog = getCaptainRosterGoalProgress(after3);
+    expect(prog.active).toBe(true);
+    expect(prog.current).toBe(3);
+    expect(prog.met).toBe(true);
+
+    const claimed = claimCaptainRosterGoal(after3);
+    expect(claimed.ok).toBe(true);
+    expect(claimed.next.contract!.trust).toBe(76);
+    expect(claimed.next.orgBudget).toBe(1_000_000 + prog.bonusBudget);
+    expect(claimCaptainRosterGoal(claimed.next).ok).toBe(false); // 1x claim
+
+    // Rating & Chem goals require >= 1 match played since activation (no day-1 free farm)
+    const actR = activateCaptainRosterGoal({ ...st, month: 4 }, "rating");
+    expect(actR.ok).toBe(true);
+    expect(getCaptainRosterGoalProgress(actR.next).matchesOk).toBe(false);
+    expect(claimCaptainRosterGoal(actR.next).ok).toBe(false);
+    const actRAfter1 = { ...actR.next, matchesPlayed: 11, ratingSum: 13.2 };
+    expect(getCaptainRosterGoalProgress(actRAfter1).met).toBe(true);
+    expect(claimCaptainRosterGoal(actRAfter1).ok).toBe(true);
+
+    const actC = activateCaptainRosterGoal({ ...st, month: 5 }, "chem");
+    expect(actC.ok).toBe(true);
+    expect(claimCaptainRosterGoal(actC.next).ok).toBe(false);
+    const capHit = claimCaptainRosterGoal({ ...actC.next, orgBudget: 49_990_000, matchesPlayed: 11 });
+    expect(capHit.ok).toBe(true);
+    expect(capHit.next.orgBudget).toBe(50_000_000);
+    expect(capHit.msg).toMatch(/10[\s\u202f\u00a0]000/);
+
+    const capFull = claimCaptainRosterGoal({ ...actC.next, orgBudget: 50_000_000, matchesPlayed: 11 });
+    expect(capFull.ok).toBe(true);
+    expect(capFull.msg).toMatch(/plafond 50M/);
+
+    // Club change resets captainRosterGoal
+    expect(applyClubChangeReset("Team Vitality", { ...act.next, contract: { ...act.next.contract!, teamName: "NAVI" } }).captainRosterGoal).toBeNull();
+
+    // saveManager strict sanitization fuzz
+    saveToSlot(2, {
+      ...act.next,
+      matchesPlayed: 10,
+      captainRosterGoal: { kind: "chem", target: 50, baselineMatches: 99_999, monthKey: "2026-04", claimed: false }
+    });
+    const loadedGoal = loadFromSlot(2)!.captainRosterGoal;
+    expect(loadedGoal?.target).toBe(75);
+    expect(loadedGoal?.baselineMatches).toBe(10);
+    saveToSlot(2, {
+      ...act.next,
+      captainRosterGoal: { kind: "matches", target: 1, monthKey: "2026-04", claimed: false }
+    });
+    expect(loadFromSlot(2)!.captainRosterGoal).toBeNull(); // missing baselineMatches rejected
+    saveToSlot(2, {
+      ...act.next,
+      captainRosterGoal: { kind: "chem", target: 75, monthKey: "2026-13", claimed: false }
+    });
+    expect(loadFromSlot(2)!.captainRosterGoal).toBeNull(); // invalid monthKey rejected
+    saveToSlot(2, {
+      ...act.next,
+      captainRosterGoal: { kind: "chem", target: 75, monthKey: "2026-00", claimed: false }
+    });
+    expect(loadFromSlot(2)!.captainRosterGoal).toBeNull(); // month 00 rejected
+    saveToSlot(2, {
+      ...act.next,
+      captainRosterGoal: { kind: "invalid" as "chem", target: 75, monthKey: "2026-04", claimed: false }
+    });
+    expect(loadFromSlot(2)!.captainRosterGoal).toBeNull();
+
+    // 3. Career JSON export validity & fields
+    const rawJson = buildCareerJsonExport(st);
+    const parsed = JSON.parse(rawJson);
+    expect(parsed.schema).toBe("cs2-life-sim-career-export-v1");
+    expect(parsed.runSeed).toBe("SEED-R77");
+    expect(parsed.identity.name).toBe("PressCap");
+    expect(parsed.identity.team).toBe("Team Vitality");
+    expect(parsed.economy.careerPeakSalary).toBe(14_000);
+    expect(parsed.economy.biggestBuyoutPaid).toBe(420_000);
+    expect(parsed.economy.totalOrgPrizeMoney).toBe(250_000);
+    expect(parsed.economy.sellOnEarnedTotal).toBe(45_000);
+    expect(parsed.economy.deadlineDealsCount).toBe(2);
   });
 });

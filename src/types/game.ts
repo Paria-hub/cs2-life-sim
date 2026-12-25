@@ -474,6 +474,13 @@ export interface PlayerState {
     targetName?: string;
   } | null;
   duoPactActive?: boolean;
+  captainRosterGoal?: {
+    kind: "chem" | "rating" | "matches";
+    target: number;
+    baselineMatches?: number;
+    monthKey: string;
+    claimed: boolean;
+  } | null;
   scoutedPlayerNames?: string[];
   deadlineDayUsedKey?: string;
   activeLoans?: Array<{

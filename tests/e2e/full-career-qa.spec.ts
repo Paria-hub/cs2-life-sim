@@ -40,9 +40,13 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
     await page.getByRole("button", { name: /Aim_Botz/i }).first().click();
     await expect(page.getByText("5/6 AP", { exact: true })).toBeVisible();
 
-    // 5. MatchRoom: Veto bans -> Knife Round -> Play (Arena audio toggle + Force Buy + Sim to End) -> Interview
+    // 5. MatchRoom: Pre-match press -> Veto bans -> Knife Round -> Play (Arena audio toggle + Force Buy + Sim to End) -> Interview
     await page.getByRole("button", { name: /Lancer Match FACEIT|Start FACEIT Match/i }).first().click();
     await expect(page.getByText(/MATCH ROOM 5v5/i)).toBeVisible();
+    const pressBtn = page.getByRole("button", { name: /Respectueux|Respectful|Respetuoso|Respeitoso|Уважительно|Respektvoll/i }).first();
+    await expect(pressBtn).toBeVisible();
+    await pressBtn.click();
+    await expect(page.getByText(/✓\s*(Respectueux|Respectful|Respetuoso|Respeitoso|Уважительно|Respektvoll)/i)).toBeVisible();
     const banBtn = page.getByRole("button", { name: /^BAN /i }).first();
     while (await banBtn.isVisible()) {
       await banBtn.click();

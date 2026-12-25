@@ -50,8 +50,10 @@ import {
   startProTryout
 } from "../../engine/captainAndTryoutEngine";
 import {
+  activateCaptainRosterGoal,
   buildProMarketProfile,
   claimAgentAnnualGoal,
+  claimCaptainRosterGoal,
   computeTeamMercatoNeeds,
   computeTeamValuationSummary,
   counterLoanBuyOption,
@@ -61,6 +63,7 @@ import {
   findCompatibleThirdTeam,
   getAgentAnnualGoal,
   getAgentMercatoPerks,
+  getCaptainRosterGoalProgress,
   getDeadlineDayStatus,
   getEraProspects,
   getLoanRecallFee,
@@ -971,6 +974,76 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 </div>
               </div>
             )}
+
+            {/* LOT HA — Objectif mensuel du roster Capitaine */}
+            {(() => {
+              const rGoal = getCaptainRosterGoalProgress(state);
+              const goalDisabled = contract.benched || Boolean(state.banType || state.ended);
+              const goalKindLabel = (k: "chem" | "rating" | "matches") =>
+                k === "chem"
+                  ? pickLang(lang, { fr: "Chimie ≥ 75%", en: "Chem ≥ 75%", es: "Química ≥ 75%", pt: "Química ≥ 75%", ru: "Химия ≥ 75%", de: "Chemie ≥ 75%" })
+                  : k === "rating"
+                    ? pickLang(lang, { fr: "Rating ≥ 1.12", en: "Rating ≥ 1.12", es: "Rating ≥ 1.12", pt: "Rating ≥ 1.12", ru: "Рейтинг ≥ 1.12", de: "Rating ≥ 1.12" })
+                    : pickLang(lang, { fr: "3 matchs joués", en: "3 matches played", es: "3 partidos jugados", pt: "3 jogos feitos", ru: "3 матча сыграно", de: "3 Spiele absolviert" });
+              return (
+                <div className="schedule-box" style={{ marginTop: 10, marginBottom: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12 }}>
+                    <strong>
+                      🎯 {pickLang(lang, {
+                        fr: "Objectif mensuel du roster",
+                        en: "Monthly roster objective",
+                        es: "Objetivo mensual del roster",
+                        pt: "Objetivo mensal do elenco",
+                        ru: "Цель состава на месяц",
+                        de: "Monatsziel des Kaders"
+                      })} ({rGoal.monthKey})
+                    </strong>
+                    <span className="muted" style={{ fontSize: 11 }}>
+                      +{rGoal.trustBonus} {pickLang(lang, { fr: "Trust", en: "Trust", es: "Trust", pt: "Trust", ru: "Доверие", de: "Vertrauen" })} • +{formatMoney(rGoal.bonusBudget)} {pickLang(lang, { fr: "org", en: "org", es: "club", pt: "org", ru: "орг", de: "Org" })}
+                    </span>
+                  </div>
+                  {!rGoal.active || !rGoal.goal ? (
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {(["chem", "rating", "matches"] as const).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={goalDisabled}
+                          onClick={() => applyEngineAction(activateCaptainRosterGoal(state, k))}
+                        >
+                          {goalKindLabel(k)}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12 }}>
+                      <span>
+                        <strong>{goalKindLabel(rGoal.goal.kind)}</strong>{" "}
+                        <span className="muted">
+                          ({rGoal.current} / {rGoal.target}
+                          {rGoal.goal.kind !== "matches" && !rGoal.matchesOk
+                            ? ` • ${pickLang(lang, { fr: "+1 match req.", en: "+1 match req.", es: "+1 partido req.", pt: "+1 jogo req.", ru: "+1 матч", de: "+1 Spiel nötig" })}`
+                            : ""})
+                        </span>
+                      </span>
+                      {rGoal.claimed ? (
+                        <span className="tag tag-ok">✓ {pickLang(lang, { fr: "Validé", en: "Claimed", es: "Cobrado", pt: "Resgatado", ru: "Получено", de: "Eingelöst" })}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={!rGoal.met || goalDisabled}
+                          onClick={() => applyEngineAction(claimCaptainRosterGoal(state))}
+                        >
+                          🎁 {pickLang(lang, { fr: "Valider", en: "Claim", es: "Cobrar", pt: "Resgatar", ru: "Забрать", de: "Einlösen" })}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         );
       })()}
@@ -2198,7 +2271,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               ? pickLang(lang, { fr: "Rating ≥ 1.15 ou 1 Major", en: "Rating ≥ 1.15 or 1 Major", es: "Rating ≥ 1.15 o 1 Major", pt: "Rating ≥ 1.15 ou 1 Major", ru: "Рейтинг ≥ 1.15 или 1 Major", de: "Rating ≥ 1.15 oder 1 Major" })
               : agGoal.code === "t2"
                 ? pickLang(lang, { fr: "Elo ≥ 2600 ou 1 S-Tier", en: "Elo ≥ 2600 or 1 S-Tier", es: "Elo ≥ 2600 o 1 S-Tier", pt: "Elo ≥ 2600 ou 1 S-Tier", ru: "Elo ≥ 2600 или 1 S-Tier", de: "Elo ≥ 2600 oder 1 S-Tier" })
-                : "Rating ≥ 1.10";
+                : pickLang(lang, { fr: "Rating ≥ 1.10", en: "Rating ≥ 1.10", es: "Rating ≥ 1.10", pt: "Rating ≥ 1.10", ru: "Рейтинг ≥ 1.10", de: "Rating ≥ 1.10" });
           return (
             <div className="schedule-box" style={{ marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12 }}>
               <span>

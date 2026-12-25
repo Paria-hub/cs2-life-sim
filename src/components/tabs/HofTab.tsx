@@ -5,7 +5,7 @@ import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesDa
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { buildCareerTimelineEntries, buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
-import { buildCareerEconomySummary, buildCareerMarkdownReport } from "../../engine/mercatoEngine";
+import { buildCareerEconomySummary, buildCareerJsonExport, buildCareerMarkdownReport } from "../../engine/mercatoEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
@@ -155,16 +155,41 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
 
   const downloadMarkdownReport = () => {
     const md = buildCareerMarkdownReport(state);
+    const safeName = state.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "") || "player";
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `cs2-life-sim-${state.name.toLowerCase()}-${state.year}.md`;
+    a.download = `cs2-life-sim-${safeName}-${state.year}.md`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
     setRetiredMsg("📝 Bilan de carrière (.md) téléchargé !");
+  };
+
+  const downloadJsonExport = () => {
+    const json = buildCareerJsonExport(state);
+    const safeName = state.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "") || "player";
+    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cs2-career-${safeName}-${state.year}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setRetiredMsg(
+      pickLang(lang, {
+        fr: "📥 Export carrière (.json) téléchargé !",
+        en: "📥 Career export (.json) downloaded!",
+        es: "📥 Exportación (.json) descargada!",
+        pt: "📥 Exportação (.json) baixada!",
+        ru: "📥 Экспорт карьеры (.json) загружен!",
+        de: "📥 Karriere-Export (.json) heruntergeladen!"
+      })
+    );
   };
 
   useEffect(() => {
@@ -263,6 +288,12 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             onClick={downloadMarkdownReport}
           >
             📝 Bilan .md
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={downloadJsonExport}
+          >
+            📥 {pickLang(lang, { fr: "Export JSON", en: "Export JSON", es: "Exportar JSON", pt: "Exportar JSON", ru: "Экспорт JSON", de: "JSON-Export" })}
           </button>
           <button
             className="btn btn-sm btn-primary"
