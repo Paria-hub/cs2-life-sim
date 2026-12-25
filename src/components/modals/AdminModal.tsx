@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import type { PlayerState } from "../../types/game";
 import { adminResetGlobalStats } from "../../engine/auth";
 import { clamp } from "../../engine/utils";
+import { PATCH_REVISION } from "../../data/patchNotes";
+import { computeSaveChecksum } from "../../engine/matchEconAndHardeningEngine";
+import { assertCareerInvariants, deriveCareerPhase } from "../../engine/stateInvariantsGuard";
 
 interface Props {
   state: PlayerState;
@@ -157,6 +160,46 @@ export function AdminModal({ state, adminAccessToken, adminUsername, onUpdate, n
               {resetBusy ? "..." : "Reset Stats Globales"}
             </button>
           </div>
+        </div>
+
+        <div className="schedule-box" style={{ marginBottom: 14 }}>
+          <strong style={{ display: "block", marginBottom: 6 }}>🔬 Diagnostic QA &amp; Telemetry Health</strong>
+          {(() => {
+            const rawJson = JSON.stringify(state);
+            const kb = (rawJson.length / 1024).toFixed(1);
+            let totalChars = 0;
+            try {
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k) totalChars += (localStorage.getItem(k)?.length ?? 0);
+              }
+            } catch { /* ignore */ }
+            const totalKb = ((totalChars * 2) / 1024).toFixed(1);
+            const chk = computeSaveChecksum(rawJson);
+            const violations = assertCareerInvariants(state);
+            const phase = deriveCareerPhase(state);
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 11.5 }}>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <span className="tag">Phase FSM: {phase}</span>
+                  <span className="tag">Slot: {kb} KB • Storage: {totalKb} / 5120 KB</span>
+                  <span className="tag">FNV-1a: {chk}</span>
+                  <span className="tag">PRNG #{state.rngStep ?? 0}</span>
+                  <span className="tag">AP {state.ap}/6 • Tilt {state.tiltLevel}% • Susp {state.suspicion}%</span>
+                  <span className={`tag ${violations.length === 0 ? "tag-ok" : "tag-ko"}`}>
+                    Invariants: {violations.length === 0 ? "OK (0)" : `${violations.length} err`}
+                  </span>
+                  <span className="tag">Telemetry: {state.countedInGlobalStats ? "ON" : "OFF"}</span>
+                  <span className="tag tag-gold">{PATCH_REVISION}</span>
+                </div>
+                {violations.length > 0 && (
+                  <div style={{ color: "var(--red)", fontSize: 11 }}>
+                    {violations.map((v) => `${v.code}: ${v.message}`).join(" | ")}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>

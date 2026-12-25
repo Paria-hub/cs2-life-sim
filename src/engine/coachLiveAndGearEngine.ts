@@ -1,5 +1,6 @@
 import { getActiveMapPoolForDate } from "../data/mapPoolsByEra";
-import { clamp, formatMoney, rand } from "./utils";
+import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
+import { clamp, formatMoney } from "./utils";
 import type { PlayerState } from "../types/game";
 
 // ── Lot M: Mode Coach Live BO3 ───────────────────────────────────────────────
@@ -41,23 +42,25 @@ export function stepLiveCoachBo3(
   if (!m || m.finished) return { ok: false, next: state, reason: "Aucun match Coach actif." };
   if (useTimeout && m.timeoutsLeft <= 0) return { ok: false, next: state, reason: "Plus de timeouts." };
 
+  const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + m.mapIndex);
   const timeoutBoost = useTimeout ? 0.14 : 0;
   const stratBoost = (state.stratbook?.reduce((s, st) => s + st.level, 0) ?? 0) * 0.008;
   const winProb = clamp(0.48 + (state.stats.sense - 55) * 0.003 + timeoutBoost + stratBoost + (m.momentum - 50) * 0.002, 0.25, 0.85);
-  const mapWon = Math.random() < winProb;
+  const mapWon = rng() < winProb;
 
   const scoreUs = m.scoreUs + (mapWon ? 1 : 0);
   const scoreThem = m.scoreThem + (mapWon ? 0 : 1);
   const finished = scoreUs >= 2 || scoreThem >= 2;
   const won = scoreUs >= 2;
-  const prize = finished && won ? rand(1200, 3500) : 0;
-  const awardCoach = finished && won && Math.random() < 0.25;
+  const prize = finished && won ? randIntWithRng(rng, 1200, 3500) : 0;
+  const awardCoach = finished && won && rng() < 0.25;
 
   return {
     ok: true,
     mapWon,
     next: {
       ...state,
+      rngStep: (state.rngStep ?? 0) + 1,
       money: Math.round((state.money + prize) * 100) / 100,
       totalEarned: Math.round((state.totalEarned + prize) * 100) / 100,
       coachAwards: (state.coachAwards ?? 0) + (awardCoach ? 1 : 0),
@@ -149,8 +152,9 @@ const LOCKER_DRAMAS = [
 ];
 
 export function rollLockerDramaIfContract(state: PlayerState): PlayerState {
-  if (!state.contract || state.pendingLockerDrama || Math.random() > 0.22) return state;
-  const picked = LOCKER_DRAMAS[rand(0, LOCKER_DRAMAS.length - 1)]!;
+  const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 13 + state.year + state.matchesPlayed);
+  if (!state.contract || state.pendingLockerDrama || rng() > 0.22) return state;
+  const picked = LOCKER_DRAMAS[randIntWithRng(rng, 0, LOCKER_DRAMAS.length - 1)]!;
   return { ...state, pendingLockerDrama: picked };
 }
 

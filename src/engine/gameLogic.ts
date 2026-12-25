@@ -35,6 +35,7 @@ export function createNewCareer(opts: {
   family?: FamilyOriginDef;
   traits?: TraitDef[];
   challengeId?: string | null;
+  runSeed?: string;
 }): PlayerState {
   const cleanedName = opts.name.trim().slice(0, 24) || "Kovax";
   const safeName = isProNicknameTaken(cleanedName) ? "Rookie" : cleanedName;
@@ -141,7 +142,9 @@ export function createNewCareer(opts: {
     bmOwned: [],
     suspicion: 0,
     ended: false,
-    countedInGlobalStats: isTelemetryEnabled()
+    countedInGlobalStats: isTelemetryEnabled(),
+    runSeed: opts.runSeed ?? `CS2-${opts.startYear}-${normalizedRole}-${cleanedName.toUpperCase().slice(0, 6)}`,
+    rngStep: 0
   };
 }
 

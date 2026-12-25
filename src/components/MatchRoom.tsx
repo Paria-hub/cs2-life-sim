@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
 import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
 import { canUseCheatToggle, computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
-import { calcOfficialFaceitElo, clamp, rand } from "../engine/utils";
+import { calcOfficialFaceitElo, clamp } from "../engine/utils";
 import { isSoundEnabled, playArenaCue, toggleSound } from "../engine/sound";
 import { computeNextTeamCash, getBuyTypeWinBonus, getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
+import { randIntWithRng, stepSeededRng } from "../engine/seedRngEngine";
 import type { LangCode, MatchRecord, PlayerState } from "../types/game";
 
 interface LobbyPlayer {
@@ -62,6 +63,14 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const [accumFans, setAccumFans] = useState(0);
   const roundLockRef = useRef(false);
   const scenarioResolvedRef = useRef(false);
+  const matchRngRef = useRef<(() => number) | null>(null);
+  const getRng = () => {
+    if (!matchRngRef.current) {
+      matchRngRef.current = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.matchesPlayed * 37 + state.month * 7);
+    }
+    return matchRngRef.current;
+  };
+  const nextInt = (min: number, max: number) => randIntWithRng(getRng(), min, max);
   const eraRules = getMatchRulesForDate(state.year, state.month);
   const eraPool = getActiveMapPoolForDate(state.year, state.month);
   const [remainingMaps, setRemainingMaps] = useState<string[]>(() => [...eraPool]);
@@ -73,7 +82,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const [ipToast, setIpToast] = useState<string | null>(null);
   const [timeoutUsed, setTimeoutUsed] = useState(false);
   const [timeoutRounds, setTimeoutRounds] = useState(0);
-  const [oppElo] = useState(() => Math.max(500, state.elo + rand(-140, 140)));
+  const [oppElo] = useState(() => Math.max(500, state.elo + nextInt(-140, 140)));
 
   const [us, setUs] = useState(0);
   const [them, setThem] = useState(0);
@@ -88,17 +97,17 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   // Lobby 5v5
   const [allies] = useState<LobbyPlayer[]>(() => [
     { name: state.name, flag: state.originFlag, elo: state.elo, isYou: true },
-    { name: "Kairo12", flag: "🇫🇷", elo: Math.max(500, state.elo + rand(-80, 80)) },
-    { name: "Soren77", flag: "🇩🇰", elo: Math.max(500, state.elo + rand(-80, 80)) },
-    { name: "Trixy09", flag: "🇸🇪", elo: Math.max(500, state.elo + rand(-80, 80)) },
-    { name: "Valk31", flag: "🇵🇱", elo: Math.max(500, state.elo + rand(-80, 80)) }
+    { name: "Kairo12", flag: "🇫🇷", elo: Math.max(500, state.elo + nextInt(-80, 80)) },
+    { name: "Soren77", flag: "🇩🇰", elo: Math.max(500, state.elo + nextInt(-80, 80)) },
+    { name: "Trixy09", flag: "🇸🇪", elo: Math.max(500, state.elo + nextInt(-80, 80)) },
+    { name: "Valk31", flag: "🇵🇱", elo: Math.max(500, state.elo + nextInt(-80, 80)) }
   ]);
   const [opps] = useState<LobbyPlayer[]>(() => [
-    { name: "Daxen44", flag: "🇷🇺", elo: Math.max(500, oppElo + rand(-80, 80)) },
-    { name: "Nylz88", flag: "🇺🇦", elo: Math.max(500, oppElo + rand(-80, 80)) },
-    { name: "Brax23", flag: "🇩🇪", elo: Math.max(500, oppElo + rand(-80, 80)) },
-    { name: "Mavik55", flag: "🇫🇮", elo: Math.max(500, oppElo + rand(-80, 80)) },
-    { name: "PyroX19", flag: "🇪🇸", elo: Math.max(500, oppElo + rand(-80, 80)) }
+    { name: "Daxen44", flag: "🇷🇺", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+    { name: "Nylz88", flag: "🇺🇦", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+    { name: "Brax23", flag: "🇩🇪", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+    { name: "Mavik55", flag: "🇫🇮", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+    { name: "PyroX19", flag: "🇪🇸", elo: Math.max(500, oppElo + nextInt(-80, 80)) }
   ]);
 
   const [finalScoreboard, setFinalScoreboard] = useState<LobbyPlayer[]>([]);
@@ -132,7 +141,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const banMap = (m: string) => {
     const next = remainingMaps.filter((x) => x !== m);
     if (next.length > 1) {
-      const botBan = next[rand(0, next.length - 1)];
+      const botBan = next[nextInt(0, next.length - 1)];
       const after = next.filter((x) => x !== botBan);
       if (after.length === 1) {
         setPickedMap(after[0] ?? m);
@@ -149,14 +158,15 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   };
 
   const finishMatch = (finalUs: number, finalThem: number) => {
+    const rng = getRng();
     const won = finalUs > finalThem;
-    const rating = Number((won ? 1.08 + Math.random() * 0.42 : 0.72 + Math.random() * 0.34).toFixed(2));
+    const rating = Number((won ? 1.08 + rng() * 0.42 : 0.72 + rng() * 0.34).toFixed(2));
     setFinalScoreboard(
       allies.map((p) => ({
         ...p,
-        k: p.isYou ? Math.round(11 + rating * 10) : rand(9, 22),
-        d: p.isYou ? Math.max(7, Math.round(21 - rating * 5)) : rand(10, 20),
-        rating: p.isYou ? rating : Number((0.76 + Math.random() * 0.56).toFixed(2))
+        k: p.isYou ? Math.round(11 + rating * 10) : nextInt(9, 22),
+        d: p.isYou ? Math.max(7, Math.round(21 - rating * 5)) : nextInt(10, 20),
+        rating: p.isYou ? rating : Number((0.76 + rng() * 0.56).toFixed(2))
       })).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
     );
     const delta = calcOfficialFaceitElo(state.elo, oppElo, won);
@@ -238,11 +248,11 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       15, 95
     );
     if (timeoutRounds > 0) setTimeoutRounds((r) => Math.max(0, r - 1));
-    const wonR = Math.random() * 100 < pct;
+    const wonR = getRng()() * 100 < pct;
     const nextStreak = wonR ? 0 : Math.min(4, lossStreak + 1);
     setLossStreak(nextStreak);
     setTeamCash((c) => computeNextTeamCash(c, buyType, wonR, nextStreak));
-    const gain = rand(2, 4);
+    const gain = nextInt(2, 4);
     const nUs = wonR ? us + gain : us + Math.max(0, gain - 2);
     const nThem = wonR ? them + Math.max(0, gain - 2) : them + gain;
     setLog((prev) => [`${wonR ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${pct}%) → ${nUs}-${nThem}`, ...prev].slice(0, 6));
@@ -261,7 +271,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     // Trigger 1 dynamic Role x Map tactical scenario mid-match
     if (!scenarioShown && !activeScenario && (nUs + nThem) >= 4) {
       setScenarioShown(true);
-      setActiveScenario(pickMatchScenario(state.role, pickedMap));
+      setActiveScenario(pickMatchScenario(state.role, pickedMap, stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.matchesPlayed)));
     }
   };
 
@@ -289,8 +299,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const quickSim = () => {
     if (cheatActive || accumSusp > 0) return;
     const rWin = eraRules.roundsToWin;
-    const won = Math.random() * 100 < clamp(50 + (state.stats.aim + state.stats.sense - 90) * 0.4 - state.tiltLevel * 0.2, 20, 85);
-    finishMatch(won ? rWin : rand(5, rWin - 2), won ? rand(5, rWin - 2) : rWin);
+    const won = getRng()() * 100 < clamp(50 + (state.stats.aim + state.stats.sense - 90) * 0.4 - state.tiltLevel * 0.2, 20, 85);
+    finishMatch(won ? rWin : nextInt(5, rWin - 2), won ? nextInt(5, rWin - 2) : rWin);
   };
 
   const completeWithInterview = (tone: "humble" | "confident" | "trash") => {
@@ -487,8 +497,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
             <button className="btn btn-primary btn-sm" onClick={shootTiming}>{isFr ? "🎯 TIRER !" : "🎯 SHOOT!"}</button>
             <button className="btn btn-sm" onClick={() => playRound(6, isFr ? "Clutch sécurisé" : "Safe clutch")}>{isFr ? "Jouer safe" : "Play Safe"}</button>
             <button className="btn btn-sm" onClick={() => playRound(10, isFr ? "Entry agressif" : "Aggressive entry")}>{isFr ? "Push agressif" : "Aggressive Push"}</button>
-            <button className="btn btn-sm" onClick={() => playRound(Math.random() < (state.role === "IGL" ? 0.68 : 0.56) ? 12 : -5, isFr ? "IGL Call : A-Split Execute" : "IGL Call: A-Split Execute")}>{isFr ? "🧠 Call A-Split" : "🧠 Call A-Split"}</button>
-            <button className="btn btn-sm" onClick={() => playRound(Math.random() < (state.role === "IGL" ? 0.62 : 0.50) ? 11 : -6, isFr ? "IGL Eco/Force-Buy" : "IGL Eco/Force-Buy")}>{isFr ? "💰 Force / Eco" : "💰 Force / Eco"}</button>
+            <button className="btn btn-sm" onClick={() => playRound(getRng()() < (state.role === "IGL" ? 0.68 : 0.56) ? 12 : -5, isFr ? "IGL Call : A-Split Execute" : "IGL Call: A-Split Execute")}>{isFr ? "🧠 Call A-Split" : "🧠 Call A-Split"}</button>
+            <button className="btn btn-sm" onClick={() => playRound(getRng()() < (state.role === "IGL" ? 0.62 : 0.50) ? 11 : -6, isFr ? "IGL Eco/Force-Buy" : "IGL Eco/Force-Buy")}>{isFr ? "💰 Force / Eco" : "💰 Force / Eco"}</button>
             <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
               {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : (isFr ? "⏸ Timeout utilisé" : "⏸ Timeout used")) : "⏸ Timeout"}
             </button>

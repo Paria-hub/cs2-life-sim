@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1`** repose sur **Vite + React 18 + TypeScript strict** (`63` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`74` tests Vitest, `0` erreur de build).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |
@@ -54,13 +54,13 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 2. **Planning `6 AP` & Métiers** : `Matinée / Après-midi / Soirée`, jobs adaptés à l'âge (`Part-Time` / `Full-Time 35h`), déclin d'âge irréversible (`30–33` / `34+`), détection live des mises à jour sans F5 (`Supabase live_revision` + `version.json`).
 3. **Compétitif** : `Match Room 5v5` (Veto, Knife Round, 48 scénarios Rôle × Map, Toggle Cheat & Hackusations), `FACEIT`, `ESEA` (14 rangs), `LAN / Cups`, `Structure` & `Académies`.
 4. **Scène HLTV & Médias** : Top 32 par année (`2013–2027+`) + Archives Décembre HLTV, vrais rosters `480/480` (`15` ans × `32` équipes), `Pick'Em Major`, `HLTV Awards`, `𝕏 Pulse Esport`, `YT / Twitch`, `Caisses`, `Marché Noir`, `Hall of Fame` & `Mur de la Honte` permanent.
-5. **Multilingue & Accessibilité** : 5 langues complètes (**`FR` / `EN` / `ES` / `PT` / `RU`**) vérifiées par QA Gate Vitest (`Patch Notes`, `Drop Rates`, `EndScreen`, `Modales`, `16` onglets), Mode Nuit / Jour, Son.
+5. **Multilingue & Accessibilité** : 6 langues complètes (**`FR` / `EN` / `ES` / `PT` / `RU` / `DE`**) vérifiées par QA Gate Vitest (`Patch Notes`, `Drop Rates`, `EndScreen`, `Modales`, `16` onglets), Mode Nuit / Jour, Son.
 
 ---
 
 ## 4. Qualité, Tests & Déploiement
 
-- **Tests unitaires** : `npm test` (**Vitest**, `63/63` tests passés dont QA Gates rosters, i18n 5 langues, 3 piliers HLTV, PWA).
+- **Tests unitaires** : `npm test` (**Vitest**, `74/74` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé & FSM invariants).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
 
@@ -81,3 +81,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots BX–CA (v0.0.1+) :** Psychologue Esport (`1×/mois`, `$120`, `-30 Tilt`, `+3 Mental`, `+2 Forme`), Rang Elo National par pays d'origine (`HltvTab`) & polish global.
 - **Lots CB–CE (v0.0.1+) :** Analyse Replay Post-Match (`1×/jour`, `+1 Sense`, `+1 Mental` dans `FaceitTab`), Paiement Partenaire Twitch (`500+ subs`, `1×/mois` dans `YoutubeTab`) & Résumé Config Pro dans `ShopTab`.
 - **Lots CF–CI (v0.0.1+ QA Senior Hardening) :** PRNG déterministe Mulberry32 (`seedRngEngine.ts`), persistance complète F5 de tous les champs `v0.0.1+` dans `saveManager.ts`, Fuzzing invariants 200 itérations Vitest & CI GitHub Actions complète avec Playwright Chromium E2E.
+- **Lots CJ–CM (v0.0.1+ Architecte Senior & QA Niveau 2) :** Injection de dépendances PRNG seedé (`runSeed` + `rngStep`) dans `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts` et `MatchRoom.tsx` ; FSM explicite `CareerLifecyclePhase` + garde d'invariants `stateInvariantsGuard.ts` vérifiés sur 1000 étapes ; suite Playwright E2E Niveau 2 `desktop-1280` + `mobile-360/390/430` (`full-career-qa.spec.ts`) ; code-splitting `i18n-pack` (chunk principal `398.88 kB`), panneau `Diagnostic QA & Telemetry Health` dans `AdminModal.tsx`, et révision `2026-12-25-r53`.

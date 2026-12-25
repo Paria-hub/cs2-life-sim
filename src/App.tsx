@@ -337,7 +337,7 @@ export function App() {
     family: FamilyOriginDef; traits: TraitDef[]; challengeId?: PlayerState["challengeId"];
   }) => {
     const base = createNewCareer({ ...opts, accountUsername: authProfile?.username });
-    const runSeed = generateRunSeed(base.year, base.role);
+    const runSeed = base.runSeed || generateRunSeed(base.year, base.role);
     const fresh: PlayerState = opts.challengeId
       ? {
           ...base,

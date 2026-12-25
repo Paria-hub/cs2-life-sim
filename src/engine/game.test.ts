@@ -86,6 +86,7 @@ import { getTrustFactorStatus, loadUnlockedPerks } from "./prestigePerksEngine";
 import { getNationalEloRank, runMentalResetSession } from "./mentalCoachEngine";
 import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSummary } from "./replayAnalysisEngine";
 import { createSeededRng } from "./seedRngEngine";
+import { assertCareerInvariants, deriveCareerPhase } from "./stateInvariantsGuard";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1853,5 +1854,100 @@ describe("QA Red-Team Regression Guards", () => {
       expect(fuzzed.stats.aim).toBeGreaterThanOrEqual(0);
       expect(fuzzed.stats.aim).toBeLessThanOrEqual(100);
     }
+  });
+
+  it("supports Lot CJ-CM: Seeded PRNG Major/Coach determinism, F5 runSeed/rngStep, all FSM phases, 1000-step stateful fuzzing & invariants", () => {
+    Object.defineProperty(globalThis, "localStorage", { value: makeMemoryStorage(), configurable: true });
+    const seedRunA = createNewCareer({ name: "SeedA", originId: "FR", role: "AWPer", startYear: 2026, birthYear: 2006, difficulty: "hard", runSeed: "FIXED-SEED-42" });
+    const seedRunB = createNewCareer({ name: "SeedA", originId: "FR", role: "AWPer", startYear: 2026, birthYear: 2006, difficulty: "hard", runSeed: "FIXED-SEED-42" });
+
+    // Major deterministic bracket + rngStep increment across rounds & next Major
+    const brA = startMajorBracket({ ...seedRunA, elo: 2200 }, "Budapest Major").next;
+    const brB = startMajorBracket({ ...seedRunB, elo: 2200 }, "Budapest Major").next;
+    const mA1 = playNextMajorBracketMatch(brA);
+    const mB1 = playNextMajorBracketMatch(brB);
+    expect(mA1.match).toEqual(mB1.match);
+    expect(mA1.next.rngStep).toBe(1);
+
+    // Live Coach BO3 determinism + rngStep increment + F5 persistence round-trip
+    const coachA = startLiveCoachBo3({ ...seedRunA, isCoach: true, ap: 6 }).next;
+    const coachB = startLiveCoachBo3({ ...seedRunB, isCoach: true, ap: 6 }).next;
+    const stepA = stepLiveCoachBo3(coachA, true);
+    const stepB = stepLiveCoachBo3(coachB, true);
+    expect(stepA.mapWon).toBe(stepB.mapWon);
+    expect(stepA.next.rngStep).toBe(1);
+    saveToSlot(1, stepA.next);
+    const restored = loadFromSlot(1)!;
+    expect(restored.runSeed).toBe("FIXED-SEED-42");
+    expect(restored.rngStep).toBe(1);
+
+    // All 10 CareerLifecyclePhase FSM states
+    const base = { ...seedRunA, worldState: initWorldState(2026) };
+    const sampleTeam = getEraTeams(2026)[0]!.name;
+    const mkContract = (teamName: string, benched = false) => ({
+      teamName, tier: 1 as const, country: "🇫🇷", salary: 1000, yearsTotal: 1,
+      monthsLeft: 12, monthsPlayed: 0, matchesInTeam: 0, trust: 70, benched,
+      isTop5: true, minRating: 1.0, minMatches: 5, minPrac: 50, minChemistry: 50,
+      majorsAtSign: 0, teammates: []
+    });
+    const mkAcademy = (parentTeam: string) => ({
+      id: "a", name: "Ac", parentTeam, parentTier: 1 as const, level: "elite" as const,
+      country: "🇫🇷", allowance: 100, monthsLeft: 6, monthsPlayed: 0, renewed: false,
+      trust: 50, promoElo: 1800, youthWins: 0, teammates: []
+    });
+    expect(deriveCareerPhase(base)).toBe("amateur");
+    expect(deriveCareerPhase({ ...base, sTierWins: 1 })).toBe("free_agent");
+    expect(deriveCareerPhase({ ...base, isCoach: true })).toBe("head_coach");
+    expect(deriveCareerPhase({ ...base, ownTeam: { name: "Mix", tag: "MIX", members: [], tier: 3, localLanWins: 0, eseaDiv: "Open", eseaWins: 0, createdAt: "1/01/2026" } })).toBe("own_team");
+    expect(deriveCareerPhase({ ...base, academy: mkAcademy(sampleTeam) })).toBe("academy");
+    expect(deriveCareerPhase({ ...base, contract: mkContract(sampleTeam) })).toBe("pro_contract");
+    expect(deriveCareerPhase({ ...base, contract: mkContract(sampleTeam, true) })).toBe("benched");
+    const orgState = foundEndgameOrg({ ...base, money: 20000, age: 25, contract: mkContract(sampleTeam) }, "VitalOrg", "VTL");
+    expect(orgState.ok).toBe(true);
+    expect(orgState.next.contract).toBeNull();
+    expect(deriveCareerPhase(orgState.next)).toBe("org_owner");
+    expect(deriveCareerPhase({ ...base, ended: true })).toBe("retired");
+    expect(deriveCareerPhase({ ...base, ended: true, banType: "VAC BAN" })).toBe("banned");
+
+    // Invariant regression guards: active multi-year historical contract passes, broken invariants fail
+    const vgContract = { ...base, year: 2015, worldState: initWorldState(2015), contract: mkContract("VeryGames") };
+    expect(assertCareerInvariants(vgContract)).toEqual([]);
+    const brokenCodes = assertCareerInvariants({
+      ...base,
+      banType: "VAC BAN",
+      ended: false,
+      wins: base.matchesPlayed + 5,
+      contract: mkContract(sampleTeam),
+      academy: mkAcademy(sampleTeam)
+    }).map((v) => v.code);
+    expect(brokenCodes).toContain("MUTUAL_EXCLUSION");
+    expect(brokenCodes).toContain("BAN_REQUIRES_ENDED");
+    expect(brokenCodes).toContain("WINS_EXCEED_MATCHES");
+
+    // Real 1,000-step stateful transition fuzzing
+    let fuzzed: PlayerState = { ...base, elo: 2300, age: 25, money: 25000, ytSubs: 500, isCoach: true };
+    for (let step = 0; step < 1000; step++) {
+      const op = step % 5;
+      if (op === 0) {
+        fuzzed = trainWorkshopMap({ ...fuzzed, ap: 6 }, "aim_botz").next;
+      } else if (op === 1) {
+        const br = fuzzed.activeMajorBracket && fuzzed.activeMajorBracket.stage !== "done"
+          ? fuzzed
+          : startMajorBracket({ ...fuzzed, ap: 6, activeMajorBracket: undefined }, "Fuzz Major").next;
+        fuzzed = playNextMajorBracketMatch(br).next;
+      } else if (op === 2) {
+        const lc = fuzzed.liveCoachMatch && !fuzzed.liveCoachMatch.finished
+          ? fuzzed
+          : startLiveCoachBo3({ ...fuzzed, ap: 6, liveCoachMatch: undefined }).next;
+        fuzzed = stepLiveCoachBo3(lc, lc.liveCoachMatch!.timeoutsLeft > 0).next;
+      } else if (op === 3) {
+        fuzzed = tickGearSponsorMonthly(signGearSponsor({ ...fuzzed, elo: 2400 }, "zowie").next).next;
+      } else {
+        saveToSlot(4, fuzzed);
+        fuzzed = loadFromSlot(4)!;
+      }
+      expect(assertCareerInvariants(fuzzed)).toEqual([]);
+    }
+    expect(fuzzed.rngStep).toBeGreaterThan(200);
   });
 });

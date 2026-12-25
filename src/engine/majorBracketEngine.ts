@@ -1,22 +1,22 @@
 import { getEraTeams } from "../data/gameData";
 import { getMatchRulesForDate } from "../data/mapPoolsByEra";
 import { grantMajorSticker } from "./proCareerEngine";
-import { clamp, getCareerRating, rand } from "./utils";
+import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
+import { clamp, getCareerRating } from "./utils";
 import type { MajorBracketMatch, MajorBracketState, PlayerState } from "../types/game";
 
-function simulateMapScore(winProb: number, regTarget: number): { us: number; them: number; ot: number; won: boolean } {
-  const won = Math.random() < winProb;
-  const close = Math.random() < 0.24;
+function simulateMapScore(winProb: number, regTarget: number, rng: () => number): { us: number; them: number; ot: number; won: boolean } {
+  const won = rng() < winProb;
+  const close = rng() < 0.24;
   if (close) {
-    // Overtime MR3 (e.g. 16-14 in MR12, 19-17 in MR15)
-    const otBlocks = rand(1, 2);
+    const otBlocks = randIntWithRng(rng, 1, 2);
     const winScore = regTarget + 1 + otBlocks * 3;
-    const loseScore = winScore - rand(2, 3);
+    const loseScore = winScore - randIntWithRng(rng, 2, 3);
     return won
       ? { us: winScore, them: loseScore, ot: otBlocks, won: true }
       : { us: loseScore, them: winScore, ot: otBlocks, won: false };
   }
-  const loseScore = rand(Math.max(3, regTarget - 9), regTarget - 1);
+  const loseScore = randIntWithRng(rng, Math.max(3, regTarget - 9), regTarget - 1);
   return won
     ? { us: regTarget + 1, them: loseScore, ot: 0, won: true }
     : { us: loseScore, them: regTarget + 1, ot: 0, won: false };
@@ -62,14 +62,18 @@ export function startMajorBracket(state: PlayerState, majorName: string): { ok: 
   };
 }
 
-export function playNextMajorBracketMatch(state: PlayerState): { ok: boolean; next: PlayerState; match?: MajorBracketMatch; reason?: string } {
+export function playNextMajorBracketMatch(
+  state: PlayerState,
+  customRng?: () => number
+): { ok: boolean; next: PlayerState; match?: MajorBracketMatch; reason?: string } {
   const br = state.activeMajorBracket;
   if (!br || br.stage === "done") return { ok: false, next: state, reason: "Aucun match de bracket actif." };
 
+  const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + br.matches.length);
   const eraTeams = getEraTeams(state.year).slice(0, 24);
   const myTeam = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
   const pool = eraTeams.filter((t) => t.name !== myTeam);
-  const opp = pool[rand(0, Math.max(0, pool.length - 1))]?.name ?? "Top Rival";
+  const opp = pool[randIntWithRng(rng, 0, Math.max(0, pool.length - 1))]?.name ?? "Top Rival";
 
   const rules = getMatchRulesForDate(state.year, state.month);
   const regTarget = rules.roundsToWin - 1;
@@ -82,15 +86,15 @@ export function playNextMajorBracketMatch(state: PlayerState): { ok: boolean; ne
     0.84
   );
 
-  const sim = simulateMapScore(winProb, regTarget);
+  const sim = simulateMapScore(winProb, regTarget, rng);
   const rating = clamp(
-    Number((0.92 + (sim.won ? 0.22 : -0.08) + (state.stats.aim - 65) * 0.004 + (Math.random() - 0.5) * 0.16).toFixed(2)),
+    Number((0.92 + (sim.won ? 0.22 : -0.08) + (state.stats.aim - 65) * 0.004 + (rng() - 0.5) * 0.16).toFixed(2)),
     0.65,
     1.58
   );
-  const adr = Math.round(clamp(rating * 72 + rand(-6, 8), 48, 118));
-  const kast = Math.round(clamp(rating * 66 + rand(-4, 6), 52, 89));
-  const clutches = sim.won ? rand(0, 3) : rand(0, 1);
+  const adr = Math.round(clamp(rating * 72 + randIntWithRng(rng, -6, 8), 48, 118));
+  const kast = Math.round(clamp(rating * 66 + randIntWithRng(rng, -4, 6), 52, 89));
+  const clutches = sim.won ? randIntWithRng(rng, 0, 3) : randIntWithRng(rng, 0, 1);
 
   const roundLabel =
     br.stage === "swiss"
@@ -167,6 +171,7 @@ export function playNextMajorBracketMatch(state: PlayerState): { ok: boolean; ne
 
   let nextState: PlayerState = {
     ...state,
+    rngStep: (state.rngStep ?? 0) + 1,
     activeMajorBracket: nextBracket,
     majorsWon: champion ? state.majorsWon + 1 : state.majorsWon,
     mvps: mvpEarned ? state.mvps + 1 : state.mvps,

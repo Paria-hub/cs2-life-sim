@@ -72,6 +72,8 @@ export function foundEndgameOrg(
     ok: true,
     next: {
       ...state,
+      contract: null,
+      academy: null,
       money: Math.round((state.money - initialTreasury) * 100) / 100,
       ownTeam: nextOwn,
       orgLedger: [entry, ...(state.orgLedger ?? [])].slice(0, 30)

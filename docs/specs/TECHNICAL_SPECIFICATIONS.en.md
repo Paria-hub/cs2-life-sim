@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`63` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`74` Vitest tests, `0` build errors).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |
@@ -54,13 +54,13 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 2. **Monthly `6 AP` Loop & Jobs**: `Morning / Afternoon / Evening`, age-gated jobs (`Part-Time` / `Full-Time 35h`), irreversible age decline (`30–33` / `34+`), live update banner without F5 (`Supabase live_revision` + `version.json`).
 3. **Competitive**: `5v5 Match Room` (Veto, Knife Round, 48 Role × Map scenarios, Cheat Toggle & Hackusations), `FACEIT`, `ESEA` (14 ranks), `LAN / Cups`, `Structure` & `Academies`.
 4. **HLTV Scene & Media**: Year-by-year Top 32 (`2013–2027+`) + December HLTV Archives, `480/480` authentic rosters (`15` years × `32` teams), `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse Esports`, `YT / Twitch`, `Cases`, `Black Market`, `Hall of Fame` & permanent `Wall of Shame`.
-5. **Localization & Accessibility**: Full 5-language support (**`FR` / `EN` / `ES` / `PT` / `RU`**) verified by Vitest QA Gate, Dark/Light mode, Web Audio toggle.
+5. **Localization & Accessibility**: Full 6-language support (**`FR` / `EN` / `ES` / `PT` / `RU` / `DE`**) verified by Vitest QA Gate, Dark/Light mode, Web Audio toggle.
 
 ---
 
 ## 4. Quality, Testing & Release
 
-- **Unit Tests**: `npm test` (**Vitest**, `63/63` passing — rosters, 5-language i18n, 3-pillar HLTV, PWA).
+- **Unit Tests**: `npm test` (**Vitest**, `74/74` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG & FSM invariants).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
 
@@ -81,3 +81,4 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots BX–CA (v0.0.1+):** Esports Psychologist (`1×/month`, `$120`, `-30 Tilt`, `+3 Mental`, `+2 Form`), National Elo Rank by origin country (`HltvTab`) & global polish.
 - **Lots CB–CE (v0.0.1+):** Post-Match Replay Analysis (`1×/day`, `+1 Sense`, `+1 Mental` in `FaceitTab`), Twitch Partner Payout (`500+ subs`, `1×/month` in `YoutubeTab`) & Pro Config Summary in `ShopTab`.
 - **Lots CF–CI (v0.0.1+ Senior QA Hardening):** Mulberry32 deterministic PRNG (`seedRngEngine.ts`), full F5 `normalizeLegacySave` persistence for all `v0.0.1+` fields in `saveManager.ts`, 200-iter Vitest property/fuzz testing & GitHub Actions CI with Playwright Chromium E2E.
+- **Lots CJ–CM (v0.0.1+ Senior Architect & Level 2 QA):** Seeded PRNG dependency injection (`runSeed` + `rngStep`) across `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts`, and `MatchRoom.tsx`; explicit `CareerLifecyclePhase` FSM + `stateInvariantsGuard.ts` verified across 1,000-step fuzzing; Level 2 Playwright E2E suite (`desktop-1280` + `mobile-360/390/430`, `full-career-qa.spec.ts`); Vite `i18n-pack` code-splitting (`398.88 kB` main bundle); Admin QA Diagnostics panel in `AdminModal.tsx`; revision `2026-12-25-r53`.

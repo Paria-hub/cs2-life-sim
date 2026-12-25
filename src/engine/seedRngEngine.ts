@@ -19,3 +19,12 @@ export function createSeededRng(seed: string): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+export function stepSeededRng(seed: string | undefined, step: number): () => number {
+  if (!seed) return Math.random;
+  return createSeededRng(`${seed}#${Math.max(0, Math.floor(step))}`);
+}
+
+export function randIntWithRng(rng: () => number, min: number, max: number): number {
+  return min + Math.floor(rng() * (max - min + 1));
+}

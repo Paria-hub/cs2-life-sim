@@ -629,6 +629,7 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     mentalResetMonthKey: typeof raw.mentalResetMonthKey === "string" ? raw.mentalResetMonthKey.slice(0, 10) : undefined,
     replayAnalyzedDayKey: typeof raw.replayAnalyzedDayKey === "string" ? raw.replayAnalyzedDayKey.slice(0, 12) : undefined,
     twitchPartnerMonthKey: typeof raw.twitchPartnerMonthKey === "string" ? raw.twitchPartnerMonthKey.slice(0, 10) : undefined,
+    rngStep: typeof raw.rngStep === "number" ? safeInt(raw.rngStep, 0, 0, 1_000_000) : 0,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }

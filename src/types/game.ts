@@ -332,6 +332,7 @@ export interface PlayerState {
   mentalResetMonthKey?: string;
   replayAnalyzedDayKey?: string;
   twitchPartnerMonthKey?: string;
+  rngStep?: number;
 }
 
 export interface SaveSlotSummary {
