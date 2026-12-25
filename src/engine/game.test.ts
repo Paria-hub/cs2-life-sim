@@ -81,6 +81,7 @@ import { buildTrophyCabinetSummary, buyGamingHouseUpgrade, getIntegrityBadge, re
 import { computeAdvancedCareerMetrics, releaseOrgRosterMember, triggerEarlyContractExtension } from "./coachRosterMgmtEngine";
 import { activateVipFanClub, dropTeamMerchBatch, filterRecentMatches, tickVipFanClubMonthly } from "./merchAndFanClubEngine";
 import { claimAcademyScholarship, getEraLegendsComparison } from "./academyScholarshipEngine";
+import { computeSkinPortfolioValue, runCharityShowmatch } from "./charityAndPortfolioEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1707,5 +1708,20 @@ describe("QA Red-Team Regression Guards", () => {
     expect(sch.ok).toBe(true);
     expect(sch.next.money).toBe(acadState.money + 200);
     expect(getEraLegendsComparison(sch.next).top1Name.length).toBeGreaterThan(0);
+
+    // Lots BP-BS: Skin Portfolio Valuation & Annual Charity Showmatch
+    const pf = computeSkinPortfolioValue({
+      ...sch.next,
+      skinMarketIndex: 1.2,
+      skins: [{ id: "s1", name: "AWP | Dragon Lore", rarity: "gold", value: 1000 }]
+    });
+    expect(pf.totalValue).toBeGreaterThan(1000);
+    expect(pf.goldCount).toBe(1);
+
+    const chRes = runCharityShowmatch({ ...sch.next, fans: 3000, ap: 2, suspicion: 20 });
+    expect(chRes.ok).toBe(true);
+    expect(chRes.next.fans).toBe(3800);
+    expect(chRes.next.suspicion).toBe(10);
+    expect(runCharityShowmatch(chRes.next).ok).toBe(false);
   });
 });

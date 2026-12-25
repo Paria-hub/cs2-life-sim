@@ -5,6 +5,7 @@ import { getMonthKey } from "../../engine/socialEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import { signExclusiveStreamDeal } from "../../engine/tacticsAndMediaEngine";
 import { activateVipFanClub, dropTeamMerchBatch } from "../../engine/merchAndFanClubEngine";
+import { runCharityShowmatch } from "../../engine/charityAndPortfolioEngine";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
 interface Props {
@@ -307,6 +308,19 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               }}
             >
               {state.vipFanClub ? "🌟 Fan Club VIP Actif" : "🌟 Ouvrir Fan Club VIP (10k+ fans)"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={state.charityYear === state.year || state.ap < 1}
+              onClick={() => {
+                const res = runCharityShowmatch(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              💖 Showmatch Caritatif (1×/an)
             </button>
           </div>
           <button

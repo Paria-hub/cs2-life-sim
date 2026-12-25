@@ -49,3 +49,4 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`63` Vitest-Tests, `0`
 - **Lots AW–BC (v0.0.1+):** Cloud-Save-Checksum in `saveManager.ts`, Head-Coach-Panel in `ProTeamTab`, Overwatch Demo-Analyse, Gaming-House-Upgrades, Trophäenvitrine & 6 Playwright-E2E-Tests.
 - **Lots BD–BK (v0.0.1+):** Org-Spielerverkauf (`+$250`), Erweiterte HLTV-Metriken, Vertragsverlängerung `+12m (+15%)`, Merch-Drop (`5k+ Fans`), VIP-Fanclub (`10k+ Fans`) & `W/L`-Matchfilter.
 - **Lots BL–BO (v0.0.1+):** Code-Splitting `MatchRoom`/`FaceitTab`/`RelationsTab`, Akademie-Stipendium (`+$200`) & Vergleich mit Ära-Top-1-Legende.
+- **Lots BP–BS (v0.0.1+):** Live-Skin-Portfolio (`CasesTab`), Jährliches Charity-Showmatch (`1×/Jahr`) & vollständiges Hardening.

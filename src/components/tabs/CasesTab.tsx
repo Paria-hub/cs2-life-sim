@@ -6,6 +6,7 @@ import { formatMoney, rand } from "../../engine/utils";
 import { equipLoadoutSkin, rollSkinMetadata } from "../../engine/skinsEngine";
 import { applyStickerToSkin, openTeamStickerCapsule } from "../../engine/mentorsAndCraftEngine";
 import { getSkinMarketSellPrice } from "../../engine/marketAndDeskEngine";
+import { computeSkinPortfolioValue } from "../../engine/charityAndPortfolioEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -446,7 +447,17 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
-        <h2>{tr(lang, "Caisses & Skins")}</h2>
+        <div>
+          <h2 style={{ margin: 0 }}>{tr(lang, "Caisses & Skins")}</h2>
+          {(() => {
+            const pf = computeSkinPortfolioValue(state);
+            return (
+              <div className="muted" style={{ fontSize: 11.5 }}>
+                Portfolio : <strong>{formatMoney(pf.totalValue)}</strong> ({pf.count} skins, {pf.goldCount} Gold)
+              </div>
+            );
+          })()}
+        </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button className={`btn btn-sm ${mode === "official" ? "btn-primary" : ""}`} onClick={() => setMode("official")}>CS:GO / CS2</button>
           <button className={`btn btn-sm ${mode === "hellcase" ? "btn-primary" : ""}`} onClick={() => setMode("hellcase")}>Hellcase</button>
