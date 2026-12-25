@@ -85,6 +85,7 @@ import { computeSkinPortfolioValue, runCharityShowmatch } from "./charityAndPort
 import { getTrustFactorStatus, loadUnlockedPerks } from "./prestigePerksEngine";
 import { getNationalEloRank, runMentalResetSession } from "./mentalCoachEngine";
 import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSummary } from "./replayAnalysisEngine";
+import { createSeededRng } from "./seedRngEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1758,5 +1759,99 @@ describe("QA Red-Team Regression Guards", () => {
     expect(twRes.ok).toBe(true);
     expect(twRes.next.money).toBe(370);
     expect(getTotalGearBonusSummary(twRes.next).hz).toBeGreaterThanOrEqual(144);
+
+    // Lots CF-CI: Deterministic Seeded PRNG, Full v0.0.1+ F5 Persistence & Property Fuzzing (200 iterations)
+    const rngA = createSeededRng("CS2-2027-AWP");
+    const rngB = createSeededRng("CS2-2027-AWP");
+    expect([rngA(), rngA(), rngA()]).toEqual([rngB(), rngB(), rngB()]);
+
+    const fullPersisted: PlayerState = {
+      ...twRes.next,
+      insiderCredibility: 82,
+      vipFanClub: true,
+      charityYear: 2027,
+      claimedBounties: ["bounty_elo_1500"],
+      gamingHouseUpgrades: ["subtick_srv"],
+      gearSponsor: { id: "wooting", name: "Wooting", monthlyPay: 1400, majorBonus: 9000 },
+      gearSponsorClaimed: ["wooting"],
+      podcastMonthKey: "2027-01",
+      overwatchMonthKey: "2027-01",
+      merchMonthKey: "2027-01",
+      academyBonusMonthKey: "2027-01",
+      mentalResetMonthKey: "2027-01",
+      replayAnalyzedDayKey: "2027-1-5",
+      twitchPartnerMonthKey: "2027-01",
+      workshopProgress: { aim_botz: 35 },
+      activeMajorBracket: {
+        id: "mb1",
+        halfYearKey: "2027-H1",
+        majorName: "Budapest Major",
+        year: 2027,
+        stage: "qf",
+        swissWins: 3,
+        swissLosses: 1,
+        eliminated: false,
+        champion: false,
+        mvpEarned: false,
+        evpEarned: false,
+        matches: []
+      },
+      liveCoachMatch: {
+        mapNames: ["Mirage", "Inferno", "Nuke"],
+        mapIndex: 1,
+        scoreUs: 1,
+        scoreThem: 0,
+        momentum: 15,
+        timeoutsLeft: 2,
+        finished: false,
+        won: false
+      },
+      pendingLockerDrama: {
+        id: "d1",
+        title: "Ego clash",
+        desc: "Tension before LAN",
+        choices: [{ label: "Calm down", chemDelta: 2, trustDelta: 3, repDelta: 1 }]
+      }
+    };
+    saveToSlot(2, fullPersisted);
+    const reloaded = loadFromSlot(2)!;
+    expect(reloaded.insiderCredibility).toBe(82);
+    expect(reloaded.vipFanClub).toBe(true);
+    expect(reloaded.charityYear).toBe(2027);
+    expect(reloaded.claimedBounties).toEqual(["bounty_elo_1500"]);
+    expect(reloaded.gamingHouseUpgrades).toEqual(["subtick_srv"]);
+    expect(reloaded.gearSponsor?.id).toBe("wooting");
+    expect(reloaded.gearSponsorClaimed).toEqual(["wooting"]);
+    expect(reloaded.workshopProgress?.aim_botz).toBe(35);
+    expect(reloaded.activeMajorBracket?.stage).toBe("qf");
+    expect(reloaded.activeMajorBracket?.halfYearKey).toBe("2027-H1");
+    expect(reloaded.liveCoachMatch?.scoreUs).toBe(1);
+    expect(reloaded.pendingLockerDrama?.id).toBe("d1");
+
+    // Fuzz save tampering & clamp check
+    localStorage.setItem("cs2_life_sim_slot_3", JSON.stringify({
+      name: "Corrupt",
+      elo: NaN,
+      insiderCredibility: 9999,
+      workshopProgress: { aim_botz: -50 }
+    }));
+    const fuzzLoaded = loadFromSlot(3)!;
+    expect(fuzzLoaded.insiderCredibility).toBe(100);
+    expect(fuzzLoaded.workshopProgress?.aim_botz).toBe(0);
+
+    for (let i = 0; i < 200; i++) {
+      const fuzzed = createNewCareer({
+        name: `Fuzz${i}`,
+        originId: "FR",
+        role: i % 2 === 0 ? "AWPer" : "IGL",
+        startYear: 2013 + (i % 15),
+        birthYear: 1998 + (i % 12),
+        difficulty: i % 3 === 0 ? "hard" : "normal"
+      });
+      expect(Number.isFinite(fuzzed.elo)).toBe(true);
+      expect(fuzzed.money).toBeGreaterThanOrEqual(0);
+      expect(fuzzed.stats.aim).toBeGreaterThanOrEqual(0);
+      expect(fuzzed.stats.aim).toBeLessThanOrEqual(100);
+    }
   });
 });

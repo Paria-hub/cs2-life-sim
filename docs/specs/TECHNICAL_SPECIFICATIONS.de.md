@@ -53,3 +53,4 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`63` Vitest-Tests, `0`
 - **Lots BT–BW (v0.0.1+):** Permanente Prestige-Perks (`HofTab`), Matchmaking Trust Factor (`FaceitTab`) & Persönliche Rekorde.
 - **Lots BX–CA (v0.0.1+):** Esports-Psychologe (`1×/Monat`, `$120`, `-30 Tilt`), Nationaler Elo-Rang nach Land (`HltvTab`) & Feinschliff.
 - **Lots CB–CE (v0.0.1+):** Post-Match Replay-Analyse (`1×/Tag`), Twitch-Partner-Auszahlung (`500+ Subs`) & Pro-Config-Übersicht im `ShopTab`.
+- **Lots CF–CI (v0.0.1+ Senior QA Hardening):** Deterministischer Mulberry32-PRNG (`seedRngEngine.ts`), volle F5-Persistenz aller `v0.0.1+`-Felder in `saveManager.ts`, 200-Iter Fuzzing-Tests & GitHub Actions CI mit Playwright E2E.

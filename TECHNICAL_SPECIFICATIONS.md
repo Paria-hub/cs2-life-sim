@@ -80,3 +80,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots BT–BW (v0.0.1+) :** Perks Prestige permanents (`HofTab`), Trust Factor Matchmaking (`Green/Yellow/Red` dans `FaceitTab`), Vitrine Records Personnels & hardening complet.
 - **Lots BX–CA (v0.0.1+) :** Psychologue Esport (`1×/mois`, `$120`, `-30 Tilt`, `+3 Mental`, `+2 Forme`), Rang Elo National par pays d'origine (`HltvTab`) & polish global.
 - **Lots CB–CE (v0.0.1+) :** Analyse Replay Post-Match (`1×/jour`, `+1 Sense`, `+1 Mental` dans `FaceitTab`), Paiement Partenaire Twitch (`500+ subs`, `1×/mois` dans `YoutubeTab`) & Résumé Config Pro dans `ShopTab`.
+- **Lots CF–CI (v0.0.1+ QA Senior Hardening) :** PRNG déterministe Mulberry32 (`seedRngEngine.ts`), persistance complète F5 de tous les champs `v0.0.1+` dans `saveManager.ts`, Fuzzing invariants 200 itérations Vitest & CI GitHub Actions complète avec Playwright Chromium E2E.

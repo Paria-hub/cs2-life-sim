@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-25-r51";
+export const PATCH_REVISION = "2026-12-25-r52";
 
 const item = (
   type: PatchItemType,
@@ -41,7 +41,7 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
-    date: "2026-12-24",
+    date: "2026-12-25",
     tag: "PRO & MAJOR+",
     summary: {
       fr: "Mise à jour majeure v0.0.1+ : Carrière Pro (Agents, Sponsors, Buyouts, Stickers, Org Owner), Major Live Bracket, Skins 2.0, Fantasy HLTV, Scènes Régionales, Newgens 2027+, Allemand (DE) & Cloud Save.",
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + rétro-compatibilité), Code-Splitting avancé (< 426 kB), Économie MatchRoom (Loss Bonus $1400-$3400, Full/Force/Eco), Mercato IA Post-Major, Overwatch & Analyse Replay Post-Match, Trust Factor (Green/Yellow/Red), Psychologue Esport (-30 Tilt), Rang Elo National, Upgrades Gaming House, Vitrine Trophées, Records & Perks Prestige, Portfolio Skins, Showmatch Caritatif, Partenaire Twitch (500+ subs), Résumé Config Pro, Bourse Académie, Vente Joueurs Structure, Prolongation Contrat, Drop Merch & Fan Club VIP & E2E 6 tests.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + backward compat), Advanced Code-Splitting (< 426 kB), MatchRoom Economy (Loss Bonus $1400-$3400, Full/Force/Eco), Post-Major AI Mercato, Overwatch & Post-Match Replay Analysis, Trust Factor (Green/Yellow/Red), Esports Psychologist (-30 Tilt), National Elo Rank, Gaming House Upgrades, Trophy Cabinet, Personal Records & Prestige Perks, Skin Portfolio, Charity Showmatch, Twitch Partner (500+ subs), Pro Config Summary, Academy Scholarship, Org Player Sale, Contract Extension, Merch Drop & VIP Fan Club & 6-test E2E.",
-        "Técnica y PWA: Alemán (DE), Cloud Save, Code-Splitting (< 426 kB), Economía MatchRoom, Mercato IA, Overwatch, Análisis Replay, Trust Factor, Psicólogo (-30 Tilt), Ranking Nacional, Mejoras Gaming House, Vitrina Trofeos, Perks Prestige, Portfolio Skins, Showmatch Caritativo, Partner Twitch, Beca Academia, Drop Merch & Club VIP y E2E.",
-        "Técnica e PWA: Alemão (DE), Cloud Save, Code-Splitting (< 426 kB), Economia MatchRoom, Mercato IA, Overwatch, Análise Replay, Trust Factor, Psicólogo (-30 Tilt), Ranking Nacional, Melhorias Gaming House, Vitrina Troféus, Perks Prestige, Portfolio Skins, Showmatch Caritativo, Parceiro Twitch, Bolsa Academia, Drop Merch & Clube VIP e E2E.",
-        "Техника и PWA: Немецкий (DE), Облако, Code-Splitting (< 426 kB), Экономика MatchRoom, ИИ-Меркато, Overwatch и Разбор реплеев, Trust Factor, Психолог (-30 Tilt), Нац. рейтинг Elo, Улучшения Gaming House, Витрина трофеев, Перки Престижа, Портфолио скинов, Шоу-матч, Партнёрка Twitch, Стипендия и E2E.",
-        "Technik & PWA: Deutsch (DE), Cloud-Save, Code-Splitting (< 426 kB), MatchRoom-Ökonomie, KI-Mercato, Overwatch & Replay-Analyse, Trust Factor, Psychologe (-30 Tilt), Nationaler Elo-Rang, Gaming-House-Upgrades, Trophäenvitrine, Prestige-Perks, Skin-Portfolio, Charity-Showmatch, Twitch-Partner & 6-Test-E2E."
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + persistance complète F5 de tous les champs v0.0.1+), PRNG Déterministe (Mulberry32), Fuzzing 200 itérations QA, CI GitHub Actions (Vitest + tsc + Playwright E2E), Code-Splitting avancé (< 426 kB), Économie MatchRoom (Loss Bonus $1400-$3400), Mercato IA Post-Major, Overwatch, Replay Analysis, Trust Factor, Psychologue Esport, Rang Elo National, Upgrades Gaming House, Vitrine Trophées, Perks Prestige, Portfolio Skins, Showmatch Caritatif, Partenaire Twitch, Config Pro, Bourse Académie, Merch & Fan Club VIP.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + full F5 persistence for all v0.0.1+ fields), Deterministic PRNG (Mulberry32), 200-iter QA Fuzzing, GitHub Actions CI (Vitest + tsc + Playwright E2E), Advanced Code-Splitting (< 426 kB), MatchRoom Economy, Post-Major AI Mercato, Overwatch, Replay Analysis, Trust Factor, Esports Psychologist, National Elo Rank, Gaming House Upgrades, Trophy Cabinet, Prestige Perks, Skin Portfolio, Charity Showmatch, Twitch Partner, Pro Config, Academy Scholarship, Merch & VIP Fan Club.",
+        "Técnica y PWA: Alemán (DE), Cloud Save (checksum + persistencia F5 completa v0.0.1+), PRNG Determinista, Fuzzing 200 iteraciones QA, CI GitHub Actions (+Playwright E2E), Code-Splitting (< 426 kB), Economía MatchRoom, Mercato IA, Overwatch, Replay Analysis, Trust Factor, Psicólogo, Ranking Nacional y más.",
+        "Técnica e PWA: Alemão (DE), Cloud Save (checksum + persistência F5 completa v0.0.1+), PRNG Determinístico, Fuzzing 200 iterações QA, CI GitHub Actions (+Playwright E2E), Code-Splitting (< 426 kB), Economia MatchRoom, Mercato IA, Overwatch, Análise Replay, Trust Factor, Psicólogo e Ranking Nacional.",
+        "Техника и PWA: Немецкий (DE), Облако (checksum + полное F5-сохранение v0.0.1+), Детерминированный ГСЧ, Фаззинг-тест (200 итераций), CI GitHub Actions (+Playwright E2E), Code-Splitting (< 426 kB), Экономика MatchRoom, ИИ-Меркато, Overwatch, Реплеи, Trust Factor и Психолог.",
+        "Technik & PWA: Deutsch (DE), Cloud-Save (Checksum + volle F5-Persistenz v0.0.1+), Deterministischer PRNG, 200-Iter QA-Fuzzing, GitHub Actions CI (+Playwright E2E), Code-Splitting (< 426 kB), MatchRoom-Ökonomie, KI-Mercato, Overwatch, Replay-Analyse, Trust Factor & Psychologe."
       )
     ]
   },

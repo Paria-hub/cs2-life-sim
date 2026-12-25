@@ -52,3 +52,4 @@ Basado en **Vite + React 18 + TypeScript estricto** (`63` tests Vitest, `0` erro
 - **Lotes BT–BW (v0.0.1+):** Perks Prestige permanentes (`HofTab`), Trust Factor Matchmaking (`FaceitTab`) y Récords Personales.
 - **Lotes BX–CA (v0.0.1+):** Psicólogo Esports (`1×/mes`, `$120`, `-30 Tilt`), Ranking Elo Nacional por país (`HltvTab`) y pulido global.
 - **Lotes CB–CE (v0.0.1+):** Análisis Replay Post-Match (`1×/día`), Pago Partner Twitch (`500+ subs`) y Resumen Config Pro en `ShopTab`.
+- **Lotes CF–CI (v0.0.1+ QA Senior Hardening):** PRNG determinista Mulberry32 (`seedRngEngine.ts`), persistencia F5 completa de campos `v0.0.1+` en `saveManager.ts`, Fuzzing de 200 iteraciones y CI GitHub Actions con Playwright E2E.

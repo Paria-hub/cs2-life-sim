@@ -277,6 +277,28 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
         : undefined,
     fatigueScore: typeof raw.fatigueScore === "number" ? safeNum(raw.fatigueScore, 15, 0, 100) : undefined,
     cloudSyncedAt: typeof raw.cloudSyncedAt === "number" ? safeInt(raw.cloudSyncedAt, 0, 0, Date.now() + 86_400_000) : undefined,
+    activeMajorBracket:
+      raw.activeMajorBracket && typeof raw.activeMajorBracket === "object" && !Array.isArray(raw.activeMajorBracket)
+        ? (() => {
+            const b = raw.activeMajorBracket as Record<string, unknown>;
+            const st = b.stage;
+            const stage = (st === "swiss" || st === "qf" || st === "sf" || st === "final" || st === "done" ? st : "swiss") as NonNullable<PlayerState["activeMajorBracket"]>["stage"];
+            return {
+              id: safeStr(b.id, "major-bracket", 48),
+              halfYearKey: typeof b.halfYearKey === "string" ? safeStr(b.halfYearKey, "", 16) : undefined,
+              majorName: safeStr(b.majorName, "Major", 64),
+              year: safeInt(b.year, 2026, 2013, 2100),
+              stage,
+              swissWins: safeInt(b.swissWins, 0, 0, 3),
+              swissLosses: safeInt(b.swissLosses, 0, 0, 3),
+              eliminated: Boolean(b.eliminated),
+              champion: Boolean(b.champion),
+              mvpEarned: Boolean(b.mvpEarned),
+              evpEarned: Boolean(b.evpEarned),
+              matches: Array.isArray(b.matches) ? (b.matches as NonNullable<PlayerState["activeMajorBracket"]>["matches"]).slice(0, 12) : []
+            };
+          })()
+        : null,
     equippedLoadout:
       raw.equippedLoadout && typeof raw.equippedLoadout === "object" && !Array.isArray(raw.equippedLoadout)
         ? {
@@ -417,6 +439,34 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
           }
         : undefined,
     coachAwards: typeof raw.coachAwards === "number" ? safeInt(raw.coachAwards, 0, 0, 30) : undefined,
+    liveCoachMatch:
+      raw.liveCoachMatch && typeof raw.liveCoachMatch === "object" && !Array.isArray(raw.liveCoachMatch)
+        ? (() => {
+            const m = raw.liveCoachMatch as Record<string, unknown>;
+            return {
+              mapNames: Array.isArray(m.mapNames) ? (m.mapNames as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 3) : ["Mirage", "Inferno", "Nuke"],
+              mapIndex: safeInt(m.mapIndex, 0, 0, 2),
+              scoreUs: safeInt(m.scoreUs, 0, 0, 3),
+              scoreThem: safeInt(m.scoreThem, 0, 0, 3),
+              momentum: safeNum(m.momentum, 0, -100, 100),
+              timeoutsLeft: safeInt(m.timeoutsLeft, 2, 0, 4),
+              finished: Boolean(m.finished),
+              won: Boolean(m.won)
+            };
+          })()
+        : null,
+    pendingLockerDrama:
+      raw.pendingLockerDrama && typeof raw.pendingLockerDrama === "object" && !Array.isArray(raw.pendingLockerDrama)
+        ? (() => {
+            const d = raw.pendingLockerDrama as Record<string, unknown>;
+            return {
+              id: safeStr(d.id, "drama", 40),
+              title: safeStr(d.title, "Conflit", 80),
+              desc: safeStr(d.desc, "", 200),
+              choices: Array.isArray(d.choices) ? (d.choices as NonNullable<PlayerState["pendingLockerDrama"]>["choices"]).slice(0, 4) : []
+            };
+          })()
+        : null,
     runSeed: typeof raw.runSeed === "string" ? raw.runSeed.slice(0, 32) : undefined,
     prRedemptionMonthKey: typeof raw.prRedemptionMonthKey === "string" ? raw.prRedemptionMonthKey.slice(0, 12) : undefined,
     mentorPerks: Array.isArray(raw.mentorPerks)
@@ -475,6 +525,110 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
             salary: safeInt((raw.academyLoan as Record<string, unknown>).salary, 1350, 500, 4000)
           }
         : null,
+    coachKpi:
+      raw.coachKpi && typeof raw.coachKpi === "object" && !Array.isArray(raw.coachKpi)
+        ? (() => {
+            const k = raw.coachKpi as Record<string, unknown>;
+            const kd = k.kind === "rating" || k.kind === "matches" || k.kind === "prac" || k.kind === "wins" ? k.kind : "matches";
+            const st = k.status === "achieved" || k.status === "failed" ? k.status : "active";
+            return {
+              id: safeStr(k.id, "kpi", 48),
+              monthKey: safeStr(k.monthKey, "", 10),
+              kind: kd,
+              target: safeNum(k.target, 3, 0, 200),
+              startMatches: safeInt(k.startMatches, 0, 0, 50_000),
+              startWins: safeInt(k.startWins, 0, 0, 50_000),
+              startRatingSum: safeNum(k.startRatingSum, 0, 0, 200_000),
+              rewardCash: safeInt(k.rewardCash, 200, 0, 20_000),
+              trustDelta: safeInt(k.trustDelta, 8, 0, 30),
+              status: st
+            };
+          })()
+        : null,
+    insiderCredibility: typeof raw.insiderCredibility === "number" ? safeNum(raw.insiderCredibility, 50, 0, 100) : undefined,
+    insiderLeaks: Array.isArray(raw.insiderLeaks)
+      ? (raw.insiderLeaks as Array<Record<string, unknown>>)
+          .slice(0, 12)
+          .filter((l) => l && typeof l === "object" && typeof l.id === "string")
+          .map((l) => ({
+            id: safeStr(l.id, "leak", 48),
+            headline: safeStr(l.headline, "", 200),
+            targetTeam: safeStr(l.targetTeam, "Team", 48),
+            targetPlayer: safeStr(l.targetPlayer, "Pro", 48),
+            confidence: (l.confidence === "risky" ? "risky" : "verified") as "verified" | "risky",
+            monthKey: safeStr(l.monthKey, "", 10),
+            status: (l.status === "confirmed" || l.status === "busted" ? l.status : "pending") as "pending" | "confirmed" | "busted"
+          }))
+      : undefined,
+    workshopProgress:
+      raw.workshopProgress && typeof raw.workshopProgress === "object" && !Array.isArray(raw.workshopProgress)
+        ? Object.fromEntries(
+            Object.entries(raw.workshopProgress as Record<string, unknown>)
+              .slice(0, 10)
+              .map(([k, v]) => [safeStr(k, "map", 32), safeInt(v, 0, 0, 100_000)])
+          )
+        : undefined,
+    dailyMissions:
+      raw.dailyMissions && typeof raw.dailyMissions === "object" && !Array.isArray(raw.dailyMissions)
+        ? (() => {
+            const dm = raw.dailyMissions as Record<string, unknown>;
+            const list = Array.isArray(dm.missions)
+              ? (dm.missions as Array<Record<string, unknown>>)
+                  .slice(0, 5)
+                  .filter((m) => m && typeof m === "object")
+                  .map((m) => ({
+                    id: safeStr(m.id, "m", 40),
+                    kind: (m.kind === "workshop" || m.kind === "train" ? m.kind : "match") as "match" | "workshop" | "train",
+                    label: safeStr(m.label, "Mission", 80),
+                    progress: safeInt(m.progress, 0, 0, 20),
+                    target: safeInt(m.target, 1, 1, 20),
+                    claimed: Boolean(m.claimed),
+                    rewardCash: safeInt(m.rewardCash, 50, 0, 5000),
+                    rewardFans: safeInt(m.rewardFans, 30, 0, 5000)
+                  }))
+              : [];
+            return { dayKey: safeStr(dm.dayKey, "", 14), missions: list, streak: safeInt(dm.streak, 0, 0, 3650) };
+          })()
+        : null,
+    intlBootcamp:
+      raw.intlBootcamp && typeof raw.intlBootcamp === "object" && !Array.isArray(raw.intlBootcamp)
+        ? (() => {
+            const ib = raw.intlBootcamp as Record<string, unknown>;
+            const reg = ib.region === "NA" || ib.region === "ASIA" ? ib.region : "EU";
+            return {
+              region: reg as "EU" | "NA" | "ASIA",
+              cost: safeInt(ib.cost, 450, 0, 10_000),
+              jetlagShield: safeInt(ib.jetlagShield, 85, 0, 100),
+              chemBoost: safeInt(ib.chemBoost, 6, 0, 30),
+              monthKey: safeStr(ib.monthKey, "", 10)
+            };
+          })()
+        : null,
+    gearSponsor:
+      raw.gearSponsor && typeof raw.gearSponsor === "object" && !Array.isArray(raw.gearSponsor)
+        ? (() => {
+            const gs = raw.gearSponsor as Record<string, unknown>;
+            const id = gs.id === "logitech" || gs.id === "razer" || gs.id === "wooting" ? gs.id : "zowie";
+            return {
+              id: id as "zowie" | "logitech" | "razer" | "wooting",
+              name: safeStr(gs.name, "ZOWIE BenQ", 32),
+              monthlyPay: safeInt(gs.monthlyPay, 350, 0, 10_000),
+              majorBonus: safeInt(gs.majorBonus, 2500, 0, 50_000)
+            };
+          })()
+        : null,
+    gearSponsorClaimed: Array.isArray(raw.gearSponsorClaimed) ? (raw.gearSponsorClaimed as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 8) : undefined,
+    podcastMonthKey: typeof raw.podcastMonthKey === "string" ? raw.podcastMonthKey.slice(0, 10) : undefined,
+    claimedBounties: Array.isArray(raw.claimedBounties) ? (raw.claimedBounties as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 12) : undefined,
+    overwatchMonthKey: typeof raw.overwatchMonthKey === "string" ? raw.overwatchMonthKey.slice(0, 10) : undefined,
+    gamingHouseUpgrades: Array.isArray(raw.gamingHouseUpgrades) ? (raw.gamingHouseUpgrades as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 8) : undefined,
+    merchMonthKey: typeof raw.merchMonthKey === "string" ? raw.merchMonthKey.slice(0, 10) : undefined,
+    vipFanClub: typeof raw.vipFanClub === "boolean" ? raw.vipFanClub : undefined,
+    academyBonusMonthKey: typeof raw.academyBonusMonthKey === "string" ? raw.academyBonusMonthKey.slice(0, 10) : undefined,
+    charityYear: typeof raw.charityYear === "number" ? safeInt(raw.charityYear, 2026, 2013, 2100) : undefined,
+    mentalResetMonthKey: typeof raw.mentalResetMonthKey === "string" ? raw.mentalResetMonthKey.slice(0, 10) : undefined,
+    replayAnalyzedDayKey: typeof raw.replayAnalyzedDayKey === "string" ? raw.replayAnalyzedDayKey.slice(0, 12) : undefined,
+    twitchPartnerMonthKey: typeof raw.twitchPartnerMonthKey === "string" ? raw.twitchPartnerMonthKey.slice(0, 10) : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }
