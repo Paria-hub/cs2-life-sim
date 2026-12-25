@@ -40,16 +40,17 @@ test.describe("Mobile & PWA E2E (360px-430px)", () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test("supports Realism+ Coach flow -> MatchRoom -> HLTV Map Pool -> HoF Bounties", async ({ page }) => {
+  test("locks Hard & Coach on StartScreen and supports IGL flow -> MatchRoom -> HLTV Map Pool -> HoF Bounties", async ({ page }) => {
     await page.goto("./");
     const coachBtn = page.getByRole("button", { name: /Coach/i }).first();
-    await coachBtn.click();
-    const diffSelect = page.locator("#cs2-diff");
-    await diffSelect.selectOption("hard");
+    await expect(coachBtn).toBeDisabled();
+    await expect(page.locator('#cs2-diff option[value="hard"]')).toBeDisabled();
+
+    await page.getByRole("button", { name: /^IGL$/i }).first().click();
 
     const startBtn = page.getByRole("button", { name: /Lancer la carrière|Start Career|Karriere starten/i }).first();
     await startBtn.click();
-    await expect(page.getByText(/Head Coach Prep/i)).toBeVisible();
+    await expect(page.getByText(/IGL/i).first()).toBeVisible();
 
     const faceitBtn = page.getByRole("button", { name: /Lancer Match FACEIT|Start FACEIT Match/i }).first();
     await faceitBtn.click();

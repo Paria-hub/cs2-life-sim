@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`74` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`75` tests Vitest, `0` erreur de build).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |
@@ -60,7 +60,7 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 
 ## 4. Qualité, Tests & Déploiement
 
-- **Tests unitaires** : `npm test` (**Vitest**, `74/74` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé & FSM invariants).
+- **Tests unitaires** : `npm test` (**Vitest**, `75/75` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants & soak test 240 mois).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
 
@@ -81,4 +81,5 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots BX–CA (v0.0.1+) :** Psychologue Esport (`1×/mois`, `$120`, `-30 Tilt`, `+3 Mental`, `+2 Forme`), Rang Elo National par pays d'origine (`HltvTab`) & polish global.
 - **Lots CB–CE (v0.0.1+) :** Analyse Replay Post-Match (`1×/jour`, `+1 Sense`, `+1 Mental` dans `FaceitTab`), Paiement Partenaire Twitch (`500+ subs`, `1×/mois` dans `YoutubeTab`) & Résumé Config Pro dans `ShopTab`.
 - **Lots CF–CI (v0.0.1+ QA Senior Hardening) :** PRNG déterministe Mulberry32 (`seedRngEngine.ts`), persistance complète F5 de tous les champs `v0.0.1+` dans `saveManager.ts`, Fuzzing invariants 200 itérations Vitest & CI GitHub Actions complète avec Playwright Chromium E2E.
-- **Lots CJ–CM (v0.0.1+ Architecte Senior & QA Niveau 2) :** Injection de dépendances PRNG seedé (`runSeed` + `rngStep`) dans `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts` et `MatchRoom.tsx` ; FSM explicite `CareerLifecyclePhase` + garde d'invariants `stateInvariantsGuard.ts` vérifiés sur 1000 étapes ; suite Playwright E2E Niveau 2 `desktop-1280` + `mobile-360/390/430` (`full-career-qa.spec.ts`) ; code-splitting `i18n-pack` (chunk principal `398.88 kB`), panneau `Diagnostic QA & Telemetry Health` dans `AdminModal.tsx`, et révision `2026-12-25-r53`.
+- **Lots CJ–CM (v0.0.1+ Architecte Senior & QA Niveau 2) :** Injection de dépendances PRNG seedé (`runSeed` + `rngStep`) dans `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts` et `MatchRoom.tsx` ; FSM explicite `CareerLifecyclePhase` + garde d'invariants `stateInvariantsGuard.ts` vérifiés sur 1000 étapes ; suite Playwright E2E Niveau 2 `desktop-1280` + `mobile-360/390/430` (`full-career-qa.spec.ts`) ; code-splitting `i18n-pack` (chunk principal `400.73 kB` / `391.33 KiB`), panneau `Diagnostic QA & Telemetry Health` dans `AdminModal.tsx`, et révision `2026-12-25-r53`.
+- **Lots CN–CQ (v0.0.1+ Blindage Final & Architecture Headless) :** Extraction headless de `MatchRoom` vers `matchRoomEngine.ts` + `MatchReplayTrace` F5 ; pipeline de migrations versionné (`v0→v1→v2`) + compaction quota multi-slots dans `saveManager.ts` ; soak test Vitest **240 mois (20 ans `2013→2033`)** + garde anti-doublon mercato dans `worldSim.ts` (`ROSTER_COUNT === 32`) ; CI gate budget bundle (`scripts/check-bundle-budget.mjs`), audit clavier `Tab/Escape` + résilience offline PWA, verrouillage temporaire `Hard/Realism+` & `Coach` sur `StartScreen.tsx`, et révision `2026-12-25-r54`.

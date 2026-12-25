@@ -923,7 +923,7 @@ export function App() {
                   commit(bannedState, { text: `⛔ ${banType} : ${summary}`, kind: "bad" });
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
-                onComplete={({ record, eloDelta, won, rating, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, interviewFx }) => {
+                onComplete={({ record, eloDelta, won, rating, replayTrace, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, interviewFx }) => {
                   const nextElo = Math.max(500, Math.min(4100, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
@@ -967,6 +967,8 @@ export function App() {
                     matchesPlayed: state.matchesPlayed + 1,
                     wins: state.wins + (won ? 1 : 0),
                     ratingSum: state.ratingSum + rating,
+                    rngStep: (state.rngStep ?? 0) + 1,
+                    lastMatchTrace: replayTrace ?? state.lastMatchTrace,
                     badStreak: won ? 0 : state.badStreak + 1,
                     tiltLevel: won ? Math.max(0, state.tiltLevel - 18) : clamp(state.tiltLevel + 25),
                     lastFaceitLvlForSkipAp: lvlUp ? newLvl : state.lastFaceitLvlForSkipAp,

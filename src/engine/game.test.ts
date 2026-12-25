@@ -9,7 +9,14 @@ import {
   getMarketValueByStars,
   getPlayerStars
 } from "./utils";
-import { loadFromSlot, saveToSlot } from "./saveManager";
+import {
+  compactSaveForQuota,
+  CURRENT_SCHEMA_VERSION,
+  getStorageQuotaSnapshot,
+  loadFromSlot,
+  migrateRawSaveRecord,
+  saveToSlot
+} from "./saveManager";
 import { canUseCheatToggle, computeCheatRoundImpact, getCheatContextMultiplier, getHackusationStage, recordBannedCareerInShame } from "./integrityEngine";
 import { appendSocialPosts, getEraGoatCandidates, MAX_SOCIAL_POSTS } from "./socialFeedEngine";
 import { isProNicknameTaken } from "./nicknameGuard";
@@ -85,7 +92,13 @@ import { computeSkinPortfolioValue, runCharityShowmatch } from "./charityAndPort
 import { getTrustFactorStatus, loadUnlockedPerks } from "./prestigePerksEngine";
 import { getNationalEloRank, runMentalResetSession } from "./mentalCoachEngine";
 import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSummary } from "./replayAnalysisEngine";
-import { createSeededRng } from "./seedRngEngine";
+import {
+  applyHeadlessVetoBan,
+  createHeadlessMatchState,
+  resolveHeadlessMatchRound,
+  simulateHeadlessMatchToEnd
+} from "./matchRoomEngine";
+import { createSeededRng, stepSeededRng } from "./seedRngEngine";
 import { assertCareerInvariants, deriveCareerPhase } from "./stateInvariantsGuard";
 import type { PlayerState, RoleId } from "../types/game";
 
@@ -1949,5 +1962,97 @@ describe("QA Red-Team Regression Guards", () => {
       expect(assertCareerInvariants(fuzzed)).toEqual([]);
     }
     expect(fuzzed.rngStep).toBeGreaterThan(200);
+  });
+
+  it("supports Lot CN-CQ: headless MatchRoom determinism + MatchReplayTrace, versioned migrations v0->v2, quota compaction & 240-month 2013-2033 soak test", () => {
+    // Lot CN: Pure headless MatchRoom engine determinism + MatchReplayTrace F5 persistence
+    const pA = createNewCareer({ name: "HeadlessQA", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2006, difficulty: "normal", runSeed: "MATCH-SEED-99" });
+    const pB = createNewCareer({ name: "HeadlessQA", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2006, difficulty: "normal", runSeed: "MATCH-SEED-99" });
+    const rngA = stepSeededRng(pA.runSeed, 7);
+    const rngB = stepSeededRng(pB.runSeed, 7);
+    let hmA = createHeadlessMatchState(pA, rngA);
+    let hmB = createHeadlessMatchState(pB, rngB);
+    expect(hmA.oppElo).toBe(hmB.oppElo);
+    expect(hmA.allies).toEqual(hmB.allies);
+    while (hmA.phase === "veto") {
+      hmA = applyHeadlessVetoBan(hmA, hmA.remainingMaps[0]!, rngA);
+      hmB = applyHeadlessVetoBan(hmB, hmB.remainingMaps[0]!, rngB);
+    }
+    expect(hmA.phase).toBe("knife");
+    expect(hmA.pickedMap).toBe(hmB.pickedMap);
+    hmA = { ...hmA, side: "CT", phase: "play" };
+    hmB = { ...hmB, side: "CT", phase: "play" };
+    const rA = resolveHeadlessMatchRound(hmA, pA, { bonus: 6, label: "Round1", buyType: "force", cheatActive: false, context: "online", timeoutBonus: 0 }, rngA);
+    const rB = resolveHeadlessMatchRound(hmB, pB, { bonus: 6, label: "Round1", buyType: "force", cheatActive: false, context: "online", timeoutBonus: 0 }, rngB);
+    expect(rA.pct).toBe(rB.pct);
+    expect(rA.wonRound).toBe(rB.wonRound);
+    const finA = simulateHeadlessMatchToEnd(rA.next, pA, rngA);
+    const finB = simulateHeadlessMatchToEnd(rB.next, pB, rngB);
+    expect(finA.trace).toEqual(finB.trace);
+    saveToSlot(2, { ...pA, lastMatchTrace: finA.trace });
+    const reloaded = loadFromSlot(2)!;
+    expect(reloaded.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(reloaded.lastMatchTrace?.finalScore).toBe(finA.trace.finalScore);
+
+    // Lot CO: Versioned migrations v0 -> v1 -> v2, quota compaction & S4 ROSTER_COUNT guard
+    const legacyV19 = migrateRawSaveRecord({ name: "LegacyGuy", year: 2020, month: 2, elo: 1800 });
+    expect(legacyV19.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(legacyV19.version).toBe("20.0");
+    const quota = getStorageQuotaSnapshot();
+    expect(quota.budgetKb).toBe(5120);
+    const noisyState: PlayerState = {
+      ...reloaded,
+      logs: Array.from({ length: 40 }, (_, i) => ({ date: "1/01/2026", text: `Log ${i}`, kind: "normal" as const })),
+      recentMatches: Array.from({ length: 25 }, () => finA.record)
+    };
+    const compacted = compactSaveForQuota(noisyState);
+    expect(compacted.logs.length).toBeLessThanOrEqual(15);
+    expect(compacted.recentMatches.length).toBeLessThanOrEqual(10);
+    expect(compacted.elo).toBe(reloaded.elo);
+    const badRosterCodes = assertCareerInvariants({
+      ...pA,
+      worldState: { ...initWorldState(2026), rosters: {} }
+    }).map((v) => v.code);
+    expect(badRosterCodes).toContain("ROSTER_COUNT");
+
+    // Lot CP: 240-Month (20 Years: 2013 -> 2033) worldSim + aging + Newgens endurance soak test
+    let soakPlayer = createNewCareer({ name: "SoakLegend", originId: "FR", role: "IGL", startYear: 2013, birthYear: 1995, difficulty: "normal", runSeed: "SOAK-240" });
+    let world = initWorldState(2013);
+    for (let m = 0; m < 240; m++) {
+      const yr = 2013 + Math.floor(m / 12);
+      const mo = m % 12;
+      if (mo === 0 && m > 0) {
+        const age = yr - 1995;
+        const aged = applyYearlyAgeDecline(soakPlayer.stats, age);
+        soakPlayer = {
+          ...soakPlayer,
+          year: yr,
+          age,
+          stats: clampStatsToAgeCaps(aged.stats, age)
+        };
+        if (yr >= 2027) {
+          const newgens = generateNewgensForYear(yr, "EU");
+          expect(newgens.length).toBeGreaterThan(0);
+        }
+      }
+      const decay = applyMonthlyWorldDecay(world, yr, mo);
+      world = decay.world;
+      const teamValues = Object.values(world.teams);
+      expect(teamValues.length).toBe(32);
+      expect(new Set(teamValues.map((t) => t.rank)).size).toBe(32);
+      for (const t of teamValues) {
+        expect(Number.isFinite(t.points)).toBe(true);
+        expect(t.points).toBeGreaterThanOrEqual(10);
+        expect(t.points).toBeLessThanOrEqual(1000);
+      }
+      const inv = assertCareerInvariants({ ...soakPlayer, month: mo, worldState: world });
+      expect(inv).toEqual([]);
+    }
+    expect(soakPlayer.year).toBe(2032);
+
+    // Terminal state immutability & Lot CQ release manifest check
+    expect(deriveCareerPhase({ ...soakPlayer, ended: true })).toBe("retired");
+    expect(deriveCareerPhase({ ...soakPlayer, ended: true, banType: "ESIC 322" })).toBe("banned");
+    expect(versionManifest.revision).toBe(PATCH_REVISION);
   });
 });

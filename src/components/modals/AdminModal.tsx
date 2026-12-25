@@ -4,6 +4,7 @@ import { adminResetGlobalStats } from "../../engine/auth";
 import { clamp } from "../../engine/utils";
 import { PATCH_REVISION } from "../../data/patchNotes";
 import { computeSaveChecksum } from "../../engine/matchEconAndHardeningEngine";
+import { getStorageQuotaSnapshot } from "../../engine/saveManager";
 import { assertCareerInvariants, deriveCareerPhase } from "../../engine/stateInvariantsGuard";
 
 interface Props {
@@ -167,14 +168,7 @@ export function AdminModal({ state, adminAccessToken, adminUsername, onUpdate, n
           {(() => {
             const rawJson = JSON.stringify(state);
             const kb = (rawJson.length / 1024).toFixed(1);
-            let totalChars = 0;
-            try {
-              for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i);
-                if (k) totalChars += (localStorage.getItem(k)?.length ?? 0);
-              }
-            } catch { /* ignore */ }
-            const totalKb = ((totalChars * 2) / 1024).toFixed(1);
+            const quota = getStorageQuotaSnapshot();
             const chk = computeSaveChecksum(rawJson);
             const violations = assertCareerInvariants(state);
             const phase = deriveCareerPhase(state);
@@ -182,10 +176,13 @@ export function AdminModal({ state, adminAccessToken, adminUsername, onUpdate, n
               <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 11.5 }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <span className="tag">Phase FSM: {phase}</span>
-                  <span className="tag">Slot: {kb} KB • Storage: {totalKb} / 5120 KB</span>
+                  <span className={`tag ${quota.isHighPressure ? "tag-ko" : ""}`}>
+                    Slot: {kb} KB • Storage: {quota.usedKb} / {quota.budgetKb} KB ({quota.usagePct}%)
+                  </span>
+                  <span className="tag">Schema v{state.schemaVersion ?? 2}</span>
                   <span className="tag">FNV-1a: {chk}</span>
                   <span className="tag">PRNG #{state.rngStep ?? 0}</span>
-                  <span className="tag">AP {state.ap}/6 • Tilt {state.tiltLevel}% • Susp {state.suspicion}%</span>
+                  <span className="tag">AP {state.ap}/{state.apMax} • Tilt {state.tiltLevel}% • Susp {state.suspicion}%</span>
                   <span className={`tag ${violations.length === 0 ? "tag-ok" : "tag-ko"}`}>
                     Invariants: {violations.length === 0 ? "OK (0)" : `${violations.length} err`}
                   </span>

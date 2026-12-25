@@ -250,6 +250,12 @@ export function applyMercatoTransfer(
   }
   const incoming = fromList[fromIdx]!;
   const outgoing = toList[swapIdx]!;
+  if (
+    toList.some((p) => p.name === incoming.name) ||
+    fromList.some((p) => p.name === outgoing.name)
+  ) {
+    return { world, swappedOut: null };
+  }
   fromList[fromIdx] = outgoing;
   toList[swapIdx] = incoming;
 

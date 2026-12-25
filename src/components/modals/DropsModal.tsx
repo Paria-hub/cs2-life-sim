@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { FAMILY_ORIGINS, STARTING_TRAITS, type Rarity } from "../../data/creatorData";
 import { getFamilyText, getTraitText } from "../../i18n/creatorText";
 import { pickLang } from "../../i18n/uiText";
@@ -19,18 +19,51 @@ const RARITY_COLOR: Record<Rarity, string> = {
 };
 
 export function DropsModal({ onClose, lang = "fr" }: Props) {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeBtnRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (focusables.length === 1 || !dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prevFocus?.focus?.();
+    };
+  }, []);
 
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="card modal-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} className="card modal-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h2>📊 {pickLang(lang, { fr: "Table des probabilités (Drops %)", en: "Drop Rates Table (%)", es: "Tabla de probabilidades (%)", pt: "Tabela de probabilidades (%)", ru: "Таблица шансов (%)" })}</h2>
-          <button className="btn btn-sm" onClick={onClose}>✕</button>
+          <button ref={closeBtnRef} className="btn btn-sm" onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>

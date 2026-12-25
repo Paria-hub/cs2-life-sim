@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`74` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`75` Vitest tests, `0` build errors).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |
@@ -60,7 +60,7 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 
 ## 4. Quality, Testing & Release
 
-- **Unit Tests**: `npm test` (**Vitest**, `74/74` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG & FSM invariants).
+- **Unit Tests**: `npm test` (**Vitest**, `75/75` passing — rosters, 6-language i18n, 3-pillar HLTV, PWA, seeded PRNG, FSM invariants & 240-month soak test).
 - **Typecheck & Build**: `npm run build` (`tsc --noEmit && vite build`) = **`0` errors**.
 - **CI / CD**: GitHub Actions (`.github/workflows/deploy.yml`) deploying `main` to GitHub Pages.
 
@@ -81,4 +81,5 @@ Reference: [MDN — Progressive web apps](https://developer.mozilla.org/en-US/do
 - **Lots BX–CA (v0.0.1+):** Esports Psychologist (`1×/month`, `$120`, `-30 Tilt`, `+3 Mental`, `+2 Form`), National Elo Rank by origin country (`HltvTab`) & global polish.
 - **Lots CB–CE (v0.0.1+):** Post-Match Replay Analysis (`1×/day`, `+1 Sense`, `+1 Mental` in `FaceitTab`), Twitch Partner Payout (`500+ subs`, `1×/month` in `YoutubeTab`) & Pro Config Summary in `ShopTab`.
 - **Lots CF–CI (v0.0.1+ Senior QA Hardening):** Mulberry32 deterministic PRNG (`seedRngEngine.ts`), full F5 `normalizeLegacySave` persistence for all `v0.0.1+` fields in `saveManager.ts`, 200-iter Vitest property/fuzz testing & GitHub Actions CI with Playwright Chromium E2E.
-- **Lots CJ–CM (v0.0.1+ Senior Architect & Level 2 QA):** Seeded PRNG dependency injection (`runSeed` + `rngStep`) across `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts`, and `MatchRoom.tsx`; explicit `CareerLifecyclePhase` FSM + `stateInvariantsGuard.ts` verified across 1,000-step fuzzing; Level 2 Playwright E2E suite (`desktop-1280` + `mobile-360/390/430`, `full-career-qa.spec.ts`); Vite `i18n-pack` code-splitting (`398.88 kB` main bundle); Admin QA Diagnostics panel in `AdminModal.tsx`; revision `2026-12-25-r53`.
+- **Lots CJ–CM (v0.0.1+ Senior Architect & Level 2 QA):** Seeded PRNG dependency injection (`runSeed` + `rngStep`) across `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts`, and `MatchRoom.tsx`; explicit `CareerLifecyclePhase` FSM + `stateInvariantsGuard.ts` verified across 1,000-step fuzzing; Level 2 Playwright E2E suite (`desktop-1280` + `mobile-360/390/430`, `full-career-qa.spec.ts`); Vite `i18n-pack` code-splitting (`400.73 kB` / `391.33 KiB` main bundle); Admin QA Diagnostics panel in `AdminModal.tsx`; revision `2026-12-25-r53`.
+- **Lots CN–CQ (v0.0.1+ Final Hardening & Headless MatchRoom):** Pure headless `matchRoomEngine.ts` extraction + F5 `MatchReplayTrace`; versioned save migration pipeline (`v0→v1→v2`) + multi-slot quota compaction in `saveManager.ts`; **240-month (20-year `2013→2033`)** Vitest endurance soak test + `worldSim.ts` mercato duplicate guard (`ROSTER_COUNT === 32`); CI bundle budget gate (`scripts/check-bundle-budget.mjs`), keyboard `Tab/Escape` + offline PWA E2E, temporary lock of `Hard/Realism+` & `Coach` on `StartScreen.tsx`, revision `2026-12-25-r54`.

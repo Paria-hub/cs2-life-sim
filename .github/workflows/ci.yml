@@ -28,8 +28,8 @@ jobs:
       - name: Run unit tests (Vitest)
         run: npm test
 
-      - name: Type-check & build (tsc + vite)
-        run: npm run build
+      - name: Type-check & build (tsc + vite + budget check)
+        run: npm run build && node scripts/check-bundle-budget.mjs
 
       - name: Install Playwright Chromium & run Mobile/PWA E2E
         run: npx playwright install chromium --with-deps && npm run test:e2e

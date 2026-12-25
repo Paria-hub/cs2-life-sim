@@ -1,0 +1,278 @@
+import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
+import { computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "./integrityEngine";
+import { computeNextTeamCash, getBuyTypeWinBonus, type BuyType } from "./matchEconAndHardeningEngine";
+import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
+import { calcOfficialFaceitElo, clamp } from "./utils";
+import type { MatchRecord, PlayerState } from "../types/game";
+
+export interface LobbyPlayer {
+  name: string;
+  flag: string;
+  elo: number;
+  isYou?: boolean;
+  k?: number;
+  d?: number;
+  rating?: number;
+}
+
+export type MatchReplayTrace = NonNullable<PlayerState["lastMatchTrace"]>;
+export type MatchReplayTraceRound = MatchReplayTrace["rounds"][number];
+
+export interface HeadlessMatchState {
+  phase: "veto" | "knife" | "play" | "interview";
+  eraRules: ReturnType<typeof getMatchRulesForDate>;
+  remainingMaps: string[];
+  pickedMap: string;
+  side: "CT" | "T";
+  oppElo: number;
+  allies: LobbyPlayer[];
+  opps: LobbyPlayer[];
+  teamCash: number;
+  lossStreak: number;
+  us: number;
+  them: number;
+  rounds: MatchReplayTraceRound[];
+  finalScoreboard: LobbyPlayer[];
+  trace?: MatchReplayTrace;
+}
+
+export function createHeadlessMatchState(player: PlayerState, rng?: () => number): HeadlessMatchState {
+  const prng = rng ?? stepSeededRng(player.runSeed, (player.rngStep ?? 0) + player.matchesPlayed * 37 + player.month * 7);
+  const nextInt = (min: number, max: number) => randIntWithRng(prng, min, max);
+  const eraRules = getMatchRulesForDate(player.year, player.month);
+  const eraPool = getActiveMapPoolForDate(player.year, player.month);
+  const oppElo = Math.max(500, player.elo + nextInt(-140, 140));
+
+  return {
+    phase: "veto",
+    eraRules,
+    remainingMaps: [...eraPool],
+    pickedMap: eraPool[0] ?? "Mirage",
+    side: "CT",
+    oppElo,
+    allies: [
+      { name: player.name, flag: player.originFlag, elo: player.elo, isYou: true },
+      { name: "Kairo12", flag: "🇫🇷", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
+      { name: "Soren77", flag: "🇩🇰", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
+      { name: "Trixy09", flag: "🇸🇪", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
+      { name: "Valk31", flag: "🇵🇱", elo: Math.max(500, player.elo + nextInt(-80, 80)) }
+    ],
+    opps: [
+      { name: "Daxen44", flag: "🇷🇺", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+      { name: "Nylz88", flag: "🇺🇦", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+      { name: "Brax23", flag: "🇩🇪", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+      { name: "Mavik55", flag: "🇫🇮", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+      { name: "PyroX19", flag: "🇪🇸", elo: Math.max(500, oppElo + nextInt(-80, 80)) }
+    ],
+    teamCash: 4200,
+    lossStreak: 0,
+    us: 0,
+    them: 0,
+    rounds: [],
+    finalScoreboard: []
+  };
+}
+
+export function applyHeadlessVetoBan(
+  m: HeadlessMatchState,
+  mapName: string,
+  rng: () => number
+): HeadlessMatchState {
+  const next = m.remainingMaps.filter((x) => x !== mapName);
+  if (next.length > 1) {
+    const botBan = next[randIntWithRng(rng, 0, next.length - 1)];
+    const after = next.filter((x) => x !== botBan);
+    if (after.length === 1) {
+      return { ...m, pickedMap: after[0] ?? mapName, remainingMaps: after, phase: "knife" };
+    }
+    return { ...m, remainingMaps: after };
+  }
+  if (next.length === 1) {
+    return { ...m, pickedMap: next[0] ?? mapName, remainingMaps: next, phase: "knife" };
+  }
+  return m;
+}
+
+export function finalizeHeadlessMatch(
+  m: HeadlessMatchState,
+  player: PlayerState,
+  finalUs: number,
+  finalThem: number,
+  rng: () => number
+): { next: HeadlessMatchState; record: MatchRecord; eloDelta: number; rating: number; trace: MatchReplayTrace } {
+  const won = finalUs > finalThem;
+  const rating = Number((won ? 1.08 + rng() * 0.42 : 0.72 + rng() * 0.34).toFixed(2));
+  const finalScoreboard = m.allies
+    .map((p) => ({
+      ...p,
+      k: p.isYou ? Math.round(11 + rating * 10) : randIntWithRng(rng, 9, 22),
+      d: p.isYou ? Math.max(7, Math.round(21 - rating * 5)) : randIntWithRng(rng, 10, 20),
+      rating: p.isYou ? rating : Number((0.76 + rng() * 0.56).toFixed(2))
+    }))
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+
+  const eloDelta = calcOfficialFaceitElo(player.elo, m.oppElo, won);
+  const trace: MatchReplayTrace = {
+    map: m.pickedMap,
+    side: m.side,
+    finalScore: `${finalUs}-${finalThem}`,
+    won,
+    eloDelta,
+    rating,
+    rounds: m.rounds.slice(-12)
+  };
+  const record: MatchRecord = {
+    date: `${player.day}/${String(player.month + 1).padStart(2, "0")}/${player.year}`,
+    enemy: `Mix ${m.oppElo}`,
+    map: m.pickedMap,
+    score: `${finalUs}-${finalThem}`,
+    won,
+    rating,
+    eloDelta,
+    side: m.side
+  };
+  return {
+    next: { ...m, us: finalUs, them: finalThem, phase: "interview", finalScoreboard, trace },
+    record,
+    eloDelta,
+    rating,
+    trace
+  };
+}
+
+export function resolveHeadlessMatchRound(
+  m: HeadlessMatchState,
+  player: PlayerState,
+  opts: {
+    bonus: number;
+    label: string;
+    buyType: BuyType;
+    cheatActive: boolean;
+    context: CheatMatchContext;
+    timeoutBonus: number;
+  },
+  rng: () => number
+): {
+  next: HeadlessMatchState;
+  wonRound: boolean;
+  pct: number;
+  finished?: ReturnType<typeof finalizeHeadlessMatch>;
+  cheatImpact?: ReturnType<typeof computeCheatRoundImpact>;
+  banTriggered?: { banType: BanReasonType; summary: string };
+} {
+  const cheatImpact = opts.cheatActive
+    ? computeCheatRoundImpact(player.bmOwned.length, opts.context, player.suspicion, player.hackusations ?? 0)
+    : undefined;
+  if (cheatImpact?.instantBan && cheatImpact.banType) {
+    const summary =
+      cheatImpact.banType === "ADMIN LAN BAN"
+        ? `Contrôle admin LAN en plein match sur ${m.pickedMap} — matériel suspect détecté. Disqualification & ban définitif.`
+        : `Déconnexion serveur anti-cheat en plein match sur ${m.pickedMap} — comportement illégal détecté.`;
+    return { next: m, wonRound: false, pct: 0, cheatImpact, banTriggered: { banType: cheatImpact.banType, summary } };
+  }
+
+  const bias = MAP_SIDE_BIAS_EXT[m.pickedMap as OfficialMap] ?? "Balanced";
+  const sideBonus = bias === m.side ? 4 : bias === "Balanced" ? 0 : -2;
+  const buyBonus = getBuyTypeWinBonus(opts.buyType);
+  const cheatBonus = cheatImpact?.winBoost ?? 0;
+  const pct = clamp(
+    Math.round(
+      50 +
+        (player.stats.aim + player.stats.sense - 90) * 0.35 +
+        (player.stats.form - 50) * 0.2 +
+        (player.stats.health < 50 ? -8 : 0) -
+        player.tiltLevel * 0.2 +
+        sideBonus +
+        opts.timeoutBonus +
+        buyBonus +
+        cheatBonus +
+        opts.bonus
+    ),
+    15,
+    95
+  );
+
+  const wonRound = rng() * 100 < pct;
+  const nextStreak = wonRound ? 0 : Math.min(4, m.lossStreak + 1);
+  const teamCash = computeNextTeamCash(m.teamCash, opts.buyType, wonRound, nextStreak);
+  const gain = randIntWithRng(rng, 2, 4);
+  const nUs = wonRound ? m.us + gain : m.us + Math.max(0, gain - 2);
+  const nThem = wonRound ? m.them + Math.max(0, gain - 2) : m.them + gain;
+  const traceRound: MatchReplayTraceRound = {
+    roundIdx: m.rounds.length + 1,
+    won: wonRound,
+    buyType: opts.buyType,
+    pct,
+    us: nUs,
+    them: nThem,
+    label: opts.label
+  };
+
+  const updated: HeadlessMatchState = {
+    ...m,
+    us: nUs,
+    them: nThem,
+    teamCash,
+    lossStreak: nextStreak,
+    rounds: [...m.rounds.slice(-11), traceRound]
+  };
+
+  const rWin = m.eraRules.roundsToWin;
+  const otStart = m.eraRules.otStart;
+  if (nUs >= rWin && nUs > nThem) {
+    const fin = finalizeHeadlessMatch(updated, player, rWin, Math.min(rWin - 2, nThem), rng);
+    return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
+  }
+  if (nThem >= rWin && nThem > nUs) {
+    const fin = finalizeHeadlessMatch(updated, player, Math.min(rWin - 2, nUs), rWin, rng);
+    return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
+  }
+  if (nUs >= otStart && nThem >= otStart) {
+    const otWin = otStart + 4;
+    const otLose = otStart + 2;
+    const fin = finalizeHeadlessMatch(updated, player, wonRound ? otWin : otLose, wonRound ? otLose : otWin, rng);
+    return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
+  }
+  return { next: updated, wonRound, pct, cheatImpact };
+}
+
+export function resolveIglCallBonus(role: PlayerState["role"], kind: "a_split" | "force_eco", rng: () => number): number {
+  if (kind === "a_split") return rng() < (role === "IGL" ? 0.68 : 0.56) ? 12 : -5;
+  return rng() < (role === "IGL" ? 0.62 : 0.50) ? 11 : -6;
+}
+
+export function simulateHeadlessMatchToEnd(
+  m: HeadlessMatchState,
+  player: PlayerState,
+  rng: () => number
+) {
+  const rWin = m.eraRules.roundsToWin;
+  const leadBias = (m.us - m.them) * 2.5;
+  const won = rng() * 100 < clamp(50 + (player.stats.aim + player.stats.sense - 90) * 0.4 - player.tiltLevel * 0.2 + leadBias, 20, 85);
+  const fUs = won
+    ? Math.max(rWin, m.us + 1)
+    : clamp(Math.max(m.us, randIntWithRng(rng, 5, rWin - 2)), 0, Math.max(rWin - 2, m.us));
+  const fThem = won
+    ? clamp(Math.max(m.them, randIntWithRng(rng, 5, rWin - 2)), 0, Math.max(rWin - 2, m.them))
+    : Math.max(rWin, m.them + 1);
+  const winUs = won ? Math.max(rWin, fThem + 2) : Math.min(fUs, fThem - 2);
+  const winThem = won ? fThem : Math.max(rWin, fUs + 2);
+  const seededState: HeadlessMatchState =
+    m.rounds.length > 0
+      ? m
+      : {
+          ...m,
+          rounds: [
+            {
+              roundIdx: 1,
+              won,
+              buyType: "full",
+              pct: 50,
+              us: winUs,
+              them: winThem,
+              label: "Sim to End"
+            }
+          ]
+        };
+  return finalizeHeadlessMatch(seededState, player, winUs, winThem, rng);
+}

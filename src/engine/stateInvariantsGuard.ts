@@ -81,6 +81,10 @@ export function assertCareerInvariants(state: PlayerState): InvariantViolation[]
     if (teamNames.length !== 32) {
       out.push({ code: "WORLD_COUNT", message: `World teams != 32 (${teamNames.length})` });
     }
+    const rosterNames = Object.keys(state.worldState.rosters);
+    if (rosterNames.length !== 32) {
+      out.push({ code: "ROSTER_COUNT", message: `World rosters != 32 (${rosterNames.length})` });
+    }
     for (const [tName, roster] of Object.entries(state.worldState.rosters)) {
       if (roster.length !== 5 || new Set(roster.map((p) => p.name)).size !== 5) {
         out.push({ code: "ROSTER_INTEGRITY", message: `Roster invalide sur ${tName}` });

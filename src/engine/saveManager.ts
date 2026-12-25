@@ -6,9 +6,44 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
+export const CURRENT_SCHEMA_VERSION = 2;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
+
+export interface StorageQuotaSnapshot {
+  usedKb: number;
+  budgetKb: number;
+  usagePct: number;
+  isHighPressure: boolean;
+}
+
+export function getStorageQuotaSnapshot(): StorageQuotaSnapshot {
+  let totalChars = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k) totalChars += (localStorage.getItem(k)?.length ?? 0);
+    }
+  } catch { /* ignore */ }
+  const usedKb = Number(((totalChars * 2) / 1024).toFixed(1));
+  const budgetKb = 5120;
+  const usagePct = Math.min(100, Math.round((usedKb / budgetKb) * 100));
+  return { usedKb, budgetKb, usagePct, isHighPressure: usagePct >= 70 };
+}
+
+export function compactSaveForQuota(state: PlayerState): PlayerState {
+  return {
+    ...state,
+    logs: state.logs.slice(0, 15),
+    socialFeed: state.socialFeed?.slice(0, 20),
+    recentMatches: state.recentMatches.slice(0, 10),
+    rosterManiaLog: state.rosterManiaLog?.slice(0, 8),
+    lastMatchTrace: state.lastMatchTrace
+      ? { ...state.lastMatchTrace, rounds: state.lastMatchTrace.rounds.slice(-6) }
+      : undefined
+  };
+}
 
 export function getActiveSlot(): number {
   const n = parseInt(localStorage.getItem(ACTIVE_SLOT_KEY) ?? "1", 10);
@@ -21,21 +56,31 @@ export function setActiveSlot(slot: number): void {
 }
 
 export function saveToSlot(slot: number, state: PlayerState): void {
+  const key = `${SLOT_PREFIX}${slot}`;
+  const quota = getStorageQuotaSnapshot();
+  const basePayload: PlayerState = {
+    ...(quota.isHighPressure ? compactSaveForQuota(state) : state),
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    _savedAt: Date.now()
+  };
   try {
-    const key = `${SLOT_PREFIX}${slot}`;
     const prev = localStorage.getItem(key);
     if (prev) {
-      // Atomic backup copy before overwriting primary save
       localStorage.setItem(`${key}_backup`, prev);
     }
-    const payload: PlayerState = { ...state, _savedAt: Date.now() };
-    const serialized = JSON.stringify(payload);
+    const serialized = JSON.stringify(basePayload);
     localStorage.setItem(key, serialized);
     if (!prev) {
       localStorage.setItem(`${key}_backup`, serialized);
     }
     setActiveSlot(slot);
-  } catch { /* ignore quota */ }
+  } catch {
+    try {
+      const compacted = JSON.stringify(compactSaveForQuota(basePayload));
+      localStorage.setItem(key, compacted);
+      setActiveSlot(slot);
+    } catch { /* ignore unrecoverable quota */ }
+  }
 }
 
 function safeNum(v: unknown, fallback: number, min: number, max: number): number {
@@ -54,7 +99,49 @@ function safeStr(v: unknown, fallback: string, maxLen: number): string {
   return trimmed.length > 0 ? trimmed.slice(0, maxLen) : fallback;
 }
 
-function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
+type SaveMigrationStep = {
+  fromVersion: number;
+  toVersion: number;
+  migrate: (raw: Record<string, unknown>) => Record<string, unknown>;
+};
+
+const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
+  {
+    fromVersion: 0,
+    toVersion: 1,
+    migrate: (raw) => ({
+      ...raw,
+      version: "20.0",
+      schemaVersion: 1,
+      rngStep: typeof raw.rngStep === "number" ? raw.rngStep : 0
+    })
+  },
+  {
+    fromVersion: 1,
+    toVersion: 2,
+    migrate: (raw) => ({
+      ...raw,
+      schemaVersion: 2
+    })
+  }
+];
+
+export function migrateRawSaveRecord(input: Record<string, unknown>): Record<string, unknown> {
+  let doc = { ...input };
+  let ver = typeof doc.schemaVersion === "number" && Number.isFinite(doc.schemaVersion)
+    ? Math.max(0, Math.floor(doc.schemaVersion))
+    : doc.version === "20.0" ? 1 : 0;
+  for (const step of SAVE_MIGRATION_PIPELINE) {
+    if (ver === step.fromVersion) {
+      doc = step.migrate(doc);
+      ver = step.toVersion;
+    }
+  }
+  return { ...doc, schemaVersion: CURRENT_SCHEMA_VERSION };
+}
+
+function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
+  const raw = migrateRawSaveRecord(input);
   const stats = (raw.stats && typeof raw.stats === "object" && !Array.isArray(raw.stats)) ? (raw.stats as Record<string, unknown>) : {};
   const rawMonth = safeInt(raw.month, 0, -1200, 1200);
   const month = ((rawMonth % 12) + 12) % 12;
@@ -630,6 +717,33 @@ function normalizeLegacySave(raw: Record<string, unknown>): PlayerState {
     replayAnalyzedDayKey: typeof raw.replayAnalyzedDayKey === "string" ? raw.replayAnalyzedDayKey.slice(0, 12) : undefined,
     twitchPartnerMonthKey: typeof raw.twitchPartnerMonthKey === "string" ? raw.twitchPartnerMonthKey.slice(0, 10) : undefined,
     rngStep: typeof raw.rngStep === "number" ? safeInt(raw.rngStep, 0, 0, 1_000_000) : 0,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    lastMatchTrace:
+      raw.lastMatchTrace && typeof raw.lastMatchTrace === "object" && !Array.isArray(raw.lastMatchTrace)
+        ? (() => {
+            const tr = raw.lastMatchTrace as Record<string, unknown>;
+            const rawRounds = Array.isArray(tr.rounds) ? tr.rounds.slice(-12) : [];
+            return {
+              map: safeStr(tr.map, "Mirage", 24),
+              side: (tr.side === "T" ? "T" : "CT") as "CT" | "T",
+              finalScore: safeStr(tr.finalScore, "13-10", 16),
+              won: Boolean(tr.won),
+              eloDelta: safeInt(tr.eloDelta, 0, -200, 200),
+              rating: safeNum(tr.rating, 1.0, 0.1, 4.0),
+              rounds: rawRounds
+                .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+                .map((r, i) => ({
+                  roundIdx: safeInt(r.roundIdx, i + 1, 1, 100),
+                  won: Boolean(r.won),
+                  buyType: (r.buyType === "force" || r.buyType === "eco" ? r.buyType : "full") as "full" | "force" | "eco",
+                  pct: safeInt(r.pct, 50, 0, 100),
+                  us: safeInt(r.us, 0, 0, 60),
+                  them: safeInt(r.them, 0, 0, 60),
+                  label: safeStr(r.label, "Round", 64)
+                }))
+            };
+          })()
+        : undefined,
     _savedAt: safeInt(raw._savedAt, Date.now(), 0, Date.now() + 86_400_000)
   };
 }

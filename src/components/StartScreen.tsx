@@ -478,29 +478,22 @@ export function StartScreen({
                 id="cs2-diff"
                 className="aaa-underline-select"
                 value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value === "hard" ? "hard" : "normal")}
+                onChange={(e) => {
+                  if (e.target.value === "normal") setDifficulty("normal");
+                }}
               >
                 <option value="normal">{pickLang(lang, { fr: "Normal", en: "Normal", es: "Normal", pt: "Normal", ru: "Обычная", de: "Normal" })}</option>
-                <option value="hard">{pickLang(lang, { fr: "🔥 Realism+ (1.35× HoF)", en: "🔥 Realism+ (1.35× HoF)", es: "🔥 Realism+ (1.35× HoF)", pt: "🔥 Realism+ (1.35× HoF)", ru: "🔥 Realism+ (1.35× HoF)", de: "🔥 Realism+ (1.35× HoF)" })}</option>
+                <option value="hard" disabled>{pickLang(lang, { fr: "🔒 Difficile / Realism+ (Verrouillé)", en: "🔒 Hard / Realism+ (Locked)", es: "🔒 Difícil / Realism+ (Bloqueado)", pt: "🔒 Difícil / Realism+ (Bloqueado)", ru: "🔒 Сложный / Realism+ (Закрыто)", de: "🔒 Schwer / Realism+ (Gesperrt)" })}</option>
               </select>
               <div className="muted" style={{ fontSize: 10.5, marginTop: 4 }}>
-                {difficulty === "hard"
-                  ? pickLang(lang, {
-                      fr: "Realism+ : frais de voyage +25 %, négo salariale exigeante et +35 % score HoF.",
-                      en: "Realism+: +25% travel fees, tighter salary talks, and +35% HoF Legacy score.",
-                      es: "Realism+: +25% gastos de viaje, negociación exigente y +35% HoF.",
-                      pt: "Realism+: +25% custos de viagem, negociação exigente e +35% HoF.",
-                      ru: "Realism+: +25% расходы на поездки, жёсткие переговоры и +35% очков HoF.",
-                      de: "Realism+: +25% Reisekosten, harte Gehaltsverhandlungen & +35% HoF."
-                    })
-                  : pickLang(lang, {
-                      fr: "Normal : économie équilibrée et progression standard.",
-                      en: "Normal: balanced economy and standard progression.",
-                      es: "Normal: economía equilibrada.",
-                      pt: "Normal: economia equilibrada.",
-                      ru: "Обычная: сбалансированная экономика.",
-                      de: "Normal: ausgewogene Wirtschaft."
-                    })}
+                {pickLang(lang, {
+                  fr: "Normal : économie équilibrée (le mode Difficile / Realism+ est temporairement verrouillé).",
+                  en: "Normal: balanced economy (Hard / Realism+ mode is currently locked).",
+                  es: "Normal: economía equilibrada (Difícil / Realism+ bloqueado por ahora).",
+                  pt: "Normal: economia equilibrada (Difícil / Realism+ bloqueado por agora).",
+                  ru: "Обычная: сбалансированная экономика (сложный режим временно закрыт).",
+                  de: "Normal: ausgewogene Wirtschaft (Schwer / Realism+ vorerst gesperrt)."
+                })}
               </div>
             </div>
           </div>
@@ -597,25 +590,28 @@ export function StartScreen({
             <div className="aaa-role-segment">
               {CREATOR_ROLES.map((r) => {
                 const isCoachRole = r.id === "Coach";
-                const locked = false;
+                const locked = isCoachRole;
                 const active = role === r.id;
                 const coachTitle = pickLang(lang, {
-                  fr: "Head Coach : recrutement IA, prep tactique, budget structure & Coach of the Year",
-                  en: "Head Coach: AI roster building, tactical prep, org budget & Coach of the Year",
-                  es: "Head Coach: fichajes IA, prep táctica, presupuesto y Coach of the Year",
-                  pt: "Head Coach: plantel IA, prep tática, orçamento e Coach of the Year",
-                  ru: "Head Coach: подбор ИИ-состава, тактика, бюджет и Coach of the Year"
+                  fr: "🔒 Rôle Coach verrouillé pour le moment (reviendra dans une future MAJ dédiée)",
+                  en: "🔒 Coach role is currently locked (planned for a later dedicated update)",
+                  es: "🔒 Rol Coach bloqueado por ahora",
+                  pt: "🔒 Função Coach bloqueada por enquanto",
+                  ru: "🔒 Роль Тренера временно закрыта",
+                  de: "🔒 Coach-Rolle vorerst gesperrt"
                 });
                 return (
                   <button
                     key={r.id}
                     type="button"
                     disabled={locked}
-                    onClick={() => setRole(r.id)}
+                    onClick={() => {
+                      if (!locked) setRole(r.id);
+                    }}
                     className={`aaa-role-btn ${active ? "active" : ""}`}
                     title={isCoachRole ? coachTitle : getRoleDesc(r.id, lang, r.desc)}
                   >
-                    {isCoachRole ? "🧠 Coach" : r.id}
+                    {isCoachRole ? "🔒 Coach" : r.id}
                   </button>
                 );
               })}
@@ -719,7 +715,19 @@ export function StartScreen({
               if (isProNicknameTaken(name)) return;
               // Consume current draft only when a career is actually launched
               try { localStorage.removeItem(CREATOR_DRAFT_KEY); } catch { /* ignore */ }
-              onStart({ name, originId, role, startYear, birthYear, birthDay, birthMonth, difficulty, family, traits, challengeId: challengeId || null });
+              onStart({
+                name,
+                originId,
+                role: role === "Coach" ? "AWPer" : role,
+                startYear,
+                birthYear,
+                birthDay,
+                birthMonth,
+                difficulty: "normal",
+                family,
+                traits,
+                challengeId: challengeId || null
+              });
             }}
           >
             {pickLang(lang, { fr: "LANCER LA CARRIÈRE →", en: "START CAREER →", es: "INICIAR CARRERA →", pt: "INICIAR CARREIRA →", ru: "НАЧАТЬ КАРЬЕРУ →" })}

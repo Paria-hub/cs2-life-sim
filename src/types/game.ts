@@ -333,6 +333,24 @@ export interface PlayerState {
   replayAnalyzedDayKey?: string;
   twitchPartnerMonthKey?: string;
   rngStep?: number;
+  schemaVersion?: number;
+  lastMatchTrace?: {
+    map: string;
+    side: "CT" | "T";
+    finalScore: string;
+    won: boolean;
+    eloDelta: number;
+    rating: number;
+    rounds: Array<{
+      roundIdx: number;
+      won: boolean;
+      buyType: "full" | "force" | "eco";
+      pct: number;
+      us: number;
+      them: number;
+      label: string;
+    }>;
+  };
 }
 
 export interface SaveSlotSummary {

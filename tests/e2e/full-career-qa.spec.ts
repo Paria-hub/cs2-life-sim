@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
 
-test.describe("Level 2 Career QA E2E (ARIA, MatchRoom, F5 Reload, CSV Export)", () => {
-  test("verifies DropsModal ARIA/Escape, Realism+ Coach -> Workshop -> MatchRoom -> F5 persistence -> HLTV CSV download", async ({ page }) => {
+test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, Offline)", () => {
+  test("verifies Hard/Coach locks, DropsModal Tab+Escape A11y, IGL -> Workshop -> MatchRoom -> F5 -> CSV -> Offline resilience", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
     const consoleErrors: string[] = [];
@@ -14,25 +14,32 @@ test.describe("Level 2 Career QA E2E (ARIA, MatchRoom, F5 Reload, CSV Export)", 
 
     await page.goto("./");
 
-    // 1. Open DropsModal, check role=dialog + aria-modal=true, close on Escape
+    // 1. Assert Hard / Realism+ and Coach remain strictly locked on StartScreen
+    await expect(page.getByRole("button", { name: /Coach/i }).first()).toBeDisabled();
+    await expect(page.locator('#cs2-diff option[value="hard"]')).toBeDisabled();
+
+    // 2. Open DropsModal, check role=dialog + aria-modal=true, keyboard Tab + Escape
     const dropsBtn = page.getByRole("button", { name: /Drop rates|Probabilités|Probabilidades|Шансы/i }).first();
     await expect(dropsBtn).toBeVisible();
     await dropsBtn.click();
-    await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();
+    const dialog = page.locator('[role="dialog"][aria-modal="true"]').first();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Tab");
+    const activeInsideDialog = await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')));
+    expect(activeInsideDialog).toBe(true);
     await page.keyboard.press("Escape");
     await expect(page.locator('[role="dialog"][aria-modal="true"]')).toHaveCount(0);
 
-    // 2. Select Coach & Realism+, start career
-    await page.getByRole("button", { name: /Coach/i }).first().click();
-    await page.locator("#cs2-diff").selectOption("hard");
+    // 3. Select IGL (Normal difficulty) & start career
+    await page.getByRole("button", { name: /^IGL$/i }).first().click();
     await page.getByRole("button", { name: /Lancer la carrière|Start Career|Karriere starten/i }).first().click();
-    await expect(page.getByText(/Head Coach Prep/i)).toBeVisible();
+    await expect(page.getByText("6/6 AP")).toBeVisible();
 
-    // 3. Workshop map training (6 AP -> 5 AP)
+    // 4. Workshop map training (6 AP -> 5 AP)
     await page.getByRole("button", { name: /Aim_Botz/i }).first().click();
     await expect(page.getByText("5/6 AP")).toBeVisible();
 
-    // 4. MatchRoom: Veto bans -> Knife Round -> Play (Arena audio toggle + Force Buy + Sim to End) -> Interview
+    // 5. MatchRoom: Veto bans -> Knife Round -> Play (Arena audio toggle + Force Buy + Sim to End) -> Interview
     await page.getByRole("button", { name: /Lancer Match FACEIT|Start FACEIT Match/i }).first().click();
     await expect(page.getByText(/MATCH ROOM 5v5/i)).toBeVisible();
     const banBtn = page.getByRole("button", { name: /^BAN /i }).first();
@@ -48,15 +55,22 @@ test.describe("Level 2 Career QA E2E (ARIA, MatchRoom, F5 Reload, CSV Export)", 
     await page.getByRole("button", { name: /Simuler la fin|Sim to End/i }).first().click();
     await page.getByRole("button", { name: /Humble/i }).first().click();
 
-    // 5. F5 persistence check: localStorage slot 1 preserves matchesPlayed >= 1 & workshopProgress.aim_botz === 5
+    // 6. F5 persistence check: localStorage slot 1 preserves matchesPlayed >= 1 & workshopProgress & lastMatchTrace
     await page.reload();
     const rawSlot = await page.evaluate(() => localStorage.getItem("cs2_life_sim_slot_1"));
     expect(rawSlot).not.toBeNull();
-    const parsed = JSON.parse(rawSlot!) as { matchesPlayed: number; workshopProgress?: { aim_botz?: number } };
+    const parsed = JSON.parse(rawSlot!) as {
+      matchesPlayed: number;
+      schemaVersion?: number;
+      workshopProgress?: { aim_botz?: number };
+      lastMatchTrace?: { map: string; finalScore: string };
+    };
     expect(parsed.matchesPlayed).toBeGreaterThanOrEqual(1);
+    expect(parsed.schemaVersion).toBe(2);
     expect(parsed.workshopProgress?.aim_botz).toBe(5);
+    expect(parsed.lastMatchTrace?.finalScore).toMatch(/^\d+-\d+$/);
 
-    // Load Slot 1 & verify HLTV CSV download + non-empty CSV payload
+    // 7. Load Slot 1 & verify HLTV CSV download + non-empty CSV payload
     const loadBtn = page.getByRole("button", { name: /^LOAD$|^CHARGER$|^CARGAR$|^CARREGAR$|^ЗАГРУЗИТЬ$/i }).first();
     await expect(loadBtn).toBeVisible();
     await loadBtn.click();
@@ -71,6 +85,12 @@ test.describe("Level 2 Career QA E2E (ARIA, MatchRoom, F5 Reload, CSV Export)", 
     const csvText = fs.readFileSync(dlPath!, "utf8");
     expect(csvText.split(/\r?\n/).filter(Boolean).length).toBeGreaterThanOrEqual(2);
     expect(csvText).toContain(",");
+
+    // 8. Offline resilience: switching tabs locally continues cleanly without runtime errors
+    await page.context().setOffline(true);
+    await page.getByRole("tab", { name: /HoF/i }).first().click();
+    await expect(page.getByText(/Community Bounties|Défis Communautaires/i)).toBeVisible();
+    await page.context().setOffline(false);
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

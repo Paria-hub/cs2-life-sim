@@ -1,22 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
+import { MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
 import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
-import { canUseCheatToggle, computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
-import { calcOfficialFaceitElo, clamp } from "../engine/utils";
+import { canUseCheatToggle, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
+import { clamp } from "../engine/utils";
 import { isSoundEnabled, playArenaCue, toggleSound } from "../engine/sound";
-import { computeNextTeamCash, getBuyTypeWinBonus, getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
-import { randIntWithRng, stepSeededRng } from "../engine/seedRngEngine";
+import { getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
+import {
+  applyHeadlessVetoBan,
+  createHeadlessMatchState,
+  resolveHeadlessMatchRound,
+  resolveIglCallBonus,
+  simulateHeadlessMatchToEnd,
+  type HeadlessMatchState
+} from "../engine/matchRoomEngine";
+import { stepSeededRng } from "../engine/seedRngEngine";
 import type { LangCode, MatchRecord, PlayerState } from "../types/game";
-
-interface LobbyPlayer {
-  name: string;
-  flag: string;
-  elo: number;
-  isYou?: boolean;
-  k?: number;
-  d?: number;
-  rating?: number;
-}
 
 interface Props {
   state: PlayerState;
@@ -30,6 +28,7 @@ interface Props {
     eloDelta: number;
     won: boolean;
     rating: number;
+    replayTrace?: PlayerState["lastMatchTrace"];
     cheatSuspicionDelta?: number;
     cheatHackDelta?: number;
     cheatMentalDelta?: number;
@@ -49,18 +48,6 @@ const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
 
 export function MatchRoom({ state, lang = "fr", context = "online", onCancel, onCheatTick, onBanned, onComplete }: Props) {
   const isFr = lang === "fr";
-  const [phase, setPhase] = useState<"veto" | "knife" | "play" | "interview">("veto");
-  const [arenaAudio, setArenaAudio] = useState(() => isSoundEnabled());
-  const [buyType, setBuyType] = useState<BuyType>("full");
-  const [teamCash, setTeamCash] = useState(4200);
-  const [lossStreak, setLossStreak] = useState(0);
-  const hasCheatGear = canUseCheatToggle(state);
-  const [cheatActive, setCheatActive] = useState(false);
-  const [accumSusp, setAccumSusp] = useState(0);
-  const [accumHack, setAccumHack] = useState(0);
-  const [accumMental, setAccumMental] = useState(0);
-  const [accumRep, setAccumRep] = useState(0);
-  const [accumFans, setAccumFans] = useState(0);
   const roundLockRef = useRef(false);
   const scenarioResolvedRef = useRef(false);
   const matchRngRef = useRef<(() => number) | null>(null);
@@ -70,22 +57,23 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     }
     return matchRngRef.current;
   };
-  const nextInt = (min: number, max: number) => randIntWithRng(getRng(), min, max);
-  const eraRules = getMatchRulesForDate(state.year, state.month);
-  const eraPool = getActiveMapPoolForDate(state.year, state.month);
-  const [remainingMaps, setRemainingMaps] = useState<string[]>(() => [...eraPool]);
-  const [pickedMap, setPickedMap] = useState<string>(() => eraPool[0] ?? "Mirage");
+
+  const [hm, setHm] = useState<HeadlessMatchState>(() => createHeadlessMatchState(state, getRng()));
+  const [arenaAudio, setArenaAudio] = useState(() => isSoundEnabled());
+  const [buyType, setBuyType] = useState<BuyType>("full");
+  const hasCheatGear = canUseCheatToggle(state);
+  const [cheatActive, setCheatActive] = useState(false);
+  const [accumSusp, setAccumSusp] = useState(0);
+  const [accumHack, setAccumHack] = useState(0);
+  const [accumMental, setAccumMental] = useState(0);
+  const [accumRep, setAccumRep] = useState(0);
+  const [accumFans, setAccumFans] = useState(0);
   const [activeScenario, setActiveScenario] = useState<MatchScenarioDef | null>(null);
   const [scenarioShown, setScenarioShown] = useState(false);
-  const [side, setSide] = useState<"CT" | "T">("CT");
   const [serverId, setServerId] = useState<typeof SERVERS[number]["id"]>("paris");
   const [ipToast, setIpToast] = useState<string | null>(null);
   const [timeoutUsed, setTimeoutUsed] = useState(false);
   const [timeoutRounds, setTimeoutRounds] = useState(0);
-  const [oppElo] = useState(() => Math.max(500, state.elo + nextInt(-140, 140)));
-
-  const [us, setUs] = useState(0);
-  const [them, setThem] = useState(0);
   const [log, setLog] = useState<string[]>([]);
 
   // Mini-jeu timing
@@ -94,23 +82,6 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const zoneWidth = Math.max(8, 22 - Math.round(state.tiltLevel * 0.12));
   const zoneLeft = 50 - zoneWidth / 2;
 
-  // Lobby 5v5
-  const [allies] = useState<LobbyPlayer[]>(() => [
-    { name: state.name, flag: state.originFlag, elo: state.elo, isYou: true },
-    { name: "Kairo12", flag: "🇫🇷", elo: Math.max(500, state.elo + nextInt(-80, 80)) },
-    { name: "Soren77", flag: "🇩🇰", elo: Math.max(500, state.elo + nextInt(-80, 80)) },
-    { name: "Trixy09", flag: "🇸🇪", elo: Math.max(500, state.elo + nextInt(-80, 80)) },
-    { name: "Valk31", flag: "🇵🇱", elo: Math.max(500, state.elo + nextInt(-80, 80)) }
-  ]);
-  const [opps] = useState<LobbyPlayer[]>(() => [
-    { name: "Daxen44", flag: "🇷🇺", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-    { name: "Nylz88", flag: "🇺🇦", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-    { name: "Brax23", flag: "🇩🇪", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-    { name: "Mavik55", flag: "🇫🇮", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-    { name: "PyroX19", flag: "🇪🇸", elo: Math.max(500, oppElo + nextInt(-80, 80)) }
-  ]);
-
-  const [finalScoreboard, setFinalScoreboard] = useState<LobbyPlayer[]>([]);
   const submittedRef = useRef(false);
   const pendingResultRef = useRef<Parameters<Props["onComplete"]>[0] | null>(null);
   const onCompleteRef = useRef(onComplete);
@@ -126,7 +97,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   }, []);
 
   useEffect(() => {
-    if (phase !== "play") return;
+    if (hm.phase !== "play") return;
     const id = window.setInterval(() => {
       setCursor((prev) => {
         let next = prev + dirRef.current * 2.8;
@@ -136,65 +107,34 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       });
     }, 28);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [hm.phase]);
 
-  const banMap = (m: string) => {
-    const next = remainingMaps.filter((x) => x !== m);
-    if (next.length > 1) {
-      const botBan = next[nextInt(0, next.length - 1)];
-      const after = next.filter((x) => x !== botBan);
-      if (after.length === 1) {
-        setPickedMap(after[0] ?? m);
-        setRemainingMaps(after);
-        setPhase("knife");
-        return;
-      }
-      setRemainingMaps(after);
-    } else if (next.length === 1) {
-      setPickedMap(next[0] ?? m);
-      setRemainingMaps(next);
-      setPhase("knife");
-    }
-  };
-
-  const finishMatch = (finalUs: number, finalThem: number) => {
-    const rng = getRng();
-    const won = finalUs > finalThem;
-    const rating = Number((won ? 1.08 + rng() * 0.42 : 0.72 + rng() * 0.34).toFixed(2));
-    setFinalScoreboard(
-      allies.map((p) => ({
-        ...p,
-        k: p.isYou ? Math.round(11 + rating * 10) : nextInt(9, 22),
-        d: p.isYou ? Math.max(7, Math.round(21 - rating * 5)) : nextInt(10, 20),
-        rating: p.isYou ? rating : Number((0.76 + rng() * 0.56).toFixed(2))
-      })).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-    );
-    const delta = calcOfficialFaceitElo(state.elo, oppElo, won);
+  const queuePendingCompletion = (
+    record: MatchRecord,
+    eloDelta: number,
+    won: boolean,
+    rating: number,
+    trace: PlayerState["lastMatchTrace"],
+    suspDelta = accumSusp,
+    hackDelta = accumHack,
+    mentalDelta = accumMental
+  ) => {
     pendingResultRef.current = {
       won,
-      eloDelta: delta,
+      eloDelta,
       rating,
-      cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
-      cheatHackDelta: onCheatTick ? 0 : accumHack,
-      cheatMentalDelta: onCheatTick ? 0 : accumMental,
+      replayTrace: trace,
+      cheatSuspicionDelta: onCheatTick ? 0 : suspDelta,
+      cheatHackDelta: onCheatTick ? 0 : hackDelta,
+      cheatMentalDelta: onCheatTick ? 0 : mentalDelta,
       scenarioRepDelta: accumRep,
       scenarioFanDelta: accumFans,
       interviewFx: {},
-      record: {
-        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
-        enemy: `Mix ${oppElo}`,
-        map: pickedMap,
-        score: `${finalUs}-${finalThem}`,
-        won,
-        rating,
-        eloDelta: delta,
-        side
-      }
+      record
     };
-    setUs(finalUs);
-    setThem(finalThem);
-    setPhase("interview");
   };
+
+  const banMap = (m: string) => setHm((prev) => applyHeadlessVetoBan(prev, m, getRng()));
 
   const copyServerIp = () => {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
@@ -216,62 +156,51 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     if (roundLockRef.current) return;
     roundLockRef.current = true;
     window.setTimeout(() => { roundLockRef.current = false; }, 120);
-    const cheatRes = cheatActive
-      ? computeCheatRoundImpact(state.bmOwned.length, context, state.suspicion, state.hackusations ?? 0)
-      : null;
-    if (cheatRes?.instantBan && cheatRes.banType) {
-      submittedRef.current = true;
-      const msg = cheatRes.banType === "ADMIN LAN BAN"
-        ? `Contrôle admin LAN en plein match sur ${pickedMap} — matériel suspect détecté. Disqualification & ban définitif.`
-        : `Déconnexion serveur anti-cheat en plein match sur ${pickedMap} — comportement illégal détecté.`;
-      if (onBanned) onBanned(cheatRes.banType, msg);
-      return;
-    }
-    if (cheatRes) {
-      setAccumSusp((v) => v + cheatRes.suspicionDelta);
-      setAccumHack((v) => v + cheatRes.hackusationDelta);
-      setAccumMental((v) => v + cheatRes.mentalDelta);
-      // Persist immediately so F5 mid-match cannot erase cheat suspicion
-      if (onCheatTick) onCheatTick(cheatRes.suspicionDelta, cheatRes.hackusationDelta, cheatRes.mentalDelta);
-    }
-    const bias = MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced";
-    const sideBonus = bias === side ? 4 : bias === "Balanced" ? 0 : -2;
+
     const timeoutBonus = timeoutRounds > 0 ? 6 : 0;
-    const buyBonus = getBuyTypeWinBonus(buyType);
-    const cheatBonus = cheatRes?.winBoost ?? 0;
-    const pct = clamp(
-      Math.round(
-        50 + (state.stats.aim + state.stats.sense - 90) * 0.35 +
-        (state.stats.form - 50) * 0.2 + (state.stats.health < 50 ? -8 : 0) -
-        state.tiltLevel * 0.2 + sideBonus + timeoutBonus + buyBonus + cheatBonus + bonus
-      ),
-      15, 95
-    );
     if (timeoutRounds > 0) setTimeoutRounds((r) => Math.max(0, r - 1));
-    const wonR = getRng()() * 100 < pct;
-    const nextStreak = wonR ? 0 : Math.min(4, lossStreak + 1);
-    setLossStreak(nextStreak);
-    setTeamCash((c) => computeNextTeamCash(c, buyType, wonR, nextStreak));
-    const gain = nextInt(2, 4);
-    const nUs = wonR ? us + gain : us + Math.max(0, gain - 2);
-    const nThem = wonR ? them + Math.max(0, gain - 2) : them + gain;
-    setLog((prev) => [`${wonR ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${pct}%) → ${nUs}-${nThem}`, ...prev].slice(0, 6));
-    const rWin = eraRules.roundsToWin;
-    const otStart = eraRules.otStart;
-    if (nUs >= rWin && nUs > nThem) { finishMatch(rWin, Math.min(rWin - 2, nThem)); return; }
-    if (nThem >= rWin && nThem > nUs) { finishMatch(Math.min(rWin - 2, nUs), rWin); return; }
-    if (nUs >= otStart && nThem >= otStart) {
-      const otWin = otStart + 4;
-      const otLose = otStart + 2;
-      finishMatch(wonR ? otWin : otLose, wonR ? otLose : otWin);
+
+    const res = resolveHeadlessMatchRound(
+      hm,
+      state,
+      { bonus, label, buyType, cheatActive, context, timeoutBonus },
+      getRng()
+    );
+
+    if (res.banTriggered) {
+      submittedRef.current = true;
+      onBanned?.(res.banTriggered.banType, res.banTriggered.summary);
       return;
     }
-    setUs(nUs);
-    setThem(nThem);
-    // Trigger 1 dynamic Role x Map tactical scenario mid-match
-    if (!scenarioShown && !activeScenario && (nUs + nThem) >= 4) {
+
+    let nextSusp = accumSusp;
+    let nextHack = accumHack;
+    let nextMental = accumMental;
+    if (res.cheatImpact) {
+      nextSusp += res.cheatImpact.suspicionDelta;
+      nextHack += res.cheatImpact.hackusationDelta;
+      nextMental += res.cheatImpact.mentalDelta;
+      setAccumSusp(nextSusp);
+      setAccumHack(nextHack);
+      setAccumMental(nextMental);
+      if (onCheatTick) onCheatTick(res.cheatImpact.suspicionDelta, res.cheatImpact.hackusationDelta, res.cheatImpact.mentalDelta);
+    }
+
+    setHm(res.next);
+    setLog((prev) => [
+      `${res.wonRound ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${res.pct}%) → ${res.next.us}-${res.next.them}`,
+      ...prev
+    ].slice(0, 6));
+
+    if (res.finished) {
+      const f = res.finished;
+      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace, nextSusp, nextHack, nextMental);
+      return;
+    }
+
+    if (!scenarioShown && !activeScenario && res.next.us + res.next.them >= 4) {
       setScenarioShown(true);
-      setActiveScenario(pickMatchScenario(state.role, pickedMap, stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.matchesPlayed)));
+      setActiveScenario(pickMatchScenario(state.role, res.next.pickedMap, getRng()));
     }
   };
 
@@ -298,41 +227,45 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
 
   const quickSim = () => {
     if (cheatActive || accumSusp > 0) return;
-    const rWin = eraRules.roundsToWin;
-    const won = getRng()() * 100 < clamp(50 + (state.stats.aim + state.stats.sense - 90) * 0.4 - state.tiltLevel * 0.2, 20, 85);
-    finishMatch(won ? rWin : nextInt(5, rWin - 2), won ? nextInt(5, rWin - 2) : rWin);
+    const fin = simulateHeadlessMatchToEnd(hm, state, getRng());
+    setHm(fin.next);
+    queuePendingCompletion(fin.record, fin.eloDelta, fin.record.won, fin.rating, fin.trace);
   };
 
   const completeWithInterview = (tone: "humble" | "confident" | "trash") => {
     if (submittedRef.current) return;
     submittedRef.current = true;
-    const won = us > them;
-    const delta = calcOfficialFaceitElo(state.elo, oppElo, won);
-    const yourRow = finalScoreboard.find((r) => r.isYou);
-    const rating = yourRow?.rating ?? (won ? 1.15 : 0.88);
+    const prev = pendingResultRef.current;
     const fx = tone === "humble" ? { mental: 4, rep: 3 } : tone === "confident" ? { rep: 7, form: 4 } : { rep: 12, mental: -3 };
+    if (prev) {
+      onComplete({
+        ...prev,
+        cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
+        cheatHackDelta: onCheatTick ? 0 : accumHack,
+        cheatMentalDelta: onCheatTick ? 0 : accumMental,
+        scenarioRepDelta: accumRep,
+        scenarioFanDelta: accumFans,
+        interviewFx: fx
+      });
+      return;
+    }
+    const fin = simulateHeadlessMatchToEnd(hm, state, getRng());
     onComplete({
-      won,
-      eloDelta: delta,
-      rating,
+      won: fin.record.won,
+      eloDelta: fin.eloDelta,
+      rating: fin.rating,
+      replayTrace: fin.trace,
       cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
       cheatHackDelta: onCheatTick ? 0 : accumHack,
       cheatMentalDelta: onCheatTick ? 0 : accumMental,
       scenarioRepDelta: accumRep,
       scenarioFanDelta: accumFans,
       interviewFx: fx,
-      record: {
-        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
-        enemy: `Mix ${oppElo}`,
-        map: pickedMap,
-        score: `${us}-${them}`,
-        won,
-        rating,
-        eloDelta: delta,
-        side
-      }
+      record: fin.record
     });
   };
+
+  const { eraRules, pickedMap, side, us, them, allies, opps, remainingMaps, phase, teamCash, lossStreak, finalScoreboard } = hm;
 
   return (
     <div className="schedule-box" style={{ borderColor: "var(--accent)", marginBottom: 14 }}>
@@ -453,8 +386,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
             🔪 <strong>{isFr ? `Knife Round gagné sur ${pickedMap}` : `Knife Round won on ${pickedMap}`}</strong> ({isFr ? "tendance officielle" : "official bias"} : <strong>{MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}</strong>) — {isFr ? "choisis ton side :" : "pick your side:"}
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-primary btn-sm" onClick={() => { setSide("CT"); setPhase("play"); }}>🛡️ CT (!stay)</button>
-            <button className="btn btn-primary btn-sm" onClick={() => { setSide("T"); setPhase("play"); }}>💣 T (!switch)</button>
+            <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => ({ ...prev, side: "CT", phase: "play" }))}>🛡️ CT (!stay)</button>
+            <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => ({ ...prev, side: "T", phase: "play" }))}>💣 T (!switch)</button>
           </div>
         </div>
       )}
@@ -497,8 +430,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
             <button className="btn btn-primary btn-sm" onClick={shootTiming}>{isFr ? "🎯 TIRER !" : "🎯 SHOOT!"}</button>
             <button className="btn btn-sm" onClick={() => playRound(6, isFr ? "Clutch sécurisé" : "Safe clutch")}>{isFr ? "Jouer safe" : "Play Safe"}</button>
             <button className="btn btn-sm" onClick={() => playRound(10, isFr ? "Entry agressif" : "Aggressive entry")}>{isFr ? "Push agressif" : "Aggressive Push"}</button>
-            <button className="btn btn-sm" onClick={() => playRound(getRng()() < (state.role === "IGL" ? 0.68 : 0.56) ? 12 : -5, isFr ? "IGL Call : A-Split Execute" : "IGL Call: A-Split Execute")}>{isFr ? "🧠 Call A-Split" : "🧠 Call A-Split"}</button>
-            <button className="btn btn-sm" onClick={() => playRound(getRng()() < (state.role === "IGL" ? 0.62 : 0.50) ? 11 : -6, isFr ? "IGL Eco/Force-Buy" : "IGL Eco/Force-Buy")}>{isFr ? "💰 Force / Eco" : "💰 Force / Eco"}</button>
+            <button className="btn btn-sm" onClick={() => playRound(resolveIglCallBonus(state.role, "a_split", getRng()), isFr ? "IGL Call : A-Split Execute" : "IGL Call: A-Split Execute")}>{isFr ? "🧠 Call A-Split" : "🧠 Call A-Split"}</button>
+            <button className="btn btn-sm" onClick={() => playRound(resolveIglCallBonus(state.role, "force_eco", getRng()), isFr ? "IGL Eco/Force-Buy" : "IGL Eco/Force-Buy")}>{isFr ? "💰 Force / Eco" : "💰 Force / Eco"}</button>
             <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
               {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : (isFr ? "⏸ Timeout utilisé" : "⏸ Timeout used")) : "⏸ Timeout"}
             </button>
