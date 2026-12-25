@@ -44,3 +44,4 @@
 - **Сцена, Скины и Контент:** Регионы, Ньюгены `2027+`, HLTV Fantasy, Скины 2.0 (Float, StatTrak™, Trade-Up, Капсулы стикеров и Рынок Steam), Наставники 1-on-1, Студия аналитики, Аренда в T2, Режим Инсайдера в 𝕏 Pulse, Карты Workshop по ролям, 5 Исторических вызовов и временная блокировка `Hardcore Ironman`.
 - **Техника и PWA:** 6 языков (`FR / EN / ES / PT / RU / DE`), Облако Supabase и E2E Playwright (`360px / 390px / 430px`).
 - **Лоты AG–AV (v0.0.1+):** Режим `Realism+` (`1.35×`), Ежедневные задания, Буткемп, Экспорт CSV/JSON, Роль `Head Coach`, Спонсоры девайсов, Подкаст `HLTV Confirmed`, Сравнение карьер, Pick'Em BO3, Задания сообщества, Аудио Арены, Экономика MatchRoom (Loss Bonus), ИИ-Меркато, Checksum Cloud Save и Модалки ARIA.
+- **Лоты AW–BC (v0.0.1+):** Checksum Cloud Save в `saveManager.ts`, панель Head Coach в `ProTeamTab`, Патруль Overwatch, Улучшения Gaming House, Витрина трофеев и 6 E2E тестов Playwright.

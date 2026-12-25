@@ -14,6 +14,7 @@ import {
 import { buyRealEstate, REAL_ESTATE_DEFS } from "../../engine/rmrAndInvestmentsEngine";
 import { draftNewgenIntoOrg, generateNewgensForYear, inferRegionFromOrigin } from "../../engine/regionalAndNewgenEngine";
 import { startLiveCoachBo3, stepLiveCoachBo3 } from "../../engine/coachLiveAndGearEngine";
+import { buyGamingHouseUpgrade, GAMING_HOUSE_UPGRADES } from "../../engine/overwatchAndUpgradesEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -495,6 +496,38 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   }}
                 >
                   {owned ? "✓ Acquis" : "Acheter"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* LOT BA — Gaming House Upgrades */}
+      <div className="card">
+        <h3 style={{ marginBottom: 10 }}>🏢 {pickLang(lang, { fr: "Améliorations Gaming House", en: "Gaming House Upgrades", es: "Mejoras Gaming House", pt: "Melhorias Gaming House", ru: "Улучшения Gaming House", de: "Gaming House Upgrades" })}</h3>
+        <div className="grid-auto">
+          {GAMING_HOUSE_UPGRADES.map((u) => {
+            const owned = (state.gamingHouseUpgrades ?? []).includes(u.id);
+            return (
+              <div key={u.id} className="schedule-box" style={{ marginBottom: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong>{u.name}</strong>
+                  <span className="tag tag-gold">{formatMoney(u.cost)}</span>
+                </div>
+                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>{u.desc}</div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={owned || state.money < u.cost}
+                  onClick={() => {
+                    const res = buyGamingHouseUpgrade(state, u.id);
+                    if (!res.ok) { notify(res.msg); return; }
+                    onUpdate(res.next, res.msg);
+                    notify(res.msg);
+                  }}
+                >
+                  {owned ? "✓ Installée" : "Installer"}
                 </button>
               </div>
             );

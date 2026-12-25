@@ -77,6 +77,7 @@ import { buildCareerStatsCsv, buildCareerStatsJson, claimDailyMission, computeMa
 import { appearOnPodcast, buildCareerCompareCode, parseCareerCompareCode, runHeadCoachPrep, signGearSponsor, tickGearSponsorMonthly } from "./coachGearPodcastEngine";
 import { claimCommunityBounty, simulatePlayoffBo3Series } from "./bountiesPickemAudioEngine";
 import { computeNextTeamCash, getLossBonusAmount, runPostMajorMercatoTransfer, unwrapCloudSaveEnvelope, wrapCloudSaveEnvelope } from "./matchEconAndHardeningEngine";
+import { buildTrophyCabinetSummary, buyGamingHouseUpgrade, getIntegrityBadge, reviewOverwatchCase, tickGamingHouseUpgradesMonthly } from "./overwatchAndUpgradesEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1623,5 +1624,17 @@ describe("QA Red-Team Regression Guards", () => {
     const env = wrapCloudSaveEnvelope(merc.next);
     expect(unwrapCloudSaveEnvelope(env)?.name).toBe(merc.next.name);
     expect(unwrapCloudSaveEnvelope({ ...env, checksum: "00000000" })).toBeNull();
+
+    // Lots AZ-BC: Overwatch, Gaming House Upgrades, Trophy Cabinet
+    expect(getIntegrityBadge(merc.next).label).toBe("Trusted");
+    const ow = reviewOverwatchCase(merc.next, "guilty");
+    expect(ow.ok).toBe(true);
+    expect(reviewOverwatchCase(ow.next, "clean").ok).toBe(false);
+
+    const gh = buyGamingHouseUpgrade({ ...ow.next, money: 5000 }, "subtick_srv");
+    expect(gh.ok).toBe(true);
+    const ghTick = tickGamingHouseUpgradesMonthly(gh.next);
+    expect(ghTick.next.pracLevel).toBeGreaterThan(gh.next.pracLevel);
+    expect(buildTrophyCabinetSummary(ghTick.next).majors).toBe(ghTick.next.majorsWon);
   });
 });

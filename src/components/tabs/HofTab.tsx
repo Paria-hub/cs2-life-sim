@@ -9,6 +9,7 @@ import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHof
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
 import { buildCareerCompareCode, parseCareerCompareCode, type CareerCompareSnapshot } from "../../engine/coachGearPodcastEngine";
 import { claimCommunityBounty, COMMUNITY_BOUNTIES } from "../../engine/bountiesPickemAudioEngine";
+import { buildTrophyCabinetSummary, getIntegrityBadge } from "../../engine/overwatchAndUpgradesEngine";
 import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
 
@@ -399,6 +400,29 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             <div className="row"><strong>{friendSnap.name} {friendSnap.difficulty === "hard" ? "🔥 Realism+" : ""}</strong><span>{friendSnap.elo} Elo • {friendSnap.rating.toFixed(2)} R • {friendSnap.majors}M</span></div>
           </div>
         )}
+      </div>
+
+      {/* LOT BB — Vitrine des Trophées & Badge Intégrité */}
+      <div className="schedule-box" style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
+          <strong>🏆 {pickLang(lang, { fr: "Vitrine des Trophées", en: "Trophy Cabinet", es: "Vitrina de Trofeos", pt: "Vitrina de Troféus", ru: "Витрина трофеев", de: "Trophäenvitrine" })}</strong>
+          {(() => {
+            const integ = getIntegrityBadge(state);
+            return <span className={`tag tag-${integ.tone}`}>🛡️ {integ.label}</span>;
+          })()}
+        </div>
+        {(() => {
+          const cab = buildTrophyCabinetSummary(state);
+          return (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+              <span className="tag tag-gold">🏆 {cab.majors} Majors</span>
+              <span className="tag">🥇 {cab.sTier} S-Tier</span>
+              <span className="tag">⭐ {cab.mvps} MVPs</span>
+              <span className="tag">🧠 {cab.coachAwards} Coach Awards</span>
+              <span className="tag">🪙 {cab.pickemCoins} Pick&apos;Em Coins</span>
+            </div>
+          );
+        })()}
       </div>
 
       {/* LOT AP — Défis Communautaires Hebdomadaires */}

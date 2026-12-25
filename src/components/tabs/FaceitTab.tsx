@@ -3,6 +3,7 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { clamp, formatMoney, getFaceitLvl } from "../../engine/utils";
 import { isFplEligible, playFplMatch } from "../../engine/proCareerEngine";
+import { reviewOverwatchCase } from "../../engine/overwatchAndUpgradesEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -184,6 +185,44 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {/* LOT AZ — Overwatch Demo Review */}
+      <div className="card" style={{ padding: "10px 14px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div>
+            <strong>👁️ {pickLang(lang, { fr: "Overwatch — Analyse de Démo", en: "Overwatch — Demo Review", es: "Overwatch — Revisión Demo", pt: "Overwatch — Revisão Demo", ru: "Overwatch — Патруль", de: "Overwatch — Demo-Analyse" })}</strong>
+            <div className="muted" style={{ fontSize: 11.5 }}>1×/mois • +$150, +3 Rép, +1 Sense</div>
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={state.overwatchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              onClick={() => {
+                const res = reviewOverwatchCase(state, "guilty");
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              🚫 Suspect Coupable
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={state.overwatchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              onClick={() => {
+                const res = reviewOverwatchCase(state, "clean");
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              ✅ Joueur Clean
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* FACEIT Level Pill & Progression Ladder */}
       <div className="card">
         <div

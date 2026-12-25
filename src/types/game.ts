@@ -323,6 +323,8 @@ export interface PlayerState {
   gearSponsorClaimed?: string[];
   podcastMonthKey?: string;
   claimedBounties?: string[];
+  overwatchMonthKey?: string;
+  gamingHouseUpgrades?: string[];
 }
 
 export interface SaveSlotSummary {
