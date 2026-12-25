@@ -304,6 +304,21 @@ export interface PlayerState {
   insiderCredibility?: number;
   insiderLeaks?: Array<{ id: string; headline: string; targetTeam: string; targetPlayer: string; confidence: "verified" | "risky"; monthKey: string; status: "pending" | "confirmed" | "busted" }>;
   workshopProgress?: Record<string, number>;
+  dailyMissions?: {
+    dayKey: string;
+    missions: Array<{
+      id: string;
+      kind: "match" | "workshop" | "train";
+      label: string;
+      progress: number;
+      target: number;
+      claimed: boolean;
+      rewardCash: number;
+      rewardFans: number;
+    }>;
+    streak: number;
+  } | null;
+  intlBootcamp?: { region: "EU" | "NA" | "ASIA"; cost: number; jetlagShield: number; chemBoost: number; monthKey: string } | null;
 }
 
 export interface SaveSlotSummary {

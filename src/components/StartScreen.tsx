@@ -229,13 +229,13 @@ export function StartScreen({
   }, [telemetryOn, statsRefreshKey]);
 
   const handleRerollFamily = () => {
-    if (difficulty === "hard" || familySpins <= 0) return;
+    if (familySpins <= 0) return;
     setFamilySpins((s) => s - 1);
     setFamily(rollFamilyOrigin());
   };
 
   const handleRerollSingleTrait = (idx: 0 | 1) => {
-    if (difficulty === "hard" || traitSpins <= 0) return;
+    if (traitSpins <= 0) return;
     const otherId = traits[idx === 0 ? 1 : 0]?.id;
     const nextTrait = rollStartingTrait(otherId ? [otherId] : []);
     setTraitSpins((s) => s - 1);
@@ -247,7 +247,6 @@ export function StartScreen({
   };
 
   const handleBuySpin = () => {
-    if (difficulty === "hard") return;
     if (!spendPrestigePoints(500)) return;
     setPrestige(getPrestigePoints());
     setFamilySpins((s) => s + 1);
@@ -481,20 +480,29 @@ export function StartScreen({
                 id="cs2-diff"
                 className="aaa-underline-select"
                 value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value === "hard" ? "normal" : "normal")}
+                onChange={(e) => setDifficulty(e.target.value === "hard" ? "hard" : "normal")}
               >
                 <option value="normal">{pickLang(lang, { fr: "Normal", en: "Normal", es: "Normal", pt: "Normal", ru: "Обычная", de: "Normal" })}</option>
-                <option value="hard" disabled>{pickLang(lang, { fr: "🔒 Hardcore Ironman (Verrouillé — Refonte)", en: "🔒 Hardcore Ironman (Locked — Rework)", es: "🔒 Hardcore Ironman (Bloqueado)", pt: "🔒 Hardcore Ironman (Bloqueado)", ru: "🔒 Хардкор Ironman (Закрыто)", de: "🔒 Hardcore Ironman (Gesperrt)" })}</option>
+                <option value="hard">{pickLang(lang, { fr: "🔥 Realism+ (1.35× HoF)", en: "🔥 Realism+ (1.35× HoF)", es: "🔥 Realism+ (1.35× HoF)", pt: "🔥 Realism+ (1.35× HoF)", ru: "🔥 Realism+ (1.35× HoF)", de: "🔥 Realism+ (1.35× HoF)" })}</option>
               </select>
               <div className="muted" style={{ fontSize: 10.5, marginTop: 4 }}>
-                {pickLang(lang, {
-                  fr: "Normal : économie équilibrée et progression standard (Hardcore verrouillé).",
-                  en: "Normal: balanced economy and standard progression (Hardcore locked).",
-                  es: "Normal: economía equilibrada (Hardcore bloqueado).",
-                  pt: "Normal: economia equilibrada (Hardcore bloqueado).",
-                  ru: "Обычная: сбалансированная экономика (Хардкор закрыт).",
-                  de: "Normal: ausgewogene Wirtschaft (Hardcore gesperrt)."
-                })}
+                {difficulty === "hard"
+                  ? pickLang(lang, {
+                      fr: "Realism+ : frais de voyage +25 %, négo salariale exigeante et +35 % score HoF.",
+                      en: "Realism+: +25% travel fees, tighter salary talks, and +35% HoF Legacy score.",
+                      es: "Realism+: +25% gastos de viaje, negociación exigente y +35% HoF.",
+                      pt: "Realism+: +25% custos de viagem, negociação exigente e +35% HoF.",
+                      ru: "Realism+: +25% расходы на поездки, жёсткие переговоры и +35% очков HoF.",
+                      de: "Realism+: +25% Reisekosten, harte Gehaltsverhandlungen & +35% HoF."
+                    })
+                  : pickLang(lang, {
+                      fr: "Normal : économie équilibrée et progression standard.",
+                      en: "Normal: balanced economy and standard progression.",
+                      es: "Normal: economía equilibrada.",
+                      pt: "Normal: economia equilibrada.",
+                      ru: "Обычная: сбалансированная экономика.",
+                      de: "Normal: ausgewogene Wirtschaft."
+                    })}
               </div>
             </div>
           </div>

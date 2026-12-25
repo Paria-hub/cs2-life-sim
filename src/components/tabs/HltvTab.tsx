@@ -23,6 +23,7 @@ import type { LangCode, PlayerState, ProPlayerDef, TeamDef } from "../../types/g
 import { ProPortrait } from "../ProPortrait";
 import { TeamLogo } from "../TeamLogo";
 import { PickemCoin } from "../PickemCoin";
+import { buildCareerStatsCsv, buildCareerStatsJson, computeMapPoolWinrates } from "../../engine/realismMissionsExportEngine";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -598,6 +599,61 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               Awards &amp; Top 20
             </button>
           )}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              const blob = new Blob([buildCareerStatsCsv(state)], { type: "text/csv;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `${state.name}_cs2_stats.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
+              notify("Stats exportées en CSV !");
+            }}
+          >
+            📥 CSV
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              const blob = new Blob([buildCareerStatsJson(state)], { type: "application/json;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `${state.name}_cs2_stats.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+              notify("Stats exportées en JSON !");
+            }}
+          >
+            📥 JSON
+          </button>
+        </div>
+      </div>
+
+      {/* Active Duty Map Pool Winrates */}
+      <div className="card" style={{ padding: "12px 16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <strong style={{ fontSize: 12, color: "var(--accent)", textTransform: "uppercase" }}>
+            🗺️ {pickLang(lang, { fr: "Map Pool Active Duty (Winrate)", en: "Active Duty Map Pool (Winrate)", es: "Map Pool Active Duty", pt: "Map Pool Active Duty", ru: "Мап-пул Active Duty", de: "Active Duty Map-Pool" })}
+          </strong>
+          <span className="muted" style={{ fontSize: 11 }}>{state.matchesPlayed} matchs</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
+          {computeMapPoolWinrates(state).map((mp) => (
+            <div key={mp.map} style={{ padding: "6px 8px", borderRadius: 6, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
+                <strong>{mp.map}</strong>
+                <span>{mp.total > 0 ? `${mp.winrate}%` : "—"}</span>
+              </div>
+              <div style={{ height: 4, borderRadius: 99, background: "rgba(255,255,255,0.08)", marginTop: 4, overflow: "hidden" }}>
+                <div style={{ width: `${mp.winrate}%`, height: "100%", background: mp.winrate >= 55 ? "var(--green)" : "var(--gold)" }} />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { COACH_DEFS, getLocalLansForPlayer, ONLINE_CUPS, type LocalLanDef, type OnlineCupDef } from "../../data/tournamentsData";
+import { INTL_BOOTCAMPS, startIntlBootcamp } from "../../engine/realismMissionsExportEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import {
@@ -188,6 +189,22 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           >
             ✈️ Prep Visa / Jetlag
           </button>
+          {INTL_BOOTCAMPS.map((b) => (
+            <button
+              key={b.region}
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                const res = startIntlBootcamp(state, b.region);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+              title={b.label}
+            >
+              🌍 {b.region} (${b.cost})
+            </button>
+          ))}
         </div>
       </div>
 

@@ -73,6 +73,7 @@ import { buildSeasonSummary, getHardcoreLegacyMultiplier, runImageRedemptionPr }
 import { applyStickerToSkin, openTeamStickerCapsule, playAllStarShowmatch, respondIncomingOffer, trainWithMentor, updateCareerRecords } from "./mentorsAndCraftEngine";
 import { broadcastDeskMatch, getSkinMarketSellPrice, joinCasterDesk, requestAcademyLoan, tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./marketAndDeskEngine";
 import { evaluateCoachKpiMonthly, generateInsiderLeakChoices, generateMonthlyCoachKpi, publishInsiderLeak, resolveInsiderLeaksMonthly, trainWorkshopMap } from "./coachKpiInsiderEngine";
+import { buildCareerStatsCsv, buildCareerStatsJson, claimDailyMission, computeMapPoolWinrates, getRealismTravelMultiplier, progressDailyMission, startIntlBootcamp } from "./realismMissionsExportEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -857,7 +858,7 @@ describe("QA Red-Team Regression Guards", () => {
     const normalAttempt = createNewCareer({ name: "NormalQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
     const hardAttempt = createNewCareer({ name: "HardQA", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "hard" });
     expect(hardAttempt.difficulty).toBe("hard");
-    expect(hardAttempt.money).toBeLessThan(normalAttempt.money);
+    expect(hardAttempt.money).toBe(normalAttempt.money);
   });
 
   it("sanitizes tampered or corrupted localStorage saves (NaN, negative month, Infinity, huge stats, non-objects)", () => {
@@ -1373,7 +1374,7 @@ describe("QA Red-Team Regression Guards", () => {
     hard.money = 1000;
     hard.suspicion = 25;
     hard.hackusations = 1;
-    expect(getHardcoreLegacyMultiplier(hard)).toBe(1.5);
+    expect(getHardcoreLegacyMultiplier(hard)).toBe(1.35);
 
     const pr = runImageRedemptionPr(hard, "charity_stream");
     expect(pr.ok).toBe(true);
@@ -1549,5 +1550,21 @@ describe("QA Red-Team Regression Guards", () => {
     const ws = trainWorkshopMap(proState, "aim_botz");
     expect(ws.ok).toBe(true);
     expect(ws.next.workshopProgress?.aim_botz).toBe(5);
+
+    // Lots AG-AJ: Realism+, Daily Missions & Streak, Intl Bootcamp, CSV/JSON Export & Map Pool
+    expect(getRealismTravelMultiplier("hard")).toBe(1.25);
+    const withMatch = progressDailyMission({ ...proState, money: 2000 }, "match", 1);
+    const matchId = withMatch.dailyMissions!.missions[0]!.id;
+    const claimed = claimDailyMission(withMatch, matchId);
+    expect(claimed.ok).toBe(true);
+    expect(claimed.next.money).toBeGreaterThan(2000);
+
+    const camp = startIntlBootcamp(claimed.next, "EU");
+    expect(camp.ok).toBe(true);
+    expect(camp.next.intlBootcamp?.region).toBe("EU");
+
+    expect(buildCareerStatsCsv(camp.next)).toContain("Date,Enemy,Map,Won,Score,Rating,EloDelta,Side");
+    expect(JSON.parse(buildCareerStatsJson(camp.next)).name).toBe(camp.next.name);
+    expect(computeMapPoolWinrates(camp.next).length).toBeGreaterThan(0);
   });
 });

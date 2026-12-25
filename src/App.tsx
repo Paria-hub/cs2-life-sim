@@ -51,6 +51,7 @@ import { getHardcoreLegacyMultiplier } from "./engine/hardcoreAndPrEngine";
 import { rollIncomingTeamOffer, updateCareerRecords } from "./engine/mentorsAndCraftEngine";
 import { tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./engine/marketAndDeskEngine";
 import { evaluateCoachKpiMonthly, getWorkshopTier, resolveInsiderLeaksMonthly, trainWorkshopMap, WORKSHOP_MAPS } from "./engine/coachKpiInsiderEngine";
+import { claimDailyMission, ensureDailyMissions, progressDailyMission } from "./engine/realismMissionsExportEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -457,7 +458,7 @@ export function App() {
       rawStats[roleBonus.stat] = clamp(rawStats[roleBonus.stat] + 1);
     }
     const cappedStats = clampStatsToAgeCaps(rawStats, state.age);
-    const next: PlayerState = {
+    const baseNext: PlayerState = {
       ...state,
       ap: state.ap - 1,
       dailyQ: {
@@ -475,6 +476,7 @@ export function App() {
       tiltLevel: kind === "nap" ? Math.max(0, state.tiltLevel - 15) : kind === "rest" ? Math.max(0, state.tiltLevel - 22) : state.tiltLevel,
       stats: cappedStats
     };
+    const next = isTraining ? progressDailyMission(baseNext, "train", 1) : baseNext;
     commit(next, { text: `Action effectuée : ${kind.toUpperCase()}${isTraining ? ` (${roleBonus.label})` : ""}`, kind: "good" });
   };
 
@@ -932,7 +934,7 @@ export function App() {
                   };
                   setMatchOpen(false);
                   const withRecords = updateCareerRecords(state, rating, won);
-                  commit({
+                  const withMatchMission = progressDailyMission({
                     ...state,
                     careerRecords: withRecords.careerRecords,
                     ap: Math.max(0, state.ap - 1),
@@ -959,7 +961,8 @@ export function App() {
                     },
                     fans: state.fans + scenarioFanDelta,
                     recentMatches: [record, ...state.recentMatches].slice(0, 14)
-                  }, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}`, kind: won ? "good" : "bad" });
+                  }, "match", 1);
+                  commit(withMatchMission, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}`, kind: won ? "good" : "bad" });
                   notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}`);
                 }}
               />
@@ -1052,7 +1055,8 @@ export function App() {
                         onClick={() => {
                           const res = trainWorkshopMap(state, m.id);
                           if (!res.ok) { notify(res.msg); return; }
-                          commit(res.next, { text: res.msg, kind: "good" });
+                          const withMission = progressDailyMission(res.next, "workshop", 1);
+                          commit(withMission, { text: res.msg, kind: "good" });
                           notify(res.msg);
                         }}
                         title={`${m.author} • +${m.primaryStat} / +${m.secondaryStat} (-14⚡)`}
@@ -1062,6 +1066,33 @@ export function App() {
                     );
                   })}
                 </div>
+              </div>
+            </div>
+
+            <div className="dash-section">
+              <div className="dash-label">
+                <span>🎯 {pickLang(lang, { fr: "Missions du Jour", en: "Daily Missions", es: "Misiones Diarias", pt: "Missões Diárias", ru: "Ежедневные задания", de: "Tagesmissionen" })}</span>
+                <span className="tag tag-gold">🔥 Streak {ensureDailyMissions(state).streak}j</span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {ensureDailyMissions(state).missions.map((m) => (
+                  <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 12 }}>
+                    <span>{m.label} ({m.progress}/{m.target})</span>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${m.progress >= m.target && !m.claimed ? "btn-primary" : ""}`}
+                      disabled={m.claimed || m.progress < m.target}
+                      onClick={() => {
+                        const res = claimDailyMission(state, m.id);
+                        if (!res.ok) { notify(res.msg); return; }
+                        commit(res.next, { text: res.msg, kind: "good" });
+                        notify(res.msg);
+                      }}
+                    >
+                      {m.claimed ? "✓" : `+$${m.rewardCash}`}
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
 

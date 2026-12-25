@@ -2,9 +2,9 @@ import { getMonthKey } from "./socialEngine";
 import { clamp, formatMoney, getCareerRating } from "./utils";
 import type { PlayerState } from "../types/game";
 
-// ── Lot Q: Hardcore / Ironman ────────────────────────────────────────────────
+// ── Lot Q / AG: Realism+ Legacy Multiplier ───────────────────────────────────
 export function getHardcoreLegacyMultiplier(state: PlayerState): number {
-  return state.difficulty === "hard" ? 1.5 : 1.0;
+  return state.difficulty === "hard" ? 1.35 : 1.0;
 }
 
 // ── Lot S: Image Redemption & Press Conference ───────────────────────────────
