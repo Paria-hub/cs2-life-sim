@@ -10,6 +10,7 @@ import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/ha
 import { buildCareerCompareCode, parseCareerCompareCode, type CareerCompareSnapshot } from "../../engine/coachGearPodcastEngine";
 import { claimCommunityBounty, COMMUNITY_BOUNTIES } from "../../engine/bountiesPickemAudioEngine";
 import { buildTrophyCabinetSummary, getIntegrityBadge } from "../../engine/overwatchAndUpgradesEngine";
+import { getEraLegendsComparison } from "../../engine/academyScholarshipEngine";
 import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
 
@@ -413,6 +414,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         </div>
         {(() => {
           const cab = buildTrophyCabinetSummary(state);
+          const eraCmp = getEraLegendsComparison(state);
           return (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
               <span className="tag tag-gold">🏆 {cab.majors} Majors</span>
@@ -420,6 +422,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               <span className="tag">⭐ {cab.mvps} MVPs</span>
               <span className="tag">🧠 {cab.coachAwards} Coach Awards</span>
               <span className="tag">🪙 {cab.pickemCoins} Pick&apos;Em Coins</span>
+              <span className={`tag ${eraCmp.beatsTop1 ? "tag-ok" : ""}`}>⚔️ vs {eraCmp.top1Name}: {eraCmp.playerRating.toFixed(2)} / {eraCmp.top1Rating.toFixed(2)} R</span>
             </div>
           );
         })()}

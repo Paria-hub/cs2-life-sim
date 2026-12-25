@@ -80,6 +80,7 @@ import { computeNextTeamCash, getLossBonusAmount, runPostMajorMercatoTransfer, u
 import { buildTrophyCabinetSummary, buyGamingHouseUpgrade, getIntegrityBadge, reviewOverwatchCase, tickGamingHouseUpgradesMonthly } from "./overwatchAndUpgradesEngine";
 import { computeAdvancedCareerMetrics, releaseOrgRosterMember, triggerEarlyContractExtension } from "./coachRosterMgmtEngine";
 import { activateVipFanClub, dropTeamMerchBatch, filterRecentMatches, tickVipFanClubMonthly } from "./merchAndFanClubEngine";
+import { claimAcademyScholarship, getEraLegendsComparison } from "./academyScholarshipEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1680,5 +1681,31 @@ describe("QA Red-Team Regression Guards", () => {
     const vipTick = tickVipFanClubMonthly(vipRes.next);
     expect(vipTick.next.money).toBeGreaterThan(vipRes.next.money);
     expect(Array.isArray(filterRecentMatches(vipTick.next, "W"))).toBe(true);
+
+    // Lots BL-BO: Academy Scholarship & Era Legend Comparison
+    const acadState: PlayerState = {
+      ...vipTick.next,
+      matchesPlayed: 8,
+      academy: {
+        id: "acad1",
+        name: "NAVI Junior",
+        parentTeam: "NAVI",
+        parentTier: 1,
+        level: "elite",
+        country: "🇺🇦",
+        allowance: 400,
+        monthsLeft: 6,
+        monthsPlayed: 2,
+        renewed: false,
+        trust: 80,
+        promoElo: 2500,
+        youthWins: 2,
+        teammates: []
+      }
+    };
+    const sch = claimAcademyScholarship(acadState);
+    expect(sch.ok).toBe(true);
+    expect(sch.next.money).toBe(acadState.money + 200);
+    expect(getEraLegendsComparison(sch.next).top1Name.length).toBeGreaterThan(0);
   });
 });

@@ -46,3 +46,4 @@
 - **Лоты AG–AV (v0.0.1+):** Режим `Realism+` (`1.35×`), Ежедневные задания, Буткемп, Экспорт CSV/JSON, Роль `Head Coach`, Спонсоры девайсов, Подкаст `HLTV Confirmed`, Сравнение карьер, Pick'Em BO3, Задания сообщества, Аудио Арены, Экономика MatchRoom (Loss Bonus), ИИ-Меркато, Checksum Cloud Save и Модалки ARIA.
 - **Лоты AW–BC (v0.0.1+):** Checksum Cloud Save в `saveManager.ts`, панель Head Coach в `ProTeamTab`, Патруль Overwatch, Улучшения Gaming House, Витрина трофеев и 6 E2E тестов Playwright.
 - **Лоты BD–BK (v0.0.1+):** Продажа игроков клуба (`+$250`), Расширенные метрики HLTV, Продление контракта `+12m (+15%)`, Мерч-дроп (`5k+ фанатов`), VIP-клуб (`10k+ фанатов`) и Фильтр `W/L`.
+- **Лоты BL–BO (v0.0.1+):** Code-splitting `MatchRoom`/`FaceitTab`/`RelationsTab`, Стипендия академии (`+$200`) и Сравнение с Топ-1 легендой эпохи.

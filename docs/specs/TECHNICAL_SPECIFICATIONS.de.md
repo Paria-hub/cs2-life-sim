@@ -48,3 +48,4 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`63` Vitest-Tests, `0`
 - **Lots AG–AV (v0.0.1+):** `Realism+`-Modus (`1.35×`), Tagesmissionen, Int. Bootcamp, CSV/JSON-Export, `Head Coach`-Rolle, Hardware-Sponsoren, `HLTV Confirmed` Podcast, Karriere-Vergleich, Pick'Em BO3, Community-Bounties, LAN-Arena-Audio, MatchRoom-Ökonomie (Loss Bonus), KI-Mercato, Cloud-Save-Checksum & ARIA-Modale.
 - **Lots AW–BC (v0.0.1+):** Cloud-Save-Checksum in `saveManager.ts`, Head-Coach-Panel in `ProTeamTab`, Overwatch Demo-Analyse, Gaming-House-Upgrades, Trophäenvitrine & 6 Playwright-E2E-Tests.
 - **Lots BD–BK (v0.0.1+):** Org-Spielerverkauf (`+$250`), Erweiterte HLTV-Metriken, Vertragsverlängerung `+12m (+15%)`, Merch-Drop (`5k+ Fans`), VIP-Fanclub (`10k+ Fans`) & `W/L`-Matchfilter.
+- **Lots BL–BO (v0.0.1+):** Code-Splitting `MatchRoom`/`FaceitTab`/`RelationsTab`, Akademie-Stipendium (`+$200`) & Vergleich mit Ära-Top-1-Legende.

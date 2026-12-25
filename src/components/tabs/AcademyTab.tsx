@@ -3,6 +3,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { ACADEMIES, ACADEMY_TOURNAMENTS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { generateTeammates } from "../../engine/gameLogic";
 import { requestAcademyLoan } from "../../engine/marketAndDeskEngine";
+import { claimAcademyScholarship } from "../../engine/academyScholarshipEngine";
 import {
   calcPlayerHype,
   calcTeamChemistry,
@@ -779,6 +780,22 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               }}
             >
               Demander Prêt T2
+            </button>
+          )}
+          {acad && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ marginTop: 8, marginLeft: 8 }}
+              disabled={state.academyBonusMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              onClick={() => {
+                const res = claimAcademyScholarship(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              🎓 Bourse Académie (+$200)
             </button>
           )}
         </div>

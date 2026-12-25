@@ -10,9 +10,9 @@ import { pickLang, tr } from "./i18n/uiText";
 import { TeamLogo } from "./components/TeamLogo";
 import { TrophySprite } from "./components/TrophySprite";
 import { StartScreen } from "./components/StartScreen";
-import { MatchRoom } from "./components/MatchRoom";
-import { FaceitTab } from "./components/tabs/FaceitTab";
-import { RelationsTab } from "./components/tabs/RelationsTab";
+const MatchRoom = lazy(() => import("./components/MatchRoom").then((m) => ({ default: m.MatchRoom })));
+const FaceitTab = lazy(() => import("./components/tabs/FaceitTab").then((m) => ({ default: m.FaceitTab })));
+const RelationsTab = lazy(() => import("./components/tabs/RelationsTab").then((m) => ({ default: m.RelationsTab })));
 const CompsTab = lazy(() => import("./components/tabs/CompsTab").then((m) => ({ default: m.CompsTab })));
 const AcademyTab = lazy(() => import("./components/tabs/AcademyTab").then((m) => ({ default: m.AcademyTab })));
 const ContractsTab = lazy(() => import("./components/tabs/ContractsTab").then((m) => ({ default: m.ContractsTab })));
@@ -894,6 +894,7 @@ export function App() {
             </div>
 
             {matchOpen && (
+              <Suspense fallback={null}>
               <MatchRoom
                 state={state}
                 lang={lang}
@@ -986,6 +987,7 @@ export function App() {
                   notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}`);
                 }}
               />
+              </Suspense>
             )}
 
             <div className={`dash-section ${state.workedToday < 1 ? "priority" : ""}`}>
@@ -1378,6 +1380,7 @@ export function App() {
         </div>
       )}
 
+      <Suspense fallback={<div className="card muted">{tr(lang, "Chargement du module...")}</div>}>
       {tab === "faceit" && (
         <FaceitTab
           state={state}
@@ -1387,8 +1390,6 @@ export function App() {
           notify={notify}
         />
       )}
-
-      <Suspense fallback={<div className="card muted">{tr(lang, "Chargement du module...")}</div>}>
       {tab === "esea" && <EseaTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
 
       {tab === "academy" && <AcademyTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
@@ -1427,9 +1428,8 @@ export function App() {
       {tab === "cases" && <CasesTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "comps" && <CompsTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "structure" && <StructureTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
-      </Suspense>
-
       {tab === "relations" && <RelationsTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
+      </Suspense>
       {tab === "seek" && <SeekTeamTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "proteam" && <ProTeamTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "shop" && <ShopTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
