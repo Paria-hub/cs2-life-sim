@@ -620,24 +620,38 @@ export function downloadHltvCareerCardPng(state: PlayerState): boolean {
     const topHighlight = state.careerHighlights?.[0]?.label;
     const standInCount = state.standInChampionCount ?? 0;
     const pinsCount = state.genuinePins?.length ?? 0;
-    const extraLine = [
+    const autographsCount = state.playerAutographs?.length ?? 0;
+    const attitude = state.attitudeScore ?? 78;
+    const trophyLine = [
       (state.grandSlamWins ?? 0) > 0 ? `GRAND SLAM x${state.grandSlamWins}` : "",
       state.franchiseTeam ? `FRANCHISE: ${state.franchiseTeam}` : "",
       topMvp ? `MVP ${topMvp.eventName} (${topMvp.year})` : "",
-      standInCount > 0 ? `STAND-IN x${standInCount}` : "",
+      standInCount > 0 ? `STAND-IN x${standInCount}` : ""
+    ]
+      .filter(Boolean)
+      .join(" • ");
+    const extraLine = [
+      state.captainRank ? "CAPITAINE" : "",
+      `ATTITUDE ${attitude}%`,
+      autographsCount > 0 ? `AUTOGRAPHS x${autographsCount}` : "",
       pinsCount > 0 ? `PINS x${pinsCount}` : "",
       topHighlight ?? ""
     ]
       .filter(Boolean)
       .join(" • ");
-    if (extraLine) {
+    if (trophyLine) {
       ctx.fillStyle = "#fbbf24";
-      ctx.font = "bold 13px monospace";
-      ctx.fillText(extraLine.slice(0, 92), 36, 402, 728);
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(trophyLine, 36, 396, 728);
+    }
+    if (extraLine) {
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(extraLine, 36, trophyLine ? 412 : 402, 728);
     }
     ctx.fillStyle = "#22c55e";
-    ctx.font = "bold 16px monospace";
-    ctx.fillText("VERIFIED CAREER • paria-hub.github.io/cs2-life-sim", 36, 426);
+    ctx.font = "bold 15px monospace";
+    ctx.fillText("VERIFIED CAREER • paria-hub.github.io/cs2-life-sim", 36, 431);
   }
 
   const link = document.createElement("a");

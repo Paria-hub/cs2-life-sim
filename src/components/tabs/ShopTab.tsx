@@ -220,8 +220,11 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               +{formatMoney(signatureDrop.baseMonthlyPay)}/mois
             </span>
           ) : (
-            <span className="tag">T1/T2 • 15k+ fans</span>
+            <span className="tag" style={{ maxWidth: "100%", whiteSpace: "normal" }}>T1/T2 • 15k+ fans</span>
           )}
+        </div>
+        <div className="muted" style={{ fontSize: 11.5, marginBottom: 8, overflowWrap: "anywhere" }}>
+          Coût : <strong>$250 T1 / $800 T2 • 1 AP • 1x/an</strong>
         </div>
         {signatureDrop ? (
           <div className="muted" style={{ fontSize: 11.5, marginBottom: 8, overflowWrap: "anywhere" }}>
@@ -242,10 +245,12 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             ] as const
           ).map((item) => {
             const isActive = signatureDrop?.kind === item.kind;
+            const setupCost = state.contract?.tier === 1 ? 250 : 800;
             const blocked =
               isActive ||
               signatureDrop?.launchYear === state.year ||
               state.ap < 1 ||
+              state.money < setupCost ||
               !state.contract ||
               state.contract.tier > 2 ||
               state.fans < 15000;

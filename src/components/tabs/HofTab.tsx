@@ -4,6 +4,7 @@ import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
+import { buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
@@ -137,6 +138,20 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
     }
   };
 
+  const copyShareableSummary = async () => {
+    const summary = buildShareableCareerSummary(state);
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(summary);
+        setRetiredMsg("📋 Résumé partageable (𝕏 / Discord) copié !");
+        return;
+      }
+      throw new Error("Clipboard API unavailable");
+    } catch {
+      setRetiredMsg(`📋 Copie manuelle : ${summary.replace(/\n/g, " — ")}`);
+    }
+  };
+
   useEffect(() => {
     let active = true;
     const headers = { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}` };
@@ -221,6 +236,12 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
           <span className="pill">✨ Prestige : {prestige}</span>
           <button className="btn btn-sm" onClick={() => void shareCareer()}>
             📋 {pickLang(lang, { fr: "Partager", en: "Share", es: "Compartir", pt: "Partilhar", ru: "Поделиться" })}
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={() => void copyShareableSummary()}
+          >
+            📋 Copier Résumé (𝕏 / Discord)
           </button>
           <button
             className="btn btn-sm btn-primary"

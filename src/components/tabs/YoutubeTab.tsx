@@ -7,6 +7,7 @@ import { signExclusiveStreamDeal } from "../../engine/tacticsAndMediaEngine";
 import { activateVipFanClub, dropTeamMerchBatch } from "../../engine/merchAndFanClubEngine";
 import { runCharityShowmatch } from "../../engine/charityAndPortfolioEngine";
 import { claimTwitchPartnerPayout } from "../../engine/replayAnalysisEngine";
+import { hostMajorWatchParty } from "../../engine/captainAndTryoutEngine";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
 interface Props {
@@ -378,6 +379,31 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               {formatMoney(monthlyTwitchRevenue)}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Watch Party Major / S-Tier */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ minWidth: 0 }}>
+            <h3 style={{ margin: 0, fontSize: 14 }}>📺 Watch Party Major / S-Tier (1x/mois • -1 AP)</h3>
+            <div className="muted" style={{ fontSize: 11.5 }}>
+              Commente les playoffs en live : boost subs YT/Twitch, fans &amp; revenus pub.
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={state.watchPartyMonthKey === monthKey || state.ap < 1}
+            onClick={() => {
+              const res = hostMajorWatchParty(state);
+              if (!res.ok) { notify(res.msg); return; }
+              onUpdate(res.next, res.msg);
+              notify(res.msg);
+            }}
+          >
+            {state.watchPartyMonthKey === monthKey ? "✓ Faite ce mois" : "📺 Lancer (-1 AP)"}
+          </button>
         </div>
       </div>
 

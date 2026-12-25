@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r58";
+export const PATCH_REVISION = "2026-12-26-r59";
 
 const item = (
   type: PatchItemType,
@@ -44,49 +44,49 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-25",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour majeure v0.0.1+ : Team Chemistry 2.0, Dialogues & Bench/Kick de Star, Merch Signature, MatchRoom V3 (Clutches/Aces), HLTV Top 20 Détaillé, Autographes & UX Mobile.",
-      en: "Major v0.0.1+ update: Team Chemistry 2.0, Critical Dialogues & Star Bench/Kick, Signature Merch, MatchRoom V3 (Clutches/Aces), Detailed HLTV Top 20, Autographs & Mobile UX.",
-      es: "Gran actualización v0.0.1+: Team Chemistry 2.0, Diálogos y Bench/Kick de Estrella, Merch Signature, MatchRoom V3 (Clutches/Aces), Top 20 HLTV, Autógrafos y UX Móvil.",
-      pt: "Grande atualização v0.0.1+: Team Chemistry 2.0, Diálogos e Bench/Kick de Estrela, Merch Signature, MatchRoom V3 (Clutches/Aces), Top 20 HLTV, Autógrafos e UX Mobile.",
-      ru: "Крупное обновление v0.0.1+: Team Chemistry 2.0, Диалоги и Бенч/Кик Звезды, Именной Мерч, MatchRoom V3 (Клатчи/Эйсы), Детальный Top 20 HLTV, Автографы и Мобильный UX.",
-      de: "Großes Update v0.0.1+: Team Chemistry 2.0, Kritische Dialoge & Star-Bench/Kick, Signature Merch, MatchRoom V3 (Clutches/Aces), Detailliertes HLTV Top 20, Autogramme & Mobile-UX."
+      fr: "Mise à jour majeure v0.0.1+ : Pouvoir du Capitaine (Kick/Trade & Mutinerie), Major BO3 Veto & Cérémonie, Tryouts Pro, Watch Parties, Carte HLTV V2, Raccourcis Clavier MatchRoom & Team Chemistry 2.0.",
+      en: "Major v0.0.1+ update: Captain Power (Kick/Trade & Mutiny), Major BO3 Veto & Ceremony, Pro Tryouts, Watch Parties, HLTV Card V2, MatchRoom Keybinds & Team Chemistry 2.0.",
+      es: "Gran actualización v0.0.1+: Poder del Capitán (Kick/Trade y Motín), Major BO3 Veto y Ceremonia, Tryouts Pro, Watch Parties, Tarjeta HLTV V2 y Atajos MatchRoom.",
+      pt: "Grande atualização v0.0.1+: Poder do Capitão (Kick/Trade e Motim), Major BO3 Veto e Cerimônia, Tryouts Pro, Watch Parties, Card HLTV V2 e Atalhos MatchRoom.",
+      ru: "Крупное обновление v0.0.1+: Власть Капитана (Кик/Трейд и Мятеж), Major BO3 Вето и Церемония, Трай-ауты Про, Watch Party, Карточка HLTV V2 и Горячие клавиши MatchRoom.",
+      de: "Großes Update v0.0.1+: Kapitänsmacht (Kick/Trade & Meuterei), Major BO3 Veto & Zeremonie, Pro-Tryouts, Watch Parties, HLTV-Karte V2 & MatchRoom-Shortcuts."
     },
     items: [
       item(
         "new",
-        "Team Chemistry 2.0, Dialogues Critiques & Merch Signature : Score de cohésion dynamique (synergie rôles, ancienneté, honeymoon, barrière langue), matrice de vestiaire & Mini-Bootcamp 3j ; Score d'Attitude (0–100) avec dialogues décisifs pouvant mener à une promotion Capitaine (+6%) OU au Bench/Kick même pour le #1 fragger (+ Voie de Rédemption) ; Drops Gear/Maillot Signature, Clauses Prime MVP & Anti-Poach, Appel Stand-in T1 & Grand Slam.",
-        "Team Chemistry 2.0, Critical Dialogues & Signature Merch: Dynamic chemistry score (role synergy, tenure, honeymoon, language barrier), locker matrix & 3-day Mini-Bootcamp; Attitude Score (0–100) with branching dialogues leading to Captain promotion (+6%) OR behavioral Bench/Kick even as #1 fragger (+ Redemption path); Signature Merch Drops, MVP Bonus & Anti-Poach clauses, T1 Stand-in & CS Grand Slam.",
-        "Team Chemistry 2.0, Diálogos Críticos y Merch Signature: Química dinámica por sinergia de roles, antigüedad y bootcamp; Puntuación de Actitud con diálogos que pueden ascenderte a Capitán o llevarte al Bench/Kick incluso siendo estrella; Merch Signature, Cláusulas MVP/Anti-Poach, Stand-in T1 y Grand Slam.",
-        "Team Chemistry 2.0, Diálogos Críticos e Merch Signature: Química dinâmica por sinergia de funções, tempo de elenco e bootcamp; Índice de Atitude com diálogos que promovem a Capitão ou geram Bench/Kick mesmo sendo estrela; Merch Signature, Cláusulas MVP/Anti-Poach, Stand-in T1 e Grand Slam.",
-        "Team Chemistry 2.0, Критические Диалоги и Именной Мерч: Динамическая химия состава (роли, стаж, буткемп); Оценка отношения (0–100) с развилками до Капитана или Бенча/Кика даже для топ-фраггера; Именной мерч, MVP/Anti-Poach контракты, Stand-in T1 и Grand Slam.",
-        "Team Chemistry 2.0, Kritische Dialoge & Signature Merch: Dynamische Chemie-Matrix (Rollensynergie, Dienstzeit, Mini-Bootcamp); Attitude-Score (0–100) mit verzweigten Dialogen bis Kapitän (+6%) oder Verhaltens-Bench/Kick trotz Top-Rating (+ Redemption); Signature-Drop, MVP-Prämie, Anti-Poach & Stand-in T1."
+        "Pouvoir du Capitaine, Tryouts Pro & Bonus Fidélité : En tant que Capitaine, expulse/échange un coéquipier ou demande un changement de Coach (1×/trimestre, rosters d'ère). Un mauvais move (star ≥ 1.12 R ou affinité ≥ 70) provoque malus Trust/Chimie/Attitude, Némésis, retrait possible du brassard et dialogue de crise GM (Bench/Kick) ; Tryouts Pro 3 matchs (+15% salaire) & Bonus Fidélité annuel (12+ mois).",
+        "Captain Power, Pro Tryouts & Loyalty Bonus: As Captain, kick/trade teammates or request a Coach change (1×/quarter, era rosters). Bad moves (star ≥ 1.12 R or affinity ≥ 70) trigger Trust/Chem/Attitude backlash, Nemesis rivalry, captain strip risk & GM crisis dialogue; 3-match Pro Tryouts (+15% salary) & annual Loyalty Bonus (12+ mo).",
+        "Poder del Capitán, Tryouts Pro y Bono Fidelidad: Expulsa/intercambia compañeros o pide cambio de Coach (1×/trimestre). Malas decisiones activan Némésis, pérdida del brazalete y crisis GM; Tryouts Pro de 3 partidos (+15% salario) y Bono Fidelidad anual.",
+        "Poder do Capitão, Tryouts Pro e Bônus Fidelidade: Expulse/troque colegas ou peça troca de Coach (1×/trimestre). Maus movimentos geram Nêmesis, perda da braçadeira e crise GM; Tryouts Pro de 3 jogos (+15% salário) e Bônus Fidelidade anual.",
+        "Власть Капитана, Трай-ауты Про и Бонус лояльности: Кик/трейд тиммейтов или смена тренера (1×/квартал). Плохие решения вызывают гнев раздевалки, Немезиду, снятие капитанства и кризис с GM; Трай-ауты из 3 матчей (+15% к ЗП) и годовой бонус.",
+        "Kapitänsmacht, Pro-Tryouts & Treuebonus: Mitspieler kicken/traden oder Coach-Wechsel fordern (1×/Quartal). Schlechte Moves lösen Nemesis, Kapitänsverlust & GM-Krise aus; 3-Match-Tryouts (+15% Gehalt) & jährlicher Treuebonus."
       ),
       item(
         "new",
-        "MatchRoom V3 & Compétition : Détection live de Clutches 1v3/1v4, Aces, Ninja Defuse et Eco Wins héroïques (badges, SFX dédiés, Top 3 Highlights auto & clips viraux 𝕏 Pulse / YouTube) ; bonus/malus Team Chemistry en round ; Derbies Historiques par ère (NiP vs FNATIC, NAVI vs FaZe, Vitality vs Spirit… Fanbase ×2), Pistol Rounds R1/R13/R16, Save AWP & Timeline visuelle.",
-        "MatchRoom V3 & Compete: Live detection of 1v3/1v4 Clutches, Aces, Ninja Defuses & heroic Eco Wins (live badges, Arena SFX, auto Top 3 Highlights & viral 𝕏 Pulse / YouTube clips); round-by-round Team Chemistry impact; Era-Adaptive Historical Derbies (NiP vs FNATIC, NAVI vs FaZe, Vitality vs Spirit…), R1/R13/R16 Pistols & Save AWP.",
-        "MatchRoom V3 y Competición: Detección en vivo de Clutches 1v3/1v4, Aces, Ninja Defuses y Eco Wins con badges, SFX, Top 3 Highlights automáticos y clips virales; impacto de Team Chemistry en ronda; Derbis Históricos por era (NiP vs FNATIC, NAVI vs FaZe), Pistolas R1/R13 y Save AWP.",
-        "MatchRoom V3 e Competição: Detecção ao vivo de Clutches 1v3/1v4, Aces, Ninja Defuses e Eco Wins com badges, SFX, Top 3 Highlights automáticos e clipes virais; impacto da Team Chemistry nos rounds; Clássicos Históricos por era (NiP vs FNATIC, NAVI vs FaZe), Pistols R1/R13 e Save AWP.",
-        "MatchRoom V3 и Турниры: Живое определение клатчей 1v3/1v4, эйсов, ниндзя-дефьюзов и эко-раундов (бейджи, SFX, авто Топ-3 хайлайта и виральные посты); влияние Team Chemistry на раунд; Исторические дерби по эпохам (NiP vs FNATIC, NAVI vs FaZe) и пистолетки R1/R13.",
-        "MatchRoom V3 & Wettkampf: Live-Erkennung von 1v3/1v4-Clutches, Aces, Ninja Defuses & Eco-Wins (Badges, Arena-SFX, Auto-Highlights & virale Clips); Runden-Einfluss der Team Chemistry; Historische Ära-Derbys (NiP vs FNATIC, NAVI vs FaZe), Pistol-Runden & Save AWP."
+        "Major Live Bracket V2, Watch Parties & Collabs Pro : Sélecteur Map Veto (preferredMap), pause tactique inter-maps (+4%) et bandeau Cérémonie Trophée & Médaille MVP au titre Major ; Watch Parties Major/S-Tier (1×/mois) sur YouTubeTab & Collabs Vidéo Pro (25+ affinité) sur RelationsTab.",
+        "Major Live Bracket V2, Watch Parties & Pro Collabs: Map Veto picker (preferredMap), inter-map tactical timeout (+4%) & Champion Trophy/MVP Ceremony banner; monthly Major/S-Tier Watch Parties on YouTubeTab & Pro Video Collabs (25+ affinity) on RelationsTab.",
+        "Major Live Bracket V2, Watch Parties y Collabs Pro: Selector Map Veto, pausa táctica y Ceremonia Trofeo/MVP; Watch Parties mensuales en YouTube y Collabs con Pros (25+ afinidad).",
+        "Major Live Bracket V2, Watch Parties e Collabs Pro: Seletor Map Veto, pausa tática e Cerimônia Troféu/MVP; Watch Parties mensais no YouTube e Collabs com Pros (25+ afinidade).",
+        "Major Live Bracket V2, Watch Party и Коллабы с Про: Выбор карты Veto, тактический таймаут и церемония трофея/MVP; ежемесячные Watch Party на YouTube и коллабы с про (25+ дружбы).",
+        "Major Live Bracket V2, Watch Parties & Pro-Collabs: Map-Veto-Auswahl, taktisches Timeout & Sieger-/MVP-Zeremonie; monatliche Watch Parties & Pro-Video-Collabs (25+ Affinität)."
       ),
       item(
         "new",
-        "HLTV Top 20 Détaillé, Autographes & Souvenirs : Tableau annuel interactif #1–#20 borné à l'ère (pros actifs + Newgens, Rating, MVPs, EVPs, écart vs #1 mondial) ; Stickers Autographes Joueur (Paper/Holo/Gold), Packages Souvenir Playoffs par map Active Duty (CasesTab) & Progression Coin Major (Bronze → Diamant) ; Valve Genuine Pins ($25) & Duel de Poste sans spoiler.",
-        "Detailed HLTV Top 20, Autographs & Souvenirs: Interactive era-bounded #1–#20 yearly ranking (Rating, MVPs, EVPs, delta to #1); Player Autograph Stickers (Paper/Holo/Gold), Map-themed Playoffs Souvenir Packages (CasesTab) & Major Coin Progression (Bronze → Diamond); Valve Genuine Pins ($25) & spoiler-free Role Comparator.",
-        "Top 20 HLTV Detallado, Autógrafos y Souvenirs: Ranking interactivo anual #1–#20 acotado por era (Rating, MVPs, EVPs, brecha vs #1); Stickers Autógrafo del jugador, Paquetes Souvenir de Playoffs y Progreso de Moneda Major (Bronce → Diamante); Genuine Pins ($25) y Duelo por Rol.",
-        "Top 20 HLTV Detalhado, Autógrafos e Souvenirs: Ranking interativo anual #1–#20 por era (Rating, MVPs, EVPs, diferença pro #1); Stickers Autógrafo do jogador, Pacotes Souvenir de Playoffs e Progresso Coin Major (Bronze → Diamante); Genuine Pins ($25) e Duelo por Função.",
-        "Детальный Top 20 HLTV, Автографы и Сувениры: Интерактивный рейтинг #1–#20 по эпохам (Rating, MVP, EVP, отрыв от #1); Именные стикеры-автографы, Сувенирные наборы Плей-офф по картам и Прогресс Монеты Мейджора; Пины Valve ($25) и Дуэль по роли.",
-        "Detailliertes HLTV Top 20, Autogramme & Souvenirs: Interaktive Ära-Top-20-Liste (Rating, MVPs, EVPs, Abstand zu #1); Spieler-Autogramm-Sticker (Paper/Holo/Gold), Playoffs-Souvenir-Pakete & Major-Coin-Fortschritt (Bronze → Diamant); Genuine Pins ($25) & Rollen-Duell."
+        "Carte HLTV PNG V2, Résumé Partageable & Raccourcis MatchRoom : La Carte HLTV PNG affiche désormais CAPITAINE, ATTITUDE, AUTOGRAPHS, PINS et Highlight #1 ; bouton 1-clic Copier Résumé (𝕏 / Discord) dans HoF ; raccourcis clavier [1-4] Buy (Buy/Force/Eco/Save) et [Espace] Tir timing dans MatchRoom.",
+        "HLTV Card V2, Shareable Summary & MatchRoom Keybinds: PNG Career Card now displays CAPTAIN, ATTITUDE, AUTOGRAPHS, PINS & Highlight #1; 1-click Copy Summary (𝕏 / Discord) in HoF; MatchRoom keyboard shortcuts [1-4] Buy & [Space] timing shot.",
+        "Tarjeta HLTV PNG V2, Resumen y Atajos MatchRoom: La tarjeta PNG añade CAPITÁN, ACTITUD, AUTÓGRAFOS, PINS y Highlight #1; botón Copiar Resumen (𝕏 / Discord); atajos [1-4] Buy y [Espacio] disparo.",
+        "Card HLTV PNG V2, Resumo e Atalhos MatchRoom: O card PNG exibe CAPITÃO, ATITUDE, AUTÓGRAFOS, PINS e Highlight #1; botão Copiar Resumo (𝕏 / Discord); atalhos [1-4] Buy e [Espaço] tiro.",
+        "Карточка HLTV PNG V2, Сводка и Клавиши MatchRoom: PNG-карточка показывает КАПИТАН, ATTITUDE, АВТОГРАФЫ, ПИНЫ и Highlight #1; копирование сводки (𝕏 / Discord); клавиши [1-4] Buy и [Пробел] выстрел.",
+        "HLTV-Karte V2, Zusammenfassung & MatchRoom-Shortcuts: PNG-Karte zeigt KAPITÄN, ATTITUDE, AUTOGRAMME, PINS & Highlight #1; 1-Klick-Zusammenfassung kopieren; Tasten [1-4] Buy & [Leertaste] Timing-Schuss."
       ),
       item(
         "new",
-        "UX Mobile, Filtres & Technique : Bandeau rapide mobile 360px–430px sans scroll (Major/Fatigue/Attitude/AP + raccourcis), filtres catégories sur 𝕏 Pulse (compteurs live) & Logs ; migrations v5 F5 sans perte, bundle < 400 Ko, E2E Playwright multi-viewports et verrouillage maintenu sur Difficile / Coach / 5 Défis Carrières.",
-        "Mobile UX, Filters & Tech: Zero-scroll mobile status/action strip (360px–430px), live category counters on 𝕏 Pulse & Log filters; lossless v5 F5 migrations, bundle < 400 KB, multi-viewport Playwright E2E and Hard / Coach / 5 Career Challenges kept locked.",
-        "UX Móvil, Filtros y Técnica: Barra rápida móvil 360px–430px, filtros con contadores en 𝕏 Pulse y Logs; migración v5 F5 sin pérdida, bundle < 400 KB, E2E Playwright y Difícil / Coach / 5 Desafíos bloqueados.",
-        "UX Mobile, Filtros e Técnica: Barra rápida mobile 360px–430px, filtros com contadores no 𝕏 Pulse e Logs; migração v5 F5 sem perdas, bundle < 400 KB, E2E Playwright e Difícil / Coach / 5 Desafios bloqueados.",
-        "Мобильный UX, Фильтры и Техника: Компактная панель 360px–430px, фильтры со счётчиками в 𝕏 Pulse и Логах; миграция v5 F5, бандл < 400 КБ, E2E Playwright и временная блокировка Сложного / Тренера / 5 челленджей.",
-        "Mobile-UX, Filter & Technik: Kompakte 360px–430px Schnellleiste, Kategorie-Zähler auf 𝕏 Pulse & Log-Filter; verlustfreie v5-F5-Migration, Bundle < 400 KB, Playwright-E2E & Schwer / Coach / 5 Challenges vorerst gesperrt."
+        "Team Chemistry 2.0, Dialogues Critiques, MatchRoom V3 & Migrations v6 : Cohésion dynamique, Score d'Attitude & Bench/Kick de Star (+ Rédemption), Drops Gear Signature (fonds vérifiés), Clutches 1v3/1v4 & Aces live, Top 20 HLTV d'ère, Autographes/Souvenirs, migration v6 F5 sans perte, bundle < 400 Ko et verrou maintenu sur Difficile / Coach / 5 Défis Carrières.",
+        "Team Chemistry 2.0, Critical Dialogues, MatchRoom V3 & v6 Migrations: Dynamic chemistry, Attitude Score & Star Bench/Kick (+ Redemption), Signature Gear Drops (funds gated), live 1v3/1v4 Clutches & Aces, era-bounded HLTV Top 20, Autographs/Souvenirs, lossless v6 F5 migration, bundle < 400 KB & Hard / Coach / 5 Career Challenges kept locked.",
+        "Team Chemistry 2.0, Diálogos Críticos, MatchRoom V3 y Migración v6: Química dinámica, Actitud y Bench/Kick de estrella, Drops Signature, Clutches/Aces live, Top 20 HLTV, Autógrafos/Souvenirs, migración v6 F5, bundle < 400 KB y Difícil / Coach / 5 Desafíos bloqueados.",
+        "Team Chemistry 2.0, Diálogos Críticos, MatchRoom V3 e Migração v6: Química dinâmica, Atitude e Bench/Kick de estrela, Drops Signature, Clutches/Aces ao vivo, Top 20 HLTV, Autógrafos/Souvenirs, migração v6 F5, bundle < 400 KB e Difícil / Coach / 5 Desafios bloqueados.",
+        "Team Chemistry 2.0, Критические Диалоги, MatchRoom V3 и Миграция v6: Динамическая химия, Отношение и Бенч/Кик звезды, именной мерч, клатчи/эйсы, Топ-20 HLTV, Автографы/Сувениры, миграция v6, бандл < 400 КБ и блокировка Сложного / Тренера / 5 челленджей.",
+        "Team Chemistry 2.0, Kritische Dialoge, MatchRoom V3 & v6-Migration: Dynamische Chemie, Attitude & Star-Bench/Kick, Signature-Drops, Live-Clutches/Aces, Ära-Top-20, Autogramme/Souvenirs, verlustfreie v6-Migration, Bundle < 400 KB & Schwer / Coach / 5 Challenges gesperrt."
       )
     ]
   },

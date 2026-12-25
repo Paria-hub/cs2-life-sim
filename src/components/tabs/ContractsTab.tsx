@@ -39,6 +39,14 @@ import { respondIncomingOffer } from "../../engine/mentorsAndCraftEngine";
 import { triggerEarlyContractExtension } from "../../engine/coachRosterMgmtEngine";
 import { applyRosterLockOnTransfer, claimFranchisePlayerClause, getMajorRosterLockStatus, runTeamMapScrim } from "../../engine/grandSlamAndCareerProEngine";
 import { getDerbyRivalForTeam, resolveStandInTournament, rollStandInOffer } from "../../engine/standInDerbyPinsEngine";
+import {
+  claimAnnualLoyaltyBonus,
+  executeCaptainRosterMove,
+  getCaptainQuarterKey,
+  playTryoutMatch,
+  requestCaptainCoachChange,
+  startProTryout
+} from "../../engine/captainAndTryoutEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -706,6 +714,17 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 ? `🔒 Transfert verrouillé (${contract.monthsPlayed}/12 mois)`
                 : "🔄 Demander un transfert (Trade)"}
             </button>
+            {contract.monthsPlayed >= 12 && !contract.benched && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                disabled={state.loyaltyBonusYear === state.year}
+                onClick={() => applyEngineAction(claimAnnualLoyaltyBonus(state))}
+              >
+                {state.loyaltyBonusYear === state.year ? "✓ Bonus Fidélité perçu" : "🏅 Bonus Fidélité Annuel"}
+              </button>
+            )}
           </div>
         </div>
       ) : (
@@ -715,6 +734,165 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         </div>
       )}
+
+      {/* LOT DN — Bureau du Capitaine */}
+      {contract && state.captainRank && (() => {
+        const qKey = getCaptainQuarterKey(state.year, state.month);
+        const onCooldown = state.lastCaptainMoveKey === qKey;
+        const moveBlocked = onCooldown || contract.benched || Boolean(state.banType || state.ended);
+        const currentCoach = state.teamCoachName ?? "Coach Titulaire";
+        const nemesisList = state.nemesisNames ?? [];
+        return (
+          <div className="card" style={{ borderLeft: "3px solid var(--gold, #f59e0b)", minWidth: 0 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h3 style={{ margin: 0 }}>🎖️ Bureau du Capitaine</h3>
+                <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
+                  Coach actuel : <strong>{currentCoach}</strong> • Cooldown trimestriel : <strong>{qKey}</strong>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                <span className={`tag ${onCooldown ? "tag-ko" : "tag-ok"}`}>
+                  {onCooldown ? `⏳ Cooldown ${qKey}` : `✅ Action dispo (${qKey})`}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                  disabled={moveBlocked}
+                  onClick={() => applyEngineAction(requestCaptainCoachChange(state))}
+                >
+                  🧠 Changer le Coach
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 8 }}>
+              {contract.teammates.map((mate) => {
+                const backlashRisk = mate.rating >= 1.12 || mate.affinity >= 70;
+                return (
+                  <div key={mate.id} className="schedule-box" style={{ marginBottom: 0, minWidth: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ overflowWrap: "anywhere" }}>{mate.flag} {mate.name}</strong>
+                        <div className="muted" style={{ fontSize: 11.5 }}>
+                          {mate.role} • {mate.rating.toFixed(2)} R • Affinité {mate.affinity}%
+                        </div>
+                      </div>
+                      {backlashRisk && (
+                        <span className="tag tag-ko" style={{ whiteSpace: "normal", maxWidth: "100%" }}>
+                          ⚠️ Risque Backlash
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                        disabled={moveBlocked}
+                        onClick={() => applyEngineAction(executeCaptainRosterMove(state, "kick", mate.id))}
+                      >
+                        Kick
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                        disabled={moveBlocked}
+                        onClick={() => applyEngineAction(executeCaptainRosterMove(state, "trade", mate.id))}
+                      >
+                        Trade
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {nemesisList.length > 0 && (
+              <div style={{ marginTop: 10 }}>
+                <div className="muted" style={{ fontSize: 11.5, marginBottom: 4 }}>Nemesis déclarés</div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {nemesisList.map((name) => (
+                    <span key={name} className="tag tag-ko" style={{ maxWidth: "100%", overflowWrap: "anywhere" }}>
+                      ⚔️ {name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* LOT DJ — Tryouts Pro (3 Matchs) */}
+      {(!state.contract || state.contract.tier >= 2) && (() => {
+        const tryoutTeams = getEraTeams(state.year).filter((t) => t.tier <= 2);
+        const pending = state.pendingTryout;
+        return (
+          <div className="card" style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h3 style={{ margin: 0 }}>🎯 Tryouts Pro (3 Matchs)</h3>
+                <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
+                  Tente un essai T1 (2350+ Elo) ou T2 (1950+ Elo) : 2W/3 &amp; 1.08+ R moy. pour signer (+15% bonus).
+                </div>
+              </div>
+              {pending && (
+                <span className="tag tag-gold">
+                  En cours : {pending.teamName} ({pending.matchesPlayed}/3)
+                </span>
+              )}
+            </div>
+
+            {pending ? (
+              <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--gold, #f59e0b)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                    <TeamLogo teamName={pending.teamName} size={26} year={state.year} />
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ overflowWrap: "anywhere" }}>{pending.country} {pending.teamName} (Tier {pending.tier})</strong>
+                      <div className="muted" style={{ fontSize: 11.5 }}>
+                        Bilan : {pending.wins}W / {pending.matchesPlayed} matchs • Moy. :{" "}
+                        {pending.matchesPlayed > 0 ? (pending.ratingSum / pending.matchesPlayed).toFixed(2) : "—"} R
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                    disabled={state.ap < 1 || Boolean(state.banType || state.ended)}
+                    onClick={() => applyEngineAction(playTryoutMatch(state))}
+                  >
+                    ▶ Jouer Match Tryout ({pending.matchesPlayed}/3)
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {tryoutTeams.slice(0, 12).map((team) => {
+                  const minElo = team.tier === 1 ? 2350 : 1950;
+                  const locked = state.elo < minElo || Boolean(state.banType || state.ended);
+                  return (
+                    <button
+                      key={team.name}
+                      type="button"
+                      className={`btn btn-sm ${locked ? "" : "btn-primary"}`}
+                      style={{ whiteSpace: "normal", maxWidth: "100%" }}
+                      disabled={locked}
+                      onClick={() => applyEngineAction(startProTryout(state, team.name))}
+                    >
+                      {team.country} {team.name} (T{team.tier}{locked ? ` • ${minElo} Elo` : ""})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* LOT CZ — Drop Merch Signature */}
       {(() => {

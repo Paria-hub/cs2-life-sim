@@ -11,6 +11,7 @@ import {
 } from "../../engine/socialEngine";
 import { setSuperDuoPartner } from "../../engine/tacticsAndMediaEngine";
 import { MENTOR_DEFS, trainWithMentor } from "../../engine/mentorsAndCraftEngine";
+import { runProVideoCollab } from "../../engine/captainAndTryoutEngine";
 import { ProPortrait } from "../ProPortrait";
 import { resolvePlayerEraState } from "../../data/teamHistory";
 import { clamp, formatMoney, formatStars, getMarketValueByStars, getPlayerStars } from "../../engine/utils";
@@ -206,15 +207,33 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                       {isLocked ? (
                         <span className="tag">🔒 Verrouillé</span>
-                      ) : onCooldown ? (
-                        <span className="tag tag-gold">⏳ Cooldown (mois)</span>
                       ) : (
                         <>
-                          <button className="btn btn-sm" disabled={disabled} onClick={() => interactPro(p.id, p.name, "duo")}>
-                            🤝 Duo (-1 AP)
-                          </button>
-                          <button className="btn btn-danger btn-sm" disabled={disabled} onClick={() => interactPro(p.id, p.name, "clash")}>
-                            🔥 Clash X (-1 AP)
+                          {onCooldown ? (
+                            <span className="tag tag-gold">⏳ Cooldown (mois)</span>
+                          ) : (
+                            <>
+                              <button className="btn btn-sm" disabled={disabled} onClick={() => interactPro(p.id, p.name, "duo")}>
+                                🤝 Duo (-1 AP)
+                              </button>
+                              <button className="btn btn-danger btn-sm" disabled={disabled} onClick={() => interactPro(p.id, p.name, "clash")}>
+                                🔥 Clash X (-1 AP)
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            disabled={(affinities[p.id] ?? 0) < 25 || onCooldown || state.ap < 1}
+                            title="25+ affinité requise • 1x/mois • -1 AP"
+                            onClick={() => {
+                              const res = runProVideoCollab(state, p.id, p.name);
+                              if (!res.ok) { notify(res.msg); return; }
+                              onUpdate(res.next, res.msg);
+                              notify(res.msg);
+                            }}
+                          >
+                            🎬 Collab
                           </button>
                         </>
                       )}

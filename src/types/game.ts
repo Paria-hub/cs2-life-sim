@@ -385,6 +385,22 @@ export interface PlayerState {
   } | null;
   playerAutographs?: Array<{ id: string; majorName: string; year: number; rarity: "Paper" | "Holo" | "Gold"; value: number }>;
   souvenirTokens?: number;
+  pendingTryout?: {
+    teamName: string;
+    tier: 1 | 2;
+    country: string;
+    baseSalary: number;
+    matchesPlayed: number;
+    wins: number;
+    ratingSum: number;
+    monthKey: string;
+  } | null;
+  loyaltyBonusYear?: number;
+  watchPartyMonthKey?: string;
+  lastCaptainMoveKey?: string;
+  captainMovesCount?: number;
+  nemesisNames?: string[];
+  teamCoachName?: string;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";
@@ -620,5 +636,6 @@ export interface MajorBracketState {
   champion: boolean;
   mvpEarned: boolean;
   evpEarned: boolean;
+  timeoutUsed?: boolean;
   matches: MajorBracketMatch[];
 }

@@ -68,6 +68,17 @@ import {
   tickOrgMonthlyPayroll
 } from "./orgOwnerEngine";
 import { ACHIEVEMENT_DEFS, syncAchievements } from "./achievementsEngine";
+import {
+  buildShareableCareerSummary,
+  claimAnnualLoyaltyBonus,
+  executeCaptainRosterMove,
+  getCaptainQuarterKey,
+  hostMajorWatchParty,
+  playTryoutMatch,
+  requestCaptainCoachChange,
+  runProVideoCollab,
+  startProTryout
+} from "./captainAndTryoutEngine";
 import { playNextMajorBracketMatch, startMajorBracket } from "./majorBracketEngine";
 import { equipLoadoutSkin, executeTradeUpContract, rollSkinMetadata } from "./skinsEngine";
 import { signExclusiveStreamDeal, trainStratbookEntry } from "./tacticsAndMediaEngine";
@@ -2442,14 +2453,121 @@ describe("QA Red-Team Regression Guards", () => {
     expect(cashOpenedSum).toBeLessThan(100 * 45);
     expect(getMajorCoinProgress({ ...souvDrop.next, majorsWon: 3, pickemMedals: [{ year: 2026, medal: "Or" }] }).tier).toBe("Diamant");
 
-    // F5 v5 round-trip + v4 -> v5 migration check
+    // F5 v5 round-trip + v4 -> v6 migration check
     saveToSlot(2, souvDrop.next);
     const loadedV5 = loadFromSlot(2)!;
-    expect(loadedV5.schemaVersion).toBe(5);
+    expect(loadedV5.schemaVersion).toBe(6);
     expect(loadedV5.signatureDrop?.itemName).toContain("StarTop");
     expect(loadedV5.playerAutographs).toHaveLength(1);
     const migratedV4 = migrateRawSaveRecord({ schemaVersion: 4, name: "OldV4" });
-    expect(migratedV4.schemaVersion).toBe(5);
+    expect(migratedV4.schemaVersion).toBe(6);
     expect(migratedV4.attitudeScore).toBe(78);
+  });
+
+  it("Lots DI-DO (r59): Captain Power kick/trade/coach backlash, Tryouts, Loyalty, Watch Party, Collabs, BO3 Veto & v6 migration", () => {
+    const base = createNewCareer({ name: "CapStar", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const proCap: PlayerState = {
+      ...base,
+      ap: 6,
+      money: 1500,
+      elo: 2650,
+      matchesPlayed: 24,
+      ratingSum: 29.0,
+      attitudeScore: 84,
+      captainRank: true,
+      majorsWon: 1,
+      mvps: 2,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 5000, yearsTotal: 1,
+        monthsLeft: 6, monthsPlayed: 14, matchesInTeam: 24, trust: 65, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "m_low", name: "Anchor", flag: "🇫🇷", role: "Support", age: 26, affinity: 50, rating: 1.01 },
+          { id: "m_star", name: "ropz", flag: "🇪🇪", role: "Lurker", age: 26, affinity: 82, rating: 1.21 },
+          { id: "m_3", name: "flameZ", flag: "🇮🇱", role: "Entry", age: 23, affinity: 75, rating: 1.14 },
+          { id: "m_4", name: "mezii", flag: "🇬🇧", role: "Support", age: 27, affinity: 68, rating: 1.07 }
+        ]
+      }
+    };
+
+    // LOT DN: Smart kick/trade boosts trust & enforces quarterly cooldown
+    const goodMove = executeCaptainRosterMove(proCap, "trade", "m_low");
+    expect(goodMove.ok).toBe(true);
+    expect(goodMove.badMove).toBe(false);
+    expect(goodMove.next.contract?.trust).toBeGreaterThan(proCap.contract!.trust);
+    expect(goodMove.next.lastCaptainMoveKey).toBe(getCaptainQuarterKey(proCap.year, proCap.month));
+    expect(executeCaptainRosterMove(goodMove.next, "kick", "m_star").ok).toBe(false); // quarterly cooldown
+
+    // LOT DN: Bad move (kicking star 1.21 R / 82 affinity) triggers backlash, nemesis, captain strip & GM crisis dialogue
+    const badMove = executeCaptainRosterMove({ ...proCap, lastCaptainMoveKey: undefined }, "kick", "m_star");
+    expect(badMove.ok).toBe(true);
+    expect(badMove.badMove).toBe(true);
+    expect(badMove.next.nemesisNames).toContain("ropz");
+    expect(badMove.next.captainRank).toBe(false); // trust 65 - 18 = 47 < 52
+    expect(badMove.next.pendingCriticalDialogue?.choices.some((c) => c.id === "blame_others")).toBe(true);
+
+    // LOT DN: Captain coach change backlash on healthy team
+    const coachMove = requestCaptainCoachChange({ ...proCap, lastCaptainMoveKey: undefined });
+    expect(coachMove.ok).toBe(true);
+    expect(coachMove.badMove).toBe(true);
+    expect(coachMove.next.teamCoachName).toBeDefined();
+
+    // LOT DJ: Annual loyalty bonus (12+ months, 1x/year)
+    const loyal = claimAnnualLoyaltyBonus(proCap);
+    expect(loyal.ok).toBe(true);
+    expect(loyal.next.contract?.salary).toBe(Math.round(5000 * 1.04));
+    expect(claimAnnualLoyaltyBonus(loyal.next).ok).toBe(false);
+
+    // LOT DJ: Pro Tryout (3 matches -> +15% salary bonus on success)
+    const freeAgent: PlayerState = { ...base, ap: 6, elo: 2500, contract: null, attitudeScore: 80 };
+    const started = startProTryout(freeAgent, "Team Vitality");
+    expect(started.ok).toBe(true);
+    const m1 = playTryoutMatch(started.next, () => 0.1);
+    const m2 = playTryoutMatch(m1.next, () => 0.1);
+    const m3 = playTryoutMatch(m2.next, () => 0.1);
+    expect(m3.finished).toBe(true);
+    expect(m3.signed).toBe(true);
+    expect(m3.next.contract?.teamName).toBe("Team Vitality");
+    expect(m3.next.contract?.salary).toBe(Math.round(started.next.pendingTryout!.baseSalary * 1.15));
+
+    // LOT DK: Watch Party (1x/month) & Pro Video Collab
+    const wp = hostMajorWatchParty(m3.next, () => 0.4);
+    expect(wp.ok).toBe(true);
+    expect(hostMajorWatchParty(wp.next, () => 0.4).ok).toBe(false);
+    const collabReady: PlayerState = {
+      ...wp.next,
+      ap: 3,
+      affinities: { zywoo: 40 },
+      metPros: { zywoo: { metAt: "01/01/2026", source: "lan" } }
+    };
+    const collab = runProVideoCollab(collabReady, "zywoo", "ZywOo");
+    expect(collab.ok).toBe(true);
+    expect(collab.next.ytSubs).toBeGreaterThan(collabReady.ytSubs);
+    expect(runProVideoCollab(collab.next, "zywoo", "ZywOo").ok).toBe(false); // monthly cooldown
+
+    // LOT DL: Shareable career summary text
+    const summary = buildShareableCareerSummary(proCap);
+    expect(summary).toContain("CapStar");
+    expect(summary).toContain("CAPITAINE");
+
+    // LOT DI: Major Live Bracket V2 accepts preferredMap & tacticalTimeout
+    const bracketStart = startMajorBracket(proCap, "CS Major 2026");
+    if (bracketStart.ok) {
+      const bm = playNextMajorBracketMatch(bracketStart.next, undefined, { preferredMap: "Mirage", tacticalTimeout: true });
+      expect(bm.ok).toBe(true);
+      expect(bm.next.activeMajorBracket?.timeoutUsed).toBe(true);
+      expect(bm.next.activeMajorBracket?.matches.at(-1)?.roundLabel).toContain("Mirage");
+    }
+
+    // LOT DO: v5 -> v6 migration & F5 round-trip
+    saveToSlot(2, badMove.next);
+    const reloadedV6 = loadFromSlot(2)!;
+    expect(reloadedV6.schemaVersion).toBe(6);
+    expect(reloadedV6.nemesisNames).toContain("ropz");
+    expect(reloadedV6.captainMovesCount).toBe(1);
+    const migratedV5 = migrateRawSaveRecord({ schemaVersion: 5, name: "OldV5" });
+    expect(migratedV5.schemaVersion).toBe(6);
+    expect(migratedV5.nemesisNames).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { getEraTeams } from "../data/gameData";
-import { getMatchRulesForDate } from "../data/mapPoolsByEra";
+import { getActiveMapPoolForDate, getMatchRulesForDate } from "../data/mapPoolsByEra";
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "./grandSlamAndCareerProEngine";
 import { grantMajorSticker } from "./proCareerEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
@@ -75,7 +75,8 @@ export function startMajorBracket(state: PlayerState, majorName: string): { ok: 
 
 export function playNextMajorBracketMatch(
   state: PlayerState,
-  customRng?: () => number
+  customRng?: () => number,
+  opts?: { preferredMap?: string; tacticalTimeout?: boolean }
 ): { ok: boolean; next: PlayerState; match?: MajorBracketMatch; reason?: string } {
   const br = state.activeMajorBracket;
   if (!br || br.stage === "done") return { ok: false, next: state, reason: "Aucun match de bracket actif." };
@@ -87,12 +88,17 @@ export function playNextMajorBracketMatch(
   const opp = pool[randIntWithRng(rng, 0, Math.max(0, pool.length - 1))]?.name ?? "Top Rival";
 
   const rules = getMatchRulesForDate(state.year, state.month);
+  const mapPool = getActiveMapPoolForDate(state.year, state.month);
+  const pickedMap = opts?.preferredMap?.trim() || mapPool[randIntWithRng(rng, 0, Math.max(0, mapPool.length - 1))] || "";
+  const mapBonus = opts?.preferredMap?.trim() ? 0.03 : 0;
+  const applyTimeout = Boolean(opts?.tacticalTimeout && !br.timeoutUsed);
+  const timeoutBonus = applyTimeout ? 0.04 : 0;
   const regTarget = rules.roundsToWin - 1;
   const stratBonus = (state.stratbook?.reduce((s, st) => s + st.level, 0) ?? 0) * 0.008;
   const duoBonus = state.duoPartnerId ? 0.03 : 0;
   const careerR = getCareerRating(state);
   const winProb = clamp(
-    0.44 + (careerR - 1.0) * 0.35 + (state.pracLevel - 40) * 0.002 + stratBonus + duoBonus - state.tiltLevel * 0.002,
+    0.44 + (careerR - 1.0) * 0.35 + (state.pracLevel - 40) * 0.002 + stratBonus + duoBonus + mapBonus + timeoutBonus - state.tiltLevel * 0.002,
     0.22,
     0.84
   );
@@ -107,7 +113,7 @@ export function playNextMajorBracketMatch(
   const kast = Math.round(clamp(rating * 66 + randIntWithRng(rng, -4, 6), 52, 89));
   const clutches = sim.won ? randIntWithRng(rng, 0, 3) : randIntWithRng(rng, 0, 1);
 
-  const roundLabel =
+  const baseRoundLabel =
     br.stage === "swiss"
       ? `Swiss ${br.swissWins}-${br.swissLosses}`
       : br.stage === "qf"
@@ -117,6 +123,11 @@ export function playNextMajorBracketMatch(
           : state.year >= 2024
             ? "Grand Final (BO5)"
             : "Grand Final (BO3)";
+  const roundLabel = pickedMap
+    ? baseRoundLabel.endsWith(")")
+      ? `${baseRoundLabel.slice(0, -1)} • ${pickedMap})`
+      : `${baseRoundLabel} (${pickedMap})`
+    : baseRoundLabel;
 
   const match: MajorBracketMatch = {
     roundLabel,
@@ -177,6 +188,7 @@ export function playNextMajorBracketMatch(
     champion,
     mvpEarned,
     evpEarned,
+    timeoutUsed: Boolean(br.timeoutUsed || applyTimeout),
     matches
   };
 

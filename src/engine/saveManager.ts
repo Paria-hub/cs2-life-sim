@@ -6,7 +6,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -157,6 +157,16 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
       souvenirTokens: typeof raw.souvenirTokens === "number" ? raw.souvenirTokens : 0,
       playerAutographs: Array.isArray(raw.playerAutographs) ? raw.playerAutographs : [],
       schemaVersion: 5
+    })
+  },
+  {
+    fromVersion: 5,
+    toVersion: 6,
+    migrate: (raw) => ({
+      ...raw,
+      captainMovesCount: typeof raw.captainMovesCount === "number" ? raw.captainMovesCount : 0,
+      nemesisNames: Array.isArray(raw.nemesisNames) ? raw.nemesisNames : [],
+      schemaVersion: 6
     })
   }
 ];
@@ -893,6 +903,33 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
           }))
       : undefined,
     souvenirTokens: typeof raw.souvenirTokens === "number" ? safeInt(raw.souvenirTokens, 0, 0, 200) : 0,
+    pendingTryout:
+      raw.pendingTryout && typeof raw.pendingTryout === "object" && !Array.isArray(raw.pendingTryout)
+        ? (() => {
+            const tr = raw.pendingTryout as Record<string, unknown>;
+            return {
+              teamName: safeStr(tr.teamName, "Team", 40),
+              tier: (tr.tier === 1 ? 1 : 2) as 1 | 2,
+              country: safeStr(tr.country, "🇪🇺", 12),
+              baseSalary: safeInt(tr.baseSalary, 1500, 300, 30000),
+              matchesPlayed: safeInt(tr.matchesPlayed, 0, 0, 3),
+              wins: safeInt(tr.wins, 0, 0, 3),
+              ratingSum: safeNum(tr.ratingSum, 0, 0, 12),
+              monthKey: safeStr(tr.monthKey, "", 12)
+            };
+          })()
+        : null,
+    loyaltyBonusYear: typeof raw.loyaltyBonusYear === "number" ? safeInt(raw.loyaltyBonusYear, 2013, 2013, 2100) : undefined,
+    watchPartyMonthKey: typeof raw.watchPartyMonthKey === "string" ? raw.watchPartyMonthKey.slice(0, 12) : undefined,
+    lastCaptainMoveKey: typeof raw.lastCaptainMoveKey === "string" ? raw.lastCaptainMoveKey.slice(0, 12) : undefined,
+    captainMovesCount: typeof raw.captainMovesCount === "number" ? safeInt(raw.captainMovesCount, 0, 0, 200) : 0,
+    nemesisNames: Array.isArray(raw.nemesisNames)
+      ? (raw.nemesisNames as unknown[])
+          .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+          .slice(0, 12)
+          .map((n) => n.slice(0, 36))
+      : [],
+    teamCoachName: typeof raw.teamCoachName === "string" ? raw.teamCoachName.slice(0, 40) : undefined,
     lastMatchTrace:
       raw.lastMatchTrace && typeof raw.lastMatchTrace === "object" && !Array.isArray(raw.lastMatchTrace)
         ? (() => {

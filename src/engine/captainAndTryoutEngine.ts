@@ -1,0 +1,504 @@
+import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
+import { getTeamRosterForYear } from "../data/rostersByEra";
+import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
+import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
+import { appendSocialPosts } from "./socialFeedEngine";
+import { clamp, formatMoney, getCareerRating } from "./utils";
+import type { PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
+
+// ── LOT DN — Captain Power: Kick/Trade Teammates & Coach + Backlash ──────────
+export function getCaptainQuarterKey(year: number, month: number): string {
+  return `${year}-Q${Math.floor(month / 3) + 1}`;
+}
+
+function buildReplacementCandidate(
+  state: PlayerState,
+  targetRole: RoleId,
+  existingNames: Set<string>,
+  rng: () => number
+): { mate: Teammate; isInternational: boolean } {
+  const eraTeams = getEraTeams(state.year).filter((t) => t.name !== state.contract?.teamName);
+  const candidates: Array<{ name: string; flag: string; role: RoleId; rating: number; country: string }> = [];
+  for (const t of eraTeams) {
+    const roster = getTeamRosterForYear(t.name, state.year) ?? [];
+    for (const m of roster) {
+      if (!existingNames.has(m.name.toLowerCase())) {
+        candidates.push({ name: m.name, flag: m.flag, role: m.role, rating: m.rating, country: t.country });
+      }
+    }
+  }
+  const roleMatches = candidates.filter((c) => c.role === targetRole);
+  const pool = roleMatches.length > 0 ? roleMatches : candidates;
+  const picked = pool[randIntWithRng(rng, 0, Math.max(0, pool.length - 1))];
+  if (!picked) {
+    return {
+      mate: {
+        id: `cap_rec_${state.year}_${state.month}`,
+        name: "Rookie Prospect",
+        flag: state.originFlag,
+        role: targetRole,
+        age: 19,
+        affinity: 62,
+        rating: 1.07
+      },
+      isInternational: false
+    };
+  }
+  return {
+    mate: {
+      id: `cap_rec_${picked.name.toLowerCase().replace(/[^a-z0-9]/g, "")}_${state.year}`,
+      name: picked.name,
+      flag: picked.flag,
+      role: picked.role,
+      age: randIntWithRng(rng, 19, 27),
+      affinity: 60,
+      rating: clamp(Number(picked.rating.toFixed(2)), 0.94, 1.32)
+    },
+    isInternational: picked.flag !== state.originFlag && picked.country !== state.contract?.country
+  };
+}
+
+function buildBoardCrisisDialogue(
+  state: PlayerState,
+  actionDesc: string,
+  reason: string
+): NonNullable<PlayerState["pendingCriticalDialogue"]> {
+  return {
+    id: `cap_crisis_${state.year}_${state.month}_${state.captainMovesCount ?? 0}`,
+    speaker: "Direction & GM",
+    title: "⚠️ Crise du Brassard de Capitaine",
+    prompt: `Ton move (${actionDesc}) est très critiqué : ${reason}. Le board menace de te retirer le capitanat — comment réagis-tu ?`,
+    kind: "ultimatum",
+    choices: [
+      {
+        id: "own_mistake",
+        label: "Assumer mon erreur et m'excuser devant le 5",
+        tone: "leader",
+        attitudeDelta: 8,
+        chemDelta: 5,
+        trustDelta: 4,
+        repDelta: 0,
+        summary: "Le brassard passe en sursis, mais ta place dans l'équipe est sauvée."
+      },
+      {
+        id: "blame_others",
+        label: "« Ils n'avaient qu'à suivre mes calls »",
+        tone: "toxic",
+        attitudeDelta: -20,
+        chemDelta: -12,
+        trustDelta: -22,
+        repDelta: -6,
+        summary: "La direction explose : risque immédiat de Bench ou Kick (Mutiny) !"
+      }
+    ]
+  };
+}
+
+export function executeCaptainRosterMove(
+  state: PlayerState,
+  mode: "kick" | "trade",
+  teammateId: string
+): { ok: boolean; next: PlayerState; badMove?: boolean; msg: string } {
+  const contract = state.contract;
+  if (!contract || !state.captainRank) {
+    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour décider du roster." };
+  }
+  if (contract.benched || state.banType || state.ended) {
+    return { ok: false, next: state, msg: "Indisponible tant que tu es sur le banc ou banni." };
+  }
+  const qKey = getCaptainQuarterKey(state.year, state.month);
+  if (state.lastCaptainMoveKey === qKey) {
+    return { ok: false, next: state, msg: `Cooldown : 1 décision de roster max par trimestre (${qKey}).` };
+  }
+  const target = contract.teammates.find((m) => m.id === teammateId);
+  if (!target) return { ok: false, next: state, msg: "Coéquipier introuvable." };
+
+  const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 23 + (state.captainMovesCount ?? 0) * 11);
+  const existingNames = new Set([state.name.toLowerCase(), ...contract.teammates.map((m) => m.name.toLowerCase())]);
+  const replacement = buildReplacementCandidate(state, target.role, existingNames, rng);
+  const nextMates = contract.teammates.map((m) => (m.id === teammateId ? replacement.mate : m));
+
+  const isBadMove = target.rating >= 1.12 || target.affinity >= 70;
+  const dateStr = `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`;
+  const moveLabel = mode === "kick" ? `Kick ${target.name}` : `Trade ${target.name} ↔ ${replacement.mate.name}`;
+
+  const post: SocialPost = {
+    id: `cap-move-${state.year}-${state.month}-${state.captainMovesCount ?? 0}-${state.fans}`,
+    author: isBadMove ? "OverDrive" : "HLTV Confirmed",
+    handle: isBadMove ? "@ABOverDrive" : "@HLTVorg",
+    role: isBadMove ? "insider" : "journalist",
+    verified: true,
+    category: isBadMove ? "drama" : "mercato",
+    text: isBadMove
+      ? `🔥 DRAMA : Le capitaine ${state.name} force le ${moveLabel} malgré ${target.rating.toFixed(2)} R — le vestiaire de ${contract.teamName} est choqué !`
+      : `🔄 ROSTER : ${state.name} valide le ${moveLabel} chez ${contract.teamName} pour relancer la synergie du 5.`,
+    likes: isBadMove ? 2450 : 980,
+    retweets: isBadMove ? 610 : 190,
+    date: dateStr
+  };
+
+  const dm = {
+    id: `nem_${target.name}_${state.year}_${state.month}`,
+    name: target.name,
+    teamName: "Agent Libre",
+    stars: Math.min(5, Math.max(2, Math.round(target.rating * 3.5))),
+    text: isBadMove
+      ? `Tu m'as trahi malgré mes ${target.rating.toFixed(2)} R. On se recroisera sur le serveur.`
+      : `Ok, bon vent avec ${replacement.mate.name}. Je retiens le move.`,
+    resolved: false
+  };
+
+  const nextNemesis = [target.name, ...(state.nemesisNames ?? []).filter((n) => n !== target.name)].slice(0, 12);
+  const trustDelta = isBadMove ? -18 : 6;
+  const attDelta = isBadMove ? -14 : 2;
+  const repDelta = isBadMove ? -5 : 2;
+  const stripCaptain = isBadMove && contract.trust + trustDelta < 52;
+  const barrierAdd = replacement.isInternational ? 1 : 0;
+
+  const adjustedMates = nextMates.map((m) =>
+    m.id === replacement.mate.id
+      ? m
+      : { ...m, affinity: clamp(m.affinity + (isBadMove ? -10 : 5), 0, 100) }
+  );
+
+  const nextState: PlayerState = {
+    ...state,
+    rngStep: (state.rngStep ?? 0) + 1,
+    lastCaptainMoveKey: qKey,
+    captainMovesCount: (state.captainMovesCount ?? 0) + 1,
+    nemesisNames: nextNemesis,
+    rivalDMs: [dm, ...state.rivalDMs].slice(0, 20),
+    socialFeed: appendSocialPosts(state.socialFeed, [post]),
+    languageBarrierMonths: (state.languageBarrierMonths ?? 0) + barrierAdd,
+    attitudeScore: clamp((state.attitudeScore ?? 78) + attDelta, 0, 100),
+    captainRank: stripCaptain ? false : state.captainRank,
+    pendingCriticalDialogue: isBadMove
+      ? buildBoardCrisisDialogue(state, moveLabel, `${target.name} avait ${target.rating.toFixed(2)} R et une forte entente avec le 5`)
+      : state.pendingCriticalDialogue,
+    stats: { ...state.stats, rep: clamp(state.stats.rep + repDelta, 0, 100) },
+    contract: {
+      ...contract,
+      trust: clamp(contract.trust + trustDelta, 0, 100),
+      teammates: adjustedMates
+    }
+  };
+
+  return {
+    ok: true,
+    badMove: isBadMove,
+    next: nextState,
+    msg: isBadMove
+      ? `⚠️ ${moveLabel} contesté ! Malus Trust/Chimie/Attitude, ${target.name} devient Némésis${stripCaptain ? " et le brassard est retiré" : ""} !`
+      : `✅ ${moveLabel} approuvé (+6 Trust, +5% synergie 5 majeur) !`
+  };
+}
+
+export function requestCaptainCoachChange(state: PlayerState): { ok: boolean; next: PlayerState; badMove?: boolean; msg: string } {
+  const contract = state.contract;
+  if (!contract || !state.captainRank) {
+    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour demander un changement de Coach." };
+  }
+  if (contract.benched || state.banType || state.ended) {
+    return { ok: false, next: state, msg: "Action impossible sur le banc." };
+  }
+  const qKey = getCaptainQuarterKey(state.year, state.month);
+  if (state.lastCaptainMoveKey === qKey) {
+    return { ok: false, next: state, msg: `Cooldown : 1 décision de roster max par trimestre (${qKey}).` };
+  }
+
+  const chem = computeTeamChemistryV2(state).score;
+  const isBadMove = contract.trust >= 60 && chem >= 62;
+  const coachPool = ["XTQZZZ", "B1ad3", "karrigan (Coach)", "zonic", "sAw", "ash", "SYCRONE", "hally"];
+  const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year + state.month);
+  const newCoach = coachPool.filter((c) => c !== state.teamCoachName)[randIntWithRng(rng, 0, coachPool.length - 2)] ?? "New Head Coach";
+  const stripCaptain = isBadMove && contract.trust < 72;
+
+  const post: SocialPost = {
+    id: `cap-coach-${state.year}-${state.month}-${state.fans}`,
+    author: "HLTV Confirmed",
+    handle: "@HLTVorg",
+    role: "journalist",
+    verified: true,
+    category: isBadMove ? "drama" : "mercato",
+    text: isBadMove
+      ? `🚨 SHOCK : ${state.name} réclame le départ du Coach de ${contract.teamName} malgré des résultats solides !`
+      : `🧠 STAFF : ${contract.teamName} écoute son capitaine ${state.name} et recrute ${newCoach}.`,
+    likes: isBadMove ? 1850 : 790,
+    retweets: isBadMove ? 410 : 120,
+    date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+  };
+
+  return {
+    ok: true,
+    badMove: isBadMove,
+    next: {
+      ...state,
+      rngStep: (state.rngStep ?? 0) + 1,
+      teamCoachName: newCoach,
+      lastCaptainMoveKey: qKey,
+      captainMovesCount: (state.captainMovesCount ?? 0) + 1,
+      captainRank: stripCaptain ? false : state.captainRank,
+      attitudeScore: clamp((state.attitudeScore ?? 78) + (isBadMove ? -12 : 4), 0, 100),
+      socialFeed: appendSocialPosts(state.socialFeed, [post]),
+      pendingCriticalDialogue: isBadMove
+        ? buildBoardCrisisDialogue(state, `Kick Coach → ${newCoach}`, "le Coach affichait de bons résultats avec le groupe")
+        : state.pendingCriticalDialogue,
+      contract: {
+        ...contract,
+        trust: clamp(contract.trust + (isBadMove ? -16 : 5), 0, 100),
+        teammates: contract.teammates.map((m) => ({ ...m, affinity: clamp(m.affinity + (isBadMove ? -7 : 5), 0, 100) }))
+      }
+    },
+    msg: isBadMove
+      ? `⚠️ Changement de Coach contesté (${newCoach}) : malus direction & vestiaire${stripCaptain ? ", brassard retiré" : ""} !`
+      : `🧠 Nouveau Coach recruté (${newCoach}) : le vestiaire salue ton call !`
+  };
+}
+
+// ── LOT DJ — Pro Tryout (3 Matches) & Annual Loyalty Bonus ───────────────────
+export function startProTryout(
+  state: PlayerState,
+  teamName: string
+): { ok: boolean; next: PlayerState; msg: string } {
+  if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée." };
+  if (state.pendingTryout) return { ok: false, next: state, msg: "Un Tryout est déjà en cours !" };
+  if (state.contract && state.contract.tier === 1) {
+    return { ok: false, next: state, msg: "Déjà sous contrat Tier 1 !" };
+  }
+  const team = getEraTeams(state.year).find((t) => t.name === teamName && t.tier <= 2);
+  if (!team) return { ok: false, next: state, msg: "Équipe T1/T2 introuvable pour cette ère." };
+  const minElo = team.tier === 1 ? 2350 : 1950;
+  if (state.elo < minElo) return { ok: false, next: state, msg: `${minElo}+ Elo requis pour un Tryout ${team.name}.` };
+
+  const rule = TIER_CONTRACT_RULES[team.tier];
+  const baseSalary = Math.round((rule.salaryRange[0] + rule.salaryRange[1]) * 0.5);
+  return {
+    ok: true,
+    next: {
+      ...state,
+      pendingTryout: {
+        teamName: team.name,
+        tier: team.tier as 1 | 2,
+        country: team.country,
+        baseSalary,
+        matchesPlayed: 0,
+        wins: 0,
+        ratingSum: 0,
+        monthKey: `${state.year}-${String(state.month + 1).padStart(2, "0")}`
+      }
+    },
+    msg: `🎯 Tryout 3 matchs lancé avec ${team.name} !`
+  };
+}
+
+export function playTryoutMatch(
+  state: PlayerState,
+  customRng?: () => number
+): { ok: boolean; next: PlayerState; finished: boolean; signed: boolean; msg: string } {
+  const tr = state.pendingTryout;
+  if (!tr) return { ok: false, next: state, finished: false, signed: false, msg: "Aucun Tryout actif." };
+  if (state.ap < 1) return { ok: false, next: state, finished: false, signed: false, msg: "1 AP requis." };
+
+  const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + tr.matchesPlayed * 13 + state.month);
+  const winProb = clamp(0.45 + (getCareerRating(state) - 1.0) * 0.35 + (state.stats.aim - 60) * 0.003, 0.25, 0.85);
+  const won = rng() < winProb;
+  const rating = Number((won ? 1.08 + rng() * 0.32 : 0.82 + rng() * 0.24).toFixed(2));
+  const played = tr.matchesPlayed + 1;
+  const wins = tr.wins + (won ? 1 : 0);
+  const ratingSum = Number((tr.ratingSum + rating).toFixed(2));
+
+  if (played < 3) {
+    return {
+      ok: true,
+      finished: false,
+      signed: false,
+      next: {
+        ...state,
+        ap: state.ap - 1,
+        rngStep: (state.rngStep ?? 0) + 1,
+        pendingTryout: { ...tr, matchesPlayed: played, wins, ratingSum }
+      },
+      msg: `Tryout ${tr.teamName} (${played}/3) : ${won ? "✅ Victoire" : "❌ Défaite"} • ${rating.toFixed(2)} R`
+    };
+  }
+
+  const avgR = ratingSum / 3;
+  const signed = avgR >= 1.08 && wins >= 2 && (state.attitudeScore ?? 78) >= 55;
+  if (!signed) {
+    return {
+      ok: true,
+      finished: true,
+      signed: false,
+      next: {
+        ...state,
+        ap: state.ap - 1,
+        rngStep: (state.rngStep ?? 0) + 1,
+        pendingTryout: null
+      },
+      msg: `Tryout ${tr.teamName} non concluant (${wins}W/3, ${avgR.toFixed(2)} R moy.) — continue le grind !`
+    };
+  }
+
+  const roster = getTeamRosterForYear(tr.teamName, state.year) ?? [];
+  const salary = Math.round(tr.baseSalary * 1.15);
+  const mates: Teammate[] =
+    roster.length >= 4
+      ? roster.slice(0, 4).map((p, idx) => ({
+          id: `try_${tr.teamName.slice(0, 3)}_${idx}`,
+          name: p.name,
+          flag: p.flag,
+          role: p.role,
+          age: randIntWithRng(rng, 19, 27),
+          affinity: 68,
+          rating: p.rating
+        }))
+      : [
+          { id: "tm1", name: "Kairo", flag: "🇫🇷", role: "IGL", age: 24, affinity: 68, rating: 1.02 },
+          { id: "tm2", name: "Soren", flag: "🇩🇰", role: "Entry", age: 22, affinity: 68, rating: 1.12 },
+          { id: "tm3", name: "Trixy", flag: "🇸🇪", role: "Support", age: 23, affinity: 68, rating: 1.05 },
+          { id: "tm4", name: "Valk", flag: "🇵🇱", role: "Lurker", age: 25, affinity: 68, rating: 1.09 }
+        ];
+
+  return {
+    ok: true,
+    finished: true,
+    signed: true,
+    next: {
+      ...state,
+      ap: state.ap - 1,
+      rngStep: (state.rngStep ?? 0) + 1,
+      pendingTryout: null,
+      benchReason: null,
+      contract: {
+        teamName: tr.teamName,
+        tier: tr.tier,
+        country: tr.country,
+        salary,
+        yearsTotal: 1,
+        monthsLeft: 12,
+        monthsPlayed: 0,
+        matchesInTeam: 3,
+        trust: 74,
+        benched: false,
+        isTop5: false,
+        minRating: tr.tier === 1 ? 1.1 : 1.04,
+        minMatches: 5,
+        minPrac: tr.tier === 1 ? 55 : 40,
+        minChemistry: 65,
+        majorsAtSign: state.majorsWon,
+        teammates: mates
+      }
+    },
+    msg: `🎉 TRYOUT RÉUSSI ! Signé chez ${tr.teamName} à ${formatMoney(salary)}/mois (+15% bonus essai, ${avgR.toFixed(2)} R) !`
+  };
+}
+
+export function claimAnnualLoyaltyBonus(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
+  const c = state.contract;
+  if (!c) return { ok: false, next: state, msg: "Contrat pro actif requis." };
+  if (c.benched) return { ok: false, next: state, msg: "Indisponible sur le banc." };
+  if (c.monthsPlayed < 12) return { ok: false, next: state, msg: "12+ mois requis dans le même club." };
+  if (state.loyaltyBonusYear === state.year) return { ok: false, next: state, msg: "Bonus de fidélité déjà perçu cette année." };
+
+  const bonus = Math.round(c.salary * 0.8);
+  const newSalary = Math.round(c.salary * 1.04);
+  return {
+    ok: true,
+    next: {
+      ...state,
+      loyaltyBonusYear: state.year,
+      money: Math.round((state.money + bonus) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + bonus) * 100) / 100,
+      contract: { ...c, salary: newSalary, trust: clamp(c.trust + 6, 0, 100) }
+    },
+    msg: `🏅 Bonus Fidélité (${c.teamName}) : +${formatMoney(bonus)} & salaire porté à ${formatMoney(newSalary)}/mois !`
+  };
+}
+
+// ── LOT DK — Watch Parties & Pro Video Collabs ───────────────────────────────
+export function hostMajorWatchParty(
+  state: PlayerState,
+  customRng?: () => number
+): { ok: boolean; next: PlayerState; msg: string } {
+  const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  if (state.watchPartyMonthKey === mk) {
+    return { ok: false, next: state, msg: "Watch Party déjà organisée ce mois-ci." };
+  }
+  if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis." };
+  const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 17);
+  const subsGain = randIntWithRng(rng, 120, 260);
+  const fansGain = randIntWithRng(rng, 600, 1500);
+  const adCash = randIntWithRng(rng, 80, 240);
+
+  const post: SocialPost = {
+    id: `wp-${state.year}-${state.month}-${state.fans}`,
+    author: "Twitch Clips",
+    handle: "@TwitchCS",
+    role: "fan",
+    verified: false,
+    category: "results",
+    text: `📺 ${state.name} casse les chiffres en Watch Party (${subsGain}+ subs, ${fansGain}+ viewers) !`,
+    likes: 540,
+    retweets: 82,
+    date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+  };
+
+  return {
+    ok: true,
+    next: {
+      ...state,
+      ap: state.ap - 1,
+      rngStep: (state.rngStep ?? 0) + 1,
+      watchPartyMonthKey: mk,
+      ytSubs: state.ytSubs + subsGain,
+      twitchSubs: state.twitchSubs + Math.round(subsGain * 0.6),
+      fans: state.fans + fansGain,
+      money: Math.round((state.money + adCash) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + adCash) * 100) / 100,
+      socialFeed: appendSocialPosts(state.socialFeed, [post]),
+      stats: { ...state.stats, energy: clamp(state.stats.energy - 8, 0, 100) }
+    },
+    msg: `📺 Watch Party Major/S-Tier réussie : +${subsGain} subs, +${fansGain} fans, +${formatMoney(adCash)} !`
+  };
+}
+
+export function runProVideoCollab(
+  state: PlayerState,
+  proId: string,
+  proName: string
+): { ok: boolean; next: PlayerState; msg: string } {
+  const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  const met = state.metPros?.[proId];
+  if (!met) return { ok: false, next: state, msg: `Rencontre d'abord ${proName} en match/LAN.` };
+  if (met.lastActionMonthKey === mk) return { ok: false, next: state, msg: `Déjà interagi avec ${proName} ce mois-ci.` };
+  const aff = state.affinities?.[proId] ?? 0;
+  if (aff < 25) return { ok: false, next: state, msg: `25+ affinité requise avec ${proName} (actuel : ${aff}).` };
+  if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis." };
+
+  return {
+    ok: true,
+    next: {
+      ...state,
+      ap: state.ap - 1,
+      ytSubs: state.ytSubs + 180,
+      fans: state.fans + 800,
+      affinities: { ...(state.affinities ?? {}), [proId]: clamp(aff + 10, -100, 100) },
+      metPros: { ...(state.metPros ?? {}), [proId]: { ...met, lastActionMonthKey: mk } },
+      stats: { ...state.stats, rep: clamp(state.stats.rep + 2, 0, 100), energy: clamp(state.stats.energy - 10, 0, 100) }
+    },
+    msg: `🎬 Collab Vidéo avec ${proName} publiée (+180 subs, +800 fans, +10 affinité) !`
+  };
+}
+
+// ── LOT DL — Shareable Career Summary (X / Discord) ──────────────────────────
+export function buildShareableCareerSummary(state: PlayerState): string {
+  const team = state.contract?.teamName ?? state.ownTeam?.name ?? "Agent Libre";
+  const topHl = state.careerHighlights?.[0]?.label ?? "Aucun highlight";
+  return [
+    `${state.originFlag} ${state.name} — CS2 Life Sim (${state.year})`,
+    `Équipe: ${team}${state.captainRank ? " 🎖️ [CAPITAINE]" : ""} • Rôle: ${state.role}`,
+    `Rating: ${getCareerRating(state).toFixed(2)} • Elo: ${state.elo} • Majors: ${state.majorsWon} • MVPs: ${state.mvps}`,
+    `Attitude: ${state.attitudeScore ?? 78}% • Pins: ${state.genuinePins?.length ?? 0} • Autographes: ${state.playerAutographs?.length ?? 0}`,
+    `Highlight #1: ${topHl}`
+  ].join("\n");
+}

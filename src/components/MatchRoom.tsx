@@ -260,6 +260,37 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     playRound(hit ? 20 : -12, hit ? "🎯 Tir parfait !" : "😬 Tir manqué");
   };
 
+  const shootTimingRef = useRef(shootTiming);
+  shootTimingRef.current = shootTiming;
+  const saveLockedNow = hm.teamCash < 400 || hm.rounds.length === 0;
+  const saveLockedRef = useRef(saveLockedNow);
+  saveLockedRef.current = saveLockedNow;
+  const activeScenarioRef = useRef(activeScenario);
+  activeScenarioRef.current = activeScenario;
+
+  useEffect(() => {
+    if (hm.phase !== "play") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || target?.isContentEditable) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "1") setBuyType("full");
+      else if (e.key === "2") setBuyType("force");
+      else if (e.key === "3") setBuyType("eco");
+      else if (e.key === "4") {
+        if (!saveLockedRef.current) setBuyType("save");
+      } else if (e.key === " ") {
+        if (!activeScenarioRef.current) {
+          e.preventDefault();
+          shootTimingRef.current();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [hm.phase]);
+
   const playPistol = (strategy: PistolStrategy) => {
     if (roundLockRef.current) return;
     roundLockRef.current = true;
@@ -545,9 +576,12 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
             {state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""}
             {` • Moral ${us >= them ? "🔥" : "❄️"} ${clamp(50 + (us - them) * 8, 10, 95)}%`}
           </div>
-          <div style={{ position: "relative", height: 22, background: "#0b0e14", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
+          <div style={{ position: "relative", height: 22, background: "#0b0e14", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 4 }}>
             <div style={{ position: "absolute", left: `${zoneLeft}%`, width: `${zoneWidth}%`, top: 0, bottom: 0, background: "rgba(250,204,21,0.45)", borderLeft: "2px solid var(--gold)", borderRight: "2px solid var(--gold)" }} />
             <div style={{ position: "absolute", left: `${cursor}%`, top: 0, bottom: 0, width: 4, background: "#fff", boxShadow: "0 0 8px #fff" }} />
+          </div>
+          <div className="muted" style={{ fontSize: 10.5, marginBottom: 8, textAlign: "right", opacity: 0.78 }}>
+            [1-4] Buy • [Espace] Tir
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
             <button className="btn btn-primary btn-sm" onClick={shootTiming}>{isFr ? "🎯 TIRER !" : "🎯 SHOOT!"}</button>

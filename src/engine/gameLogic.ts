@@ -145,11 +145,13 @@ export function createNewCareer(opts: {
     countedInGlobalStats: isTelemetryEnabled(),
     runSeed: opts.runSeed ?? `CS2-${opts.startYear}-${normalizedRole}-${cleanedName.toUpperCase().slice(0, 6)}`,
     rngStep: 0,
-    schemaVersion: 5,
+    schemaVersion: 6,
     seasonFatigue: 0,
     attitudeScore: 78,
     lockerWarnings: 0,
-    souvenirTokens: 0
+    souvenirTokens: 0,
+    captainMovesCount: 0,
+    nemesisNames: []
   };
 }
 

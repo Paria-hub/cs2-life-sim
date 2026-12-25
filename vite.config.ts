@@ -20,7 +20,8 @@ export default defineConfig({
             "./src/engine/mentorsAndCraftEngine.ts",
             "./src/engine/standInDerbyPinsEngine.ts",
             "./src/engine/chemistryAndAttitudeEngine.ts",
-            "./src/engine/signatureAndAwardsEngine.ts"
+            "./src/engine/signatureAndAwardsEngine.ts",
+            "./src/engine/captainAndTryoutEngine.ts"
           ],
           "i18n-pack": ["./src/i18n/index.ts", "./src/i18n/uiText.ts", "./src/i18n/creatorText.ts"]
         }

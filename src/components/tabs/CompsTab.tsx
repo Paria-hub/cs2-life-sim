@@ -36,7 +36,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [travel, setTravel] = useState<"eco" | "comfort">("eco");
   const [modeFilter, setModeFilter] = useState<"ALL" | "ONLINE" | "LAN">("ALL");
   const [levelFilter, setLevelFilter] = useState<"ALL" | "AMATEUR" | "SEMI_PRO">("ALL");
+  const [preferredMap, setPreferredMap] = useState<string>("");
+  const [tacticalTimeout, setTacticalTimeout] = useState<boolean>(false);
   const activeCoachId = state.activeCoachId ?? null;
+  const activeMapPool = getActiveMapPoolForDate(state.year, state.month);
 
   const activeCoach = COACH_DEFS.find((c) => c.id === activeCoachId) ?? null;
   const coachesUnlocked = state.elo >= COACH_MIN_ELO;
@@ -354,10 +357,47 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               🏆 Lancer Major Bracket (-1 AP)
             </button>
           ) : (
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                const res = playNextMajorBracketMatch(state);
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <select
+                className="select"
+                aria-label="Map Veto"
+                value={preferredMap}
+                onChange={(e) => setPreferredMap(e.target.value)}
+                style={{ fontSize: 12, padding: "4px 6px", maxWidth: "100%" }}
+              >
+                <option value="">🗺️ Map aléatoire</option>
+                {activeMapPool.map((mapName) => (
+                  <option key={mapName} value={mapName}>
+                    Pick: {mapName} (+3% win)
+                  </option>
+                ))}
+              </select>
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                  fontSize: 11.5,
+                  cursor: state.activeMajorBracket?.timeoutUsed ? "not-allowed" : "pointer",
+                  opacity: state.activeMajorBracket?.timeoutUsed ? 0.5 : 1
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={!state.activeMajorBracket?.timeoutUsed && tacticalTimeout}
+                  disabled={Boolean(state.activeMajorBracket?.timeoutUsed)}
+                  onChange={(e) => setTacticalTimeout(e.target.checked)}
+                />
+                {state.activeMajorBracket?.timeoutUsed ? "⏸️ Pause utilisée (0)" : "⏸️ Pause Tactique (+4%, 1×/Major)"}
+              </label>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  const res = playNextMajorBracketMatch(state, undefined, {
+                    preferredMap: preferredMap || undefined,
+                    tacticalTimeout: !state.activeMajorBracket?.timeoutUsed && tacticalTimeout
+                  });
+                setTacticalTimeout(false);
                 if (!res.ok || !res.match) { notify(res.reason ?? "Impossible"); return; }
                 const m = res.match;
                 let nextState = res.next;
@@ -405,6 +445,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             >
               ▶ Jouer Match ({state.activeMajorBracket.stage.toUpperCase()})
             </button>
+            </div>
           )}
         </div>
         <div className="schedule-box" style={{ marginBottom: 10, padding: "10px 12px" }}>
@@ -442,6 +483,38 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
         {state.activeMajorBracket && (
           <div className="schedule-box" style={{ marginBottom: 0 }}>
+            {state.activeMajorBracket.champion && (
+              <div
+                style={{
+                  marginBottom: 8,
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  border: "1px solid var(--gold)",
+                  background: "linear-gradient(135deg, rgba(250, 204, 21, 0.2), rgba(234, 179, 8, 0.06))",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 6
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ color: "var(--gold)", fontSize: 13 }}>
+                    🏆 CÉRÉMONIE TROPHÉE &amp; MÉDAILLE MVP
+                  </strong>
+                  <div className="muted" style={{ fontSize: 11.5 }}>
+                    {state.activeMajorBracket.majorName} • Trophée soulevé sur scène ! (+100 000 $)
+                  </div>
+                </div>
+                <span className="tag tag-gold">
+                  {state.activeMajorBracket.mvpEarned
+                    ? "🏅 MÉDAILLE MVP"
+                    : state.activeMajorBracket.evpEarned
+                      ? "🥈 EVP"
+                      : "🏆 CHAMPION"}
+                </span>
+              </div>
+            )}
             <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
               <strong>{state.activeMajorBracket.majorName} • Swiss {state.activeMajorBracket.swissWins}-{state.activeMajorBracket.swissLosses}</strong>
               <span className={`tag ${state.activeMajorBracket.champion ? "tag-gold" : state.activeMajorBracket.eliminated ? "tag-ko" : "tag-ok"}`}>
