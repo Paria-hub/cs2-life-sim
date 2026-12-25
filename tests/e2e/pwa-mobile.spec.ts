@@ -45,6 +45,7 @@ test.describe("Mobile & PWA E2E (360px-430px)", () => {
     const coachBtn = page.getByRole("button", { name: /Coach/i }).first();
     await expect(coachBtn).toBeDisabled();
     await expect(page.locator('#cs2-diff option[value="hard"]')).toBeDisabled();
+    await expect(page.locator('#cs2-challenge')).toBeDisabled();
 
     await page.getByRole("button", { name: /^IGL$/i }).first().click();
 

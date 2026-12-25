@@ -681,30 +681,35 @@ export function StartScreen({
           </div>
 
           <div className="aaa-field-row" style={{ marginBottom: 10 }}>
-            <label className="muted" style={{ fontSize: 11 }}>
+            <label className="muted" style={{ fontSize: 11 }} htmlFor="cs2-challenge">
               🎯 {pickLang(lang, { fr: "Mode Défi Historique (optionnel)", en: "Historical Challenge (optional)", es: "Desafío Histórico", pt: "Desafio Histórico", ru: "Исторический вызов", de: "Historische Challenge" })}
             </label>
             <select
+              id="cs2-challenge"
               className="select"
-              value={challengeId}
-              onChange={(e) => {
-                const val = e.target.value as ChallengeId | "";
-                setChallengeId(val);
-                const ch = HISTORICAL_CHALLENGES.find((c) => c.id === val);
-                if (ch) {
-                  setStartYear(ch.startYear);
-                  if (val === "prodigy_19") setBirthYear(ch.startYear - 16);
-                  else if (val === "last_dance") setBirthYear(ch.startYear - 30);
-                }
+              disabled={true}
+              value=""
+              onChange={() => {
+                setChallengeId("");
               }}
             >
-              <option value="">{pickLang(lang, { fr: "Carrière Libre (Standard)", en: "Free Career (Standard)", es: "Carrera Libre", pt: "Carreira Livre", ru: "Свободная карьера", de: "Freie Karriere" })}</option>
+              <option value="">{pickLang(lang, { fr: "Carrière Libre (Défis Carrières verrouillés pour plus tard)", en: "Free Career (Challenges locked for later)", es: "Carrera Libre (Desafíos bloqueados)", pt: "Carreira Livre (Desafios bloqueados)", ru: "Свободная карьера (Вызовы закрыты)", de: "Freie Karriere (Challenges gesperrt)" })}</option>
               {HISTORICAL_CHALLENGES.map((ch) => (
-                <option key={ch.id} value={ch.id}>
+                <option key={ch.id} value={ch.id} disabled={true}>
                   {ch.icon} {getChallengeTitle(ch, lang)} — {getChallengeGoal(ch, lang)}
                 </option>
               ))}
             </select>
+            <div className="muted" style={{ fontSize: 10.5, marginTop: 4 }}>
+              {pickLang(lang, {
+                fr: "🔒 Les Défis Carrières (Sauver Titan, Prodige, Academy to T1, Last Dance, Zero-to-Owner) sont temporairement verrouillés.",
+                en: "🔒 Career Challenges (Save Titan, Prodigy, Academy to T1, Last Dance, Zero-to-Owner) are temporarily locked.",
+                es: "🔒 Los Desafíos de Carrera están temporalmente bloqueados.",
+                pt: "🔒 Os Desafios de Carreira estão temporariamente bloqueados.",
+                ru: "🔒 Сюжетные вызовы карьеры временно закрыты.",
+                de: "🔒 Karriere-Challenges sind vorübergehend gesperrt."
+              })}
+            </div>
           </div>
 
           <button
@@ -715,6 +720,10 @@ export function StartScreen({
               if (isProNicknameTaken(name)) return;
               // Consume current draft only when a career is actually launched
               try { localStorage.removeItem(CREATOR_DRAFT_KEY); } catch { /* ignore */ }
+              const safeChallenge =
+                challengeId && !HISTORICAL_CHALLENGES.find((c) => c.id === challengeId)?.locked
+                  ? challengeId
+                  : null;
               onStart({
                 name,
                 originId,
@@ -726,7 +735,7 @@ export function StartScreen({
                 difficulty: "normal",
                 family,
                 traits,
-                challengeId: challengeId || null
+                challengeId: safeChallenge
               });
             }}
           >

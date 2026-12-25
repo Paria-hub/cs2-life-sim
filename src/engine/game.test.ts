@@ -71,7 +71,7 @@ import { ACHIEVEMENT_DEFS, syncAchievements } from "./achievementsEngine";
 import { playNextMajorBracketMatch, startMajorBracket } from "./majorBracketEngine";
 import { equipLoadoutSkin, executeTradeUpContract, rollSkinMetadata } from "./skinsEngine";
 import { signExclusiveStreamDeal, trainStratbookEntry } from "./tacticsAndMediaEngine";
-import { evaluateChallengeStatus, validateHofSubmission } from "./challengesEngine";
+import { evaluateChallengeStatus, HISTORICAL_CHALLENGES, validateHofSubmission } from "./challengesEngine";
 import { buyRealEstate, playOpenQualifierMatch, runMajorMediaDay, tickRealEstateMonthly } from "./rmrAndInvestmentsEngine";
 import { getFantasyMarket, resolveFantasyLeague, submitFantasyRoster } from "./fantasyEngine";
 import { draftNewgenIntoOrg, generateNewgensForYear, playRegionalEvent, transferCompetitiveRegion } from "./regionalAndNewgenEngine";
@@ -2065,6 +2065,7 @@ describe("QA Red-Team Regression Guards", () => {
     expect(deriveCareerPhase({ ...soakPlayer, ended: true })).toBe("retired");
     expect(deriveCareerPhase({ ...soakPlayer, ended: true, banType: "ESIC 322" })).toBe("banned");
     expect(versionManifest.revision).toBe(PATCH_REVISION);
+    expect(HISTORICAL_CHALLENGES.every((c) => c.locked)).toBe(true);
   });
 
   it("supports Lot CR-CU: Grand Slam $1M (rolling 10-event purge), Valve Roster Lock blocking, Franchise Clause, Pistol R1/R13 close, Save AWP, Fatigue cooldown/Scrim & Named MVPs", () => {

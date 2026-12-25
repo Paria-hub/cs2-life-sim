@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-25-r55";
+export const PATCH_REVISION = "2026-12-25-r56";
 
 const item = (
   type: PatchItemType,
@@ -81,7 +81,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + persistance complète F5 v0.0.1+), Moteur Headless MatchRoom + MatchReplayTrace (Lot CN), Migrations Versionnées v19→v20.1 & Compaction Quota (Lot CO), Soak Test 240 mois 2013–2033 (Lot CP), CI Gate Bundle < 400 Ko + Audit Clavier/Offline PWA (Lot CQ), PRNG Déterministe (Mulberry32 + runSeed/rngStep), FSM Carrière & Guardrail Invariants, Diagnostic QA Admin, Verrouillage temporaire Difficile/Coach.",
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + persistance complète F5 v0.0.1+), Moteur Headless MatchRoom + MatchReplayTrace (Lot CN), Migrations Versionnées v19→v20.1 & Compaction Quota (Lot CO), Soak Test 240 mois 2013–2033 (Lot CP), CI Gate Bundle < 400 Ko + Audit Clavier/Offline PWA (Lot CQ), PRNG Déterministe (Mulberry32 + runSeed/rngStep), FSM Carrière & Guardrail Invariants, Diagnostic QA Admin, Verrouillage temporaire Difficile / Coach / Défis Carrières.",
         "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + full F5 persistence v0.0.1+), Headless MatchRoom Engine + MatchReplayTrace (Lot CN), Versioned Migrations v19→v20.1 & Quota Compaction (Lot CO), 240-month 2013–2033 Endurance Soak Test (Lot CP), CI Bundle Budget < 400 KB + Keyboard/Offline PWA E2E (Lot CQ), Deterministic PRNG, Career FSM & Invariants Guard, Admin QA Diagnostics, Hard/Coach temporarily locked.",
         "Técnica y PWA: Alemán (DE), Cloud Save, Motor Headless MatchRoom + MatchReplayTrace (Lot CN), Migraciones Versionadas & Compactación (Lot CO), Soak Test 240 meses (Lot CP), CI Bundle < 400 KB + Offline/A11y E2E (Lot CQ), PRNG Determinista, FSM Carrera y bloqueo temporal Difícil/Coach.",
         "Técnica e PWA: Alemão (DE), Cloud Save, Engine Headless MatchRoom + MatchReplayTrace (Lot CN), Migrações Versionadas & Compactação (Lot CO), Soak Test 240 meses (Lot CP), CI Bundle < 400 KB + Offline/A11y E2E (Lot CQ), PRNG Determinístico, FSM Carreira e bloqueio temporário Difícil/Coach.",

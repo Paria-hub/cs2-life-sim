@@ -14,9 +14,10 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
 
     await page.goto("./");
 
-    // 1. Assert Hard / Realism+ and Coach remain strictly locked on StartScreen
+    // 1. Assert Hard / Realism+, Coach & Historical Challenges remain strictly locked on StartScreen
     await expect(page.getByRole("button", { name: /Coach/i }).first()).toBeDisabled();
     await expect(page.locator('#cs2-diff option[value="hard"]')).toBeDisabled();
+    await expect(page.locator('#cs2-challenge')).toBeDisabled();
 
     // 2. Open DropsModal, check role=dialog + aria-modal=true, keyboard Tab + Escape
     const dropsBtn = page.getByRole("button", { name: /Drop rates|Probabilités|Probabilidades|Шансы/i }).first();
