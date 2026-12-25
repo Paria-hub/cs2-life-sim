@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r61";
+export const PATCH_REVISION = "2026-12-26-r62";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Plafond MatchRoom, Migrations v8 & Verrous : Tous les bonus cumulés en MatchRoom sont plafonnés proprement à 88% (winProb <= 0.88), raccourcis clavier [1-4]/[Espace], migration v8 F5 sans perte, bundle < 400 Ko et verrou maintenu sur Difficile / Coach / 5 Défis Carrières.",
-        "MatchRoom Cap, v8 Migrations & Locks: Combined MatchRoom bonuses are strictly capped at 88% (winProb <= 0.88), [1-4]/[Space] shortcuts, lossless v8 F5 migration, bundle < 400 KB & Hard / Coach / 5 Career Challenges kept locked.",
-        "Tope MatchRoom, Migración v8 y Bloqueos: Bonus MatchRoom limitados al 88% (winProb <= 0.88), atajos [1-4]/[Espacio], migración v8 F5 y Difícil / Coach / 5 Desafíos bloqueados.",
-        "Teto MatchRoom, Migração v8 e Bloqueios: Bônus MatchRoom limitados a 88% (winProb <= 0.88), atalhos [1-4]/[Espaço], migração v8 F5 e Difícil / Coach / 5 Desafios bloqueados.",
-        "Лимит MatchRoom, Миграция v8 и Замки: Бонусы MatchRoom ограничены 88% (winProb <= 0.88), клавиши [1-4]/[Пробел], миграция v8 и блокировка Сложного / Тренера / 5 челленджей.",
-        "MatchRoom-Cap, v8-Migration & Sperren: MatchRoom-Boni auf 88% begrenzt (winProb <= 0.88), [1-4]/[Leertaste]-Shortcuts, verlustfreie v8-Migration & Schwer / Coach / 5 Challenges gesperrt."
+        "Sync WorldState, Deadline Day, Scout Historique (hltv-prospects.json) & Valeur d'Équipe : Les trades joueur et IA↔IA mettent à jour worldState.rosters en temps réel ; bandeau 🚨 DEADLINE DAY pré-Major (activité IA doublée) ; Scout Jeunes Prodiges ($500 / 1 AP) branché sur le fichier évolutif public/hltv-prospects.json (vrai âge par ère, zéro anachronisme) ; encart Valeur totale du 5, masse salariale et derniers transferts dans StructureTab ; migration v9 & verrous maintenus.",
+        "WorldState Sync, Deadline Day, Historical Scout (hltv-prospects.json) & Team Valuation: Player and AI↔AI trades update worldState.rosters live; pre-Major 🚨 DEADLINE DAY banner (doubled AI swaps); Historical Prospects Scout ($500 / 1 AP) powered by editable public/hltv-prospects.json (exact era ages, zero anachronisms); Team Value, payroll & latest global transfers card in StructureTab; v9 migration & locks kept.",
+        "Sync WorldState, Deadline Day, Scout Histórico (hltv-prospects.json) y Valor de Equipo: Trades sincronizan worldState.rosters en vivo; 🚨 DEADLINE DAY pre-Major; Scout de jóvenes prodigios desde public/hltv-prospects.json; valor total del 5 en StructureTab; migración v9 y bloqueos.",
+        "Sync WorldState, Deadline Day, Scout Histórico (hltv-prospects.json) e Valor de Equipe: Trades sincronizam worldState.rosters ao vivo; 🚨 DEADLINE DAY pré-Major; Scout de jovens prodígios via public/hltv-prospects.json; valor total do 5 no StructureTab; migração v9 e bloqueios.",
+        "Синхр. WorldState, Deadline Day, Исторический Скаут (hltv-prospects.json) и Оценка Состава: Трейды сразу обновляют worldState.rosters; баннер 🚨 DEADLINE DAY перед мейджором; скаут талантов из public/hltv-prospects.json; стоимость состава в StructureTab; миграция v9 и замки.",
+        "WorldState-Sync, Deadline Day, Historischer Scout (hltv-prospects.json) & Teamwert: Trades aktualisieren worldState.rosters live; Pre-Major 🚨 DEADLINE DAY Banner; Talent-Scout via public/hltv-prospects.json; Teamwert & Transfers im StructureTab; v9-Migration & Sperren."
       )
     ]
   },

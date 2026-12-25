@@ -55,7 +55,10 @@ import {
   executeBuyoutOr2TeamTrade,
   execute3TeamTrade,
   findCompatibleThirdTeam,
-  resolvePendingMercatoProposal
+  getDeadlineDayStatus,
+  getEraProspects,
+  resolvePendingMercatoProposal,
+  scoutPlayerReport
 } from "../../engine/mercatoEngine";
 import { TeamLogo } from "../TeamLogo";
 
@@ -885,6 +888,35 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         );
       })()}
 
+      {/* LOT EB — DEADLINE DAY pré-Major */}
+      {(() => {
+        const deadline = getDeadlineDayStatus(state);
+        if (!deadline.active) return null;
+        return (
+          <div
+            className="card"
+            style={{
+              padding: "8px 12px",
+              borderLeft: "3px solid #f97316",
+              background: "rgba(239, 68, 68, 0.12)",
+              color: "#fdba74",
+              fontSize: 12.5,
+              fontWeight: 600,
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 6,
+              minWidth: 0,
+              maxWidth: "100%",
+              boxSizing: "border-box",
+              overflowWrap: "anywhere"
+            }}
+          >
+            🚨 DEADLINE DAY pré-Major ({deadline.majorName ?? "Major"}) — Activité IA doublée avant le Roster Lock !
+          </div>
+        );
+      })()}
+
       {/* LOT DU — Bureau Mercato FM / NBA 2K (Buyout, 2 & 3 Équipes) */}
       {contract && state.captainRank && (() => {
         const market = buildProMarketProfile(state);
@@ -1159,6 +1191,75 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             ) : (
               <div className="muted" style={{ fontSize: 12 }}>Aucune cible disponible sur le marché.</div>
             )}
+          </div>
+        );
+      })()}
+
+      {/* LOT EC — Scout Historique & Prospects */}
+      {(() => {
+        const prospects = getEraProspects(state.year).slice(0, 6);
+        if (prospects.length === 0) return null;
+        const scoutedNames = state.scoutedPlayerNames ?? [];
+        return (
+          <div
+            className="card"
+            style={{
+              borderLeft: "3px solid var(--accent, #38bdf8)",
+              minWidth: 0,
+              maxWidth: "100%",
+              boxSizing: "border-box"
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 14.5, overflowWrap: "anywhere" }}>
+                🔎 Scout Jeunes Prodiges ({state.year})
+              </h3>
+              <span className="tag" style={{ maxWidth: "100%", boxSizing: "border-box" }}>
+                {prospects.length} prospect{prospects.length > 1 ? "s" : ""}
+              </span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+              {prospects.map((p) => {
+                const isScouted = scoutedNames.some((n) => n.toLowerCase() === p.name.toLowerCase());
+                return (
+                  <div
+                    key={`${p.name}-${p.birthYear}`}
+                    className="schedule-box"
+                    style={{
+                      marginBottom: 0,
+                      padding: "7px 10px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 8,
+                      minWidth: 0,
+                      maxWidth: "100%",
+                      boxSizing: "border-box"
+                    }}
+                  >
+                    <div style={{ flex: "1 1 160px", minWidth: 0, overflowWrap: "anywhere", fontSize: 12 }}>
+                      <strong>{p.flag} {p.name}</strong>{" "}
+                      <span className="muted">{p.ageNow}a • {p.role} • {p.team}</span>
+                      {isScouted && (
+                        <div style={{ marginTop: 2, fontSize: 11.5, color: "#4ade80", overflowWrap: "anywhere" }}>
+                          ✅ Pot {p.potential.toFixed(2)} • {formatMoney(p.estimatedBuyout)}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${isScouted ? "" : "btn-primary"}`}
+                      style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
+                      disabled={state.ap < 1 || isScouted}
+                      onClick={() => applyEngineAction(scoutPlayerReport(state, p.name))}
+                    >
+                      {isScouted ? "✓ Scouté" : "Scout ($500 · 1 AP)"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         );
       })()}

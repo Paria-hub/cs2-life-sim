@@ -19,6 +19,7 @@ import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "../../engine/grandSlamAndCareerProEngine";
 import { triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
 import { applyDerbyOutcome, findActiveDerby, getDerbyRivalForTeam } from "../../engine/standInDerbyPinsEngine";
+import { computeTeamValuationSummary } from "../../engine/mercatoEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -49,6 +50,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const ledger = state.orgLedger ?? [];
   const proposals = state.coachProposals ?? [];
   const pendingProposals = proposals.filter((p) => p.status === "pending");
+  const valuation = computeTeamValuationSummary(state);
 
   const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const proposalsRefreshedThisMonth = state.coachProposalMonthKey === currentMonthKey;
@@ -240,6 +242,53 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <button className="btn btn-primary btn-sm" onClick={handleRefreshProposals}>
             📩 {pickLang(lang, { fr: "Demander des tournois au Coach", en: "Request tournaments from Coach", es: "Pedir torneos al Coach", pt: "Pedir torneios ao Coach", ru: "Запросить турниры у тренера" })}
           </button>
+        </div>
+      </div>
+
+      {/* LOT ED — Valeur d'Équipe & Mercato Mondial */}
+      <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
+          <h3 style={{ margin: 0 }}>💼 Valeur d&apos;Équipe &amp; Mercato Mondial</h3>
+          <span className="tag tag-gold">{state.year}</span>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
+          <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Valeur totale du 5</div>
+            <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: "var(--gold)" }}>
+              {formatMoney(valuation.totalValue)}
+            </div>
+          </div>
+          <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Masse salariale / mois</div>
+            <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: "var(--green)" }}>
+              {formatMoney(valuation.monthlyPayroll)}
+            </div>
+          </div>
+          <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Fins de contrat (&lt; 6m)</div>
+            <div style={{ fontSize: 12, fontWeight: 700, marginTop: 2, wordBreak: "break-word" }}>
+              {valuation.expiringSoon.length === 0
+                ? "Aucune"
+                : valuation.expiringSoon.map((e) => `${e.name} (${e.monthsLeft}m)`).join(", ")}
+            </div>
+          </div>
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div className="muted" style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Derniers transferts mondiaux</div>
+          {valuation.recentGlobalMoves.length === 0 ? (
+            <div className="muted" style={{ fontSize: 12 }}>Aucun transfert récent</div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 180, overflowY: "auto", minWidth: 0 }}>
+              {valuation.recentGlobalMoves.slice(0, 8).map((mv) => (
+                <div key={mv.id} className="row" style={{ padding: "5px 8px", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
+                  <span className="muted" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                    {String(mv.month + 1).padStart(2, "0")}/{mv.year}
+                  </span>
+                  <span style={{ fontSize: 11.5, flex: "1 1 180px", minWidth: 0, wordBreak: "break-word" }}>{mv.summary}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

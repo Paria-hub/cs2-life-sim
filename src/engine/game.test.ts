@@ -88,11 +88,15 @@ import {
   buildProMarketProfile,
   computePlayerBuyout,
   computeTeamMercatoNeeds,
+  computeTeamValuationSummary,
   execute3TeamTrade,
   executeBuyoutOr2TeamTrade,
   findCompatibleThirdTeam,
+  getDeadlineDayStatus,
+  getEraProspects,
   requestDuoPackTransfer,
   resolvePendingMercatoProposal,
+  scoutPlayerReport,
   tickAutonomousAiMercato,
   tickProPlayerDevelopment
 } from "./mercatoEngine";
@@ -2473,11 +2477,11 @@ describe("QA Red-Team Regression Guards", () => {
     // F5 v5 round-trip + v4 -> v6 migration check
     saveToSlot(2, souvDrop.next);
     const loadedV5 = loadFromSlot(2)!;
-    expect(loadedV5.schemaVersion).toBe(8);
+    expect(loadedV5.schemaVersion).toBe(9);
     expect(loadedV5.signatureDrop?.itemName).toContain("StarTop");
     expect(loadedV5.playerAutographs).toHaveLength(1);
     const migratedV4 = migrateRawSaveRecord({ schemaVersion: 4, name: "OldV4" });
-    expect(migratedV4.schemaVersion).toBe(8);
+    expect(migratedV4.schemaVersion).toBe(9);
     expect(migratedV4.attitudeScore).toBe(78);
   });
 
@@ -2577,14 +2581,14 @@ describe("QA Red-Team Regression Guards", () => {
       expect(bm.next.activeMajorBracket?.matches.at(-1)?.roundLabel).toContain("Mirage");
     }
 
-    // LOT DO: v5 -> v8 migration & F5 round-trip
+    // LOT DO: v5 -> v9 migration & F5 round-trip
     saveToSlot(2, badMove.next);
     const reloadedV6 = loadFromSlot(2)!;
-    expect(reloadedV6.schemaVersion).toBe(8);
+    expect(reloadedV6.schemaVersion).toBe(9);
     expect(reloadedV6.nemesisNames).toContain("ropz");
     expect(reloadedV6.captainMovesCount).toBe(1);
     const migratedV5 = migrateRawSaveRecord({ schemaVersion: 5, name: "OldV5" });
-    expect(migratedV5.schemaVersion).toBe(8);
+    expect(migratedV5.schemaVersion).toBe(9);
     expect(migratedV5.nemesisNames).toEqual([]);
   });
 
@@ -2635,13 +2639,13 @@ describe("QA Red-Team Regression Guards", () => {
     expect(timeline[0]!.titles).toContain("Major CS Major 2026");
     expect(timeline[0]!.milestones.some((m) => m.includes("Capitaine"))).toBe(true);
 
-    // LOT DT: v6 -> v8 migration & F5 round-trip
+    // LOT DT: v6 -> v9 migration & F5 round-trip
     saveToSlot(2, f3.next);
     const reloadedV7 = loadFromSlot(2)!;
-    expect(reloadedV7.schemaVersion).toBe(8);
+    expect(reloadedV7.schemaVersion).toBe(9);
     expect(reloadedV7.lastTryoutMonthKey).toBe(f3.next.lastTryoutMonthKey);
     const migratedV6 = migrateRawSaveRecord({ schemaVersion: 6, name: "OldV6", lastTryoutMonthKey: "2026-01" });
-    expect(migratedV6.schemaVersion).toBe(8);
+    expect(migratedV6.schemaVersion).toBe(9);
     expect(migratedV6.lastTryoutMonthKey).toBe("2026-01");
   });
 
@@ -2766,14 +2770,82 @@ describe("QA Red-Team Regression Guards", () => {
     );
     expect(rndCap.pct).toBeLessThanOrEqual(88);
 
-    // LOT DY: v7 -> v8 migration & F5 round-trip
+    // LOT DY: v7 -> v9 migration & F5 round-trip
     saveToSlot(2, packReq.next);
     const reloadedV8 = loadFromSlot(2)!;
-    expect(reloadedV8.schemaVersion).toBe(8);
+    expect(reloadedV8.schemaVersion).toBe(9);
     expect(reloadedV8.duoPactActive).toBe(true);
     expect(reloadedV8.mercatoHistory?.length).toBeGreaterThanOrEqual(1);
     const migratedV7 = migrateRawSaveRecord({ schemaVersion: 7, name: "OldV7", orgBudget: 999_000 });
-    expect(migratedV7.schemaVersion).toBe(8);
+    expect(migratedV7.schemaVersion).toBe(9);
     expect(migratedV7.orgBudget).toBe(999_000);
+  });
+
+  it("Lots EA-EE (r62): worldState roster sync, Deadline Day, Era Prospects Scout (hltv-prospects.json), Valuation Dashboard & v9 migration", () => {
+    const base = createNewCareer({ name: "ScoutBoss", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const proState: PlayerState = {
+      ...base,
+      ap: 6,
+      orgBudget: 2_500_000,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 18, trust: 78, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "s_a", name: "MateA", flag: "🇫🇷", role: "Support", age: 25, affinity: 60, rating: 1.09 },
+          { id: "s_b", name: "MateB", flag: "🇩🇰", role: "Entry", age: 24, affinity: 60, rating: 1.11 },
+          { id: "s_c", name: "MateC", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 60, rating: 1.14 },
+          { id: "s_d", name: "MateD", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 60, rating: 1.18 }
+        ]
+      }
+    };
+
+    // LOT EC: Era-accurate prospects from public/hltv-prospects.json (ZERO anachronisms!)
+    const p2014 = getEraProspects(2014);
+    expect(p2014.some((p) => p.name === "kennyS")).toBe(true);
+    expect(p2014.some((p) => p.name === "s1mple")).toBe(true);
+    expect(p2014.some((p) => p.name === "kyousuke" || p.name === "donk" || p.name === "m0NESY")).toBe(false);
+
+    const p2026 = getEraProspects(2026);
+    const kyo = p2026.find((p) => p.name === "kyousuke");
+    expect(kyo).toBeDefined();
+    expect(kyo!.ageNow).toBe(18);
+
+    // LOT EC: Scout report deducts 1 AP & $500 org budget
+    const scoutRes = scoutPlayerReport(proState, "kyousuke");
+    expect(scoutRes.ok).toBe(true);
+    expect(scoutRes.next.ap).toBe(5);
+    expect(scoutRes.next.orgBudget).toBe(2_499_500);
+    expect(scoutRes.next.scoutedPlayerNames).toContain("kyousuke");
+
+    // LOT EA: 3-team trade updates worldState.rosters directly
+    const market = buildProMarketProfile(scoutRes.next);
+    const target = Object.values(market).find((p) => p.teamName !== "Team Vitality" && p.teamName !== "Team Spirit Academy")!;
+    const third = Object.values(market).find((p) => p.teamName !== "Team Vitality" && p.teamName !== target.teamName)!.teamName;
+    const tr3 = execute3TeamTrade(scoutRes.next, target.name, third, ["s_a", "s_b"], 2_000_000);
+    if (tr3.ok) {
+      expect(tr3.next.worldState?.rosters?.["Team Vitality"]?.some((m) => m.name === target.name)).toBe(true);
+    }
+
+    // LOT EB: Deadline Day returns well-formed status object
+    const dd = getDeadlineDayStatus(proState);
+    expect(typeof dd.active).toBe("boolean");
+    expect(dd.key).toMatch(/^\d{4}-\d{2}$/);
+
+    // LOT ED: Valuation dashboard returns positive totalValue & monthlyPayroll
+    const val = computeTeamValuationSummary(scoutRes.next);
+    expect(val.totalValue).toBeGreaterThan(0);
+    expect(val.monthlyPayroll).toBeGreaterThan(0);
+
+    // LOT EE: v8 -> v9 migration & F5 round-trip
+    saveToSlot(2, scoutRes.next);
+    const reloadedV9 = loadFromSlot(2)!;
+    expect(reloadedV9.schemaVersion).toBe(9);
+    expect(reloadedV9.scoutedPlayerNames).toContain("kyousuke");
+    const migratedV8 = migrateRawSaveRecord({ schemaVersion: 8, name: "OldV8" });
+    expect(migratedV8.schemaVersion).toBe(9);
+    expect(migratedV8.scoutedPlayerNames).toEqual([]);
   });
 });

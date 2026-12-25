@@ -444,6 +444,8 @@ export interface PlayerState {
     summary: string;
   }>;
   duoPactActive?: boolean;
+  scoutedPlayerNames?: string[];
+  deadlineDayUsedKey?: string;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";

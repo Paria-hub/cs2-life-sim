@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-25",
+  "note": "Fichier évolutif des jeunes prodiges (16-18 ans) pour CS2 Life Sim. Modifiable manuellement ou via un chat dédié recherche HLTV.",
+  "prospects": [
+    { "name": "kyousuke", "flag": "🇷🇺", "birthYear": 2008, "role": "Entry", "team": "Team Spirit Academy", "rating": 1.18, "potential": 1.34, "minEraYear": 2025 },
+    { "name": "m0NESY", "flag": "🇷🇺", "birthYear": 2005, "role": "AWPer", "team": "NAVI Junior", "rating": 1.24, "potential": 1.36, "minEraYear": 2020 },
+    { "name": "donk", "flag": "🇷🇺", "birthYear": 2007, "role": "Entry", "team": "Team Spirit", "rating": 1.32, "potential": 1.40, "minEraYear": 2022 },
+    { "name": "ZywOo", "flag": "🇫🇷", "birthYear": 2000, "role": "AWPer", "team": "aAa", "rating": 1.26, "potential": 1.41, "minEraYear": 2017 },
+    { "name": "kennyS", "flag": "🇫🇷", "birthYear": 1995, "role": "AWPer", "team": "VeryGames", "rating": 1.19, "potential": 1.34, "minEraYear": 2013 },
+    { "name": "s1mple", "flag": "🇺🇦", "birthYear": 1997, "role": "AWPer", "team": "HellRaisers", "rating": 1.20, "potential": 1.42, "minEraYear": 2014 },
+    { "name": "NiKo", "flag": "🇧🇦", "birthYear": 1997, "role": "Entry", "team": "mousesports", "rating": 1.18, "potential": 1.35, "minEraYear": 2014 },
+    { "name": "dev1ce", "flag": "🇩🇰", "birthYear": 1995, "role": "AWPer", "team": "Copenhagen Wolves", "rating": 1.15, "potential": 1.32, "minEraYear": 2013 },
+    { "name": "ropz", "flag": "🇪🇪", "birthYear": 1999, "role": "Lurker", "team": "mousesports", "rating": 1.14, "potential": 1.29, "minEraYear": 2017 },
+    { "name": "b1t", "flag": "🇺🇦", "birthYear": 2003, "role": "Support", "team": "NAVI Junior", "rating": 1.11, "potential": 1.25, "minEraYear": 2020 },
+    { "name": "Jimpphat", "flag": "🇫🇮", "birthYear": 2006, "role": "Support", "team": "MOUZ", "rating": 1.13, "potential": 1.27, "minEraYear": 2023 },
+    { "name": "heavygod", "flag": "🇮🇱", "birthYear": 2002, "role": "Entry", "team": "OG", "rating": 1.14, "potential": 1.26, "minEraYear": 2024 }
+  ]
+}

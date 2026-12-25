@@ -1,3 +1,4 @@
+import prospectsFile from "../../public/hltv-prospects.json";
 import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getTeamRosterForYear } from "../data/rostersByEra";
 import { getMajorRosterLockStatus } from "./grandSlamAndCareerProEngine";
@@ -21,6 +22,167 @@ export interface TeamMercatoNeeds {
 }
 
 const ALL_ROLES: RoleId[] = ["AWPer", "IGL", "Entry", "Lurker", "Support"];
+
+function syncWorldRosterMove(
+  worldState: PlayerState["worldState"],
+  playerName: string,
+  fromTeam: string,
+  toTeam: string,
+  fallbackRole: RoleId,
+  fallbackRating: number
+): PlayerState["worldState"] {
+  if (!worldState?.rosters) return worldState;
+  const nextRosters = { ...worldState.rosters };
+  const fromList = nextRosters[fromTeam] ? [...nextRosters[fromTeam]!] : [];
+  const idx = fromList.findIndex((m) => m.name.toLowerCase() === playerName.toLowerCase());
+  const moved =
+    idx >= 0
+      ? fromList.splice(idx, 1)[0]!
+      : { name: playerName, flag: "🌍", role: fallbackRole, rating: fallbackRating };
+  if (idx >= 0) nextRosters[fromTeam] = fromList;
+  if (toTeam) {
+    const toList = nextRosters[toTeam] ? [...nextRosters[toTeam]!] : [];
+    if (!toList.some((m) => m.name.toLowerCase() === playerName.toLowerCase())) {
+      toList.push(moved);
+      nextRosters[toTeam] = toList;
+    }
+  }
+  return { ...worldState, rosters: nextRosters };
+}
+
+export function getDeadlineDayStatus(state: PlayerState): { active: boolean; majorName?: string; key: string } {
+  const lockNow = getMajorRosterLockStatus(state.year, state.month);
+  const nextMonth = (state.month + 1) % 12;
+  const nextYear = state.month === 11 ? state.year + 1 : state.year;
+  const lockNext = getMajorRosterLockStatus(nextYear, nextMonth);
+  const active = !lockNow.locked && lockNext.locked;
+  return {
+    active,
+    majorName: lockNext.upcomingMajorName,
+    key: `${state.year}-${String(state.month + 1).padStart(2, "0")}`
+  };
+}
+
+export interface EraProspectDef {
+  name: string;
+  flag: string;
+  birthYear: number;
+  role: RoleId;
+  team: string;
+  rating: number;
+  potential: number;
+  minEraYear: number;
+  ageNow: number;
+  estimatedBuyout: number;
+}
+
+export function getEraProspects(year: number): EraProspectDef[] {
+  const raw = Array.isArray((prospectsFile as { prospects?: unknown[] }).prospects)
+    ? ((prospectsFile as { prospects: Array<Record<string, unknown>> }).prospects)
+    : [];
+  const out: EraProspectDef[] = [];
+  for (const p of raw) {
+    const minEraYear = typeof p.minEraYear === "number" ? p.minEraYear : 2025;
+    const birthYear = typeof p.birthYear === "number" ? p.birthYear : 2008;
+    const ageNow = year - birthYear;
+    if (year < minEraYear || ageNow < 15 || ageNow > 24) continue;
+    const rating = typeof p.rating === "number" ? p.rating : 1.1;
+    const potential = typeof p.potential === "number" ? p.potential : 1.25;
+    const stars = ratingToStars(rating);
+    const role = (["AWPer", "IGL", "Entry", "Lurker", "Support"].includes(String(p.role)) ? String(p.role) : "Entry") as RoleId;
+    out.push({
+      name: String(p.name ?? "Prospect"),
+      flag: String(p.flag ?? "🌍"),
+      birthYear,
+      role,
+      team: String(p.team ?? "Academy"),
+      rating,
+      potential,
+      minEraYear,
+      ageNow,
+      estimatedBuyout: computePlayerBuyout(rating, potential, ageNow, stars, 24, year)
+    });
+  }
+  return out;
+}
+
+export function scoutPlayerReport(
+  state: PlayerState,
+  targetName: string
+): { ok: boolean; next: PlayerState; report?: ProMarketEntry; msg: string } {
+  if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis pour envoyer un Scout." };
+  const budget = ensureOrgBudget(state);
+  const cost = 500;
+  if (budget < cost) return { ok: false, next: state, msg: "Budget org insuffisant ($500 requis)." };
+
+  const market = buildProMarketProfile(state);
+  const lower = targetName.toLowerCase();
+  if ((state.scoutedPlayerNames ?? []).some((n) => n.toLowerCase() === lower)) {
+    return { ok: false, next: state, msg: `${targetName} a déjà été scouté.` };
+  }
+  let found = market[lower];
+  if (!found) {
+    const prospect = getEraProspects(state.year).find((p) => p.name.toLowerCase() === lower);
+    if (!prospect) return { ok: false, next: state, msg: `Joueur "${targetName}" introuvable pour cette ère (${state.year}).` };
+    found = {
+      name: prospect.name,
+      teamName: prospect.team,
+      role: prospect.role,
+      age: prospect.ageNow,
+      rating: prospect.rating,
+      potential: prospect.potential,
+      peakAge: 23,
+      declineAge: 30,
+      formTrend: "rising",
+      contractMonthsLeft: 24,
+      salary: 2200,
+      buyout: prospect.estimatedBuyout,
+      stars: ratingToStars(prospect.rating)
+    };
+  }
+
+  const prevScouted = state.scoutedPlayerNames ?? [];
+  const nextScouted = prevScouted.includes(found.name) ? prevScouted : [found.name, ...prevScouted].slice(0, 60);
+  return {
+    ok: true,
+    report: found,
+    next: {
+      ...state,
+      ap: state.ap - 1,
+      orgBudget: budget - cost,
+      proMarket: { ...market, [lower]: found },
+      scoutedPlayerNames: nextScouted
+    },
+    msg: `🔎 Scout ${found.name} (${found.age}a, ${found.teamName}) : Potentiel ${found.potential.toFixed(2)} • Pic ${found.peakAge}a • Déclin ${found.declineAge}a • Buyout ${formatMoney(found.buyout)}`
+  };
+}
+
+export function computeTeamValuationSummary(state: PlayerState): {
+  totalValue: number;
+  monthlyPayroll: number;
+  expiringSoon: Array<{ name: string; monthsLeft: number }>;
+  recentGlobalMoves: MercatoHistoryItem[];
+} {
+  const market = buildProMarketProfile(state);
+  const mates = state.contract?.teammates ?? [];
+  let totalValue = 0;
+  let monthlyPayroll = state.contract?.salary ?? 0;
+  const expiringSoon: Array<{ name: string; monthsLeft: number }> = [];
+
+  for (const m of mates) {
+    const entry = market[m.name.toLowerCase()];
+    totalValue += entry ? entry.buyout : mateToValue(m, market, state.year);
+    monthlyPayroll += entry?.salary ?? 3000;
+    const ml = entry?.contractMonthsLeft ?? 18;
+    if (ml <= 6) expiringSoon.push({ name: m.name, monthsLeft: ml });
+  }
+  return {
+    totalValue,
+    monthlyPayroll,
+    expiringSoon,
+    recentGlobalMoves: (state.mercatoHistory ?? []).slice(0, 20)
+  };
+}
 
 export function computeEraBuyoutMultiplier(year: number): number {
   if (year <= 2014) return 0.16;
@@ -323,11 +485,16 @@ export function executeBuyoutOr2TeamTrade(
     date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
   };
 
+  let nextWorld = syncWorldRosterMove(state.worldState, target.name, target.teamName, contract.teamName, target.role, target.rating);
+  for (const d of departing) {
+    nextWorld = syncWorldRosterMove(nextWorld, d.name, contract.teamName, target.teamName, d.role, d.rating);
+  }
   const cashBack = Math.min(Math.max(0, tradeValue - target.buyout), Math.round(needsB.orgBudget * 0.4));
   return {
     ok: true,
     next: {
       ...state,
+      worldState: nextWorld,
       orgBudget: Math.max(0, budget - cleanCash + cashBack),
       proMarket: nextMarket,
       nemesisNames: nextNemesis.slice(0, 12),
@@ -452,10 +619,16 @@ export function execute3TeamTrade(
     date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
   };
 
+  let nextWorld3 = syncWorldRosterMove(state.worldState, target.name, target.teamName, contract.teamName, target.role, target.rating);
+  nextWorld3 = syncWorldRosterMove(nextWorld3, bridge.name, thirdTeamName, target.teamName, bridge.role, bridge.rating);
+  for (const d of departing) {
+    nextWorld3 = syncWorldRosterMove(nextWorld3, d.name, contract.teamName, thirdTeamName, d.role, d.rating);
+  }
   return {
     ok: true,
     next: {
       ...state,
+      worldState: nextWorld3,
       orgBudget: Math.max(0, budget - cleanCash),
       proMarket: nextMarket,
       nemesisNames: nextNemesis.slice(0, 12),
@@ -477,36 +650,44 @@ export function tickAutonomousAiMercato(
   const teams = getEraTeams(working.year).filter((t) => t.name !== working.contract?.teamName);
   const news: string[] = [];
 
-  // 1. Autonomous AI <-> AI swap (1 deal every active month roll)
-  if (teams.length >= 3 && rng() < 0.68) {
-    const tA = teams[randIntWithRng(rng, 0, teams.length - 1)]!;
-    const tB = teams.filter((t) => t.name !== tA.name)[randIntWithRng(rng, 0, teams.length - 2)]!;
-    const pA = Object.values(market).find((p) => p.teamName === tA.name);
-    const pB = Object.values(market).find((p) => p.teamName === tB.name && p.role !== pA?.role);
-    if (pA && pB) {
-      const nextMarket = { ...market };
-      nextMarket[pA.name.toLowerCase()] = { ...pA, teamName: tB.name };
-      nextMarket[pB.name.toLowerCase()] = { ...pB, teamName: tA.name };
-      const summary = `AI TRADE : ${tA.name} (${pB.name}) ↔ ${tB.name} (${pA.name})`;
-      news.push(summary);
-      const post: SocialPost = {
-        id: `ai-merc-${working.year}-${working.month}-${pA.name}`,
-        author: "HLTV Confirmed",
-        handle: "@HLTVorg",
-        role: "journalist",
-        verified: true,
-        category: "mercato",
-        text: `🔄 ${summary}`,
-        likes: 1120,
-        retweets: 230,
-        date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
-      };
-      working = {
-        ...working,
-        proMarket: nextMarket,
-        mercatoHistory: appendHistory(working, "ai_trade", summary),
-        socialFeed: appendSocialPosts(working.socialFeed, [post])
-      };
+  // 1. Autonomous AI <-> AI swap (doubled activity during pre-Major Deadline Day!)
+  const isDeadline = getDeadlineDayStatus(working).active;
+  const swapCount = isDeadline ? 2 : 1;
+  for (let sIdx = 0; sIdx < swapCount; sIdx++) {
+    if (teams.length >= 3 && rng() < (isDeadline ? 0.92 : 0.68)) {
+      const curMarket = working.proMarket ?? market;
+      const tA = teams[randIntWithRng(rng, 0, teams.length - 1)]!;
+      const tB = teams.filter((t) => t.name !== tA.name)[randIntWithRng(rng, 0, teams.length - 2)]!;
+      const pA = Object.values(curMarket).find((p) => p.teamName === tA.name);
+      const pB = Object.values(curMarket).find((p) => p.teamName === tB.name && p.role !== pA?.role);
+      if (pA && pB) {
+        const nextMarket = { ...curMarket };
+        nextMarket[pA.name.toLowerCase()] = { ...pA, teamName: tB.name };
+        nextMarket[pB.name.toLowerCase()] = { ...pB, teamName: tA.name };
+        let wSync = syncWorldRosterMove(working.worldState, pA.name, tA.name, tB.name, pA.role, pA.rating);
+        wSync = syncWorldRosterMove(wSync, pB.name, tB.name, tA.name, pB.role, pB.rating);
+        const summary = `${isDeadline ? "DEADLINE " : ""}AI TRADE : ${tA.name} (${pB.name}) ↔ ${tB.name} (${pA.name})`;
+        news.push(summary);
+        const post: SocialPost = {
+          id: `ai-merc-${working.year}-${working.month}-${sIdx}-${pA.name}`,
+          author: "HLTV Confirmed",
+          handle: "@HLTVorg",
+          role: "journalist",
+          verified: true,
+          category: "mercato",
+          text: `🔄 ${summary}`,
+          likes: isDeadline ? 2100 : 1120,
+          retweets: isDeadline ? 480 : 230,
+          date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
+        };
+        working = {
+          ...working,
+          worldState: wSync,
+          proMarket: nextMarket,
+          mercatoHistory: appendHistory(working, "ai_trade", summary),
+          socialFeed: appendSocialPosts(working.socialFeed, [post])
+        };
+      }
     }
   }
 

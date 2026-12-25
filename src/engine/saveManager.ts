@@ -6,7 +6,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { clamp, pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 8;
+export const CURRENT_SCHEMA_VERSION = 9;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -187,6 +187,16 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
       mercatoHistory: Array.isArray(raw.mercatoHistory) ? raw.mercatoHistory : [],
       duoPactActive: Boolean(raw.duoPactActive),
       schemaVersion: 8
+    })
+  },
+  {
+    fromVersion: 8,
+    toVersion: 9,
+    migrate: (raw) => ({
+      ...raw,
+      scoutedPlayerNames: Array.isArray(raw.scoutedPlayerNames) ? raw.scoutedPlayerNames : [],
+      deadlineDayUsedKey: typeof raw.deadlineDayUsedKey === "string" ? raw.deadlineDayUsedKey : undefined,
+      schemaVersion: 9
     })
   }
 ];
@@ -1020,6 +1030,13 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
           .map((n) => n.slice(0, 36))
       : [],
     teamCoachName: typeof raw.teamCoachName === "string" ? raw.teamCoachName.slice(0, 40) : undefined,
+    scoutedPlayerNames: Array.isArray(raw.scoutedPlayerNames)
+      ? (raw.scoutedPlayerNames as unknown[])
+          .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+          .slice(0, 60)
+          .map((n) => n.slice(0, 36))
+      : [],
+    deadlineDayUsedKey: typeof raw.deadlineDayUsedKey === "string" ? raw.deadlineDayUsedKey.slice(0, 16) : undefined,
     lastMatchTrace:
       raw.lastMatchTrace && typeof raw.lastMatchTrace === "object" && !Array.isArray(raw.lastMatchTrace)
         ? (() => {
