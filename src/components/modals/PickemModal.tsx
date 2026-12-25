@@ -298,7 +298,7 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
 
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="card modal-box" style={{ maxWidth: 980, width: "100%" }} onClick={(e) => e.stopPropagation()}>
+      <div className="card modal-box" role="dialog" aria-modal="true" style={{ maxWidth: 980, width: "100%" }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <h2 style={{ margin: 0 }}>Pick&apos;Em Major {year} — {stage === "playoffs" ? "Playoffs" : `Stage ${stage === 1 ? "I" : stage === 2 ? "II" : "III"}`}</h2>

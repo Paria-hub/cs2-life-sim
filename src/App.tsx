@@ -53,6 +53,7 @@ import { tickAcademyLoanMonthly, tickSkinMarketMonthly } from "./engine/marketAn
 import { evaluateCoachKpiMonthly, getWorkshopTier, resolveInsiderLeaksMonthly, trainWorkshopMap, WORKSHOP_MAPS } from "./engine/coachKpiInsiderEngine";
 import { claimDailyMission, ensureDailyMissions, progressDailyMission } from "./engine/realismMissionsExportEngine";
 import { runHeadCoachPrep, tickGearSponsorMonthly } from "./engine/coachGearPodcastEngine";
+import { runPostMajorMercatoTransfer } from "./engine/matchEconAndHardeningEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -656,7 +657,8 @@ export function App() {
     const afterKpi = evaluateCoachKpiMonthly(afterLoan.next);
     const afterInsider = resolveInsiderLeaksMonthly(afterKpi.next);
     const afterGearSponsor = tickGearSponsorMonthly(afterInsider.next);
-    const afterChallenge = evaluateChallengeStatus(afterGearSponsor.next);
+    const afterMercatoAi = runPostMajorMercatoTransfer(afterGearSponsor.next);
+    const afterChallenge = evaluateChallengeStatus(afterMercatoAi.next);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
@@ -683,6 +685,9 @@ export function App() {
         : []),
       ...(afterGearSponsor.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterGearSponsor.log, kind: "good" as const }]
+        : []),
+      ...(afterMercatoAi.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterMercatoAi.log, kind: "normal" as const }]
         : []),
       ...(afterRealEstate.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterRealEstate.log, kind: "good" as const }]

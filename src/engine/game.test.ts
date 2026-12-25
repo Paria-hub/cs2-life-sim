@@ -76,6 +76,7 @@ import { evaluateCoachKpiMonthly, generateInsiderLeakChoices, generateMonthlyCoa
 import { buildCareerStatsCsv, buildCareerStatsJson, claimDailyMission, computeMapPoolWinrates, getRealismTravelMultiplier, progressDailyMission, startIntlBootcamp } from "./realismMissionsExportEngine";
 import { appearOnPodcast, buildCareerCompareCode, parseCareerCompareCode, runHeadCoachPrep, signGearSponsor, tickGearSponsorMonthly } from "./coachGearPodcastEngine";
 import { claimCommunityBounty, simulatePlayoffBo3Series } from "./bountiesPickemAudioEngine";
+import { computeNextTeamCash, getLossBonusAmount, runPostMajorMercatoTransfer, unwrapCloudSaveEnvelope, wrapCloudSaveEnvelope } from "./matchEconAndHardeningEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1605,5 +1606,22 @@ describe("QA Red-Team Regression Guards", () => {
     const gsLogiAgain = signGearSponsor(gsZowie.next, "logitech");
     expect(gsLogiAgain.ok).toBe(true);
     expect(gsLogiAgain.next.stats.sense).toBe(baseSense);
+
+    // Lots AS-AV: Match Economy, Post-Major AI Mercato, Cloud Envelope Checksum
+    expect(getLossBonusAmount(0)).toBe(1400);
+    expect(getLossBonusAmount(4)).toBe(3400);
+    expect(computeNextTeamCash(4200, "full", false, 1)).toBe(2200);
+
+    const merc = runPostMajorMercatoTransfer({ ...gsLogiAgain.next, month: 6 }, () => 0.1);
+    if (merc.next.worldState) {
+      for (const r of Object.values(merc.next.worldState.rosters)) {
+        expect(r).toHaveLength(5);
+        expect(new Set(r.map((p) => p.name)).size).toBe(5);
+      }
+    }
+
+    const env = wrapCloudSaveEnvelope(merc.next);
+    expect(unwrapCloudSaveEnvelope(env)?.name).toBe(merc.next.name);
+    expect(unwrapCloudSaveEnvelope({ ...env, checksum: "00000000" })).toBeNull();
   });
 });

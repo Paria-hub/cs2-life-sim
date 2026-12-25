@@ -4,6 +4,7 @@ import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from ".
 import { canUseCheatToggle, computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
 import { calcOfficialFaceitElo, clamp, rand } from "../engine/utils";
 import { isSoundEnabled, playArenaCue, toggleSound } from "../engine/sound";
+import { computeNextTeamCash, getBuyTypeWinBonus, getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
 import type { LangCode, MatchRecord, PlayerState } from "../types/game";
 
 interface LobbyPlayer {
@@ -49,6 +50,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const isFr = lang === "fr";
   const [phase, setPhase] = useState<"veto" | "knife" | "play" | "interview">("veto");
   const [arenaAudio, setArenaAudio] = useState(() => isSoundEnabled());
+  const [buyType, setBuyType] = useState<BuyType>("full");
+  const [teamCash, setTeamCash] = useState(4200);
+  const [lossStreak, setLossStreak] = useState(0);
   const hasCheatGear = canUseCheatToggle(state);
   const [cheatActive, setCheatActive] = useState(false);
   const [accumSusp, setAccumSusp] = useState(0);
@@ -223,17 +227,21 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     const bias = MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced";
     const sideBonus = bias === side ? 4 : bias === "Balanced" ? 0 : -2;
     const timeoutBonus = timeoutRounds > 0 ? 6 : 0;
+    const buyBonus = getBuyTypeWinBonus(buyType);
     const cheatBonus = cheatRes?.winBoost ?? 0;
     const pct = clamp(
       Math.round(
         50 + (state.stats.aim + state.stats.sense - 90) * 0.35 +
         (state.stats.form - 50) * 0.2 + (state.stats.health < 50 ? -8 : 0) -
-        state.tiltLevel * 0.2 + sideBonus + timeoutBonus + cheatBonus + bonus
+        state.tiltLevel * 0.2 + sideBonus + timeoutBonus + buyBonus + cheatBonus + bonus
       ),
       15, 95
     );
     if (timeoutRounds > 0) setTimeoutRounds((r) => Math.max(0, r - 1));
     const wonR = Math.random() * 100 < pct;
+    const nextStreak = wonR ? 0 : Math.min(4, lossStreak + 1);
+    setLossStreak(nextStreak);
+    setTeamCash((c) => computeNextTeamCash(c, buyType, wonR, nextStreak));
     const gain = rand(2, 4);
     const nUs = wonR ? us + gain : us + Math.max(0, gain - 2);
     const nThem = wonR ? them + Math.max(0, gain - 2) : them + gain;
@@ -363,6 +371,24 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
           {phase !== "interview" && <button className="btn btn-danger btn-sm" onClick={onCancel}>{isFr ? "Quitter" : "Leave"}</button>}
         </div>
       </div>
+
+      {phase === "play" && (
+        <div className="row" style={{ marginBottom: 8, fontSize: 12, gap: 6, flexWrap: "wrap" }}>
+          <span>💰 ${teamCash} • Loss Bonus: ${getLossBonusAmount(lossStreak)}</span>
+          <div style={{ display: "flex", gap: 4 }}>
+            {(["full", "force", "eco"] as const).map((bt) => (
+              <button
+                key={bt}
+                type="button"
+                className={`btn btn-sm ${buyType === bt ? "btn-primary" : ""}`}
+                onClick={() => setBuyType(bt)}
+              >
+                {bt === "full" ? "Full Buy" : bt === "force" ? "Force" : "Eco"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {ipToast && (
         <div className="tag tag-ok" style={{ marginBottom: 8, display: "inline-block" }}>

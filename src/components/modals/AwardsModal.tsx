@@ -188,6 +188,8 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
     <div className="modal-bg">
       <div
         className="card modal-box gala-shell"
+        role="dialog"
+        aria-modal="true"
         style={{ maxWidth: 760 }}
         onClick={(e) => e.stopPropagation()}
       >

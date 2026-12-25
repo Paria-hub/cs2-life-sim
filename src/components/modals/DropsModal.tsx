@@ -27,7 +27,7 @@ export function DropsModal({ onClose, lang = "fr" }: Props) {
 
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
+      <div className="card modal-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h2>📊 {pickLang(lang, { fr: "Table des probabilités (Drops %)", en: "Drop Rates Table (%)", es: "Tabla de probabilidades (%)", pt: "Tabela de probabilidades (%)", ru: "Таблица шансов (%)" })}</h2>
           <button className="btn btn-sm" onClick={onClose}>✕</button>
