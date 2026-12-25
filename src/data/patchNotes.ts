@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r80";
+export const PATCH_REVISION = "2026-12-26-r81";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "MatchRoom ESEA, Historique des 2 Mi-Temps & Prolongations OT MR3 : Lance tes matchs de saison ESEA dans la vraie MatchRoom (veto, Knife Round 50/50, pistol R1/R13, mi-temps CT ↔ T) avec mise à jour directe du classement ESEA ; affichage startSide → endSide et score mi-temps (HT) dans MatchRoom et la Timeline FaceitTab ; vraies prolongations OT MR3 dès 12–12 (budget $10,000, changement de side toutes les 3 manches) ; infobulle Save AWP en 6 langues.",
+        "ESEA MatchRoom, Halftime Side History & MR3 Overtime: Play ESEA season matches inside the full MatchRoom (veto, 50/50 Knife Round, R1/R13 pistols, CT ↔ T halftime swap) updating league standings directly; startSide → endSide and HT score shown in MatchRoom & FaceitTab Timeline; real MR3 Overtime from 12–12 ($10,000 budget, swap every 3 rounds); 6-lang Save AWP tooltip.",
+        "MatchRoom ESEA, Historial de Mitades y Prórroga OT MR3: Juega la liga ESEA en la MatchRoom real (veto, Knife Round 50/50, descanso CT ↔ T) actualizando la tabla; startSide → endSide y HT en MatchRoom/FaceitTab; prórroga real OT MR3 desde 12–12 ($10,000); tooltip Save AWP en 6 idiomas.",
+        "MatchRoom ESEA, Histórico de Tempos e Prorrogação OT MR3: Jogue a liga ESEA na MatchRoom real (veto, Knife Round 50/50, intervalo CT ↔ T) atualizando a tabela; startSide → endSide e HT em MatchRoom/FaceitTab; OT MR3 real a partir de 12–12 ($10,000); dica Save AWP em 6 idiomas.",
+        "MatchRoom для ESEA, История половин и Овертайм OT MR3: Играйте матчи сезона ESEA в настоящей MatchRoom (вето, ножевой раунд 50/50, смена CT ↔ T) с обновлением таблицы; startSide → endSide и HT в MatchRoom/FaceitTab; настоящий OT MR3 с 12–12 ($10,000); подсказка Save AWP на 6 языках.",
+        "ESEA-MatchRoom, Halbzeit-Verlauf & MR3-Verlängerung: Spiele ESEA-Saisonmatches in der echten MatchRoom (Veto, 50/50-Messerrunde, Halbzeit CT ↔ T) mit Tabellen-Update; startSide → endSide & HT in MatchRoom/FaceitTab; echte MR3-OT ab 12–12 ($10,000); Save-AWP-Tooltip in 6 Sprachen."
+      ),
       item(
         "new",
         "Vrai Knife Round 50/50, Mi-Temps CT↔T, Copier Verdict & SW v2 (Cap 100 Tests) : Le Knife Round FACEIT/MatchRoom peut désormais être gagné (tu choisis CT/T) ou perdu (l'adversaire choisit le meilleur side) ; bascule automatique CT ↔ T à la mi-temps (MR12 R13 / MR15 R16) avec reset économie $800 / série défaites et inversion du bonus de map ; bouton 📋 Copier Verdict dans HoF ; cache PWA v2 propre ; libellé Moves harmonisé avec infobulle.",

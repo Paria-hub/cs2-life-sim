@@ -177,6 +177,7 @@ import {
 } from "./standInDerbyPinsEngine";
 import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSummary } from "./replayAnalysisEngine";
 import {
+  applyEseaLeagueResult,
   applyHeadlessVetoBan,
   buildPreMatchPressOutcome,
   createHeadlessMatchState,
@@ -5041,5 +5042,217 @@ describe("QA Red-Team Regression Guards", () => {
     }));
     expect(parsedLong.ok).toBe(true);
     if (parsedLong.ok) expect(parsedLong.data.name).toBe(longName);
+  });
+
+  it("Lots HU-HY (r81): ESEA MatchRoom standings sync, startSide/halftimeScore F5 trace & MR3 Overtime ($10,000 + side swap)", () => {
+    const base = createNewCareer({ name: "OtPro", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const mr12 = createHeadlessMatchState(base, () => 0.1, "Nordic Wolves");
+    expect(mr12.oppTeamName).toBe("Nordic Wolves");
+
+    // 1. startSide & halftimeScore persisted and sanitized in saveManager
+    const preHalf = { ...mr12, phase: "play" as const, pickedMap: "Nuke", side: "CT" as const, startSide: "CT" as const, us: 6, them: 5, teamCash: 6000, lossStreak: 2, halftimeSwapped: false, pistolR1Done: true };
+    const rH = resolveHeadlessMatchRound(preHalf, base, { bonus: 0, label: "HT", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.2);
+    expect(rH.next.halftimeScore).toBeDefined();
+    expect(rH.next.startSide).toBe("CT");
+    saveToSlot(2, {
+      ...base,
+      lastMatchTrace: {
+        map: "Nuke",
+        side: "T",
+        startSide: "CT",
+        halftimeScore: "6-6",
+        overtimePlayed: true,
+        finalScore: "16-14",
+        won: true,
+        eloDelta: 25,
+        rating: 1.25,
+        rounds: []
+      }
+    });
+    const loadedTrace = loadFromSlot(2)?.lastMatchTrace;
+    expect(loadedTrace?.startSide).toBe("CT");
+    expect(loadedTrace?.halftimeScore).toBe("6-6");
+    expect(loadedTrace?.overtimePlayed).toBe(true);
+    // Reject malformed halftimeScore
+    saveToSlot(2, { ...base, lastMatchTrace: { map: "Nuke", side: "T", halftimeScore: "evil", finalScore: "13-10", won: true, eloDelta: 20, rating: 1.1, rounds: [] } });
+    expect(loadFromSlot(2)?.lastMatchTrace?.halftimeScore).toBeUndefined();
+
+    // 2. MR3 Overtime: enters at 12-12 ($10,000), swaps side after 3 OT rounds, finishes at 16-14
+    const preOt = { ...mr12, phase: "play" as const, pickedMap: "Nuke", side: "T" as const, startSide: "CT" as const, us: 11, them: 12, teamCash: 3000, lossStreak: 2, halftimeSwapped: true, pistolR1Done: true, pistolR13Done: true };
+    const enterOt = resolveHeadlessMatchRound(preOt, base, { bonus: 40, label: "Tie", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.5);
+    expect(enterOt.overtimeStarted).toBe(true);
+    expect(enterOt.next.us).toBe(12);
+    expect(enterOt.next.them).toBe(12);
+    expect(enterOt.next.teamCash).toBe(10_000);
+    expect(enterOt.next.side).toBe("T");
+
+    const ot1 = resolveHeadlessMatchRound(enterOt.next, base, { bonus: 40, label: "OT1", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.01);
+    expect(ot1.overtimeSwap).toBeUndefined();
+    const ot2 = resolveHeadlessMatchRound(ot1.next, base, { bonus: 40, label: "OT2", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.01);
+    expect(ot2.overtimeSwap).toBeUndefined();
+    const ot3 = resolveHeadlessMatchRound(ot2.next, base, { bonus: -50, label: "OT3", buyType: "eco", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.99);
+    expect(ot3.overtimeSwap).toEqual({ from: "T", to: "CT" });
+    expect(ot3.next.side).toBe("CT");
+    expect(ot3.next.teamCash).toBe(10_000);
+    const ot4 = resolveHeadlessMatchRound(ot3.next, base, { bonus: 40, label: "OT4", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.01);
+    expect(ot4.finished).toBeUndefined(); // 15-13 (not yet 16)
+    const ot5 = resolveHeadlessMatchRound(ot4.next, base, { bonus: -50, label: "OT5", buyType: "eco", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.99);
+    expect(ot5.next.us).toBe(15);
+    expect(ot5.next.them).toBe(14);
+    const ot6 = resolveHeadlessMatchRound(ot5.next, base, { bonus: 40, label: "OT6", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.01);
+    expect(ot6.finished).toBeDefined();
+    expect(ot6.finished!.record.score).toBe("16-14");
+    expect(ot6.finished!.trace.overtimePlayed).toBe(true);
+
+    // 3. applyEseaLeagueResult with skipCoreStats: true updates standings/rank/cash without double-counting core stats
+    const withPass: PlayerState = {
+      ...base,
+      ap: 5,
+      matchesPlayed: 4,
+      wins: 2,
+      eseaRankIdx: 2,
+      eseaState: { passPlan: "season", passMonthsLeft: 3, rankProgress: 50, seasonNumber: 1, standings: [] }
+    };
+    const eseaRes = applyEseaLeagueResult(withPass, {
+      oppId: "opp_1",
+      oppName: "Nordic Wolves",
+      oppFlag: "🇸🇪",
+      map: "Nuke",
+      myRounds: 16,
+      oppRounds: 14,
+      rating: 1.28,
+      eloDelta: 24,
+      side: "CT",
+      skipCoreStats: true,
+      rng: () => 0.5
+    });
+    expect(eseaRes.won).toBe(true);
+    expect(eseaRes.next.ap).toBe(5);
+    expect(eseaRes.next.matchesPlayed).toBe(4);
+    expect(eseaRes.next.wins).toBe(2);
+    expect(eseaRes.next.eseaRankIdx).toBe(3); // promoted!
+    expect(eseaRes.next.eseaState?.standings.find((t) => t.isPlayer)?.wins).toBe(1);
+    expect(eseaRes.next.eseaState?.standings.find((t) => t.id === "opp_1")?.losses).toBe(1);
+    expect(eseaRes.log).toMatch(/ESEA LIVE/);
+
+    // 4. QA Red Team R1 regression guards:
+    // 4a. Pistol R13/R16 disabled once in Overtime (even if pistolR13Done is false)
+    const otNoPistol = { ...enterOt.next, pistolR13Done: false };
+    expect(isPistolWindowAvailable(otNoPistol)).toBeNull();
+    expect(resolveHeadlessPistolRound(otNoPistol, base, "usp_kevlar", () => 0.2).tag).toBeNull();
+
+    // 4b. resolveKnifeRoundEntry sets startSide directly
+    const kRes = resolveKnifeRoundEntry(mr12, "Nuke", ["Nuke"], () => 0.9);
+    expect(kRes.startSide).toBe(kRes.side);
+
+    // 4c. simulateHeadlessMatchToEnd in OT & tight regulation never regresses score
+    const sim1212Win = simulateHeadlessMatchToEnd({ ...enterOt.next, us: 12, them: 12, overtimeActive: true }, base, () => 0.05);
+    expect(sim1212Win.record.won).toBe(true);
+    const [s12wU, s12wT] = sim1212Win.record.score.split("-").map(Number);
+    expect(s12wU!).toBeGreaterThanOrEqual(16);
+    expect(s12wT!).toBeGreaterThanOrEqual(12);
+    expect(Math.abs(s12wU! - s12wT!) >= 2 || Math.max(s12wU!, s12wT!) === 22).toBe(true);
+
+    const sim1514Lose = simulateHeadlessMatchToEnd({ ...enterOt.next, us: 15, them: 14, overtimeActive: true }, base, () => 0.99);
+    const [s15lU, s15lT] = sim1514Lose.record.score.split("-").map(Number);
+    expect(s15lU!).toBeGreaterThanOrEqual(15);
+    expect(s15lT!).toBeGreaterThanOrEqual(14);
+    expect(s15lT!).toBeGreaterThan(s15lU!);
+
+    const sim1211Lose = simulateHeadlessMatchToEnd({ ...mr12, phase: "play" as const, us: 12, them: 11, overtimeActive: false }, base, () => 0.99);
+    const [s1211U, s1211T] = sim1211Lose.record.score.split("-").map(Number);
+    expect(s1211U!).toBeGreaterThanOrEqual(12);
+    expect(s1211T!).toBeGreaterThanOrEqual(16);
+
+    // 4d. applyEseaLeagueResult blocks 15/14, expired pass & caps totalEarned at 500M (aligned with saveManager)
+    const expiredPass = applyEseaLeagueResult({ ...withPass, eseaState: { ...withPass.eseaState!, passMonthsLeft: 0 } }, {
+      oppId: "opp_1", oppName: "Nordic Wolves", oppFlag: "🇸🇪", map: "Nuke", myRounds: 13, oppRounds: 9, rating: 1.2, eloDelta: 20, side: "CT", skipCoreStats: true, rng: () => 0.5
+    });
+    expect(expiredPass.next).toEqual({ ...withPass, eseaState: { ...withPass.eseaState!, passMonthsLeft: 0 } });
+    const cappedEsea = applyEseaLeagueResult({ ...withPass, totalEarned: 499_999_990 }, {
+      oppId: "opp_1", oppName: "Nordic Wolves", oppFlag: "🇸🇪", map: "Nuke", myRounds: 13, oppRounds: 9, rating: 1.2, eloDelta: 20, side: "CT", skipCoreStats: true, rng: () => 0.5
+    });
+    expect(cappedEsea.next.totalEarned).toBe(500_000_000);
+    // 4d-bis. Regulation 11-10 win gain=4 (15-12) finishes cleanly instead of snapping to 12-12 OT
+    let regStep = 0;
+    const regSeq = [0.01, 0.99, 0.99];
+    const regBurst = resolveHeadlessMatchRound(
+      { ...mr12, phase: "play" as const, us: 11, them: 10, overtimeActive: false, pistolR1Done: true, pistolR13Done: true },
+      base,
+      { bonus: 40, label: "Close", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 },
+      () => regSeq[regStep++] ?? 0.5
+    );
+    expect(regBurst.wonRound).toBe(true);
+    expect(regBurst.overtimeStarted).toBeUndefined();
+    expect(regBurst.finished?.record.score).toBe("13-11");
+    const fullSeasonState: PlayerState = {
+      ...withPass,
+      eseaState: {
+        passPlan: "season", passMonthsLeft: 3, rankProgress: 20, seasonNumber: 1,
+        standings: [{ id: "player_team", name: "Me", tag: "ME", flag: "🇫🇷", region: "EU", rating: 55, wins: 10, losses: 4, rd: 15, isPlayer: true }]
+      }
+    };
+    const blocked15 = applyEseaLeagueResult(fullSeasonState, {
+      oppId: "opp_1", oppName: "Nordic Wolves", oppFlag: "🇸🇪", map: "Nuke", myRounds: 13, oppRounds: 9, rating: 1.2, eloDelta: 20, side: "CT", skipCoreStats: true, rng: () => 0.5
+    });
+    expect(blocked15.next.eseaState?.standings[0]?.wins).toBe(10);
+
+    // 4e. saveManager sanitizes corrupt eseaState & rejects "99-99" halftimeScore
+    saveToSlot(2, {
+      ...base,
+      eseaState: {
+        passPlan: "invalid" as unknown as "none",
+        passMonthsLeft: 999,
+        rankProgress: -50,
+        seasonNumber: NaN,
+        standings: [{ id: "x", name: "X", tag: "X", flag: "🇪🇺", region: "EU", rating: NaN, wins: 99, losses: -3, rd: 9999, isPlayer: false }]
+      },
+      lastMatchTrace: { map: "Nuke", side: "T", halftimeScore: "99-99", finalScore: "13-10", won: true, eloDelta: 20, rating: 1.1, rounds: [] }
+    });
+    const sanitized = loadFromSlot(2)!;
+    expect(sanitized.eseaState?.passPlan).toBe("none");
+    expect(sanitized.eseaState?.passMonthsLeft).toBe(36);
+    expect(sanitized.eseaState?.rankProgress).toBe(0);
+    expect(sanitized.eseaState?.seasonNumber).toBe(1);
+    expect(sanitized.eseaState?.standings).toEqual([]);
+    expect(sanitized.lastMatchTrace?.halftimeScore).toBeUndefined();
+    // 4f. Multiple isPlayer rows deduplicated and wins+losses capped to 14
+    saveToSlot(2, {
+      ...base,
+      eseaState: {
+        passPlan: "monthly", passMonthsLeft: 1, rankProgress: 10, seasonNumber: 1,
+        standings: [
+          { id: "p1", name: "P1", tag: "P1", flag: "🇫🇷", region: "EU", rating: 55, wins: 10, losses: 10, rd: 0, isPlayer: true },
+          { id: "p2", name: "P2", tag: "P2", flag: "🇩🇪", region: "EU", rating: 55, wins: 2, losses: 2, rd: 0, isPlayer: true }
+        ]
+      }
+    });
+    const dedup = loadFromSlot(2)?.eseaState?.standings ?? [];
+    expect(dedup.filter((r) => r.isPlayer)).toHaveLength(1);
+    expect((dedup[0]?.wins ?? 0) + (dedup[0]?.losses ?? 0)).toBe(14);
+    // 4g. Late pistol R13/R16 enters OT cleanly at 12-10 loss / 11-12 win ($10,000, zero score regression) & closes after skipped halftime round
+    const p1210Loss = resolveHeadlessPistolRound(
+      { ...mr12, phase: "play" as const, us: 12, them: 10, overtimeActive: false, pistolR1Done: true, pistolR13Done: false, halftimeSwapped: false },
+      base, "usp_kevlar", () => 0.99
+    );
+    expect(p1210Loss.next.overtimeActive).toBe(true);
+    expect(p1210Loss.next.us).toBe(12);
+    expect(p1210Loss.next.them).toBe(12);
+    expect(p1210Loss.next.teamCash).toBe(10_000);
+    expect(p1210Loss.next.pistolR13Done).toBe(true);
+    const p1112Win = resolveHeadlessPistolRound(
+      { ...mr12, phase: "play" as const, us: 11, them: 12, overtimeActive: false, pistolR1Done: true, pistolR13Done: false, halftimeSwapped: false },
+      base, "dualies_rush", () => 0.01
+    );
+    expect(p1112Win.next.overtimeActive).toBe(true);
+    expect(p1112Win.next.us).toBe(12);
+    expect(p1112Win.next.them).toBe(12);
+    expect(p1112Win.finished).toBeUndefined();
+    const skippedHalf = resolveHeadlessMatchRound(
+      { ...mr12, phase: "play" as const, us: 7, them: 6, halftimeSwapped: true, pistolR1Done: true, pistolR13Done: false },
+      base, { bonus: 0, label: "Skip", buyType: "full", cheatActive: false, context: "online", timeoutBonus: 0 }, () => 0.5
+    );
+    expect(skippedHalf.next.pistolR13Done).toBe(true);
+    expect(isPistolWindowAvailable(skippedHalf.next)).toBeNull();
   });
 });

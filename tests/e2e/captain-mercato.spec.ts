@@ -333,6 +333,7 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     });
     await expect(page.getByText(new RegExp("vs " + "W".repeat(24) + " \\(MOUZ"))).toBeVisible();
     await page.getByRole("button", { name: /Copier Verdict|Copy Verdict|Copiar Veredicto|Копировать|Urteil kopieren/i }).click();
+    await expect(page.getByText(/Verdict copié|Verdict copied|Veredicto copiado|Veredito copiado|Вердикт скопирован|Vergleichs-Urteil kopiert|⚖️.*W{24}\s*:/i).first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
     await page.getByRole("button", { name: /Fermer comparateur|Close comparator|Cerrar comparador|Fechar comparador|Закрыть сравнение|Vergleich schließen/i }).click();
     await expect(page.getByText(new RegExp("vs " + "W".repeat(24) + " \\(MOUZ"))).toHaveCount(0);

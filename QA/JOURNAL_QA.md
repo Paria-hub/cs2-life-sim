@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots HU–HY (`r81` MatchRoom `ESEA`, Historique `HT` `startSide → endSide` & Prolongations `OT MR3`) | 🟢 **GO** (3 passes indépendantes : 5 S2, 5 S3 & S4 fermés ; Vitest **101/101**, Build 0 err / 0 cycle / 345.77 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots HO–HT (`r80` **Cap `100/100`** : Vrai Knife Round 50/50, Mi-Temps `CT↔T`, Copier Verdict & SW `v2`) | 🟢 **GO** (1 S2, 4 S3 & 4 S4 résolus & ré-audités indépendamment ; Vitest **100/100**, Build 0 err / 0 cycle / 343.38 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots HJ–HN (`r79` Typage Strict JSON, Verdict `vs`, Snapshot Carrière & Résilience Offline `HofTab`) | 🟢 **GO** (2 S2, 2 S3 & 2 S4 résolus & ré-audités indépendamment ; Vitest 99/99, Build 0 err / 0 cycle / 341.94 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots HE–HI (`r78` Filtre `Presse`, Série Leadership Capitaine & Comparateur JSON) | 🟢 **GO** (2 S2, 5 S3 & 2 S4 résolus & ré-audités indépendamment ; Vitest 98/98, Build 0 err / 0 cycle / 338.85 KiB, Playwright 16/16).

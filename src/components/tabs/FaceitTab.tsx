@@ -573,9 +573,26 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
             <h3 style={{ margin: 0 }}>🎬 Timeline Match ({state.lastMatchTrace.map} • {state.lastMatchTrace.finalScore})</h3>
-            <span className={`tag ${state.lastMatchTrace.won ? "tag-ok" : "tag-ko"}`}>
-              {state.lastMatchTrace.won ? "W" : "L"} • {state.lastMatchTrace.rating.toFixed(2)} R • {state.lastMatchTrace.eloDelta >= 0 ? `+${state.lastMatchTrace.eloDelta}` : state.lastMatchTrace.eloDelta} Elo
-            </span>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              {state.lastMatchTrace.startSide && (
+                <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                  {state.lastMatchTrace.startSide} → {state.lastMatchTrace.side}
+                </span>
+              )}
+              {state.lastMatchTrace.halftimeScore && (
+                <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                  HT {state.lastMatchTrace.halftimeScore}
+                </span>
+              )}
+              {state.lastMatchTrace.overtimePlayed && (
+                <span className="tag tag-gold" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                  🔥 OT
+                </span>
+              )}
+              <span className={`tag ${state.lastMatchTrace.won ? "tag-ok" : "tag-ko"}`}>
+                {state.lastMatchTrace.won ? "W" : "L"} • {state.lastMatchTrace.rating.toFixed(2)} R • {state.lastMatchTrace.eloDelta >= 0 ? `+${state.lastMatchTrace.eloDelta}` : state.lastMatchTrace.eloDelta} Elo
+              </span>
+            </div>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {state.lastMatchTrace.rounds.map((r) => (

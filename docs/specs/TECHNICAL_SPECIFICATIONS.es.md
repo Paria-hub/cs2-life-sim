@@ -22,7 +22,7 @@
 
 ## 2. Arquitectura Técnica, TypeScript y PWA
 
-Basado en **Vite + React 18 + TypeScript estricto** (`100` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Basado en **Vite + React 18 + TypeScript estricto** (`101` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **TypeScript estricto**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ activos.
 - **PWA instalable (Android / iOS / PC)**: `manifest.webmanifest`, iconos PNG `192×192` y `512×512`, Service Worker (`public/sw.js`) con modo sin conexión, botón `📲 Instalar` en pantalla de inicio, metaetiquetas Apple y diseño responsive móvil (`≤ 640px`, `safe-area-inset-*`).
@@ -34,7 +34,7 @@ Basado en **Vite + React 18 + TypeScript estricto** (`100` tests Vitest, `0` err
 1. **Creador y 4 Ranuras**: 8 eras (`2013–2027+`), 6 regiones, 6 roles (incl. `Coach` secreto), spins persistentes contra F5.
 2. **Competitivo**: `Match Room 5v5` (Veto, Knife, 48 escenarios Rol × Mapa, sistema de integridad), `FACEIT`, `ESEA`, `LAN / Cups`, `Estructura` y `Academias`.
 3. **Escena HLTV y Medios**: Top 32 por año + Archivo histórico de diciembre, `480/480` rosters reales, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cajas`, `Mercado Negro` y `Hall of Fame`.
-4. **6 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`100/100` PASS) + despliegue automático en GitHub Pages.
+4. **6 Idiomas y QA**: Soporte completo **`FR / EN / ES / PT / RU / DE`** verificado por QA Gate Vitest (`101/101` PASS) + despliegue automático en GitHub Pages.
 
 
 ---
@@ -81,3 +81,4 @@ Basado en **Vite + React 18 + TypeScript estricto** (`100` tests Vitest, `0` err
 - **Lots HE–HI (v0.0.1+ Filtro `Prensa`, Racha de Liderazgo y Comparador JSON):** filtro `Prensa` 6 idiomas (`SocialFeedTab`), `captainGoalsCompleted` + **`🎖️ Líder Ejemplar (+10%)`** a los 3 (`ContractsTab`, `HofTab`), `parseCareerJsonExport` estricto (`≤ 64 KB`, anti-`__proto__`) + **`📤 Comparar JSON`** y fuzz `NaN`/`-1` `saveManager`; `98/98` Vitest, bundle **`346.99 kB` / `338.85 KiB`**, revisión `2026-12-26-r78`.
 - **Lots HJ–HN (v0.0.1+ Tipos JSON Estrictos, Veredicto `vs`, Resumen Anual y `HofTab` Offline):** `invalid_types` + strip BiDi + `Math.floor`, marcador global y deltas (`HofTab`), tarjeta **`📅 Carrera · ${year}`** (Majors/S-Tier separados) (`HofTab`/`StructureTab`) y `HofTab` en bundle principal para PWA offline 100%; `99/99` Vitest, bundle **`350.15 kB` / `341.94 KiB`**, revisión `2026-12-26-r79`.
 - **Lots HO–HT (v0.0.1+ Hito `100/100`: Knife Round 50/50, Descanso `CT↔T`, Copiar Veredicto y SW `v2`):** `resolveKnifeRoundEntry`, cambio único `CT ↔ T` MR12/MR15 (reset `$800` + `MAP_SIDE_BIAS_EXT`), **`📋 Copiar Veredicto`** (`HofTab`), caché `cs2-life-sim-pwa-v2` y tooltip `Moves`; **`100/100`** Vitest, bundle **`351.62 kB` / `343.38 KiB`**, revisión `2026-12-26-r80`.
+- **Lots HU–HY (v0.0.1+ MatchRoom `ESEA`, Historial `HT` y Prórroga `OT MR3`):** `applyEseaLeagueResult` (pase activo, tope `14/14`, `500M`, `clearPendingMatch` + `cancelSubmitRef`, `EseaTab` → `MatchRoom`), `startSide`/`halftimeScore`/`overtimePlayed` (`FaceitTab`/`saveManager` + sanitizado `eseaState`), `OT MR3` real (`$10,000`, cambio cada 3 rondas, sin pistol en OT, `Sim to End` monótono) y tooltip `Save AWP` 6 idiomas; `101/101` Vitest, bundle **`354.07 kB` / `345.77 KiB`**, revisión `2026-12-26-r81`.

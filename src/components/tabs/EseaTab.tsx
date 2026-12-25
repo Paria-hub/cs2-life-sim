@@ -2,12 +2,14 @@ import { useMemo } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { ESEA_OFFICIAL_RANKS, MAPS } from "../../data/gameData";
+import { applyEseaLeagueResult } from "../../engine/matchRoomEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
-import type { MatchRecord, PlayerState } from "../../types/game";
+import type { PlayerState } from "../../types/game";
 
 interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
+  onPlayMatchRoom?: (opp: { id: string; name: string; flag: string }) => void;
   notify: (msg: string) => void;
   lang?: LangCode;
 }
@@ -91,7 +93,7 @@ function formatDate(state: PlayerState): string {
   return `${d}/${m}/${state.year}`;
 }
 
-export function EseaTab({ state, onUpdate, notify, lang = "fr" }: Props) {
+export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" }: Props) {
   const playerTeamName =
     state.contract?.teamName ||
     state.academy?.name ||
@@ -201,134 +203,28 @@ export function EseaTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
     const oppRounds = won ? rand(4, 11) : 13;
     const myRounds = won ? 13 : rand(4, 11);
-    const roundDiff = myRounds - oppRounds;
     const rating = Number(
       clamp(won ? 1.04 + Math.random() * 0.42 : 0.68 + Math.random() * 0.34, 0.55, 1.75).toFixed(2)
     );
     const eloDelta = won ? rand(8, 16) : -rand(6, 14);
     const side: "CT" | "T" = Math.random() < 0.5 ? "CT" : "T";
-
-    // Rank progression logic
-    let nextRankIdx = rankIdx;
-    let nextProgress = rankProgress;
-    const passBonus = passPlan === "season" ? 10 : 0;
-
-    if (won) {
-      nextProgress += rand(45, 65) + passBonus;
-      if (nextProgress >= 100) {
-        if (nextRankIdx < ESEA_OFFICIAL_RANKS.length - 1) {
-          nextRankIdx += 1;
-          nextProgress -= 100;
-        } else {
-          nextProgress = 100;
-        }
-      }
-    } else {
-      nextProgress -= rand(30, 48);
-      if (nextProgress < 0) {
-        if (nextRankIdx > 0) {
-          nextRankIdx -= 1;
-          nextProgress = 60;
-        } else {
-          nextProgress = 0;
-        }
-      }
-    }
-    // Update all 8 teams for this round of the season
-    const otherOpps = opponents.filter((t) => t.id !== chosenOpp.id);
-    const shuffled = [...otherOpps].sort(() => Math.random() - 0.5);
-    const pairResults = new Map<string, { w: number; l: number; rd: number }>();
-
-    for (let i = 0; i + 1 < shuffled.length; i += 2) {
-      const a = shuffled[i];
-      const b = shuffled[i + 1];
-      if (!a || !b) continue;
-      const aWins = Math.random() * 100 < clamp(50 + (a.rating - b.rating) * 2, 25, 75);
-      const margin = rand(2, 9);
-      pairResults.set(a.id, { w: aWins ? 1 : 0, l: aWins ? 0 : 1, rd: aWins ? margin : -margin });
-      pairResults.set(b.id, { w: aWins ? 0 : 1, l: aWins ? 1 : 0, rd: aWins ? -margin : margin });
-    }
-
-    const nextStandings: StandingTeam[] = standings.map((team) => {
-      if (team.isPlayer) {
-        return {
-          ...team,
-          name: playerTeamName,
-          wins: team.wins + (won ? 1 : 0),
-          losses: team.losses + (won ? 0 : 1),
-          rd: team.rd + roundDiff
-        };
-      }
-      if (team.id === chosenOpp.id) {
-        return {
-          ...team,
-          wins: team.wins + (won ? 0 : 1),
-          losses: team.losses + (won ? 1 : 0),
-          rd: team.rd - roundDiff
-        };
-      }
-      const sim = pairResults.get(team.id);
-      if (!sim) return team;
-      return {
-        ...team,
-        wins: team.wins + sim.w,
-        losses: team.losses + sim.l,
-        rd: team.rd + sim.rd
-      };
-    });
-
-    const matchRecord: MatchRecord = {
-      date: formatDate(state),
-      enemy: `${chosenOpp.flag} ${chosenOpp.name}`,
+    const res = applyEseaLeagueResult(state, {
+      oppId: chosenOpp.id,
+      oppName: chosenOpp.name,
+      oppFlag: chosenOpp.flag,
       map,
-      score: `${myRounds}-${oppRounds}`,
-      won,
+      myRounds,
+      oppRounds,
       rating,
       eloDelta,
-      side
-    };
-
-    const promotedText = nextRankIdx > rankIdx ? ` • 📈 Promotion ${ESEA_OFFICIAL_RANKS[nextRankIdx]} !` : "";
-    const demotedText = nextRankIdx < rankIdx ? ` • 📉 Descente ${ESEA_OFFICIAL_RANKS[nextRankIdx]}` : "";
-    const cashBonus = won ? rand(18, 45) : 0;
-    const fansGain = won ? rand(35, 95) : rand(5, 20);
-    const modeTag = simulated ? "SIM" : "LIGUE";
-
-    onUpdate(
-      {
-        ...state,
-        ap: Math.max(0, state.ap - 1),
-        matchesPlayed: state.matchesPlayed + 1,
-        wins: state.wins + (won ? 1 : 0),
-        ratingSum: Number((state.ratingSum + rating).toFixed(2)),
-        eseaRankIdx: nextRankIdx,
-        elo: Math.max(100, state.elo + Math.round(eloDelta * 0.4)),
-        money: Math.round((state.money + cashBonus) * 100) / 100,
-        totalEarned: state.totalEarned + cashBonus,
-        fans: state.fans + fansGain,
-        recentMatches: [matchRecord, ...state.recentMatches].slice(0, 20),
-        eseaState: {
-          passPlan,
-          passMonthsLeft,
-          rankProgress: nextProgress,
-          seasonNumber,
-          standings: nextStandings
-        },
-        stats: {
-          ...state.stats,
-          energy: clamp(state.stats.energy - (simulated ? 6 : 12)),
-          mental: clamp(state.stats.mental + (won ? 2 : -1)),
-          form: clamp(state.stats.form + (won ? 2 : -1)),
-          rep: clamp(state.stats.rep + (won ? 1 : 0))
-        }
-      },
-      `[${modeTag}] ESEA vs ${chosenOpp.name} (${map}) ${myRounds}-${oppRounds} • ${rating.toFixed(2)} rating${promotedText}${demotedText}`
-    );
-
+      side,
+      simulated
+    });
+    onUpdate(res.next, `${res.log} (${formatDate(state)})`);
     notify(
-      won
-        ? `✅ Victoire ESEA ${myRounds}-${oppRounds} vs ${chosenOpp.name}${promotedText}`
-        : `❌ Défaite ESEA ${myRounds}-${oppRounds} vs ${chosenOpp.name}${demotedText}`
+      res.won
+        ? `✅ Victoire ESEA ${myRounds}-${oppRounds} vs ${chosenOpp.name}${res.promotedText}`
+        : `❌ Défaite ESEA ${myRounds}-${oppRounds} vs ${chosenOpp.name}${res.demotedText}`
     );
   };
 
@@ -524,6 +420,26 @@ export function EseaTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {onPlayMatchRoom && (
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={!passActive || seasonFinished || state.ap <= 0 || state.stats.energy < 16}
+                onClick={() => {
+                  const opps = standings.filter((t) => !t.isPlayer);
+                  const chosen = opps[rand(0, opps.length - 1)];
+                  if (chosen) onPlayMatchRoom({ id: chosen.id, name: chosen.name, flag: chosen.flag });
+                }}
+              >
+                🎮 {pickLang(lang, {
+                  fr: "Jouer en MatchRoom (-1 AP)",
+                  en: "Play in MatchRoom (-1 AP)",
+                  es: "Jugar en MatchRoom (-1 AP)",
+                  pt: "Jogar na MatchRoom (-1 AP)",
+                  ru: "Играть в MatchRoom (-1 AP)",
+                  de: "In MatchRoom spielen (-1 AP)"
+                })}
+              </button>
+            )}
             <button
               className="btn btn-primary btn-sm"
               disabled={!passActive || seasonFinished || state.ap <= 0}

@@ -31,6 +31,8 @@ interface Props {
   state: PlayerState;
   lang?: LangCode;
   context?: CheatMatchContext;
+  oppOverrideName?: string;
+  cancelSubmitRef?: { current: boolean };
   onCancel: () => void;
   onCheatTick?: (suspDelta: number, hackDelta: number, mentalDelta: number) => void;
   onBanned?: (banType: BanReasonType, summary: string) => void;
@@ -61,7 +63,7 @@ const SERVERS = [
 
 const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
 
-export function MatchRoom({ state, lang = "fr", context = "online", onCancel, onCheatTick, onBanned, onComplete }: Props) {
+export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideName, cancelSubmitRef, onCancel, onCheatTick, onBanned, onComplete }: Props) {
   const isFr = lang === "fr";
   const roundLockRef = useRef(false);
   const scenarioResolvedRef = useRef(false);
@@ -73,7 +75,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     return matchRngRef.current;
   };
 
-  const [hm, setHm] = useState<HeadlessMatchState>(() => createHeadlessMatchState(state, getRng()));
+  const [hm, setHm] = useState<HeadlessMatchState>(() => createHeadlessMatchState(state, getRng(), oppOverrideName));
   const [arenaAudio, setArenaAudio] = useState(() => isSoundEnabled());
   const [buyType, setBuyType] = useState<BuyType>("full");
   const hasCheatGear = canUseCheatToggle(state);
@@ -91,6 +93,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const [timeoutRounds, setTimeoutRounds] = useState(0);
   const [liveHighlight, setLiveHighlight] = useState<RoundHighlight | null>(null);
   const [halftimeBanner, setHalftimeBanner] = useState<string | null>(null);
+  const [overtimeBanner, setOvertimeBanner] = useState<string | null>(null);
   const [rivalryTaunt, setRivalryTaunt] = useState<string | null>(null);
   const [pressStance, setPressStance] = useState<PreMatchStance | null>(null);
   const pressStanceRef = useRef<PreMatchStance | null>(null);
@@ -109,10 +112,12 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const pendingResultRef = useRef<Parameters<Props["onComplete"]>[0] | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const cancelSubmitRefHolder = useRef(cancelSubmitRef);
+  cancelSubmitRefHolder.current = cancelSubmitRef;
 
   useEffect(() => {
     return () => {
-      if (!submittedRef.current && pendingResultRef.current) {
+      if (!submittedRef.current && pendingResultRef.current && !cancelSubmitRefHolder.current?.current) {
         submittedRef.current = true;
         onCompleteRef.current(pendingResultRef.current);
       }
@@ -254,8 +259,29 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
 
     const swapMsg = formatHalftimeMsg(res.halftimeSwap);
     if (swapMsg) setHalftimeBanner(swapMsg);
+    const otMsg = res.overtimeStarted
+      ? pickLang(lang, {
+          fr: `🔥 PROLONGATIONS (OT MR3) — Budget $10,000 !`,
+          en: `🔥 OVERTIME (OT MR3) — $10,000 cash reset!`,
+          es: `🔥 PRÓRROGA (OT MR3) — ¡$10,000!`,
+          pt: `🔥 PRORROGAÇÃO (OT MR3) — $10,000!`,
+          ru: `🔥 ОВЕРТАЙМ (OT MR3) — бюджет $10,000!`,
+          de: `🔥 VERLÄNGERUNG (OT MR3) — $10,000 Budget!`
+        })
+      : res.overtimeSwap
+        ? pickLang(lang, {
+            fr: `🔥 OT — Changement de side : ${res.overtimeSwap.from} → ${res.overtimeSwap.to} ($10,000)`,
+            en: `🔥 OT — Side swap: ${res.overtimeSwap.from} → ${res.overtimeSwap.to} ($10,000)`,
+            es: `🔥 OT — Cambio de lado: ${res.overtimeSwap.from} → ${res.overtimeSwap.to} ($10,000)`,
+            pt: `🔥 OT — Troca de lado: ${res.overtimeSwap.from} → ${res.overtimeSwap.to} ($10,000)`,
+            ru: `🔥 OT — Смена сторон: ${res.overtimeSwap.from} → ${res.overtimeSwap.to} ($10,000)`,
+            de: `🔥 OT — Seitenwechsel: ${res.overtimeSwap.from} → ${res.overtimeSwap.to} ($10,000)`
+          })
+        : null;
+    if (otMsg) setOvertimeBanner(otMsg);
     setHm(res.next);
     setLog((prev) => [
+      ...(otMsg ? [otMsg] : []),
       ...(swapMsg ? [swapMsg] : []),
       ...(res.highlight ? [`🌟 HIGHLIGHT [${res.highlight.kind}] : ${res.highlight.label}`] : []),
       `${res.wonRound ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${res.pct}%) → ${res.next.us}-${res.next.them}`,
@@ -515,7 +541,14 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
                     key={bt}
                     type="button"
                     disabled={saveLocked}
-                    title={saveLocked ? "Requiert ≥ $400 et 1+ round joué pour conserver une arme" : undefined}
+                    title={saveLocked ? pickLang(lang, {
+                      fr: "Verrouillé en pistol round (R1/R13/R16) ou sans ≥ $400 / 1+ round joué",
+                      en: "Locked during pistol rounds (R1/R13/R16) or without ≥ $400 / 1+ round played",
+                      es: "Bloqueado en pistol rounds (R1/R13/R16) o sin ≥ $400 / 1+ ronda jugada",
+                      pt: "Bloqueado em pistol rounds (R1/R13/R16) ou sem ≥ $400 / 1+ round jogado",
+                      ru: "Недоступно в пистолетных раундах (R1/R13/R16) или без ≥ $400 / 1+ раунда",
+                      de: "Gesperrt in Pistol-Rounds (R1/R13/R16) oder ohne ≥ $400 / 1+ Runde"
+                    }) : undefined}
                     className={`btn btn-sm ${buyType === bt && !saveLocked ? "btn-primary" : ""}`}
                     onClick={() => setBuyType(bt)}
                   >
@@ -679,8 +712,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
                 })}</strong> ({pickLang(lang, { fr: "tendance officielle", en: "official bias", es: "tendencia", pt: "tendência", ru: "перекос", de: "Tendenz" })} : <strong>{MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}</strong>) — {pickLang(lang, { fr: "choisis ton side :", en: "pick your side:", es: "elige lado:", pt: "escolha seu lado:", ru: "выбери сторону:", de: "wähle deine Seite:" })}
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, side: "CT", phase: "play" }))}>🛡️ CT (!stay)</button>
-                <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, side: "T", phase: "play" }))}>💣 T (!switch)</button>
+                <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, side: "CT", startSide: "CT", phase: "play" }))}>🛡️ CT (!stay)</button>
+                <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, side: "T", startSide: "T", phase: "play" }))}>💣 T (!switch)</button>
               </div>
             </>
           ) : (
@@ -702,7 +735,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
                   de: `Gegner wählt ${side === "CT" ? "T" : "CT"} (Tendenz: ${MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced"}). Du startest ${side}.`
                 })}
               </div>
-              <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, phase: "play" }))}>
+              <button className="btn btn-primary btn-sm" onClick={() => setHm((prev) => (prev.phase !== "knife" ? prev : { ...prev, startSide: prev.side, phase: "play" }))}>
                 ▶️ {pickLang(lang, { fr: `Commencer (${side})`, en: `Start (${side})`, es: `Empezar (${side})`, pt: `Começar (${side})`, ru: `Начать (${side})`, de: `Starten (${side})` })}
               </button>
             </>
@@ -715,6 +748,11 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
           {halftimeBanner && (
             <div className="row" style={{ marginBottom: 8, padding: "5px 10px", fontSize: 12, borderColor: "var(--gold)", background: "rgba(250,204,21,0.12)" }} role="status">
               <strong>{halftimeBanner}</strong>
+            </div>
+          )}
+          {overtimeBanner && (
+            <div className="row" style={{ marginBottom: 8, padding: "5px 10px", fontSize: 12, borderColor: "var(--red)", background: "rgba(239,68,68,0.14)" }} role="status">
+              <strong>{overtimeBanner}</strong>
             </div>
           )}
           {liveHighlight && (
@@ -788,6 +826,21 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
           <strong style={{ color: us > them ? "var(--green)" : "var(--red)" }}>
             {us > them ? (isFr ? "🏆 VICTOIRE" : "🏆 VICTORY") : (isFr ? "💔 DÉFAITE" : "💔 DEFEAT")} {us} – {them} ({pickedMap})
           </strong>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+            <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+              {hm.startSide ?? side} → {side}
+            </span>
+            {hm.halftimeScore && (
+              <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                HT {hm.halftimeScore}
+              </span>
+            )}
+            {hm.overtimeActive && (
+              <span className="tag tag-gold" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                🔥 OT
+              </span>
+            )}
+          </div>
           {rivalryTaunt && (
             <div
               className="row"

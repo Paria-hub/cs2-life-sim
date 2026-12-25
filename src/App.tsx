@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CAREER_JOBS, ESEA_OFFICIAL_RANKS, getAvailableJobs } from "./data/gameData";
 import type { FamilyOriginDef, TraitDef } from "./data/creatorData";
 import { createNewCareer } from "./engine/gameLogic";
@@ -21,6 +21,7 @@ const HltvTab = lazy(() => import("./components/tabs/HltvTab").then((m) => ({ de
 const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) => ({ default: m.YoutubeTab })));
 const SocialFeedTab = lazy(() => import("./components/tabs/SocialFeedTab").then((m) => ({ default: m.SocialFeedTab })));
 import { getHackusationStage, getPovCleanupDelta, recordBannedCareerInShame } from "./engine/integrityEngine";
+import { applyEseaLeagueResult } from "./engine/matchRoomEngine";
 import { appendSocialPosts, generateSocialPulse } from "./engine/socialFeedEngine";
 import { AdminModal } from "./components/modals/AdminModal";
 import { AuthModal } from "./components/modals/AuthModal";
@@ -298,6 +299,8 @@ export function App() {
 
   // Active Match Room & Modals
   const [matchOpen, setMatchOpen] = useState(false);
+  const [pendingEseaOpp, setPendingEseaOpp] = useState<{ id: string; name: string; flag: string } | null>(null);
+  const cancelMatchSubmitRef = useRef(false);
   const [showPickem, setShowPickem] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [showAwards, setShowAwards] = useState(false);
@@ -373,11 +376,18 @@ export function App() {
     setSlots(listSaveSlots());
   };
 
+  const clearPendingMatch = () => {
+    cancelMatchSubmitRef.current = true;
+    setMatchOpen(false);
+    setPendingEseaOpp(null);
+  };
+
   const handleRetireCareer = (customReason?: string) => {
     if (!state || state.ended) {
       notify("Cette carrière est déjà terminée.");
       return;
     }
+    clearPendingMatch();
     const rating = state.matchesPlayed > 0 ? Number((state.ratingSum / state.matchesPlayed).toFixed(2)) : 1.0;
     const rawLegacy = state.elo * 0.4 + state.majorsWon * 1200 + state.mvps * 450 + rating * 300 + state.fans * 0.01;
     const legacy = Math.round(rawLegacy * getHardcoreLegacyMultiplier(state));
@@ -437,6 +447,7 @@ export function App() {
           runSeed,
           careerTimeline: [{ year: base.year, month: base.month, title: `Début de carrière (${base.originFlag} ${base.role})`, kind: "transfer" }]
         };
+    clearPendingMatch();
     saveToSlot(slot, fresh);
     setState(fresh);
     setTab("play");
@@ -447,6 +458,7 @@ export function App() {
   const handleLoadSlot = (n: number) => {
     const loaded = loadFromSlot(n);
     if (!loaded) { setActiveSlot(n); setSlot(n); return; }
+    clearPendingMatch();
     setActiveSlot(n);
     setSlot(n);
     setState(loaded);
@@ -475,14 +487,17 @@ export function App() {
   };
 
   const startFaceitMatch = () => {
-    if (!state) return;
+    if (!state || matchOpen) return;
     if (state.ap <= 0) { notify("Plus d'AP ce mois-ci !"); return; }
     if (state.stats.energy < 16) { notify("Énergie insuffisante (-16 ⚡) !"); return; }
+    cancelMatchSubmitRef.current = false;
+    setPendingEseaOpp(null);
     setMatchOpen(true);
   };
 
   const handleSkip = (kind: "month" | "year") => {
     if (!state) return;
+    if (matchOpen) { notify("Termine ou annule d'abord le match en cours."); return; }
     if (kind === "month" && state.skipAp.month <= 0) { notify("AP skip mensuel épuisé (monte de LVL Faceit !)"); return; }
     if (kind === "year" && state.skipAp.year <= 0) { notify("AP skip +1 An épuisé (1/1 max)"); return; }
     const months = kind === "year" ? 12 : 6;
@@ -602,6 +617,7 @@ export function App() {
 
   const nextMonth = () => {
     if (!state) return;
+    if (matchOpen) { notify("Termine ou annule d'abord le match en cours."); return; }
     if (state.ap > 0) { notify(`Dépense d'abord tes ${state.ap} AP !`); return; }
     if (state.workedToday < 1 && !state.contract) { notify("🌅 Fais 1 travail le matin avant de passer au mois suivant !"); return; }
     const newMonth = (state.month + 1) % 12;
@@ -899,6 +915,7 @@ export function App() {
         badge={endInfo?.badge ?? fallbackBadge}
         summary={endInfo?.summary ?? fallbackSummary}
         onReplay={() => {
+          clearPendingMatch();
           setEndInfo(null);
           setActiveEvent(null);
           setState(null);
@@ -960,7 +977,7 @@ export function App() {
                 handleRetireCareer();
               }
             }} title="Retraite" aria-label="Retraite">🏁</button>
-            <button className="btn btn-sm" onClick={() => setState(null)} title="Menu principal" aria-label="Menu principal">↺</button>
+            <button className="btn btn-sm" onClick={() => { clearPendingMatch(); setActiveEvent(null); setState(null); }} title="Menu principal" aria-label="Menu principal">↺</button>
           </div>
         </div>
       </header>
@@ -984,7 +1001,10 @@ export function App() {
                   role="tab"
                   aria-selected={tab === id}
                   className={`fm-nav-btn ${tab === id ? "active" : ""}`}
-                  onClick={() => setTab(id)}
+                  onClick={() => {
+                    if (id !== "play" && (matchOpen || pendingEseaOpp)) clearPendingMatch();
+                    setTab(id);
+                  }}
                 >
                   {t.tabs[id]}
                 </button>
@@ -1071,8 +1091,10 @@ export function App() {
               <MatchRoom
                 state={state}
                 lang={lang}
-                context={state.contract ? "esea" : "online"}
-                onCancel={() => setMatchOpen(false)}
+                context={pendingEseaOpp || state.contract ? "esea" : "online"}
+                oppOverrideName={pendingEseaOpp?.name}
+                cancelSubmitRef={cancelMatchSubmitRef}
+                onCancel={clearPendingMatch}
                 onCheatTick={(suspDelta, hackDelta, mentalDelta) => {
                   commit({
                     ...state,
@@ -1082,7 +1104,7 @@ export function App() {
                   });
                 }}
                 onBanned={(banType, summary) => {
-                  setMatchOpen(false);
+                  clearPendingMatch();
                   const bannedState = {
                     ...state,
                     ended: true,
@@ -1096,6 +1118,7 @@ export function App() {
                   setEndInfo({ badge: `Banni (${banType})`, summary });
                 }}
                 onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, nemesisSocialPost, pressOutcome, interviewFx }) => {
+                  if (cancelMatchSubmitRef.current) return;
                   const nextElo = Math.max(500, Math.min(5000, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
@@ -1145,7 +1168,7 @@ export function App() {
                     tiltLevel: won ? Math.max(0, state.tiltLevel - 18) : clamp(state.tiltLevel + 25),
                     lastFaceitLvlForSkipAp: lvlUp ? newLvl : state.lastFaceitLvlForSkipAp,
                     skipAp: lvlUp ? { ...state.skipAp, month: 1 } : state.skipAp,
-                    eseaRankIdx: clamp(state.eseaRankIdx + (won && Math.random() < 0.2 ? 1 : 0), 0, ESEA_OFFICIAL_RANKS.length - 1),
+                    eseaRankIdx: pendingEseaOpp ? state.eseaRankIdx : clamp(state.eseaRankIdx + (won && Math.random() < 0.2 ? 1 : 0), 0, ESEA_OFFICIAL_RANKS.length - 1),
                     metPros: nextMetPros,
                     friendPool: nextFriendPool,
                     stats: {
@@ -1227,8 +1250,35 @@ export function App() {
                     };
                   }
                   const hlSuffix = matchHighlights.length > 0 ? ` • 🎬 ${matchHighlights.map((h) => h.kind).join(", ")}` : "";
-                  commit(finalState, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}${hlSuffix}`, kind: won ? "good" : "bad" });
-                  notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}${hlSuffix}`);
+                  let eseaSuffix = "";
+                  if (pendingEseaOpp) {
+                    const eseaSt = finalState.eseaState;
+                    const eseaPassOk = Boolean(eseaSt && eseaSt.passPlan !== "none" && eseaSt.passMonthsLeft > 0);
+                    const eseaPlayerRow = eseaSt?.standings?.find((r) => r.isPlayer);
+                    const eseaPlayed = eseaPlayerRow ? eseaPlayerRow.wins + eseaPlayerRow.losses : 0;
+                    if (eseaPassOk && eseaPlayed < 14) {
+                      const parts = record.score.split("-").map((x) => parseInt(x, 10));
+                      const myR = Number.isFinite(parts[0]) ? parts[0]! : won ? 13 : 9;
+                      const oppR = Number.isFinite(parts[1]) ? parts[1]! : won ? 9 : 13;
+                      const eseaRes = applyEseaLeagueResult(finalState, {
+                        oppId: pendingEseaOpp.id,
+                        oppName: pendingEseaOpp.name,
+                        oppFlag: pendingEseaOpp.flag,
+                        map: record.map,
+                        myRounds: myR,
+                        oppRounds: oppR,
+                        rating,
+                        eloDelta,
+                        side: record.side,
+                        skipCoreStats: true
+                      });
+                      finalState = eseaRes.next;
+                      eseaSuffix = ` • ESEA${eseaRes.promotedText}${eseaRes.demotedText}`;
+                    }
+                    setPendingEseaOpp(null);
+                  }
+                  commit(finalState, { text: `${won ? "W" : "L"} ${record.score} (${record.map}, ${record.side}) • ${eloDelta >= 0 ? "+" : ""}${eloDelta} Elo • ${rating} R${encounterSuffix}${hlSuffix}${eseaSuffix}`, kind: won ? "good" : "bad" });
+                  notify(lvlUp ? `Level UP FACEIT LVL ${newLvl} !` : `${won ? "Victoire" : "Défaite"} ${record.score}${hlSuffix}${eseaSuffix}`);
                 }}
               />
               </Suspense>
@@ -1676,7 +1726,30 @@ export function App() {
           notify={notify}
         />
       )}
-      {tab === "esea" && <EseaTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
+      {tab === "esea" && (
+        <EseaTab
+          state={state}
+          lang={lang}
+          onPlayMatchRoom={(opp) => {
+            if (matchOpen) { notify("Un match est déjà en cours."); return; }
+            const eseaSt = state.eseaState;
+            const passOk = Boolean(eseaSt && eseaSt.passPlan !== "none" && eseaSt.passMonthsLeft > 0);
+            const playerRow = eseaSt?.standings?.find((r) => r.isPlayer);
+            if (!passOk || (playerRow && playerRow.wins + playerRow.losses >= 14)) {
+              notify("Pass ESEA actif et saison non terminée requis.");
+              return;
+            }
+            if (state.ap <= 0) { notify("Plus d'AP ce mois-ci !"); return; }
+            if (state.stats.energy < 16) { notify("Énergie insuffisante (-16 ⚡) !"); return; }
+            cancelMatchSubmitRef.current = false;
+            setPendingEseaOpp(opp);
+            setTab("play");
+            setMatchOpen(true);
+          }}
+          onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)}
+          notify={notify}
+        />
+      )}
 
       {tab === "academy" && <AcademyTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
 

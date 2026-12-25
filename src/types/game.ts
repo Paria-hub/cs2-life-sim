@@ -510,6 +510,9 @@ export interface PlayerState {
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";
+    startSide?: "CT" | "T";
+    halftimeScore?: string;
+    overtimePlayed?: boolean;
     finalScore: string;
     won: boolean;
     eloDelta: number;

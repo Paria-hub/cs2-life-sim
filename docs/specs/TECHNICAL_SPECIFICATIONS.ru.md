@@ -21,7 +21,7 @@
 
 ## 2. Техническая архитектура, TypeScript и PWA
 
-Стек: **Vite + React 18 + строгий TypeScript** (`100` тестов Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Стек: **Vite + React 18 + строгий TypeScript** (`101` тест Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Строгий TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — все ✅ включены.
 - **Установка PWA (Android / iOS / ПК)**: `manifest.webmanifest`, иконки PNG `192×192` и `512×512`, Service Worker (`public/sw.js`) для оффлайн-игры, кнопка `📲 Установить` и адаптивная мобильная вёрстка (`≤ 640px`, `safe-area-inset-*`).
@@ -33,7 +33,7 @@
 1. **Создатель и 4 слота**: 8 эпох (`2013–2027+`), 6 регионов, 6 ролей (включая секретного `Coach`), защита рероллов от F5.
 2. **Соревнования**: `Match Room 5v5` (Veto, Knife, 48 сценариев Роль × Карта, система честности), `FACEIT`, `ESEA`, `LAN / Cups`, `Структура` и `Академии`.
 3. **Сцена HLTV и Медиа**: Топ-32 по годам + декабрьский архив HLTV, `480/480` реальных составов, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Кейсы`, `Чёрный рынок` и `Зал славы`.
-4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`100/100` PASS) + автодеплой на GitHub Pages.
+4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`101/101` PASS) + автодеплой на GitHub Pages.
 
 
 ---
@@ -80,3 +80,4 @@
 - **Lots HE–HI (v0.0.1+ Фильтр `Пресса`, Серия лидерства и Сравнение JSON):** фильтр `Пресса` 6 языков (`SocialFeedTab`), `captainGoalsCompleted` + **`🎖️ Лидер (+10%)`** на 3 целях (`ContractsTab`, `HofTab`), строгий `parseCareerJsonExport` (`≤ 64 КБ`, anti-`__proto__`) + **`📤 Сравнить JSON`** и fuzz `NaN`/`-1` `saveManager`; `98/98` Vitest, бандл **`346.99 kB` / `338.85 KiB`**, ревизия `2026-12-26-r78`.
 - **Lots HJ–HN (v0.0.1+ Строгие типы JSON, Счёт `vs`, Итоги года и `HofTab` Offline):** `invalid_types` + strip BiDi + `Math.floor`, общий счёт и дельты (`HofTab`), карточка **`📅 Карьера · ${year}`** (Majors и S-Tier раздельно) (`HofTab`/`StructureTab`) и `HofTab` в основном бандле для 100% офлайн-PWA; `99/99` Vitest, бандл **`350.15 kB` / `341.94 KiB`**, ревизия `2026-12-26-r79`.
 - **Lots HO–HT (v0.0.1+ Рубеж `100/100`: Ножевой раунд 50/50, Смена `CT↔T`, Копирование и SW `v2`):** `resolveKnifeRoundEntry`, автосмена `CT ↔ T` MR12/MR15 (сброс `$800` + `MAP_SIDE_BIAS_EXT`), **`📋 Копировать`** (`HofTab`), кэш `cs2-life-sim-pwa-v2` и подсказка `Moves`; **`100/100`** Vitest, бандл **`351.62 kB` / `343.38 KiB`**, ревизия `2026-12-26-r80`.
+- **Lots HU–HY (v0.0.1+ MatchRoom `ESEA`, История `HT` и `OT MR3`):** `applyEseaLeagueResult` (активный пропуск, лимит `14/14`, `500M`, `clearPendingMatch` + `cancelSubmitRef`, `EseaTab` → `MatchRoom`), `startSide`/`halftimeScore`/`overtimePlayed` (`FaceitTab`/`saveManager` + очистка `eseaState`), настоящий `OT MR3` (`$10,000`, смена каждые 3 раунда, без pistol в OT, монотонный `Sim to End`) и подсказка `Save AWP` на 6 языках; `101/101` Vitest, бандл **`354.07 kB` / `345.77 KiB`**, ревизия `2026-12-26-r81`.

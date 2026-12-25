@@ -1,4 +1,5 @@
 import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
+import { ESEA_OFFICIAL_RANKS } from "../data/gameData";
 import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
 import { computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "./integrityEngine";
 import { computeNextTeamCash, getBuyTypeWinBonus, type BuyType } from "./matchEconAndHardeningEngine";
@@ -141,8 +142,12 @@ export interface HeadlessMatchState {
   remainingMaps: string[];
   pickedMap: string;
   side: "CT" | "T";
+  startSide?: "CT" | "T";
+  halftimeScore?: string;
   knifeWon?: boolean;
   halftimeSwapped?: boolean;
+  overtimeActive?: boolean;
+  otRoundsPlayed?: number;
   oppElo: number;
   oppTeamName?: string;
   derbyLabel?: string;
@@ -166,11 +171,17 @@ export type PistolStrategy = "dualies_rush" | "usp_kevlar";
 function willFinalizeScore(
   nUs: number,
   nThem: number,
-  eraRules: ReturnType<typeof getMatchRulesForDate>
+  eraRules: ReturnType<typeof getMatchRulesForDate>,
+  overtimeActive = false
 ): boolean {
   const rWin = eraRules.roundsToWin;
   const otStart = eraRules.otStart;
-  return (nUs >= rWin && nUs > nThem) || (nThem >= rWin && nThem > nUs) || (nUs >= otStart && nThem >= otStart);
+  if (overtimeActive) {
+    const otWin = otStart + 4;
+    const cap = otStart + 10;
+    return ((nUs >= otWin || nThem >= otWin) && Math.abs(nUs - nThem) >= 2) || Math.max(nUs, nThem) >= cap;
+  }
+  return (nUs >= rWin && nUs > nThem) || (nThem >= rWin && nThem > nUs);
 }
 
 function tryFinalizeRound(
@@ -181,24 +192,27 @@ function tryFinalizeRound(
   won: boolean,
   rng: () => number
 ): { finalUs: number; finalThem: number; fin: ReturnType<typeof finalizeHeadlessMatch> } | null {
-  if (!willFinalizeScore(updated.us, updated.them, updated.eraRules)) return null;
+  if (!willFinalizeScore(updated.us, updated.them, updated.eraRules, updated.overtimeActive)) return null;
   const rWin = updated.eraRules.roundsToWin;
-  const otStart = updated.eraRules.otStart;
   const nUs = updated.us;
   const nThem = updated.them;
   let finalUs: number | null = null;
   let finalThem: number | null = null;
-  if (nUs >= rWin && nUs > nThem) {
+  if (updated.overtimeActive) {
+    const maxS = Math.max(nUs, nThem);
+    if (nUs === nThem) {
+      finalUs = won ? maxS + 1 : maxS;
+      finalThem = won ? maxS : maxS + 1;
+    } else {
+      finalUs = nUs;
+      finalThem = nThem;
+    }
+  } else if (nUs >= rWin && nUs > nThem) {
     finalUs = rWin;
     finalThem = Math.min(rWin - 2, nThem);
   } else if (nThem >= rWin && nThem > nUs) {
     finalUs = Math.min(rWin - 2, nUs);
     finalThem = rWin;
-  } else if (nUs >= otStart && nThem >= otStart) {
-    const otWin = otStart + 4;
-    const otLose = otStart + 2;
-    finalUs = won ? otWin : otLose;
-    finalThem = won ? otLose : otWin;
   }
   if (finalUs === null || finalThem === null) return null;
   const synced: HeadlessMatchState = {
@@ -210,6 +224,7 @@ function tryFinalizeRound(
 
 export function isPistolWindowAvailable(m: HeadlessMatchState): "R1" | "R13" | "R16" | null {
   if (m.phase !== "play") return null;
+  if (m.overtimeActive || (m.us >= m.eraRules.otStart && m.them >= m.eraRules.otStart)) return null;
   if (m.us >= m.eraRules.roundsToWin || m.them >= m.eraRules.roundsToWin) return null;
   if (m.us === 0 && m.them === 0 && !m.pistolR1Done) return "R1";
   const halfTrigger = Math.max(10, m.eraRules.roundsToWin - 1);
@@ -243,16 +258,24 @@ export function resolveHeadlessPistolRound(
   const pct = clamp(Math.round(48 + (player.stats.aim - 50) * 0.4 + roleBoost), 22, 85);
   const won = rng() * 100 < pct;
   const rWin = m.eraRules.roundsToWin;
+  const otStart = m.eraRules.otStart;
   const rawUs = m.us + (won ? 2 : 0);
   const rawThem = m.them + (won ? 0 : 2);
-  const nUs = Math.min(rawUs, rWin + 4);
-  const nThem = Math.min(rawThem, rWin + 4);
-  const wouldFinish = willFinalizeScore(nUs, nThem, m.eraRules);
-  const shouldSwapHere = tag !== "R1" && !m.halftimeSwapped && !wouldFinish;
+  let nUs = Math.min(rawUs, rWin + 4);
+  let nThem = Math.min(rawThem, rWin + 4);
+  const enterOtOnPistol = !m.overtimeActive && nUs >= otStart && nThem >= otStart && Math.abs(nUs - nThem) <= 1;
+  if (enterOtOnPistol) {
+    nUs = otStart;
+    nThem = otStart;
+  }
+  const overtimeActive = Boolean(m.overtimeActive) || enterOtOnPistol;
+  const wouldFinish = willFinalizeScore(nUs, nThem, m.eraRules, overtimeActive);
+  const shouldSwapHere = tag !== "R1" && !m.halftimeSwapped && !wouldFinish && !enterOtOnPistol;
   const nextSide: "CT" | "T" = shouldSwapHere ? (m.side === "CT" ? "T" : "CT") : m.side;
   const halftimeSwap = shouldSwapHere ? { from: m.side, to: nextSide } : undefined;
+  const nextHalftimeScore = shouldSwapHere ? `${m.us}-${m.them}` : m.halftimeScore;
   const baseCash = shouldSwapHere ? 800 : m.teamCash;
-  const nextCash = clamp(baseCash + (won ? 1800 : -900), 800, 16000);
+  const nextCash = enterOtOnPistol ? 10_000 : clamp(baseCash + (won ? 1800 : -900), 800, 16000);
   const stratLabel = strategy === "dualies_rush" ? "Pistol Dualies Rush" : "Pistol Kevlar Hold";
   const traceRound: MatchReplayTraceRound = {
     roundIdx: m.rounds.length + 1,
@@ -261,18 +284,21 @@ export function resolveHeadlessPistolRound(
     pct,
     us: nUs,
     them: nThem,
-    label: `${tag} ${stratLabel}`
+    label: enterOtOnPistol ? `OT ${otStart}-${otStart}` : `${tag} ${stratLabel}`
   };
   const updated: HeadlessMatchState = {
     ...m,
     side: nextSide,
     halftimeSwapped: m.halftimeSwapped || shouldSwapHere,
-    lossStreak: shouldSwapHere ? 0 : m.lossStreak,
+    ...(nextHalftimeScore ? { halftimeScore: nextHalftimeScore } : {}),
+    overtimeActive,
+    otRoundsPlayed: enterOtOnPistol ? 0 : m.otRoundsPlayed,
+    lossStreak: shouldSwapHere || enterOtOnPistol ? 0 : m.lossStreak,
     us: nUs,
     them: nThem,
     teamCash: nextCash,
     pistolR1Done: tag === "R1" ? true : m.pistolR1Done,
-    pistolR13Done: tag !== "R1" ? true : m.pistolR13Done,
+    pistolR13Done: tag !== "R1" || enterOtOnPistol ? true : m.pistolR13Done,
     rounds: [...m.rounds.slice(-11), traceRound]
   };
   const done = tryFinalizeRound(updated, m.rounds, traceRound, player, won, rng);
@@ -295,7 +321,11 @@ export function resolveHeadlessPistolRound(
   };
 }
 
-export function createHeadlessMatchState(player: PlayerState, rng?: () => number): HeadlessMatchState {
+export function createHeadlessMatchState(
+  player: PlayerState,
+  rng?: () => number,
+  oppOverrideName?: string
+): HeadlessMatchState {
   const prng = rng ?? stepSeededRng(player.runSeed, (player.rngStep ?? 0) + player.matchesPlayed * 37 + player.month * 7);
   const nextInt = (min: number, max: number) => randIntWithRng(prng, min, max);
   const eraRules = getMatchRulesForDate(player.year, player.month);
@@ -303,10 +333,11 @@ export function createHeadlessMatchState(player: PlayerState, rng?: () => number
   const oppElo = Math.max(500, player.elo + nextInt(-140, 140));
   const rivalTeam = getDerbyRivalForTeam(player.contract?.teamName, player.year);
   const activeDerby =
-    rivalTeam && prng() < 0.35
+    !oppOverrideName && rivalTeam && prng() < 0.35
       ? findActiveDerby(player.contract?.teamName, rivalTeam, player.year)
       : null;
   const chemV2 = computeTeamChemistryV2(player);
+  const resolvedOppName = oppOverrideName?.trim() || (activeDerby && rivalTeam ? rivalTeam : undefined);
 
   return {
     phase: "veto",
@@ -316,7 +347,8 @@ export function createHeadlessMatchState(player: PlayerState, rng?: () => number
     side: "CT",
     oppElo,
     chemBonusPct: chemV2.matchBonusPct,
-    ...(activeDerby && rivalTeam ? { oppTeamName: rivalTeam, derbyLabel: activeDerby.label } : {}),
+    ...(resolvedOppName ? { oppTeamName: resolvedOppName } : {}),
+    ...(activeDerby && rivalTeam ? { derbyLabel: activeDerby.label } : {}),
     allies: [
       { name: player.name, flag: player.originFlag, elo: player.elo, isYou: true },
       { name: "Kairo12", flag: "🇫🇷", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
@@ -351,7 +383,7 @@ export function resolveKnifeRoundEntry(
   const bias = MAP_SIDE_BIAS_EXT[pickedMap as OfficialMap] ?? "Balanced";
   const oppSide: "CT" | "T" = bias === "CT" ? "CT" : bias === "T" ? "T" : (rng() < 0.5 ? "CT" : "T");
   const playerSide: "CT" | "T" = knifeWon ? "CT" : (oppSide === "CT" ? "T" : "CT");
-  return { ...m, pickedMap, remainingMaps, phase: "knife", knifeWon, side: playerSide };
+  return { ...m, pickedMap, remainingMaps, phase: "knife", knifeWon, side: playerSide, startSide: playerSide };
 }
 
 export function applyHeadlessVetoBan(
@@ -448,6 +480,9 @@ export function finalizeHeadlessMatch(
   const trace: MatchReplayTrace = {
     map: m.pickedMap,
     side: m.side,
+    startSide: m.startSide ?? m.side,
+    ...(m.halftimeScore ? { halftimeScore: m.halftimeScore } : {}),
+    ...(m.overtimeActive ? { overtimePlayed: true } : {}),
     finalScore: `${finalUs}-${finalThem}`,
     won,
     eloDelta,
@@ -494,6 +529,8 @@ export function resolveHeadlessMatchRound(
   pct: number;
   highlight?: RoundHighlight;
   halftimeSwap?: { from: "CT" | "T"; to: "CT" | "T" };
+  overtimeStarted?: boolean;
+  overtimeSwap?: { from: "CT" | "T"; to: "CT" | "T" };
   finished?: ReturnType<typeof finalizeHeadlessMatch>;
   cheatImpact?: ReturnType<typeof computeCheatRoundImpact>;
   banTriggered?: { banType: BanReasonType; summary: string };
@@ -553,9 +590,31 @@ export function resolveHeadlessMatchRound(
   const highlight = detectRoundHighlight(player, opts.buyType, wonRound, rng);
   const nextStreak = wonRound ? 0 : Math.min(4, m.lossStreak + 1);
   const teamCash = computeNextTeamCash(m.teamCash, opts.buyType, wonRound, nextStreak);
-  const gain = randIntWithRng(rng, 2, 4);
-  const nUs = wonRound ? m.us + gain : m.us + Math.max(0, gain - 2);
-  const nThem = wonRound ? m.them + Math.max(0, gain - 2) : m.them + gain;
+  const otStart = m.eraRules.otStart;
+  let nUs: number;
+  let nThem: number;
+  let overtimeActive = Boolean(m.overtimeActive);
+  let otRoundsPlayed = m.otRoundsPlayed ?? 0;
+  let overtimeStarted = false;
+  let overtimeSwap: { from: "CT" | "T"; to: "CT" | "T" } | undefined;
+
+  if (overtimeActive) {
+    nUs = wonRound ? m.us + 1 : m.us;
+    nThem = wonRound ? m.them : m.them + 1;
+    otRoundsPlayed += 1;
+  } else {
+    const gain = randIntWithRng(rng, 2, 4);
+    nUs = wonRound ? m.us + gain : m.us + Math.max(0, gain - 2);
+    nThem = wonRound ? m.them + Math.max(0, gain - 2) : m.them + gain;
+    if (nUs >= otStart && nThem >= otStart && Math.abs(nUs - nThem) <= 1) {
+      nUs = otStart;
+      nThem = otStart;
+      overtimeActive = true;
+      overtimeStarted = true;
+      otRoundsPlayed = 0;
+    }
+  }
+
   const traceRound: MatchReplayTraceRound = {
     roundIdx: m.rounds.length + 1,
     won: wonRound,
@@ -563,34 +622,43 @@ export function resolveHeadlessMatchRound(
     pct,
     us: nUs,
     them: nThem,
-    label: opts.label,
+    label: overtimeStarted ? `OT ${otStart}-${otStart}` : opts.label,
     ...(highlight ? { highlight } : {})
   };
   const halfTrigger = Math.max(10, m.eraRules.roundsToWin - 1);
-  const wouldFinish = willFinalizeScore(nUs, nThem, m.eraRules);
-  const shouldSwap = !m.halftimeSwapped && !wouldFinish && nUs + nThem >= halfTrigger;
-  const nextSide: "CT" | "T" = shouldSwap ? (m.side === "CT" ? "T" : "CT") : m.side;
+  const wouldFinish = willFinalizeScore(nUs, nThem, m.eraRules, overtimeActive);
+  const shouldSwap = !overtimeActive && !m.halftimeSwapped && !wouldFinish && nUs + nThem >= halfTrigger;
+  const shouldOtSwap = overtimeActive && !overtimeStarted && !wouldFinish && otRoundsPlayed > 0 && otRoundsPlayed % 3 === 0;
+  const activeSwap = shouldSwap || shouldOtSwap;
+  const nextSide: "CT" | "T" = activeSwap ? (m.side === "CT" ? "T" : "CT") : m.side;
   const halftimeSwap = shouldSwap ? { from: m.side, to: nextSide } : undefined;
+  if (shouldOtSwap) overtimeSwap = { from: m.side, to: nextSide };
+  const nextHalftimeScore = shouldSwap ? `${nUs}-${nThem}` : m.halftimeScore;
+  const nextCash = overtimeStarted || shouldOtSwap ? 10_000 : shouldSwap ? 800 : teamCash;
   const nextHighlights = highlight ? [...(m.highlights ?? []), highlight].slice(0, 6) : (m.highlights ?? []);
 
   const updated: HeadlessMatchState = {
     ...m,
     side: nextSide,
     halftimeSwapped: m.halftimeSwapped || shouldSwap,
+    ...(nextHalftimeScore ? { halftimeScore: nextHalftimeScore } : {}),
+    overtimeActive,
+    otRoundsPlayed,
+    pistolR13Done: m.halftimeSwapped || overtimeStarted ? true : m.pistolR13Done,
     chemBonusPct: chemV2.matchBonusPct,
     us: nUs,
     them: nThem,
-    teamCash: shouldSwap ? 800 : teamCash,
-    lossStreak: shouldSwap ? 0 : nextStreak,
+    teamCash: nextCash,
+    lossStreak: activeSwap || overtimeStarted ? 0 : nextStreak,
     highlights: nextHighlights,
     rounds: [...m.rounds.slice(-11), traceRound]
   };
 
   const done = tryFinalizeRound(updated, m.rounds, traceRound, player, wonRound, rng);
   if (done) {
-    return { next: done.fin.next, wonRound, pct, ...(highlight ? { highlight } : {}), halftimeSwap, finished: done.fin, cheatImpact };
+    return { next: done.fin.next, wonRound, pct, ...(highlight ? { highlight } : {}), halftimeSwap, ...(overtimeStarted ? { overtimeStarted } : {}), ...(overtimeSwap ? { overtimeSwap } : {}), finished: done.fin, cheatImpact };
   }
-  return { next: updated, wonRound, pct, ...(highlight ? { highlight } : {}), halftimeSwap, cheatImpact };
+  return { next: updated, wonRound, pct, ...(highlight ? { highlight } : {}), halftimeSwap, ...(overtimeStarted ? { overtimeStarted } : {}), ...(overtimeSwap ? { overtimeSwap } : {}), cheatImpact };
 }
 
 export function resolveIglCallBonus(role: PlayerState["role"], kind: "a_split" | "force_eco", rng: () => number): number {
@@ -604,23 +672,66 @@ export function simulateHeadlessMatchToEnd(
   rng: () => number
 ) {
   const rWin = m.eraRules.roundsToWin;
+  const otStart = m.eraRules.otStart;
+  const otCap = otStart + 10;
   const leadBias = (m.us - m.them) * 2.5;
   const won = rng() * 100 < clamp(50 + (player.stats.aim + player.stats.sense - 90) * 0.4 - player.tiltLevel * 0.2 + leadBias, 20, 85);
-  const fUs = won
-    ? Math.max(rWin, m.us + 1)
-    : clamp(Math.max(m.us, randIntWithRng(rng, 5, rWin - 2)), 0, Math.max(rWin - 2, m.us));
-  const fThem = won
-    ? clamp(Math.max(m.them, randIntWithRng(rng, 5, rWin - 2)), 0, Math.max(rWin - 2, m.them))
-    : Math.max(rWin, m.them + 1);
-  const winUs = won ? Math.max(rWin, fThem + 2) : Math.min(fUs, fThem - 2);
-  const winThem = won ? fThem : Math.max(rWin, fUs + 2);
+
+  let winUs = m.us;
+  let winThem = m.them;
+  let overtimeActive = Boolean(m.overtimeActive);
+  let otRoundsPlayed = m.otRoundsPlayed ?? 0;
+
+  if (overtimeActive || (winUs >= otStart && winThem >= otStart)) {
+    overtimeActive = true;
+    let safety = 0;
+    while (!willFinalizeScore(winUs, winThem, m.eraRules, true) && safety < 40) {
+      safety += 1;
+      if (won) {
+        if (winThem < winUs && winThem + 1 < otCap && rng() < 0.35) {
+          winThem += 1;
+        } else {
+          winUs += 1;
+        }
+      } else if (winUs < winThem && winUs + 1 < otCap && rng() < 0.35) {
+        winUs += 1;
+      } else {
+        winThem += 1;
+      }
+      otRoundsPlayed += 1;
+    }
+  } else {
+    const loserMax = Math.max(0, rWin - 2);
+    if (won) {
+      if (m.them >= otStart) {
+        overtimeActive = true;
+        winUs = Math.min(otCap, Math.max(otStart + 4, m.us + 2, m.them + 2));
+        winThem = m.them;
+        otRoundsPlayed = Math.max(otRoundsPlayed, (winUs - otStart) + (winThem - otStart));
+      } else {
+        winUs = Math.max(rWin, m.us + 1);
+        winThem = clamp(Math.max(m.them, randIntWithRng(rng, 5, loserMax)), m.them, loserMax);
+      }
+    } else if (m.us >= otStart) {
+      overtimeActive = true;
+      winThem = Math.min(otCap, Math.max(otStart + 4, m.them + 2, m.us + 2));
+      winUs = m.us;
+      otRoundsPlayed = Math.max(otRoundsPlayed, (winUs - otStart) + (winThem - otStart));
+    } else {
+      winThem = Math.max(rWin, m.them + 1);
+      winUs = clamp(Math.max(m.us, randIntWithRng(rng, 5, loserMax)), m.us, loserMax);
+    }
+  }
+
   const seededState: HeadlessMatchState = {
     ...m,
+    overtimeActive,
+    otRoundsPlayed,
     rounds: [
       ...m.rounds.slice(-11),
       {
         roundIdx: m.rounds.length + 1,
-        won,
+        won: winUs > winThem,
         buyType: "full",
         pct: 50,
         us: winUs,
@@ -630,4 +741,185 @@ export function simulateHeadlessMatchToEnd(
     ]
   };
   return finalizeHeadlessMatch(seededState, player, winUs, winThem, rng);
+}
+
+export interface EseaStandingRow {
+  id: string;
+  name: string;
+  tag: string;
+  flag: string;
+  region: "EU" | "NA";
+  rating: number;
+  wins: number;
+  losses: number;
+  rd: number;
+  isPlayer: boolean;
+}
+
+export function applyEseaLeagueResult(
+  state: PlayerState,
+  opts: {
+    oppId: string;
+    oppName: string;
+    oppFlag: string;
+    map: string;
+    myRounds: number;
+    oppRounds: number;
+    rating: number;
+    eloDelta: number;
+    side: "CT" | "T";
+    skipCoreStats?: boolean;
+    simulated?: boolean;
+    rng?: () => number;
+  }
+): { next: PlayerState; log: string; won: boolean; promotedText: string; demotedText: string } {
+  const rng = opts.rng ?? Math.random;
+  const won = opts.myRounds > opts.oppRounds;
+  const roundDiff = opts.myRounds - opts.oppRounds;
+  const playerTeamName =
+    state.contract?.teamName ||
+    state.academy?.name ||
+    (state.customTeam.name ? state.customTeam.name : `${state.name} Stack`);
+  const esea = state.eseaState;
+  const existingPlayerRow = esea?.standings?.find((t) => t.isPlayer);
+  if (existingPlayerRow && existingPlayerRow.wins + existingPlayerRow.losses >= 14) {
+    return {
+      next: state,
+      won: false,
+      promotedText: "",
+      demotedText: "",
+      log: "Saison ESEA déjà terminée (14/14 matchs)."
+    };
+  }
+  const passPlan = esea?.passPlan ?? "none";
+  const passMonthsLeft = esea?.passMonthsLeft ?? 0;
+  if (passPlan === "none" || passMonthsLeft <= 0) {
+    return {
+      next: state,
+      won: false,
+      promotedText: "",
+      demotedText: "",
+      log: "Pass ESEA expiré ou inactif."
+    };
+  }
+  const seasonNumber = esea?.seasonNumber ?? 1;
+  const rankIdx = clamp(state.eseaRankIdx, 0, ESEA_OFFICIAL_RANKS.length - 1);
+  let rankProgress = esea?.rankProgress ?? 0;
+  let nextRankIdx = rankIdx;
+  const passBonus = passPlan === "season" ? 10 : 0;
+
+  if (won) {
+    rankProgress += randIntWithRng(rng, 45, 65) + passBonus;
+    if (rankProgress >= 100) {
+      if (nextRankIdx < ESEA_OFFICIAL_RANKS.length - 1) {
+        nextRankIdx += 1;
+        rankProgress -= 100;
+      } else {
+        rankProgress = 100;
+      }
+    }
+  } else {
+    rankProgress -= randIntWithRng(rng, 30, 48);
+    if (rankProgress < 0) {
+      if (nextRankIdx > 0) {
+        nextRankIdx -= 1;
+        rankProgress = 60;
+      } else {
+        rankProgress = 0;
+      }
+    }
+  }
+
+  const baseStandings: EseaStandingRow[] =
+    esea?.standings && esea.standings.length > 0
+      ? esea.standings
+      : [
+          { id: "player_team", name: playerTeamName, tag: playerTeamName.slice(0, 3).toUpperCase(), flag: state.originFlag, region: "EU", rating: 54, wins: 0, losses: 0, rd: 0, isPlayer: true },
+          { id: "opp_1", name: "Nordic Wolves", tag: "NW", flag: "🇸🇪", region: "EU", rating: 58, wins: 0, losses: 0, rd: 0, isPlayer: false },
+          { id: "opp_2", name: "Berlin Five", tag: "B5", flag: "🇩🇪", region: "EU", rating: 55, wins: 0, losses: 0, rd: 0, isPlayer: false },
+          { id: "opp_3", name: "Paris Pulse", tag: "PP", flag: "🇫🇷", region: "EU", rating: 52, wins: 0, losses: 0, rd: 0, isPlayer: false },
+          { id: "opp_4", name: "Warsaw Strikers", tag: "WS", flag: "🇵🇱", region: "EU", rating: 50, wins: 0, losses: 0, rd: 0, isPlayer: false },
+          { id: "opp_5", name: "Dallas Outlaws", tag: "DO", flag: "🇺🇸", region: "NA", rating: 49, wins: 0, losses: 0, rd: 0, isPlayer: false },
+          { id: "opp_6", name: "Toronto Frost", tag: "TF", flag: "🇨🇦", region: "NA", rating: 47, wins: 0, losses: 0, rd: 0, isPlayer: false },
+          { id: "opp_7", name: "Madrid Kings", tag: "MK", flag: "🇪🇸", region: "EU", rating: 45, wins: 0, losses: 0, rd: 0, isPlayer: false }
+        ];
+
+  const otherOpps = baseStandings.filter((t) => !t.isPlayer && t.id !== opts.oppId);
+  const shuffled = [...otherOpps].sort(() => rng() - 0.5);
+  const pairResults = new Map<string, { w: number; l: number; rd: number }>();
+  for (let i = 0; i + 1 < shuffled.length; i += 2) {
+    const a = shuffled[i]!;
+    const b = shuffled[i + 1]!;
+    const aWins = rng() * 100 < clamp(50 + (a.rating - b.rating) * 2, 25, 75);
+    const margin = randIntWithRng(rng, 2, 9);
+    pairResults.set(a.id, { w: aWins ? 1 : 0, l: aWins ? 0 : 1, rd: aWins ? margin : -margin });
+    pairResults.set(b.id, { w: aWins ? 0 : 1, l: aWins ? 1 : 0, rd: aWins ? -margin : margin });
+  }
+
+  const nextStandings = baseStandings.map((team) => {
+    if (team.isPlayer) {
+      return { ...team, name: playerTeamName, wins: team.wins + (won ? 1 : 0), losses: team.losses + (won ? 0 : 1), rd: team.rd + roundDiff };
+    }
+    if (team.id === opts.oppId) {
+      return { ...team, wins: team.wins + (won ? 0 : 1), losses: team.losses + (won ? 1 : 0), rd: team.rd - roundDiff };
+    }
+    const sim = pairResults.get(team.id);
+    if (!sim) return team;
+    return { ...team, wins: team.wins + sim.w, losses: team.losses + sim.l, rd: team.rd + sim.rd };
+  });
+
+  const promotedText = nextRankIdx > rankIdx ? ` • 📈 Promotion ${ESEA_OFFICIAL_RANKS[nextRankIdx]} !` : "";
+  const demotedText = nextRankIdx < rankIdx ? ` • 📉 Descente ${ESEA_OFFICIAL_RANKS[nextRankIdx]}` : "";
+  const cashBonus = won ? randIntWithRng(rng, 18, 45) : 0;
+  const fansGain = won ? randIntWithRng(rng, 35, 95) : randIntWithRng(rng, 5, 20);
+  const modeTag = opts.skipCoreStats ? "ESEA LIVE" : opts.simulated ? "SIM" : "LIGUE";
+  const matchRecord: MatchRecord = {
+    date: `${String(state.day).padStart(2, "0")}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
+    enemy: `${opts.oppFlag} ${opts.oppName}`,
+    map: opts.map,
+    score: `${opts.myRounds}-${opts.oppRounds}`,
+    won,
+    rating: opts.rating,
+    eloDelta: opts.eloDelta,
+    side: opts.side
+  };
+
+  const next: PlayerState = {
+    ...state,
+    ...(opts.skipCoreStats
+      ? {}
+      : {
+          ap: Math.max(0, state.ap - 1),
+          matchesPlayed: state.matchesPlayed + 1,
+          wins: state.wins + (won ? 1 : 0),
+          ratingSum: Number((state.ratingSum + opts.rating).toFixed(2)),
+          elo: Math.max(100, state.elo + Math.round(opts.eloDelta * 0.4)),
+          recentMatches: [matchRecord, ...state.recentMatches].slice(0, 20),
+          stats: {
+            ...state.stats,
+            energy: clamp(state.stats.energy - (opts.simulated ? 6 : 12)),
+            mental: clamp(state.stats.mental + (won ? 2 : -1)),
+            form: clamp(state.stats.form + (won ? 2 : -1)),
+            rep: clamp(state.stats.rep + (won ? 1 : 0))
+          }
+        }),
+    eseaRankIdx: nextRankIdx,
+    money: Math.min(100_000_000, Math.round((state.money + cashBonus) * 100) / 100),
+    totalEarned: Math.min(500_000_000, state.totalEarned + cashBonus),
+    fans: state.fans + fansGain,
+    eseaState: {
+      passPlan,
+      passMonthsLeft,
+      rankProgress,
+      seasonNumber,
+      standings: nextStandings
+    }
+  };
+  return {
+    next,
+    won,
+    promotedText,
+    demotedText,
+    log: `[${modeTag}] ESEA vs ${opts.oppName} (${opts.map}) ${opts.myRounds}-${opts.oppRounds} • ${opts.rating.toFixed(2)} rating${promotedText}${demotedText}`
+  };
 }

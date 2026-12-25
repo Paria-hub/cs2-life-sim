@@ -375,7 +375,43 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
     awardsHistory: Array.isArray(raw.awardsHistory) ? (raw.awardsHistory as NonNullable<PlayerState["awardsHistory"]>).slice(0, 40) : undefined,
     mapPool: (raw.mapPool && typeof raw.mapPool === "object" && !Array.isArray(raw.mapPool)) ? (raw.mapPool as Record<string, number>) : undefined,
     pickemMedals: Array.isArray(raw.pickemMedals) ? (raw.pickemMedals as NonNullable<PlayerState["pickemMedals"]>).slice(0, 40) : undefined,
-    eseaState: (raw.eseaState && typeof raw.eseaState === "object" && !Array.isArray(raw.eseaState)) ? (raw.eseaState as PlayerState["eseaState"]) : undefined,
+    eseaState: (raw.eseaState && typeof raw.eseaState === "object" && !Array.isArray(raw.eseaState))
+      ? (() => {
+          const es = raw.eseaState as Record<string, unknown>;
+          const passPlan = es.passPlan === "monthly" || es.passPlan === "season" ? es.passPlan : "none";
+          const rawStandings = Array.isArray(es.standings) ? es.standings.slice(0, 16) : [];
+          let seenPlayer = false;
+          const cleanStandings = rawStandings
+            .filter((row): row is Record<string, unknown> => Boolean(row && typeof row === "object" && !Array.isArray(row)))
+            .map((row, idx) => {
+              const wins = safeInt(row.wins, 0, 0, 14);
+              const losses = safeInt(row.losses, 0, 0, Math.max(0, 14 - wins));
+              const wantPlayer = Boolean(row.isPlayer);
+              const isPlayer = wantPlayer && !seenPlayer;
+              if (isPlayer) seenPlayer = true;
+              return {
+                id: safeStr(row.id, `esea_${idx}`, 32),
+                name: safeStr(row.name, "Team", 40),
+                tag: safeStr(row.tag, "TM", 8),
+                flag: safeStr(row.flag, "🇪🇺", 8),
+                region: (row.region === "NA" ? "NA" : "EU") as "EU" | "NA",
+                rating: safeNum(row.rating, 50, 1, 100),
+                wins,
+                losses,
+                rd: safeInt(row.rd, 0, -300, 300),
+                isPlayer
+              };
+            });
+          const standings = cleanStandings.some((row) => row.isPlayer) ? cleanStandings : [];
+          return {
+            passPlan,
+            passMonthsLeft: safeInt(es.passMonthsLeft, 0, 0, 36),
+            rankProgress: safeInt(es.rankProgress, 0, 0, 100),
+            seasonNumber: safeInt(es.seasonNumber, 1, 1, 500),
+            standings
+          };
+        })()
+      : undefined,
     agentTier: raw.agentTier === 1 || raw.agentTier === 2 || raw.agentTier === 3 ? raw.agentTier : 0,
     activeBrandSponsors: Array.isArray(raw.activeBrandSponsors)
       ? (raw.activeBrandSponsors as Array<Record<string, unknown>>)
@@ -1251,6 +1287,11 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
             return {
               map: safeStr(tr.map, "Mirage", 24),
               side: (tr.side === "T" ? "T" : "CT") as "CT" | "T",
+              ...(tr.startSide === "CT" || tr.startSide === "T" ? { startSide: tr.startSide } : {}),
+              ...(typeof tr.halftimeScore === "string" && /^(?:[0-9]|1[0-9]|2[0-9])-(?:[0-9]|1[0-9]|2[0-9])$/.test(tr.halftimeScore.trim())
+                ? { halftimeScore: tr.halftimeScore.trim() }
+                : {}),
+              ...(typeof tr.overtimePlayed === "boolean" ? { overtimePlayed: tr.overtimePlayed } : {}),
               finalScore: safeStr(tr.finalScore, "13-10", 16),
               won: Boolean(tr.won),
               eloDelta: safeInt(tr.eloDelta, 0, -200, 200),
