@@ -446,6 +446,13 @@ export interface PlayerState {
   }>;
   netMercatoBalance?: number;
   pendingInstallmentDebt?: number;
+  onTradeBlock?: boolean;
+  pendingMercatoDrama?: {
+    kind: "big_buyout" | "star_exit" | "loan_option" | "salary_dump" | "trade_block";
+    title: string;
+    detail: string;
+    targetName?: string;
+  } | null;
   duoPactActive?: boolean;
   scoutedPlayerNames?: string[];
   deadlineDayUsedKey?: string;

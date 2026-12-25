@@ -60,7 +60,7 @@ import { tickGamingHouseUpgradesMonthly } from "./engine/overwatchAndUpgradesEng
 import { tickVipFanClubMonthly } from "./engine/merchAndFanClubEngine";
 import { applyDerbyOutcome, recordCareerHighlight } from "./engine/standInDerbyPinsEngine";
 import { evaluateBehaviorConsequences, resolveCriticalDialogue, rollCriticalDialogue } from "./engine/chemistryAndAttitudeEngine";
-import { tickAutonomousAiMercato } from "./engine/mercatoEngine";
+import { applyClubChangeReset, tickAutonomousAiMercato } from "./engine/mercatoEngine";
 import { tickSignatureDropMonthly } from "./engine/signatureAndAwardsEngine";
 import { getCareerRating } from "./engine/utils";
 import {
@@ -351,10 +351,15 @@ export function App() {
 
   const notify = (msg: string) => setToast(msg);
 
-  const commit = (next: PlayerState, log?: { text: string; kind: PlayerState["logs"][number]["kind"] }) => {
+  const commit = (
+    next: PlayerState,
+    log?: { text: string; kind: PlayerState["logs"][number]["kind"] },
+    skipClubReset = false
+  ) => {
+    const resetNext = skipClubReset ? next : applyClubChangeReset(state?.contract?.teamName, next);
     const cappedNext: PlayerState = {
-      ...next,
-      stats: clampStatsToAgeCaps(next.stats, next.age)
+      ...resetNext,
+      stats: clampStatsToAgeCaps(resetNext.stats, resetNext.age)
     };
     const updated: PlayerState = log
       ? { ...cappedNext, logs: [{ date: `${cappedNext.day}/${String(cappedNext.month + 1).padStart(2, "0")}/${cappedNext.year}`, ...log }, ...cappedNext.logs].slice(0, 60) }
@@ -723,7 +728,8 @@ export function App() {
     const nextSocial = appendSocialPosts(nextWithHistory.socialFeed, generateSocialPulse(nextWithHistory, `${newYear}-${newMonth + 1}`));
     // Lot 1 & 2 monthly ticks: buyout/bench, brand sponsors, Major stickers, Roster Mania, fatigue/burnout
     const afterBuyout = checkMidSeasonBuyoutAndBench({ ...nextWithHistory, socialFeed: nextSocial });
-    const afterSponsors = tickMonthlyBrandSponsors(afterBuyout.next);
+    const afterBuyoutReset = applyClubChangeReset(state.contract?.teamName, afterBuyout.next);
+    const afterSponsors = tickMonthlyBrandSponsors(afterBuyoutReset);
     const afterStickers = tickMonthlyStickers(afterSponsors.next);
     const afterMania = runRosterManiaIfBreak(afterStickers.next);
     const afterOrgPayroll = tickOrgMonthlyPayroll(afterMania);
@@ -744,10 +750,11 @@ export function App() {
     const afterAiMercato = tickAutonomousAiMercato(afterSignature.next);
     const afterDialogue = rollCriticalDialogue(afterAiMercato.next, "monthly");
     const afterBehavior = evaluateBehaviorConsequences(afterDialogue);
+    const afterBehaviorReset = applyClubChangeReset(afterAiMercato.next.contract?.teamName, afterBehavior.next);
     const cleanBehaviorNext =
-      afterBehavior.next.contract === null && afterBehavior.next.pendingCriticalDialogue
-        ? { ...afterBehavior.next, pendingCriticalDialogue: null }
-        : afterBehavior.next;
+      afterBehaviorReset.contract === null && afterBehaviorReset.pendingCriticalDialogue
+        ? { ...afterBehaviorReset, pendingCriticalDialogue: null }
+        : afterBehaviorReset;
     const afterChallenge = evaluateChallengeStatus(cleanBehaviorNext);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
@@ -788,6 +795,11 @@ export function App() {
       ...(afterSignature.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterSignature.log, kind: "good" as const }]
         : []),
+      ...afterAiMercato.news.slice(0, 3).map((text) => ({
+        date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+        text,
+        kind: text.includes("TRADE BLOCK") || text.includes("SALARY DUMP") ? ("bad" as const) : ("normal" as const)
+      })),
       ...afterBehavior.logs.map((text) => ({
         date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
         text,
@@ -824,7 +836,8 @@ export function App() {
         pendingEventId: nextPendingEventId,
         logs: [...proExtraLogs, ...baseLogs].slice(0, 60)
       },
-      { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" }
+      { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" },
+      true
     );
     notify(`📅 ${t.months[newMonth]} ${newYear} ! (+${totalPay} $)`);
     if (authSession) {

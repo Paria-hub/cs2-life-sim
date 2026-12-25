@@ -100,8 +100,12 @@ import {
   loanPlayerOut,
   recallLoanEarly,
   requestDuoPackTransfer,
+  applyClubChangeReset,
   counterLoanBuyOption,
+  evaluateSalaryCapCrunchMonthly,
+  getStructureSalaryCap,
   resolveLoanBuyOption,
+  resolveMercatoDrama,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
   signFreeAgent,
@@ -3399,8 +3403,8 @@ describe("QA Red-Team Regression Guards", () => {
     expect(trimmed.next.worldState!.rosters![t2Team.name]!).toHaveLength(5);
     expect(trimmed.next.worldState!.rosters![t2Team.name]!.some((m) => m.name === "OptA")).toBe(true);
 
-    // counterLoanBuyOption (+10%): accepted when AI budget covers 1.25x
-    const cntOk = counterLoanBuyOption({ ...st, pendingLoanBuyOption: { ...pendingOpt, price: 100_000 } });
+    // counterLoanBuyOption (+10%): accepted when AI budget covers 1.25x & RNG succeeds
+    const cntOk = counterLoanBuyOption({ ...st, pendingLoanBuyOption: { ...pendingOpt, price: 100_000 } }, () => 0.1);
     expect(cntOk.ok).toBe(true);
     expect(cntOk.accepted).toBe(true);
     expect(cntOk.next.orgBudget).toBe(2_500_000 + 110_000);
@@ -3489,5 +3493,117 @@ describe("QA Red-Team Regression Guards", () => {
       }))
     };
     expect(computeTeamValuationSummary(evictedState).netMercatoBalance).toBe(-90_000);
+  });
+
+  it("Lots FK-FP (r69): Salary Cap Crunch (Trade Block / Paycut / Force Trade / Salary Dump), debt purge, RNG counter & mercato drama", () => {
+    const base = createNewCareer({ name: "CapStar", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const t1_2014 = getStructureSalaryCap(1, 2014, 0, 0);
+    const t1_2026 = getStructureSalaryCap(1, 2026, 0, 0);
+    const t1_2026_win = getStructureSalaryCap(1, 2026, 2, 2);
+    const t3_2026 = getStructureSalaryCap(3, 2026, 0, 0);
+    expect(t1_2014).toBeLessThan(t1_2026);
+    expect(t1_2026).toBeLessThan(t1_2026_win);
+    expect(t3_2026).toBeLessThan(t1_2026);
+
+    const debtSt: PlayerState = {
+      ...base,
+      month: 2,
+      captainRank: true,
+      orgBudget: 500_000,
+      pendingInstallmentDebt: 60_000,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 18_000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 10, trust: 70, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "c_1", name: "HighSal1", flag: "🇫🇷", role: "Entry", age: 23, affinity: 60, rating: 1.12 },
+          { id: "c_2", name: "HighSal2", flag: "🇩🇰", role: "Support", age: 24, affinity: 60, rating: 1.1 },
+          { id: "c_3", name: "HighSal3", flag: "🇸🇪", role: "Lurker", age: 24, affinity: 60, rating: 1.09 },
+          { id: "c_4", name: "HighSal4", flag: "🇵🇱", role: "AWPer", age: 23, affinity: 60, rating: 1.11 }
+        ]
+      },
+      proMarket: {
+        highsal1: { name: "HighSal1", teamName: "Team Vitality", role: "Entry", age: 23, rating: 1.12, potential: 1.18, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 14_000, buyout: 220_000, stars: 3 },
+        highsal2: { name: "HighSal2", teamName: "Team Vitality", role: "Support", age: 24, rating: 1.1, potential: 1.15, peakAge: 25, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 12_000, buyout: 190_000, stars: 3 },
+        highsal3: { name: "HighSal3", teamName: "Team Vitality", role: "Lurker", age: 24, rating: 1.09, potential: 1.14, peakAge: 25, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 10_000, buyout: 160_000, stars: 3 },
+        highsal4: { name: "HighSal4", teamName: "Team Vitality", role: "AWPer", age: 23, rating: 1.11, potential: 1.16, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 18, salary: 11_000, buyout: 180_000, stars: 3 }
+      }
+    };
+    const tickRes = tickAutonomousAiMercato(debtSt, () => 0.99);
+    expect(tickRes.next.pendingInstallmentDebt).toBe(50_000);
+    expect(tickRes.news.some((n) => n.includes("Mensualité"))).toBe(true);
+    const purged = applyClubChangeReset("Team Vitality", { ...tickRes.next, contract: { ...debtSt.contract!, teamName: "MOUZ" } });
+    expect(purged.pendingInstallmentDebt).toBe(0);
+    expect(purged.onTradeBlock).toBe(false);
+
+    const overpaidSt: PlayerState = {
+      ...debtSt,
+      matchesPlayed: 10,
+      ratingSum: 9.8,
+      majorsWon: 0,
+      sTierWins: 0
+    };
+    const tbRes = evaluateSalaryCapCrunchMonthly(overpaidSt, () => 0.1);
+    expect(tbRes.next.onTradeBlock).toBe(true);
+    expect(tbRes.next.pendingMercatoDrama?.kind).toBe("trade_block");
+
+    const pcRes = resolveMercatoDrama(tbRes.next, "paycut");
+    expect(pcRes.ok).toBe(true);
+    expect(pcRes.next.onTradeBlock).toBe(false);
+    expect(pcRes.next.contract!.salary).toBe(14_400);
+
+    const ftRes = resolveMercatoDrama(tbRes.next, "force_trade");
+    expect(ftRes.ok).toBe(true);
+    expect(ftRes.next.contract!.teamName).not.toBe("Team Vitality");
+    expect(ftRes.next.contract!.tier).toBeGreaterThan(1);
+    expect(ftRes.next.contract!.isTop5).toBe(false);
+    expect(ftRes.next.pendingInstallmentDebt).toBe(0);
+    expect(ftRes.next.onTradeBlock).toBe(false);
+    expect(resolveMercatoDrama(tbRes.next, "reassure").ok).toBe(false);
+    expect(computeTeamValuationSummary({ ...overpaidSt, matchesPlayed: 0, ratingSum: 0 }).isPlayerOverpaid).toBe(false);
+
+    const starSt: PlayerState = {
+      ...debtSt,
+      matchesPlayed: 10,
+      ratingSum: 12.6,
+      majorsWon: 0,
+      sTierWins: 0
+    };
+    const sdRes = evaluateSalaryCapCrunchMonthly(starSt, () => 0.1);
+    expect(sdRes.next.onTradeBlock).toBeFalsy();
+    expect(sdRes.next.pendingMercatoDrama?.kind).toBe("salary_dump");
+    expect(sdRes.next.contract!.teammates.some((m) => m.name === "HighSal1")).toBe(false);
+    expect(sdRes.next.contract!.teammates.some((m) => m.name.startsWith("Academy "))).toBe(true);
+
+    const drReassure = resolveMercatoDrama(sdRes.next, "reassure");
+    expect(drReassure.ok).toBe(true);
+    expect(drReassure.next.pendingMercatoDrama).toBeNull();
+    const drTrophies = resolveMercatoDrama(sdRes.next, "trophies");
+    expect(drTrophies.ok).toBe(true);
+    const drDefend = resolveMercatoDrama(sdRes.next, "defend");
+    expect(drDefend.ok).toBe(true);
+    expect(drDefend.next.fans).toBe(sdRes.next.fans + 800);
+
+    const rival = getEraTeams(2026).find((t) => t.name !== "Team Vitality")!.name;
+    const capBlocked = executeBuyoutOr2TeamTrade({
+      ...starSt,
+      orgBudget: 2_000_000,
+      contract: { ...starSt.contract!, teammates: starSt.contract!.teammates.slice(0, 3) },
+      proMarket: {
+        ...starSt.proMarket,
+        captarget: { name: "CapTarget", teamName: rival, role: "Entry", age: 21, rating: 1.15, potential: 1.22, peakAge: 24, declineAge: 30, formTrend: "rising", contractMonthsLeft: 18, salary: 10_000, buyout: 200_000, stars: 4 }
+      }
+    }, "CapTarget", [], 200_000, "full");
+    expect(capBlocked.ok).toBe(false);
+    expect(capBlocked.msg).toMatch(/Salary Cap/i);
+
+    const t2Team = getEraTeams(2026).find((t) => t.tier >= 2 && t.name !== "Team Vitality")!;
+    const pendingOpt = { playerName: "HighSal1", fromTeam: "Team Vitality", toTeam: t2Team.name, price: 100_000, originalRole: "Entry" as const, originalRating: 1.12 };
+    const cntRngFail = counterLoanBuyOption({ ...debtSt, pendingLoanBuyOption: pendingOpt }, () => 0.95);
+    expect(cntRngFail.ok).toBe(true);
+    expect(cntRngFail.accepted).toBe(false);
+    expect(cntRngFail.next.rngStep).toBe((debtSt.rngStep ?? 0) + 1);
   });
 });

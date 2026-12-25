@@ -121,16 +121,18 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await page.getByLabel(/Option achat \(85%\)|Buy option \(85%\)/i).check();
     await page.getByRole("button", { name: /Prêter \(6m\)/i }).click();
     await expect(page.getByText(/Option [\d\s\u202f\u00a0]+\$/i).first()).toBeVisible();
-    const recallBtn = page.getByRole("button", { name: /Rappeler \(\$15k\)/i }).first();
+    const recallBtn = page.getByRole("button", { name: /Rappeler \(\$15k\)|Recall \(\$15k\)/i }).first();
     await expect(recallBtn).toBeVisible();
     await recallBtn.click();
-    await expect(page.getByRole("button", { name: /Rappeler \(\$15k\)/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Rappeler \(\$15k\)|Recall \(\$15k\)/i })).toHaveCount(0);
+    await expect(page.getByText(/Valeur \/ Salaire|Value \/ Salary/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 
     const structureTab = page.getByRole("tab", { name: /Structure|Estructura|Estrutura|Структура|Struktur/i }).first();
     await structureTab.click();
     await expect(page.getByRole("button", { name: /\+12m/i }).first()).toBeVisible();
     await expect(page.getByText(/FFP /i).first()).toBeVisible();
+    await expect(page.getByText(/Salary Cap|Потолок зарплат/i).first()).toBeVisible();
     await expect(page.getByText(/Balance nette mercato|Net transfer balance/i)).toBeVisible();
     await page.getByRole("button", { name: /^Ventes$|^Sales$/i }).click();
     await page.getByRole("button", { name: /^Tous$|^All$/i }).click();

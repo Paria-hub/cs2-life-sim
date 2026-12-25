@@ -254,13 +254,17 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
-            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Valeur totale du 5</div>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>
+              {pickLang(lang, { fr: "Valeur totale du 5", en: "Total roster value", es: "Valor total del 5", pt: "Valor total do 5", ru: "Стоимость состава", de: "Kader-Gesamtwert" })}
+            </div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: "var(--gold)" }}>
               {formatMoney(valuation.totalValue)}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
-            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Masse salariale / mois</div>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>
+              {pickLang(lang, { fr: "Masse salariale / mois", en: "Monthly payroll", es: "Masa salarial / mes", pt: "Folha salarial / mês", ru: "Зарплаты / месяц", de: "Gehälter / Monat" })}
+            </div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: valuation.ffpStatus === "red" ? "var(--red)" : valuation.ffpStatus === "tight" ? "var(--gold)" : "var(--green)" }}>
               {formatMoney(valuation.monthlyPayroll)}
             </div>
@@ -280,6 +284,29 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </div>
             </div>
           </div>
+          <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 170px", minWidth: 0, padding: "8px 10px" }}>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>
+              {pickLang(lang, { fr: "Salary Cap Structure", en: "Org Salary Cap", es: "Salary Cap Club", pt: "Salary Cap Clube", ru: "Потолок зарплат", de: "Salary Cap Verein" })}
+            </div>
+            <div style={{ fontFamily: "var(--mono)", fontSize: 13, fontWeight: 900, color: valuation.capStatus === "crunch" ? "var(--red)" : valuation.capStatus === "luxury" ? "var(--gold)" : "var(--green)" }}>
+              {formatMoney(valuation.monthlyPayroll)} / {formatMoney(valuation.salaryCap)}
+            </div>
+            <div style={{ marginTop: 4 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontWeight: 700 }}>
+                <span>
+                  {valuation.capStatus === "crunch"
+                    ? pickLang(lang, { fr: "Cap Crunch", en: "Cap Crunch", es: "Cap Crunch", pt: "Cap Crunch", ru: "Кризис кэпа", de: "Cap Crunch" })
+                    : valuation.capStatus === "luxury"
+                      ? pickLang(lang, { fr: "Taxe de luxe", en: "Luxury Tax", es: "Impuesto Lujo", pt: "Taxa de Luxo", ru: "Налог роскоши", de: "Luxussteuer" })
+                      : pickLang(lang, { fr: "Sous le cap", en: "Under Cap", es: "Bajo el cap", pt: "Abaixo do cap", ru: "Под потолком", de: "Unter dem Cap" })}
+                </span>
+                <span style={{ fontFamily: "var(--mono)" }}>{valuation.capUsagePct}%</span>
+              </div>
+              <div style={{ height: 5, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden", marginTop: 2 }}>
+                <div style={{ height: "100%", width: `${Math.min(100, valuation.capUsagePct)}%`, background: valuation.capStatus === "crunch" ? "#ef4444" : valuation.capStatus === "luxury" ? "#f59e0b" : "#22c55e" }} />
+              </div>
+            </div>
+          </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>
               {pickLang(lang, { fr: "Balance nette mercato", en: "Net transfer balance", es: "Balance neto mercato", pt: "Balanço líquido mercato", ru: "Чистый баланс трансферов", de: "Netto-Transferbilanz" })}
@@ -289,10 +316,12 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
-            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Fins de contrat (&lt; 6m)</div>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>
+              {pickLang(lang, { fr: "Fins de contrat (< 6m)", en: "Expiring contracts (< 6m)", es: "Fin de contrato (< 6m)", pt: "Fim de contrato (< 6m)", ru: "Истекают (< 6м)", de: "Auslaufend (< 6M)" })}
+            </div>
             <div style={{ fontSize: 12, fontWeight: 700, marginTop: 2, wordBreak: "break-word", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               {valuation.expiringSoon.length === 0
-                ? "Aucune"
+                ? pickLang(lang, { fr: "Aucune", en: "None", es: "Ninguno", pt: "Nenhum", ru: "Нет", de: "Keine" })
                 : valuation.expiringSoon.map((e) => (
                     <span key={e.name} style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
                       {e.name} ({e.monthsLeft}m)
@@ -316,6 +345,18 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             </div>
           </div>
         </div>
+        {valuation.pendingInstallmentDebt > 0 && (
+          <div className="schedule-box" style={{ marginBottom: 0, borderLeft: "3px solid #f59e0b", background: "rgba(245,158,11,0.08)", fontSize: 12, overflowWrap: "anywhere" }}>
+            {pickLang(lang, {
+              fr: `💳 Dette échelonnée : ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/mois)`,
+              en: `💳 Installment debt: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/mo)`,
+              es: `💳 Deuda a plazos: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/mes)`,
+              pt: `💳 Dívida parcelada: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/mês)`,
+              ru: `💳 Долг рассрочки: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/мес)`,
+              de: `💳 Ratenschuld: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/Mon.)`
+            })}
+          </div>
+        )}
         <div style={{ minWidth: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
             <div className="muted" style={{ fontSize: 11, fontWeight: 700 }}>

@@ -1050,6 +1050,23 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
     pendingInstallmentDebt: typeof raw.pendingInstallmentDebt === "number" && Number.isFinite(raw.pendingInstallmentDebt) && raw.pendingInstallmentDebt > 0
       ? safeInt(raw.pendingInstallmentDebt, 0, 0, 50_000_000)
       : 0,
+    onTradeBlock: Boolean(raw.onTradeBlock),
+    pendingMercatoDrama: (() => {
+      const d = raw.pendingMercatoDrama;
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+      const obj = d as Record<string, unknown>;
+      const kind = String(obj.kind);
+      if (!["big_buyout", "star_exit", "loan_option", "salary_dump", "trade_block"].includes(kind)) return null;
+      const title = safeStr(obj.title, "", 80).trim();
+      const detail = safeStr(obj.detail, "", 200).trim();
+      if (!title) return null;
+      return {
+        kind: kind as NonNullable<PlayerState["pendingMercatoDrama"]>["kind"],
+        title,
+        detail,
+        ...(typeof obj.targetName === "string" && obj.targetName.trim() ? { targetName: obj.targetName.trim().slice(0, 40) } : {})
+      };
+    })(),
     duoPactActive: Boolean(raw.duoPactActive),
     captainMovesCount: typeof raw.captainMovesCount === "number" ? safeInt(raw.captainMovesCount, 0, 0, 200) : 0,
     nemesisNames: Array.isArray(raw.nemesisNames)

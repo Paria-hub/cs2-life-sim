@@ -51,6 +51,7 @@ import {
 import {
   buildProMarketProfile,
   computeTeamMercatoNeeds,
+  computeTeamValuationSummary,
   counterLoanBuyOption,
   ensureOrgBudget,
   executeBuyoutOr2TeamTrade,
@@ -61,6 +62,7 @@ import {
   loanPlayerOut,
   recallLoanEarly,
   resolveLoanBuyOption,
+  resolveMercatoDrama,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
   signFreeAgent,
@@ -1468,10 +1470,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 {loans.map((l) => (
                   <div key={l.playerName} className="muted" style={{ fontSize: 11.5, overflowWrap: "anywhere", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
                     <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                      <span>🔄 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft} mois restants)</span>
+                      <span>
+                        🔄 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft} {pickLang(lang, { fr: "mois restants", en: "months left", es: "meses rest.", pt: "meses rest.", ru: "мес. ост.", de: "Monate übrig" })})
+                      </span>
                       {(l.buyOptionPrice ?? 0) > 0 && (
                         <span className="tag tag-gold" style={{ fontSize: 10 }}>
-                          Option {formatMoney(l.buyOptionPrice!)}
+                          {pickLang(lang, { fr: "Option", en: "Option", es: "Opción", pt: "Opção", ru: "Опция", de: "Option" })} {formatMoney(l.buyOptionPrice!)}
                         </span>
                       )}
                     </span>
@@ -1482,10 +1486,60 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       disabled={getMajorRosterLockStatus(state.year, state.month).locked || ensureOrgBudget(state) < 15_000}
                       onClick={() => applyEngineAction(recallLoanEarly(state, l.playerName))}
                     >
-                      🔙 Rappeler ($15k)
+                      {pickLang(lang, { fr: "🔙 Rappeler ($15k)", en: "🔙 Recall ($15k)", es: "🔙 Recuperar ($15k)", pt: "🔙 Chamar ($15k)", ru: "🔙 Отозвать ($15k)", de: "🔙 Rückhol. ($15k)" })}
                     </button>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* LOT FL / FN — Statut Salary Cap / Trade Block & Scénario de Vestiaire Mercato */}
+      {state.contract && (() => {
+        const capVal = computeTeamValuationSummary(state);
+        const drama = state.pendingMercatoDrama;
+        return (
+          <div className="card" style={{ borderLeft: state.onTradeBlock || drama ? "3px solid #ef4444" : "3px solid var(--border)", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, overflowWrap: "anywhere" }}>
+                📊 {pickLang(lang, { fr: "Valeur / Salaire", en: "Value / Salary", es: "Valor / Salario", pt: "Valor / Salário", ru: "Ценность / Зарплата", de: "Wert / Gehalt" })}: <strong>{capVal.valuePerSalaryScore.toFixed(2)}</strong> ({capVal.playerSalarySharePct}% {pickLang(lang, { fr: "du Cap", en: "of Cap", es: "del Cap", pt: "do Cap", ru: "кэпа", de: "vom Cap" })})
+              </span>
+              <span className={`tag ${state.onTradeBlock ? "tag-ko" : capVal.capStatus === "crunch" ? "tag-ko" : capVal.capStatus === "luxury" ? "tag-gold" : "tag-ok"}`}>
+                {state.onTradeBlock
+                  ? pickLang(lang, { fr: "⚠️ Trade Block", en: "⚠️ Trade Block", es: "⚠️ Trade Block", pt: "⚠️ Trade Block", ru: "⚠️ На обмене", de: "⚠️ Trade Block" })
+                  : `${capVal.capUsagePct}% Cap`}
+              </span>
+            </div>
+            {drama && (
+              <div className="schedule-box" style={{ marginTop: 8, marginBottom: 0, borderLeft: "3px solid #ef4444" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 800, overflowWrap: "anywhere" }}>{drama.title}</div>
+                <div className="muted" style={{ fontSize: 11.5, marginTop: 2, overflowWrap: "anywhere" }}>{drama.detail}</div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                  {drama.kind === "trade_block" ? (
+                    <>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "paycut"))}>
+                        {pickLang(lang, { fr: "🤝 Baisse salaire (-20%)", en: "🤝 Take -20% paycut", es: "🤝 Bajar salario (-20%)", pt: "🤝 Reduzir salário (-20%)", ru: "🤝 Снизить зп (-20%)", de: "🤝 Gehalt -20%" })}
+                      </button>
+                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "force_trade"))}>
+                        {pickLang(lang, { fr: "🚨 Trade forcé", en: "🚨 Force trade", es: "🚨 Traspaso forzado", pt: "🚨 Troca forçada", ru: "🚨 Принуд. трейд", de: "🚨 Zwangs-Trade" })}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "reassure"))}>
+                        {pickLang(lang, { fr: "🤝 Rassurer vestiaire", en: "🤝 Reassure team", es: "🤝 Calmar vestuario", pt: "🤝 Acalmar elenco", ru: "🤝 Успокоить состав", de: "🤝 Team beruhigen" })}
+                      </button>
+                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "trophies"))}>
+                        {pickLang(lang, { fr: "🏆 Prioriser titres", en: "🏆 Focus trophies", es: "🏆 Priorizar títulos", pt: "🏆 Focar títulos", ru: "🏆 Фокус на трофеи", de: "🏆 Titel-Fokus" })}
+                      </button>
+                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "defend"))}>
+                        {pickLang(lang, { fr: "🎙️ Défendre interview", en: "🎙️ Defend publicly", es: "🎙️ Defender en prensa", pt: "🎙️ Defender na mídia", ru: "🎙️ Защитить в СМИ", de: "🎙️ Im Interview verteidigen" })}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             )}
           </div>

@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots FK–FP (`r69` Salary Cap Dynamique, Trade Block / Salary Dump, Dette Échelonnée, RNG Contre-Offre & Vestiaire Mercato) | 🟢 **GO** (2 S2, 3 S3 & S4 résolus & ré-audités ; Vitest 89/89, Build 0 err / 362.52 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots FF–FJ (`r68` Badge & Contre-Offre +10%, Fair-Play Financier, Dette Échelonnée, Balance Nette, Filtres & Prêts HLTV) | 🟢 **GO** (2 S2, 4 S3 & 5 S4 résolus sur 3 passes ; Vitest 88/88, Build 0 err / 361.18 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots FA–FE (`r67` Protection Roster Mania & Post-Major, Option d'Achat Prêt 85%, i18n Mercato 6 Langues & `v11`) | 🟢 **GO** (2 S2, 3 S3 & 4 S4 résolus & ré-audités ; Vitest 87/87, Build 0 err / 360.60 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots EU–EZ (`r66` Elo FACEIT 5000, Rappel de Prêt `$15k`, Filtres Mercato, Alerte `🔒 ROSTER LOCK` & Double Expiration) | 🟢 **GO** (4 S2 & 3 S3 résolus & ré-audités ; Vitest 86/86, Build 0 err / 359.31 KiB, Playwright 16/16).

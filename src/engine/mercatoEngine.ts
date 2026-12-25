@@ -235,11 +235,33 @@ export function extendTeammateContract(
 }
 
 function parseFormattedMoneyAmount(text: string): number {
-  const m = text.match(/([+\-])?\s*([\d\s\u202f\u00a0]+(?:[.,]\d{1,2})?)\s*\$/);
+  const m = text.match(/([\d\s\u202f\u00a0]+(?:[.,]\d{1,2})?)\s*\$/);
   if (!m) return 0;
-  const cleaned = (m[2] ?? "").replace(/[\s\u202f\u00a0]/g, "").replace(",", ".");
+  const cleaned = (m[1] ?? "").replace(/[\s\u202f\u00a0]/g, "").replace(",", ".");
   const val = parseFloat(cleaned);
   return Number.isFinite(val) ? val : 0;
+}
+
+export function applyClubChangeReset(prevClub: string | undefined, nextState: PlayerState): PlayerState {
+  if (prevClub === nextState.contract?.teamName) return nextState;
+  return {
+    ...nextState,
+    pendingInstallmentDebt: 0,
+    onTradeBlock: false,
+    pendingMercatoDrama: null
+  };
+}
+
+export function getStructureSalaryCap(
+  tier: 1 | 2 | 3,
+  year: number,
+  majorsWon = 0,
+  sTierWins = 0
+): number {
+  const base = tier === 1 ? 48_000 : tier === 2 ? 24_000 : 12_000;
+  const eraMult = computeEraBuyoutMultiplier(year);
+  const trophyBonus = 1 + Math.min(0.6, Math.max(0, majorsWon) * 0.15 + Math.min(6, Math.max(0, sTierWins)) * 0.05);
+  return Math.round(base * (0.45 + 0.55 * eraMult) * trophyBonus);
 }
 
 function sumHistoryNetBalance(history: MercatoHistoryItem[]): number {
@@ -270,6 +292,13 @@ export function computeTeamValuationSummary(state: PlayerState): {
   orgBudget: number;
   payrollRatioPct: number;
   ffpStatus: "healthy" | "tight" | "red";
+  salaryCap: number;
+  capUsagePct: number;
+  capStatus: "under" | "luxury" | "crunch";
+  pendingInstallmentDebt: number;
+  playerSalarySharePct: number;
+  valuePerSalaryScore: number;
+  isPlayerOverpaid: boolean;
   netMercatoBalance: number;
   expiringSoon: Array<{ name: string; monthsLeft: number }>;
   recentGlobalMoves: MercatoHistoryItem[];
@@ -292,6 +321,29 @@ export function computeTeamValuationSummary(state: PlayerState): {
   const ffpStatus: "healthy" | "tight" | "red" =
     payrollRatioPct > 90 ? "red" : payrollRatioPct > 75 ? "tight" : "healthy";
 
+  const tier = state.contract?.tier ?? 3;
+  const salaryCap = getStructureSalaryCap(tier, state.year, state.majorsWon, state.sTierWins);
+  const capUsagePct = Math.min(250, Math.round((monthlyPayroll / Math.max(1, salaryCap)) * 100));
+  const noRecentTrophies = state.majorsWon === 0 && state.sTierWins === 0;
+  const capStatus: "under" | "luxury" | "crunch" =
+    capUsagePct > 100 && (noRecentTrophies || capUsagePct >= 115)
+      ? "crunch"
+      : capUsagePct > 100
+        ? "luxury"
+        : "under";
+
+  const playerSalary = state.contract?.salary ?? 0;
+  const playerSalarySharePct = Math.round((playerSalary / Math.max(1, salaryCap)) * 100);
+  const careerRating = getCareerRating(state);
+  const normSlot = Math.max(0.5, playerSalary / Math.max(500, salaryCap / 5));
+  const valuePerSalaryScore = Number((careerRating / normSlot).toFixed(2));
+  const isPlayerOverpaid =
+    Boolean(state.contract) &&
+    state.matchesPlayed >= 3 &&
+    playerSalary > salaryCap * 0.25 &&
+    careerRating < 1.12 &&
+    noRecentTrophies;
+
   const history = state.mercatoHistory ?? [];
   const netMercatoBalance =
     typeof state.netMercatoBalance === "number" && Number.isFinite(state.netMercatoBalance)
@@ -303,6 +355,13 @@ export function computeTeamValuationSummary(state: PlayerState): {
     orgBudget,
     payrollRatioPct,
     ffpStatus,
+    salaryCap,
+    capUsagePct,
+    capStatus,
+    pendingInstallmentDebt: Math.max(0, Math.round(state.pendingInstallmentDebt ?? 0)),
+    playerSalarySharePct,
+    valuePerSalaryScore,
+    isPlayerOverpaid,
     netMercatoBalance,
     expiringSoon,
     recentGlobalMoves: history.slice(0, 24)
@@ -630,7 +689,17 @@ export function loanPlayerOut(
       activeLoans: [loan, ...existingLoans],
       mercatoHistory: appendHistory(state, "ai_trade", summary),
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
-      contract: { ...contract, teammates: nextMates }
+      contract: { ...contract, teammates: nextMates },
+      ...(buyOptionPrice && !state.pendingMercatoDrama
+        ? {
+            pendingMercatoDrama: {
+              kind: "loan_option" as const,
+              title: `📤 Prêt avec option : ${mate.name}`,
+              detail: `${mate.name} part en prêt à ${destTeam.name} (option ${formatMoney(buyOptionPrice)}). Le vestiaire réagit.`,
+              targetName: mate.name
+            }
+          }
+        : {})
     },
     msg: `📤 ${summary}`
   };
@@ -926,7 +995,8 @@ export function resolveLoanBuyOption(
 }
 
 export function counterLoanBuyOption(
-  state: PlayerState
+  state: PlayerState,
+  customRng?: () => number
 ): { ok: boolean; accepted?: boolean; next: PlayerState; msg: string } {
   const opt = state.pendingLoanBuyOption;
   if (!opt) return { ok: false, next: state, msg: "Aucune option d'achat en attente." };
@@ -940,17 +1010,24 @@ export function counterLoanBuyOption(
   if (!Number.isFinite(opt.price) || opt.price <= 0) {
     return { ok: false, next: state, msg: "Montant d'option d'achat invalide." };
   }
+  const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 13 + state.month * 5);
   const counterPrice = Math.round(opt.price * 1.1);
   const market = buildProMarketProfile(state);
   const needsB = computeTeamMercatoNeeds(state, opt.toTeam, market);
   const canAfford = needsB.orgBudget >= counterPrice;
-  const accepted = canAfford && (needsB.neededRoles.includes(opt.originalRole) || needsB.orgBudget >= counterPrice * 1.25);
+  const acceptProb = needsB.neededRoles.includes(opt.originalRole)
+    ? 0.7
+    : needsB.orgBudget >= counterPrice * 1.25
+      ? 0.55
+      : 0;
+  const accepted = canAfford && acceptProb > 0 && rng() < acceptProb;
+  const steppedState: PlayerState = { ...state, rngStep: (state.rngStep ?? 0) + 1 };
   if (accepted) {
     const summary = `CONTRE-OFFRE ACCEPTÉE (+10%) : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(counterPrice)})`;
-    return { ...settleLoanBuyOptionSale(state, opt, counterPrice, summary, "loan-cnt-ok"), accepted: true };
+    return { ...settleLoanBuyOptionSale(steppedState, opt, counterPrice, summary, "loan-cnt-ok"), accepted: true };
   }
   const refSummary = `CONTRE-OFFRE REFUSÉE (${formatMoney(counterPrice)}) : ${opt.playerName} revient chez ${opt.fromTeam}`;
-  return { ...returnLoanOptionPlayer(state, opt, refSummary, "loan-cnt-no"), accepted: false };
+  return { ...returnLoanOptionPlayer(steppedState, opt, refSummary, "loan-cnt-no"), accepted: false };
 }
 
 export function recallLoanEarly(
@@ -1266,6 +1343,14 @@ export function executeBuyoutOr2TeamTrade(
     return { ok: false, next: state, msg: "Effectif 5/5 plein : vends ou trade 1–2 joueurs pour faire de la place." };
   }
   if (dealType === "full" && departing.length === 0 && cleanCash > 0) {
+    const curVal = computeTeamValuationSummary(state);
+    if (curVal.capStatus !== "under") {
+      return {
+        ok: false,
+        next: state,
+        msg: `Salary Cap atteint (${formatMoney(curVal.monthlyPayroll)} / ${formatMoney(curVal.salaryCap)} — ${curVal.capUsagePct}%). Trade/prête un joueur avant un buyout sec.`
+      };
+    }
     const projectedPayroll =
       contract.salary +
       contract.teammates.reduce((s, m) => s + (market[m.name.toLowerCase()]?.salary ?? 3000), 0) +
@@ -1382,6 +1467,23 @@ export function executeBuyoutOr2TeamTrade(
   const deferredDebt = dealType === "installment" ? cleanCash - upfrontCash : 0;
   const cashDelta = cashBack - upfrontCash;
   const fullSummary = cashBack > 0 ? `${summary} (cashback +${formatMoney(cashBack)})` : dealType === "installment" ? `${summary} (50% comptant: ${formatMoney(upfrontCash)}, solde ${formatMoney(deferredDebt)} échelonné)` : summary;
+  const starDeparted = departing.find((d) => d.rating >= 1.12);
+  const drama =
+    !state.pendingMercatoDrama && starDeparted
+      ? {
+          kind: "star_exit" as const,
+          title: `💔 Départ de ${starDeparted.name}`,
+          detail: `Le vestiaire s'inquiète après le départ de ${starDeparted.name} (${starDeparted.rating.toFixed(2)} R). Quelle ligne défends-tu ?`,
+          targetName: starDeparted.name
+        }
+      : !state.pendingMercatoDrama && cleanCash >= 250_000
+        ? {
+            kind: "big_buyout" as const,
+            title: `💰 Buyout massif : ${target.name}`,
+            detail: `Arrivée à ${formatMoney(cleanCash)} (${target.name}). Les coéquipiers craignent pour leurs places.`,
+            targetName: target.name
+          }
+        : undefined;
   return {
     ok: true,
     next: {
@@ -1394,7 +1496,8 @@ export function executeBuyoutOr2TeamTrade(
       nemesisNames: nextNemesis.slice(0, 12),
       mercatoHistory: appendHistory(state, mode, fullSummary, cashDelta),
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
-      contract: { ...contract, teammates: nextMates.slice(0, 4) }
+      contract: { ...contract, teammates: nextMates.slice(0, 4) },
+      ...(drama ? { pendingMercatoDrama: drama } : {})
     },
     msg: `✅ ${fullSummary}`
   };
@@ -1547,6 +1650,302 @@ export function execute3TeamTrade(
   };
 }
 
+export function evaluateSalaryCapCrunchMonthly(
+  state: PlayerState,
+  customRng?: () => number
+): { next: PlayerState; log: string | null } {
+  const contract = state.contract;
+  if (!contract || contract.benched || state.pendingMercatoDrama) return { next: state, log: null };
+  const val = computeTeamValuationSummary(state);
+  if (val.capStatus !== "crunch") return { next: state, log: null };
+  const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 37 + state.month * 11);
+  if (rng() >= 0.45) return { next: state, log: null };
+
+  const market = buildProMarketProfile(state);
+  if (val.isPlayerOverpaid) {
+    const msg = `⚠️ TRADE BLOCK : ${contract.teamName} estime ton salaire (${formatMoney(contract.salary)}/m) trop élevé au vu du Salary Cap (${val.capUsagePct}%) et des résultats.`;
+    return {
+      next: {
+        ...state,
+        onTradeBlock: true,
+        pendingMercatoDrama: {
+          kind: "trade_block",
+          title: "⚠️ TRADE BLOCK — Direction sous pression",
+          detail: msg
+        },
+        socialFeed: appendSocialPosts(state.socialFeed, [{
+          id: `tb-${state.year}-${state.month}-${contract.teamName}`,
+          author: "OverDrive",
+          handle: "@ABOverDrive",
+          role: "insider",
+          verified: true,
+          category: "mercato",
+          text: msg,
+          likes: 1850,
+          retweets: 430,
+          date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+        }])
+      },
+      log: msg
+    };
+  }
+
+  // Case B: Player performs well -> Salary Dump of most expensive non-protected teammate
+  const protectedNames = getProtectedLoanNames(state);
+  const dumpable = contract.teammates
+    .filter((m) => !m.name.startsWith("Academy ") && !m.id.startsWith("loanfill_") && !m.id.startsWith("acad_") && !protectedNames.has(m.name.toLowerCase()))
+    .map((m) => ({ mate: m, sal: market[m.name.toLowerCase()]?.salary ?? 3000, buyout: market[m.name.toLowerCase()]?.buyout ?? mateToValue(m, market, state.year) }))
+    .sort((a, b) => b.sal - a.sal)[0];
+  if (!dumpable) return { next: state, log: null };
+
+  const lowCostSal = Math.max(800, Math.round(val.salaryCap * 0.1));
+  const cleanClub = contract.teamName.replace(/^Team\s+/i, "").replace(/[^A-Za-z0-9]/g, "");
+  const tag = cleanClub.slice(0, 3).toUpperCase() || "CLB";
+  const usedNames = new Set([
+    ...contract.teammates.map((m) => m.name.toLowerCase()),
+    ...Object.values(state.worldState?.rosters ?? {}).flatMap((r) => r.map((p) => p.name.toLowerCase()))
+  ]);
+  const usedIds = new Set(contract.teammates.map((m) => m.id));
+  let seq = 1;
+  let subName = `Academy ${tag}-SD-${state.month + 1}-${seq}`;
+  while (usedNames.has(subName.toLowerCase())) {
+    seq++;
+    subName = `Academy ${tag}-SD-${state.month + 1}-${seq}`;
+  }
+  let subId = `sd_${state.year}_${state.month}_${seq}`;
+  while (usedIds.has(subId)) {
+    seq++;
+    subId = `sd_${state.year}_${state.month}_${seq}`;
+  }
+  const subMate: Teammate = {
+    id: subId,
+    name: subName,
+    flag: state.originFlag,
+    role: dumpable.mate.role,
+    age: 18,
+    affinity: 58,
+    rating: 1.01
+  };
+  const nextMates = contract.teammates.map((m) => (m.id === dumpable.mate.id ? subMate : m));
+  const saleValue = Math.round(dumpable.buyout * 0.85);
+  const nextMarket: Record<string, ProMarketEntry> = { ...market };
+  if (nextMarket[dumpable.mate.name.toLowerCase()]) {
+    nextMarket[dumpable.mate.name.toLowerCase()] = { ...nextMarket[dumpable.mate.name.toLowerCase()]!, teamName: "Agent Libre", buyout: 0, contractMonthsLeft: 0 };
+  }
+  nextMarket[subName.toLowerCase()] = {
+    name: subName,
+    teamName: contract.teamName,
+    role: dumpable.mate.role,
+    age: 18,
+    rating: 1.01,
+    potential: 1.15,
+    peakAge: 23,
+    declineAge: 28,
+    formTrend: "rising",
+    contractMonthsLeft: 18,
+    salary: lowCostSal,
+    buyout: Math.round(lowCostSal * 20),
+    stars: 2
+  };
+  let nextWorld = syncWorldRosterMove(state.worldState, dumpable.mate.name, contract.teamName, "", dumpable.mate.role, dumpable.mate.rating);
+  if (nextWorld?.rosters?.[contract.teamName] && nextWorld.rosters[contract.teamName]!.length < 5) {
+    nextWorld = {
+      ...nextWorld,
+      rosters: {
+        ...nextWorld.rosters,
+        [contract.teamName]: [...nextWorld.rosters[contract.teamName]!, { name: subName, flag: state.originFlag, role: dumpable.mate.role, rating: 1.01 }]
+      }
+    };
+  }
+  const msg = `💸 SALARY DUMP : ${contract.teamName} vend ${dumpable.mate.name} (+${formatMoney(saleValue)}) pour repasser sous le Salary Cap (${subName} promu).`;
+  return {
+    next: {
+      ...state,
+      worldState: nextWorld,
+      proMarket: nextMarket,
+      orgBudget: ensureOrgBudget(state) + saleValue,
+      netMercatoBalance: addMercatoBalance(state, saleValue),
+      mercatoHistory: appendHistory(state, "sell", msg, saleValue),
+      socialFeed: appendSocialPosts(state.socialFeed, [{
+        id: `sd-${state.year}-${state.month}-${dumpable.mate.name}`,
+        author: "HLTV Confirmed",
+        handle: "@HLTVorg",
+        role: "journalist",
+        verified: true,
+        category: "mercato",
+        text: msg,
+        likes: 1520,
+        retweets: 340,
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+      }]),
+      contract: { ...contract, teammates: nextMates },
+      pendingMercatoDrama: {
+        kind: "salary_dump",
+        title: `💸 Salary Dump : départ de ${dumpable.mate.name}`,
+        detail: msg,
+        targetName: dumpable.mate.name
+      }
+    },
+    log: msg
+  };
+}
+
+export function resolveMercatoDrama(
+  state: PlayerState,
+  choice: "reassure" | "trophies" | "defend" | "paycut" | "force_trade"
+): { ok: boolean; next: PlayerState; msg: string } {
+  const drama = state.pendingMercatoDrama;
+  const contract = state.contract;
+  if (!drama || !contract) return { ok: false, next: state, msg: "Aucun événement de vestiaire en attente." };
+
+  if (choice === "paycut") {
+    if (drama.kind !== "trade_block") return { ok: false, next: state, msg: "Baisse de salaire disponible uniquement sur Trade Block." };
+    const newSal = Math.max(500, Math.round(contract.salary * 0.8));
+    const msg = `🤝 Baisse de salaire acceptée (${formatMoney(contract.salary)} → ${formatMoney(newSal)}/m) — retiré du Trade Block !`;
+    return {
+      ok: true,
+      next: {
+        ...state,
+        onTradeBlock: false,
+        pendingMercatoDrama: null,
+        attitudeScore: clamp((state.attitudeScore ?? 78) + 6, 0, 100),
+        contract: { ...contract, salary: newSal, trust: clamp(contract.trust + 8, 0, 100) }
+      },
+      msg
+    };
+  }
+
+  if (choice === "force_trade") {
+    if (drama.kind !== "trade_block") return { ok: false, next: state, msg: "Trade forcé disponible uniquement sur Trade Block." };
+    const eraOthers = getEraTeams(state.year).filter((t) => t.name !== contract.teamName);
+    const dest =
+      eraOthers.find((t) => t.tier > contract.tier) ??
+      eraOthers.find((t) => t.tier === contract.tier && t.rank > 5) ??
+      eraOthers[0];
+    if (!dest) {
+      return {
+        ok: true,
+        next: {
+          ...state,
+          onTradeBlock: false,
+          pendingMercatoDrama: null,
+          contract: { ...contract, benched: true }
+        },
+        msg: "⚠️ Aucun club disponible — mis sur le banc en attendant une offre."
+      };
+    }
+    const destCap = getStructureSalaryCap(dest.tier, state.year, 0, 0);
+    const liveDestRoster = state.worldState?.rosters?.[dest.name];
+    const destRoster = (liveDestRoster && liveDestRoster.length > 0
+      ? liveDestRoster
+      : (getTeamRosterForYear(dest.name, state.year) ?? [])).filter(
+      (p) => p.name.toLowerCase() !== state.name.toLowerCase()
+    ).slice(0, 4);
+    const newMates: Teammate[] = destRoster.length > 0
+      ? destRoster.map((p, idx) => ({
+          id: `ft_${dest.short.toLowerCase()}_${idx}`,
+          name: p.name,
+          flag: p.flag,
+          role: p.role,
+          age: 22,
+          affinity: 60,
+          rating: p.rating
+        }))
+      : [0, 1, 2, 3].map((idx) => makeFillerMate(state, ALL_ROLES[idx % ALL_ROLES.length]!, idx));
+    const playerSalaryNext = Math.max(800, Math.min(contract.salary, Math.round(destCap * 0.22)));
+    const nextMarket: Record<string, ProMarketEntry> = { ...buildProMarketProfile(state) };
+    const pKey = state.name.toLowerCase();
+    if (nextMarket[pKey]) {
+      nextMarket[pKey] = { ...nextMarket[pKey]!, teamName: dest.name, salary: playerSalaryNext };
+    }
+    const nextWorld = syncWorldRosterMove(state.worldState, state.name, contract.teamName, dest.name, state.role, getCareerRating(state));
+    const msg = `🚨 TRADE FORCÉ : ${contract.teamName} t'envoie chez ${dest.name} (${dest.tier === 1 ? "T1" : dest.tier === 2 ? "T2" : "T3"}).`;
+    const moved = applyClubChangeReset(contract.teamName, {
+      ...state,
+      worldState: nextWorld,
+      proMarket: nextMarket,
+      captainRank: false,
+      franchiseTeam: undefined,
+      mercatoHistory: appendHistory(state, "ai_trade", msg),
+      socialFeed: appendSocialPosts(state.socialFeed, [{
+        id: `ft-${state.year}-${state.month}-${dest.name}`,
+        author: "HLTV Confirmed",
+        handle: "@HLTVorg",
+        role: "journalist",
+        verified: true,
+        category: "mercato",
+        text: msg,
+        likes: 3400,
+        retweets: 820,
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+      }]),
+      contract: {
+        ...contract,
+        teamName: dest.name,
+        tier: dest.tier,
+        country: dest.country,
+        isTop5: dest.rank <= 5,
+        salary: playerSalaryNext,
+        monthsLeft: 18,
+        monthsPlayed: 0,
+        matchesInTeam: 0,
+        trust: 62,
+        benched: false,
+        teammates: newMates
+      }
+    });
+    return { ok: true, next: moved, msg };
+  }
+
+  if (drama.kind === "trade_block") {
+    return { ok: false, next: state, msg: "Choisis une baisse de salaire (-20%) ou un trade forcé." };
+  }
+
+  if (choice === "reassure") {
+    return {
+      ok: true,
+      next: {
+        ...state,
+        pendingMercatoDrama: null,
+        attitudeScore: clamp((state.attitudeScore ?? 78) + 3, 0, 100),
+        contract: {
+          ...contract,
+          trust: clamp(contract.trust + 4, 0, 100),
+          teammates: contract.teammates.map((m) => ({ ...m, affinity: clamp(m.affinity + 5, 0, 100) }))
+        }
+      },
+      msg: "🤝 Vestiaire rassuré (+5 affinité équipe, +4 Trust)."
+    };
+  }
+  if (choice === "trophies") {
+    return {
+      ok: true,
+      next: {
+        ...state,
+        pendingMercatoDrama: null,
+        stats: { ...state.stats, mental: clamp(state.stats.mental + 1, 0, 100) },
+        contract: {
+          ...contract,
+          trust: clamp(contract.trust + 6, 0, 100),
+          teammates: contract.teammates.map((m) => ({ ...m, affinity: clamp(m.affinity - 3, 0, 100) }))
+        }
+      },
+      msg: "🏆 Message ferme centré sur les titres (+6 Trust, +1 Mental, -3 affinité)."
+    };
+  }
+  return {
+    ok: true,
+    next: {
+      ...state,
+      pendingMercatoDrama: null,
+      fans: state.fans + 800,
+      stats: { ...state.stats, rep: clamp(state.stats.rep + 2, 0, 100) },
+      contract: { ...contract, trust: clamp(contract.trust - 2, 0, 100) }
+    },
+    msg: "🎙️ Défense assumée en interview (+800 Fans, +2 Rép, -2 Trust)."
+  };
+}
+
 export function tickAutonomousAiMercato(
   state: PlayerState,
   customRng?: () => number
@@ -1554,25 +1953,44 @@ export function tickAutonomousAiMercato(
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 29 + state.month * 7);
   // 0. LOT EP: Progress active 6-month loans & auto-return completed ones
   const loanTick = tickActiveLoans(state);
-  let working = tickProPlayerDevelopment(loanTick.next, rng);
-  // 0b. LOT FG: Deduct monthly installment debt so 100% of agreed buyout is paid over time
+  let working: PlayerState = { ...tickProPlayerDevelopment(loanTick.next, rng), rngStep: (state.rngStep ?? 0) + 1 };
+  const news: string[] = loanTick.returnedNames.map((n) => `RETOUR PRÊT : ${n}`);
+  // 0b. LOT FG/FK: Deduct monthly installment debt + notify news & socialFeed
   if ((working.pendingInstallmentDebt ?? 0) > 0 && working.contract) {
     const debt = working.pendingInstallmentDebt!;
     const curBudget = ensureOrgBudget(working);
     const installmentDue = Math.min(debt, Math.max(10_000, Math.round(debt / 6)));
     const paid = Math.min(curBudget, installmentDue);
     if (paid > 0) {
+      const rem = Math.max(0, debt - paid);
+      const debtMsg = `💳 Mensualité échelonnée prélevée : -${formatMoney(paid)} (reste ${formatMoney(rem)})`;
+      news.push(debtMsg);
       working = {
         ...working,
         orgBudget: curBudget - paid,
-        pendingInstallmentDebt: Math.max(0, debt - paid),
-        netMercatoBalance: addMercatoBalance(working, -paid)
+        pendingInstallmentDebt: rem,
+        netMercatoBalance: addMercatoBalance(working, -paid),
+        socialFeed: appendSocialPosts(working.socialFeed, [{
+          id: `inst-${working.year}-${working.month}-${rem}`,
+          author: "Club Finance",
+          handle: "@HLTVorg",
+          role: "journalist",
+          verified: true,
+          category: "mercato",
+          text: debtMsg,
+          likes: 120,
+          retweets: 18,
+          date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
+        }])
       };
     }
   }
+  // 0c. LOT FL: Evaluate Salary Cap Crunch (Trade Block / Salary Dump)
+  const capTick = evaluateSalaryCapCrunchMonthly(working, rng);
+  working = capTick.next;
+  if (capTick.log) news.push(capTick.log);
   const market = working.proMarket ?? buildProMarketProfile(working);
   const teams = getEraTeams(working.year).filter((t) => t.name !== working.contract?.teamName);
-  const news: string[] = loanTick.returnedNames.map((n) => `RETOUR PRÊT : ${n}`);
 
   // 1. Autonomous AI <-> AI swap (doubled activity during pre-Major Deadline Day!)
   const loanedNames = getProtectedLoanNames(working);
