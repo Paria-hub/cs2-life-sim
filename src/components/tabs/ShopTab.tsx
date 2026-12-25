@@ -4,6 +4,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { INTERNET_TIERS, PC_SLOTS } from "../../data/extraData";
 import { clamp, formatMoney } from "../../engine/utils";
 import { buyProGear, PRO_GEAR_ITEMS, updateProSettings } from "../../engine/coachLiveAndGearEngine";
+import { getTotalGearBonusSummary } from "../../engine/replayAnalysisEngine";
 import type { PlayerState } from "../../types/game";
 
 type ResolutionMode = "4:3" | "16:9";
@@ -62,8 +63,18 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   return (
     <div className="card">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <h2>{tr(lang, "Setup PC, Fibre & Énergie")}</h2>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 6 }}>
+        <div>
+          <h2 style={{ margin: 0 }}>{tr(lang, "Setup PC, Fibre & Énergie")}</h2>
+          {(() => {
+            const gs = getTotalGearBonusSummary(state);
+            return (
+              <div className="muted" style={{ fontSize: 11.5 }}>
+                Config Pro : {gs.res} • {gs.hz}Hz • {gs.edpi} eDPI • {gs.gearCount} matos pro
+              </div>
+            );
+          })()}
+        </div>
         <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
       </div>
 

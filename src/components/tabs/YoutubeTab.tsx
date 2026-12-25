@@ -6,6 +6,7 @@ import { clamp, formatMoney, rand } from "../../engine/utils";
 import { signExclusiveStreamDeal } from "../../engine/tacticsAndMediaEngine";
 import { activateVipFanClub, dropTeamMerchBatch } from "../../engine/merchAndFanClubEngine";
 import { runCharityShowmatch } from "../../engine/charityAndPortfolioEngine";
+import { claimTwitchPartnerPayout } from "../../engine/replayAnalysisEngine";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
 interface Props {
@@ -321,6 +322,19 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               }}
             >
               💖 Showmatch Caritatif (1×/an)
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={state.twitchPartnerMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              onClick={() => {
+                const res = claimTwitchPartnerPayout(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              🟣 Partenaire Twitch (500+ subs)
             </button>
           </div>
           <button

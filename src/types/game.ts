@@ -330,6 +330,8 @@ export interface PlayerState {
   academyBonusMonthKey?: string;
   charityYear?: number;
   mentalResetMonthKey?: string;
+  replayAnalyzedDayKey?: string;
+  twitchPartnerMonthKey?: string;
 }
 
 export interface SaveSlotSummary {

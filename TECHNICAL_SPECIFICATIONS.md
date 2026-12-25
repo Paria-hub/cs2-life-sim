@@ -79,3 +79,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots BP–BS (v0.0.1+) :** Portfolio Skins en direct (`CasesTab`), Showmatch Caritatif annuel (`1×/an`, `+800 fans`, `+6 Rép`, `-10% Suspicion` dans `YoutubeTab`) & hardening complet.
 - **Lots BT–BW (v0.0.1+) :** Perks Prestige permanents (`HofTab`), Trust Factor Matchmaking (`Green/Yellow/Red` dans `FaceitTab`), Vitrine Records Personnels & hardening complet.
 - **Lots BX–CA (v0.0.1+) :** Psychologue Esport (`1×/mois`, `$120`, `-30 Tilt`, `+3 Mental`, `+2 Forme`), Rang Elo National par pays d'origine (`HltvTab`) & polish global.
+- **Lots CB–CE (v0.0.1+) :** Analyse Replay Post-Match (`1×/jour`, `+1 Sense`, `+1 Mental` dans `FaceitTab`), Paiement Partenaire Twitch (`500+ subs`, `1×/mois` dans `YoutubeTab`) & Résumé Config Pro dans `ShopTab`.

@@ -5,6 +5,7 @@ import { clamp, formatMoney, getFaceitLvl } from "../../engine/utils";
 import { isFplEligible, playFplMatch } from "../../engine/proCareerEngine";
 import { reviewOverwatchCase } from "../../engine/overwatchAndUpgradesEngine";
 import { getTrustFactorStatus } from "../../engine/prestigePerksEngine";
+import { analyzeLastMatchReplay } from "../../engine/replayAnalysisEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -223,6 +224,19 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
               }}
             >
               ✅ Joueur Clean
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={state.replayAnalyzedDayKey === `${state.year}-${state.month + 1}-${state.day}` || state.recentMatches.length === 0 || state.ap < 1}
+              onClick={() => {
+                const res = analyzeLastMatchReplay(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              🎥 Replay (-1 AP)
             </button>
           </div>
         </div>

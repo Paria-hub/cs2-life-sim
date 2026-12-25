@@ -84,6 +84,7 @@ import { claimAcademyScholarship, getEraLegendsComparison } from "./academySchol
 import { computeSkinPortfolioValue, runCharityShowmatch } from "./charityAndPortfolioEngine";
 import { getTrustFactorStatus, loadUnlockedPerks } from "./prestigePerksEngine";
 import { getNationalEloRank, runMentalResetSession } from "./mentalCoachEngine";
+import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSummary } from "./replayAnalysisEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1743,5 +1744,19 @@ describe("QA Red-Team Regression Guards", () => {
     expect(psy.next.tiltLevel).toBe(10);
     expect(runMentalResetSession(psy.next).ok).toBe(false);
     expect(getNationalEloRank({ ...psy.next, elo: 2950 }).rankLabel).toBe("#1 National");
+
+    // Lots CB-CE: Post-Match Replay Analysis, Twitch Partner Payout, Pro Gear Summary
+    const repRes = analyzeLastMatchReplay({
+      ...psy.next,
+      ap: 2,
+      recentMatches: [{ date: "1/01/2027", enemy: "Mix", map: "Mirage", score: "13-9", won: true, rating: 1.25, eloDelta: 25, side: "CT" }]
+    });
+    expect(repRes.ok).toBe(true);
+    expect(analyzeLastMatchReplay(repRes.next).ok).toBe(false);
+
+    const twRes = claimTwitchPartnerPayout({ ...repRes.next, twitchSubs: 600, money: 100 });
+    expect(twRes.ok).toBe(true);
+    expect(twRes.next.money).toBe(370);
+    expect(getTotalGearBonusSummary(twRes.next).hz).toBeGreaterThanOrEqual(144);
   });
 });

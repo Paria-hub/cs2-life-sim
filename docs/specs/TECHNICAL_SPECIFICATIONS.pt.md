@@ -50,3 +50,4 @@ Desenvolvido em **Vite + React 18 + TypeScript estrito** (`63` testes Vitest, `0
 - **Lotes BP–BS (v0.0.1+):** Portfolio Skins ao vivo (`CasesTab`), Showmatch Caritativo anual (`1×/ano`) e hardening completo.
 - **Lotes BT–BW (v0.0.1+):** Perks Prestige permanentes (`HofTab`), Trust Factor Matchmaking (`FaceitTab`) e Recordes Pessoais.
 - **Lotes BX–CA (v0.0.1+):** Psicólogo Esports (`1×/mês`, `$120`, `-30 Tilt`), Ranking Elo Nacional por país (`HltvTab`) e polimento global.
+- **Lotes CB–CE (v0.0.1+):** Análise Replay Pós-Match (`1×/dia`), Pagamento Parceiro Twitch (`500+ subs`) e Resumo Config Pro no `ShopTab`.
