@@ -325,6 +325,8 @@ export interface PlayerState {
   claimedBounties?: string[];
   overwatchMonthKey?: string;
   gamingHouseUpgrades?: string[];
+  merchMonthKey?: string;
+  vipFanClub?: boolean;
 }
 
 export interface SaveSlotSummary {

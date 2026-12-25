@@ -46,3 +46,4 @@ Basado en **Vite + React 18 + TypeScript estricto** (`63` tests Vitest, `0` erro
 - **Técnica y PWA:** 6 idiomas (`FR / EN / ES / PT / RU / DE`), Cloud Save Supabase y E2E Playwright (`360px / 390px / 430px`).
 - **Lotes AG–AV (v0.0.1+):** Modo `Realism+` (`1.35×`), Misiones Diarias, Bootcamp Int., Export CSV/JSON, Rol `Head Coach`, Sponsors Hardware, Podcast `HLTV Confirmed`, Comparador, Pick'Em BO3, Bounties, Audio Arena, Economía MatchRoom (Loss Bonus), Mercato IA, Checksum Cloud Save y Modales ARIA.
 - **Lotes AW–BC (v0.0.1+):** Checksum Cloud Save en `saveManager.ts`, panel Head Coach en `ProTeamTab`, Overwatch Demo Review, Mejoras Gaming House, Vitrina de Trofeos y E2E Playwright de 6 pruebas.
+- **Lotes BD–BK (v0.0.1+):** Venta de jugadores Org (`+$250`), Métricas avanzadas HLTV, Extensión de contrato `+12m (+15%)`, Drop Merch (`5k+ fans`), Club VIP (`10k+ fans`) y Filtro `W/L`.

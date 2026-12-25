@@ -79,6 +79,7 @@ import { claimCommunityBounty, simulatePlayoffBo3Series } from "./bountiesPickem
 import { computeNextTeamCash, getLossBonusAmount, runPostMajorMercatoTransfer, unwrapCloudSaveEnvelope, wrapCloudSaveEnvelope } from "./matchEconAndHardeningEngine";
 import { buildTrophyCabinetSummary, buyGamingHouseUpgrade, getIntegrityBadge, reviewOverwatchCase, tickGamingHouseUpgradesMonthly } from "./overwatchAndUpgradesEngine";
 import { computeAdvancedCareerMetrics, releaseOrgRosterMember, triggerEarlyContractExtension } from "./coachRosterMgmtEngine";
+import { activateVipFanClub, dropTeamMerchBatch, filterRecentMatches, tickVipFanClubMonthly } from "./merchAndFanClubEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1669,5 +1670,15 @@ describe("QA Red-Team Regression Guards", () => {
     expect(rel.ok).toBe(true);
     expect(rel.next.ownTeam!.members).toHaveLength(1);
     expect(rel.next.ownTeam!.org!.treasury).toBe(1250);
+
+    // Lots BH-BK: Merch Drop, VIP Fan Club, Recent Match Filter
+    const merchRes = dropTeamMerchBatch({ ...rel.next, fans: 6000, money: 500 });
+    expect(merchRes.ok).toBe(true);
+    expect(merchRes.next.money).toBeGreaterThan(500);
+    const vipRes = activateVipFanClub({ ...merchRes.next, fans: 12000 });
+    expect(vipRes.ok).toBe(true);
+    const vipTick = tickVipFanClubMonthly(vipRes.next);
+    expect(vipTick.next.money).toBeGreaterThan(vipRes.next.money);
+    expect(Array.isArray(filterRecentMatches(vipTick.next, "W"))).toBe(true);
   });
 });

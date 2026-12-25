@@ -55,6 +55,7 @@ import { claimDailyMission, ensureDailyMissions, progressDailyMission } from "./
 import { runHeadCoachPrep, tickGearSponsorMonthly } from "./engine/coachGearPodcastEngine";
 import { runPostMajorMercatoTransfer } from "./engine/matchEconAndHardeningEngine";
 import { tickGamingHouseUpgradesMonthly } from "./engine/overwatchAndUpgradesEngine";
+import { tickVipFanClubMonthly } from "./engine/merchAndFanClubEngine";
 import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
@@ -660,7 +661,8 @@ export function App() {
     const afterGearSponsor = tickGearSponsorMonthly(afterInsider.next);
     const afterMercatoAi = runPostMajorMercatoTransfer(afterGearSponsor.next);
     const afterGhUpgrades = tickGamingHouseUpgradesMonthly(afterMercatoAi.next);
-    const afterChallenge = evaluateChallengeStatus(afterGhUpgrades.next);
+    const afterVipClub = tickVipFanClubMonthly(afterGhUpgrades.next);
+    const afterChallenge = evaluateChallengeStatus(afterVipClub.next);
     const nextHistory = [
       ...(afterChallenge.eloHistory ?? []),
       { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
@@ -693,6 +695,9 @@ export function App() {
         : []),
       ...(afterGhUpgrades.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterGhUpgrades.log, kind: "good" as const }]
+        : []),
+      ...(afterVipClub.log
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterVipClub.log, kind: "good" as const }]
         : []),
       ...(afterRealEstate.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterRealEstate.log, kind: "good" as const }]

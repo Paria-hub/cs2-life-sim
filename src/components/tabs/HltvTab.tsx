@@ -25,6 +25,7 @@ import { TeamLogo } from "../TeamLogo";
 import { PickemCoin } from "../PickemCoin";
 import { buildCareerStatsCsv, buildCareerStatsJson, computeMapPoolWinrates } from "../../engine/realismMissionsExportEngine";
 import { computeAdvancedCareerMetrics } from "../../engine/coachRosterMgmtEngine";
+import { filterRecentMatches } from "../../engine/merchAndFanClubEngine";
 
 interface HltvTabProps {
   state: PlayerState;
@@ -643,9 +644,11 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           </strong>
           {(() => {
             const adv = computeAdvancedCareerMetrics(state);
+            const winsRecent = filterRecentMatches(state, "W").length;
+            const lossesRecent = filterRecentMatches(state, "L").length;
             return (
               <span className="muted" style={{ fontSize: 11 }}>
-                {state.matchesPlayed} matchs • Winrate {adv.winratePct}% • ΔElo {adv.avgEloDelta >= 0 ? `+${adv.avgEloDelta}` : adv.avgEloDelta} • Best Streak {adv.bestStreak}
+                {state.matchesPlayed} matchs • Winrate {adv.winratePct}% ({winsRecent}W/{lossesRecent}L récents) • ΔElo {adv.avgEloDelta >= 0 ? `+${adv.avgEloDelta}` : adv.avgEloDelta} • Best Streak {adv.bestStreak}
               </span>
             );
           })()}

@@ -4,6 +4,7 @@ import { CS_SPONSORS, STREAMERS } from "../../data/gameData";
 import { getMonthKey } from "../../engine/socialEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import { signExclusiveStreamDeal } from "../../engine/tacticsAndMediaEngine";
+import { activateVipFanClub, dropTeamMerchBatch } from "../../engine/merchAndFanClubEngine";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
 interface Props {
@@ -279,6 +280,34 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div>
             <h2>{tr(lang, "YouTube & Twitch Studio")}</h2>
             <div className="muted">{pickLang(lang, { fr: "Développe ta communauté, signe les 5 sponsors CS et débloque les collabs majeures", en: "Grow your community, sign all 5 CS sponsors and unlock major collabs", es: "Haz crecer tu comunidad, firma los 5 patrocinios CS y desbloquea collabs", pt: "Cresce a tua comunidade, assina os 5 patrocinadores CS e desbloqueia collabs", ru: "Развивай аудиторию, подпиши 5 спонсоров CS и открой коллабы" })}</div>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={state.merchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
+              onClick={() => {
+                const res = dropTeamMerchBatch(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              👕 Drop Merch (5k+ fans)
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${state.vipFanClub ? "btn-primary" : ""}`}
+              disabled={Boolean(state.vipFanClub)}
+              onClick={() => {
+                const res = activateVipFanClub(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+            >
+              {state.vipFanClub ? "🌟 Fan Club VIP Actif" : "🌟 Ouvrir Fan Club VIP (10k+ fans)"}
+            </button>
           </div>
           <button
             className="btn btn-sm"
