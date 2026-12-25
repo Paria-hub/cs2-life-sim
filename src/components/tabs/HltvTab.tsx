@@ -1479,6 +1479,18 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     <span className="tag tag-gold">#{selectedTeam.rank} HLTV</span>
                     <span className={`tag ${selectedTeam.tier === 1 ? "tag-ok" : ""}`}>Tier {selectedTeam.tier}</span>
                     <span className="tag">{selectedTeam.hltvPoints ?? 0} pts HLTV</span>
+                    {(() => {
+                      const nemNames = (state.nemesisNames ?? []).map((n) => n.toLowerCase());
+                      const seedNames = (getTeamRosterForYear(selectedTeam.name, state.year) ?? []).map((p) => p.name.toLowerCase());
+                      const liveNames = (liveWorld.rosters[selectedTeam.name] ?? []).map((p) => p.name.toLowerCase());
+                      const activeNames = liveNames.length > 0 ? liveNames : seedNames;
+                      const hasNemesis = nemNames.some((n) => activeNames.includes(n));
+                      return hasNemesis ? (
+                        <span className="tag" style={{ background: "rgba(239,68,68,0.18)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.45)" }}>
+                          ⚔️ Rivalité Active
+                        </span>
+                      ) : null;
+                    })()}
                   </div>
                   <h2 style={{ marginTop: 4 }}>
                     {selectedTeam.country} {selectedTeam.name}
@@ -1581,6 +1593,27 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                       ))}
                     </div>
                   )}
+                </div>
+              );
+            })()}
+
+            {(() => {
+              const escaped = selectedTeam.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const teamRe = new RegExp(`\\b${escaped}\\b`, "i");
+              const teamMoves = (state.mercatoHistory ?? []).filter((m) => teamRe.test(m.summary)).slice(0, 4);
+              if (teamMoves.length === 0) return null;
+              return (
+                <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+                  <div className="muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>
+                    🔄 Transferts récents ({selectedTeam.name})
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {teamMoves.map((mv) => (
+                      <div key={mv.id} style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>
+                        <strong>[{mv.year}]</strong> {mv.summary}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               );
             })()}

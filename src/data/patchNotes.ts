@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r63";
+export const PATCH_REVISION = "2026-12-26-r64";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Watchlist Scout, Prolongations Coéquipiers & Allègement Bundle : Les joueurs scoutés déclenchent automatiquement des alertes 𝕏 Pulse « Scout Alert » quand leur contrat passe à 6 mois ou moins ; nouveau bouton Prolonger (+12m) dans StructureTab pour verrouiller le buyout de tes coéquipiers avant qu'ils ne partent ; découpage Vite career-engines (< 360 Ko sur le chunk principal), dédoublonnage inter-équipes mercato et verrous maintenus sur Difficile / Coach / 5 Défis Carrières.",
-        "Scout Watchlist, Teammate Contract Extensions & Bundle Slimming: Scouted players trigger automatic 𝕏 Pulse 'Scout Alert' notifications when contracts reach 6 months or less; new Extend (+12m) button in StructureTab to lock teammate buyouts before AI poaching; Vite career-engines chunk split (main bundle < 360 KB), inter-team roster deduplication & Hard / Coach / 5 Career Challenges kept locked.",
-        "Watchlist Scout, Renovaciones y Optimización Bundle: Alertas automáticas 'Scout Alert' en 𝕏 Pulse cuando un talento baja a 6 meses o menos; botón Renovar (+12m) en StructureTab; split career-engines (< 360 KB) y bloqueos mantenidos.",
-        "Watchlist Scout, Renovações e Otimização Bundle: Alertas automáticos 'Scout Alert' no 𝕏 Pulse quando um talento cai para 6 meses ou menos; botão Renovar (+12m) no StructureTab; split career-engines (< 360 KB) e bloqueios mantidos.",
-        "Watchlist Скаута, Продление Тиммейтов и Оптимизация Бандла: Авто-уведомления 'Scout Alert' при контракте ≤ 6м; кнопка Продлить (+12м) в StructureTab; чанк career-engines (< 360 КБ) и прежние замки.",
-        "Scout-Watchlist, Vertragsverlängerungen & Bundle-Optimierung: Automatische 'Scout Alert'-Posts bei ≤ 6M Restvertrag; Button Verlängern (+12M) im StructureTab; career-engines-Split (< 360 KB) & Sperren aktiv."
+        "Agents Libres ($0 Buyout), Négociation Buyout, Transferts HLTV & Audit Mobile : Les joueurs IA en fin de contrat rejoignent un pool Agent Libre ($0 buyout, prime de signature) ; sélecteur Type de deal dans le Mercato (Buyout sec, Paiement échelonné -15% / +5% salaire, Clause revente -20% / +10% salaire, zéro cashBack sur rabais) ; fiche d'équipe HLTV affichant transferts récents et tag ⚔️ Rivalité Active ; audit anti-overflow 360px sur Contrats/Structure/HoF et verrous maintenus.",
+        "Free Agents ($0 Buyout), Deal Types, HLTV Transfers & Mobile Audit: Expiring AI players enter a Free Agent pool ($0 buyout, signing bonus); new Mercato deal selector (Full Buyout, Installment -15% / +5% salary, Resale Clause -20% / +10% salary, zero discount cashBack); HLTV team modal shows recent transfers & ⚔️ Active Rivalry tag; 360px overflow E2E audit on Contracts/Structure/HoF & locks kept.",
+        "Agentes Libres ($0 Buyout), Tipos de Acuerdo, Traspasos HLTV y Auditoría Móvil: Jugadores IA libres ($0 buyout); selector de acuerdo (Contado, Plazos -15% / +5% salario, Cláusula reventa -20% / +10% salario); ficha HLTV con traspasos y ⚔️ Rivalidad; auditoría 360px y bloqueos.",
+        "Agentes Livres ($0 Buyout), Tipos de Acordo, Transferências HLTV e Auditoria Mobile: Jogadores IA livres ($0 buyout); seletor de acordo (À vista, Parcelado -15% / +5% salário, Cláusula revenda -20% / +10% salário); ficha HLTV com transferências e ⚔️ Rivalidade; auditoria 360px e bloqueios.",
+        "Свободные агенты ($0 Buyout), Типы сделок, Трансферы HLTV и Мобильный аудит: Истекающие игроки ИИ становятся свободными агентами ($0 выкуп); выбор сделки (Полный выкуп, Рассрочка -15% / +5% ЗП, Клауза перепродажи -20% / +10% ЗП); карточка HLTV с трансферами и ⚔️ Соперничеством; аудит 360px и замки.",
+        "Free Agents ($0 Buyout), Deal-Typen, HLTV-Transfers & Mobile-Audit: Auslaufende KI-Spieler landen im Free-Agent-Pool ($0 Buyout); Deal-Wahl (Vollkauf, Raten -15% / +5% Gehalt, Weiterverkauf -20% / +10% Gehalt); HLTV-Teamkarte mit Transfers & ⚔️ Rivalität; 360px-Audit & Sperren."
       )
     ]
   },

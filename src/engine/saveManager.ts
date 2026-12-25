@@ -975,7 +975,9 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
                   peakAge: typeof p.peakAge === "number" ? safeInt(p.peakAge, 24, 19, 30) : 24,
                   declineAge: typeof p.declineAge === "number" ? safeInt(p.declineAge, 30, 25, 38) : 30,
                   formTrend: (["rising", "prime", "declining"].includes(String(p.formTrend)) ? String(p.formTrend) : "prime") as "rising" | "prime" | "declining",
-                  contractMonthsLeft: typeof p.contractMonthsLeft === "number" ? safeInt(p.contractMonthsLeft, 18, 1, 48) : 18,
+                  contractMonthsLeft: typeof p.contractMonthsLeft === "number"
+                    ? (p.teamName === "Agent Libre" ? 0 : safeInt(p.contractMonthsLeft, 18, 0, 48))
+                    : (p.teamName === "Agent Libre" ? 0 : 18),
                   salary: typeof p.salary === "number" ? safeInt(p.salary, 3000, 0, 200_000) : 3000,
                   buyout: typeof p.buyout === "number" ? safeInt(p.buyout, 150_000, 0, 20_000_000) : 150_000,
                   stars: typeof p.stars === "number" ? safeInt(p.stars, 3, 1, 5) : 3

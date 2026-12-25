@@ -101,10 +101,19 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
     expect(csvText.split(/\r?\n/).filter(Boolean).length).toBeGreaterThanOrEqual(2);
     expect(csvText).toContain(",");
 
-    // 8. Offline resilience: switching tabs locally continues cleanly without runtime errors
+    // 8. LOT EN — Anti-overflow check on Contracts, Structure & HoF tabs + Offline resilience
+    for (const tabRe of [/Contracts|Contrats|Contratos|Контракты|Verträge/i, /Structure|Estructura|Estrutura|Структура|Struktur/i]) {
+      const tabBtn = page.getByRole("tab", { name: tabRe }).first();
+      await expect(tabBtn).toBeVisible();
+      await tabBtn.click();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      expect(overflow).toBe(false);
+    }
     await page.context().setOffline(true);
     await page.getByRole("tab", { name: /HoF/i }).first().click();
     await expect(page.getByText(/Community Bounties|Défis Communautaires/i)).toBeVisible();
+    const hofOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(hofOverflow).toBe(false);
     await page.context().setOffline(false);
 
     expect(pageErrors).toEqual([]);

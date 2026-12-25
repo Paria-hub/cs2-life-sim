@@ -98,6 +98,7 @@ import {
   requestDuoPackTransfer,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
+  signFreeAgent,
   tickAutonomousAiMercato,
   tickProPlayerDevelopment
 } from "./mercatoEngine";
@@ -2917,5 +2918,113 @@ describe("QA Red-Team Regression Guards", () => {
     const ticked = tickAutonomousAiMercato(ext.next, () => 0.99);
     expect(ticked.news.some((n) => n.includes("WATCHLIST") && n.includes("WatchStar"))).toBe(true);
     expect(ticked.next.socialFeed?.some((p) => p.author === "Scout Alert")).toBe(true);
+  });
+
+  it("Lots EK-EO (r64): Free Agents ($0 buyout), Buyout deal types (installment/resale zero cashBack) & expiry pool", () => {
+    const base = createNewCareer({ name: "FABoss", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const faState: PlayerState = {
+      ...base,
+      month: 2, // non-locked
+      captainRank: true,
+      orgBudget: 2_500_000,
+      worldState: initWorldState(2026, 2),
+      proMarket: {
+        expiringpro: {
+          name: "ExpiringPro",
+          teamName: "Team Spirit",
+          role: "Entry",
+          age: 23,
+          rating: 1.18,
+          potential: 1.24,
+          peakAge: 24,
+          declineAge: 30,
+          formTrend: "prime",
+          contractMonthsLeft: 1,
+          salary: 4000,
+          buyout: 600_000,
+          stars: 4
+        },
+        freebie: {
+          name: "Freebie",
+          teamName: "Agent Libre",
+          role: "Support",
+          age: 22,
+          rating: 1.15,
+          potential: 1.22,
+          peakAge: 24,
+          declineAge: 30,
+          formTrend: "rising",
+          contractMonthsLeft: 0,
+          salary: 3000,
+          buyout: 0,
+          stars: 4
+        },
+        bigstar: {
+          name: "BigStar",
+          teamName: "Team Spirit",
+          role: "AWPer",
+          age: 21,
+          rating: 1.25,
+          potential: 1.32,
+          peakAge: 24,
+          declineAge: 30,
+          formTrend: "rising",
+          contractMonthsLeft: 24,
+          salary: 6000,
+          buyout: 1_000_000,
+          stars: 5
+        }
+      },
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 18, trust: 78, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "fa_1", name: "Mate1", flag: "🇫🇷", role: "Support", age: 25, affinity: 60, rating: 1.09 },
+          { id: "fa_2", name: "Mate2", flag: "🇩🇰", role: "Entry", age: 24, affinity: 60, rating: 1.11 },
+          { id: "fa_3", name: "Mate3", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 60, rating: 1.14 },
+          { id: "fa_4", name: "Mate4", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 60, rating: 1.18 }
+        ]
+      }
+    };
+
+    // LOT EK: Expiry releases AI player into Agent Libre ($0 buyout)
+    const afterDev = tickProPlayerDevelopment(faState, () => 0.1);
+    expect(afterDev.proMarket?.expiringpro?.teamName).toBe("Agent Libre");
+    expect(afterDev.proMarket?.expiringpro?.buyout).toBe(0);
+
+    // LOT EK: Free Agent signing requires replacement when 5/5 full, deducts signing bonus only
+    expect(signFreeAgent(afterDev, "Freebie").ok).toBe(false);
+    const signed = signFreeAgent(afterDev, "Freebie", "fa_1");
+    expect(signed.ok).toBe(true);
+    expect(signed.next.orgBudget).toBe(2_500_000 - Math.round(3000 * 1.5));
+    expect(signed.next.contract?.teammates.some((m) => m.name === "Freebie")).toBe(true);
+    expect(signed.next.proMarket?.freebie?.contractMonthsLeft).toBe(24);
+    expect(signed.next.proMarket?.mate1?.teamName).toBe("Agent Libre");
+
+    // LOT EK S2 guard: Agent Libre cannot be exploited via 2-team or 3-team Mercato (cashBack / phantom roster!)
+    expect(executeBuyoutOr2TeamTrade(afterDev, "Freebie", ["fa_1"], 0, "full").ok).toBe(false);
+    expect(execute3TeamTrade(afterDev, "Freebie", "Team Spirit", ["fa_1"], 0).ok).toBe(false);
+    // LOT EK S3 guard: saveManager preserves contractMonthsLeft: 0 on Agent Libre across F5!
+    saveToSlot(2, afterDev);
+    const reloadedFa = loadFromSlot(2)!;
+    expect(reloadedFa.proMarket?.freebie?.contractMonthsLeft).toBe(0);
+    // LOT EL: NaN cashOffer guarded cleanly
+    expect(executeBuyoutOr2TeamTrade(faState, "BigStar", ["fa_1"], Number.NaN, "full").ok).toBe(false);
+
+    // LOT EL: Installment (-15%) & Resale Clause (-20%) lower upfront cash and NEVER grant cashBack
+    const buyFullTooLow = executeBuyoutOr2TeamTrade(faState, "BigStar", ["fa_1"], 0, "full");
+    expect(buyFullTooLow.ok).toBe(false);
+    const resResale = executeBuyoutOr2TeamTrade(
+      { ...faState, contract: { ...faState.contract!, teammates: faState.contract!.teammates.slice(0, 3) } },
+      "BigStar",
+      [],
+      820_000,
+      "resale_clause"
+    );
+    expect(resResale.ok).toBe(true);
+    expect(resResale.next.orgBudget).toBe(2_500_000 - 820_000);
+    expect(resResale.next.proMarket?.bigstar?.salary).toBe(Math.round(6000 * 1.1));
   });
 });

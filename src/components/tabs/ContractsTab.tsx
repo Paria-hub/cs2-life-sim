@@ -58,7 +58,9 @@ import {
   getDeadlineDayStatus,
   getEraProspects,
   resolvePendingMercatoProposal,
-  scoutPlayerReport
+  scoutPlayerReport,
+  signFreeAgent,
+  type BuyoutDealType
 } from "../../engine/mercatoEngine";
 import { TeamLogo } from "../TeamLogo";
 
@@ -340,6 +342,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mercatoTarget, setMercatoTarget] = useState<string>("");
   const [mercatoSellIds, setMercatoSellIds] = useState<string[]>([]);
   const [mercatoCashOffer, setMercatoCashOffer] = useState<number>(0);
+  const [mercatoDealType, setMercatoDealType] = useState<BuyoutDealType>("full");
+  const [freeAgentReplaceId, setFreeAgentReplaceId] = useState<string>("");
   const [mercatoThirdTeam, setMercatoThirdTeam] = useState<string>("");
   const [showThirdTeam, setShowThirdTeam] = useState<boolean>(false);
 
@@ -922,7 +926,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         const market = buildProMarketProfile(state);
         const orgBudget = ensureOrgBudget(state);
         const targets = Object.values(market)
-          .filter((p) => p.teamName !== contract.teamName)
+          .filter((p) => p.teamName !== contract.teamName && p.teamName !== "Agent Libre")
           .sort((a, b) => b.buyout - a.buyout);
         const selectedTarget =
           targets.find((p) => p.name === mercatoTarget) ?? targets[0] ?? null;
@@ -1069,6 +1073,20 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       }}
                     />
                   </div>
+                  <div style={{ flex: "1 1 170px", minWidth: 0 }}>
+                    <label className="muted" style={{ fontSize: 11.5 }}>Type de deal</label>
+                    <select
+                      className="select"
+                      aria-label="Type de deal"
+                      value={mercatoDealType}
+                      onChange={(e) => setMercatoDealType(e.target.value as BuyoutDealType)}
+                      style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", fontSize: 12, padding: "6px 8px" }}
+                    >
+                      <option value="full">Buyout sec (100% cash)</option>
+                      <option value="installment">Échelonné (-15% cash, +5% sal.)</option>
+                      <option value="resale_clause">Clause revente (-20% cash, +10% sal.)</option>
+                    </select>
+                  </div>
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
@@ -1078,7 +1096,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         state,
                         selectedTarget.name,
                         activeSellIds,
-                        mercatoCashOffer
+                        mercatoCashOffer,
+                        mercatoDealType
                       );
                       applyEngineAction(res);
                       if (res.ok) {
@@ -1259,6 +1278,62 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* LOT EK — Agents Libres ($0 Buyout) */}
+      {state.contract && state.captainRank && (() => {
+        const freeAgents = Object.values(state.proMarket ?? {})
+          .filter((p) => p.teamName === "Agent Libre" && p.buyout === 0)
+          .slice(0, 6);
+        if (freeAgents.length === 0) return null;
+        return (
+          <div className="card" style={{ borderLeft: "3px solid #22c55e", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 14.5 }}>🆓 Agents Libres ($0 Buyout)</h3>
+              <span className="tag tag-ok">{freeAgents.length} dispo</span>
+            </div>
+            {state.contract.teammates.length >= 4 && (
+              <div style={{ marginBottom: 8 }}>
+                <label className="muted" style={{ fontSize: 11.5, display: "block", marginBottom: 4 }}>
+                  Coéquipier à libérer (effectif 5/5 plein) :
+                </label>
+                <select
+                  className="select"
+                  aria-label="Coéquipier à libérer"
+                  value={freeAgentReplaceId}
+                  onChange={(e) => setFreeAgentReplaceId(e.target.value)}
+                  style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", fontSize: 12 }}
+                >
+                  <option value="">-- Choisir --</option>
+                  {state.contract.teammates.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name} ({m.role} · {m.rating.toFixed(2)} R)</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {freeAgents.map((fa) => (
+                <div key={fa.name} className="schedule-box" style={{ marginBottom: 0, padding: "7px 10px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
+                  <div style={{ fontSize: 12, minWidth: 0, overflowWrap: "anywhere" }}>
+                    <strong>{fa.name}</strong> <span className="muted">{fa.role} · {fa.stars}★ · {fa.age}a</span>
+                    <div className="muted" style={{ fontSize: 11 }}>Prime : {formatMoney(Math.round(fa.salary * 1.5))} · $0 buyout</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      const res = signFreeAgent(state, fa.name, freeAgentReplaceId || undefined);
+                      applyEngineAction(res);
+                      if (res.ok) setFreeAgentReplaceId("");
+                    }}
+                  >
+                    Signer ($0)
+                  </button>
+                </div>
+              ))}
             </div>
           </div>
         );
