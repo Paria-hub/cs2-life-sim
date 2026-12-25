@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r74";
+export const PATCH_REVISION = "2026-12-26-r75";
 
 const item = (
   type: PatchItemType,
@@ -78,6 +78,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
         "Poder do Capitão, Major BO3 V2, Rivalidades Nêmesis e Veto Inteligente: Kick/Trade/Coach trimestral, crise GM, Pausa Tática (1×/Major), Cerimônia MVP, banner ⚔️ RIVALIDADE ATIVA e winrate pessoal no Veto.",
         "Власть Капитана, Major BO3 V2, Немезиды и Умное Вето: Кик/трейд/тренер, кризис GM, таймаут (1×/Major), церемония MVP, баннер ⚔️ СОПЕРНИЧЕСТВО и винрейт карт в Veto.",
         "Kapitänsmacht, Major BO3 V2, Nemesis-Rivalitäten & Smart-Veto: Quartals-Kick/Trade/Coach, GM-Krise, Timeout (1×/Major), MVP-Zeremonie, ⚔️ RIVALITÄT-Banner & Map-Winrate im Veto."
+      ),
+      item(
+        "new",
+        "Agents Esport (Unifiés), Sell-on Négociable à la Vente, Bandeau Deadline Day & i18n Mercato 6 Langues : Ton agent existant (Agent Local 5%, Agent EU 10%, Agence Tier 1 15%) booste désormais tes négos salariales, protège contre le Trade Block et attire plus d'offres IA ; négocie la clause sell-on (10%/15%/25%) sur tes ventes d'options de prêt ; bandeau live ⏰ DEADLINE DAY avant chaque Roster Lock (𝕏 Pulse + Contrats) ; labels mercato traduits en 6 langues.",
+        "Esports Agents (Unified), Negotiable Sale Sell-On, Deadline Day Banner & Full 6-Language Mercato i18n: Your existing agent (Local 5%, EU 10%, Tier 1 Agency 15%) now boosts salary raises, shields against Trade Block, and draws more AI offers; negotiate 10%/15%/25% sell-on tiers on loan buy-option sales; live ⏰ DEADLINE DAY banner before Roster Locks (𝕏 Pulse + Contracts); full 6-language mercato labels.",
+        "Agentes Esport (Unificados), Sell-on Negociable en Ventas, Banner Deadline Day e i18n Mercato 6 Idiomas: Tu agente existente (5%/10%/15%) mejora salarios, escudo Trade Block y ofertas IA; negocia sell-on 10%/15%/25% en ventas de préstamo; banner en vivo ⏰ DEADLINE DAY y etiquetas en 6 idiomas.",
+        "Agentes Esport (Unificados), Sell-on Negociável nas Vendas, Banner Deadline Day e i18n Mercato 6 Idiomas: Seu agente existente (5%/10%/15%) dá bônus salarial, escudo Trade Block e ofertas IA; negocie sell-on 10%/15%/25% em vendas de empréstimo; banner ao vivo ⏰ DEADLINE DAY e textos em 6 idiomas.",
+        "Киберспортивные агенты (Единая система), Торг sell-on при продаже, Баннер Deadline Day и i18n 6 языков: Твой агент (5%/10%/15%) теперь усиливает переговоры о ЗП, защищает от Trade Block и привлекает офферы ИИ; выбирай sell-on 10%/15%/25% при продаже из аренды; живой баннер ⏰ DEADLINE DAY и полный перевод меркато.",
+        "Esports-Agenten (Vereinheitlicht), Verhandelbare Verkaufs-Sell-On, Deadline-Day-Banner & 6-Sprachen-Mercato: Dein bestehender Agent (5%/10%/15%) steigert Gehaltsverhandlungen, Trade-Block-Schutz & KI-Angebote; verhandle 10%/15%/25% Sell-On bei Kaufoptions-Verkäufen; Live-Banner ⏰ DEADLINE DAY & vollständige Übersetzung."
       ),
       item(
         "new",

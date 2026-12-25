@@ -58,9 +58,11 @@ import {
   executeBuyoutOr2TeamTrade,
   execute3TeamTrade,
   findCompatibleThirdTeam,
+  getAgentMercatoPerks,
   getDeadlineDayStatus,
   getEraProspects,
   getLoanRecallFee,
+  getTeamCapSnapshot,
   loanPlayerOut,
   recallLoanEarly,
   renegotiatePlayerContract,
@@ -357,6 +359,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [loanMateName, setLoanMateName] = useState<string>("");
   const [loanDestTeam, setLoanDestTeam] = useState<string>("");
   const [loanWithBuyOpt, setLoanWithBuyOpt] = useState<boolean>(false);
+  const [loanSaleSellOnPct, setLoanSaleSellOnPct] = useState<10 | 15 | 25>(10);
   const [mercatoThirdTeam, setMercatoThirdTeam] = useState<string>("");
   const [showThirdTeam, setShowThirdTeam] = useState<boolean>(false);
 
@@ -396,6 +399,43 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         </div>
       </div>
+
+      {/* LOT GR — Bandeau Deadline Day + cibles Cap Crunch */}
+      {(() => {
+        const dd = getDeadlineDayStatus(state);
+        if (!dd.active) return null;
+        const market = buildProMarketProfile(state);
+        const crunchClubs = getEraTeams(state.year)
+          .filter((t) => t.name !== state.contract?.teamName)
+          .map((t) => ({ name: t.name, snap: getTeamCapSnapshot(state, t.name, market) }))
+          .filter((x) => x.snap.capStatus === "crunch")
+          .slice(0, 3);
+        return (
+          <div className="card" style={{ borderLeft: "3px solid #ef4444", background: "rgba(239,68,68,0.08)", minWidth: 0 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+              <strong style={{ fontSize: 13 }}>
+                {pickLang(lang, {
+                  fr: `⏰ DEADLINE DAY — J-${dd.daysLeft} (${dd.majorName ?? "Major"})`,
+                  en: `⏰ DEADLINE DAY — D-${dd.daysLeft} (${dd.majorName ?? "Major"})`,
+                  es: `⏰ DEADLINE DAY — D-${dd.daysLeft} (${dd.majorName ?? "Major"})`,
+                  pt: `⏰ DEADLINE DAY — D-${dd.daysLeft} (${dd.majorName ?? "Major"})`,
+                  ru: `⏰ ДЕДЛАЙН — Д-${dd.daysLeft} (${dd.majorName ?? "Major"})`,
+                  de: `⏰ DEADLINE DAY — T-${dd.daysLeft} (${dd.majorName ?? "Major"})`
+                })}
+              </strong>
+              <span className="tag tag-ko">LIVE</span>
+            </div>
+            {crunchClubs.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, fontSize: 11.5 }}>
+                <span className="muted">💸 {pickLang(lang, { fr: "Cap Crunch :", en: "Cap Crunch:", es: "Cap Crunch:", pt: "Cap Crunch:", ru: "Кризис кэпа:", de: "Cap Crunch:" })}</span>
+                {crunchClubs.map((c) => (
+                  <span key={c.name} className="tag tag-gold">{c.name} ({c.snap.capUsagePct}%)</span>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* LOT DD — Voie de Rédemption (après kick comportemental) */}
       {state.redemptionRequired && (
@@ -1087,25 +1127,29 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     />
                   </div>
                   <div style={{ flex: "1 1 170px", minWidth: 0 }}>
-                    <label className="muted" style={{ fontSize: 11.5 }}>Type de deal</label>
+                    <label className="muted" style={{ fontSize: 11.5 }}>
+                      {pickLang(lang, { fr: "Type de deal", en: "Deal type", es: "Tipo de trato", pt: "Tipo de acordo", ru: "Тип сделки", de: "Deal-Typ" })}
+                    </label>
                     <select
                       className="select"
-                      aria-label="Type de deal"
+                      aria-label={pickLang(lang, { fr: "Type de deal", en: "Deal type", es: "Tipo de trato", pt: "Tipo de acordo", ru: "Тип сделки", de: "Deal-Typ" })}
                       value={mercatoDealType}
                       onChange={(e) => setMercatoDealType(e.target.value as BuyoutDealType)}
                       style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", fontSize: 12, padding: "6px 8px" }}
                     >
-                      <option value="full">Buyout sec (100% cash)</option>
-                      <option value="installment">Échelonné (-15% cash, +5% sal.)</option>
-                      <option value="resale_clause">Clause revente (-16/-20/-25% cash)</option>
+                      <option value="full">{pickLang(lang, { fr: "Buyout sec (100% cash)", en: "Full buyout (100% cash)", es: "Buyout total (100%)", pt: "Buyout total (100%)", ru: "Полный выкуп (100%)", de: "Voll-Buyout (100%)" })}</option>
+                      <option value="installment">{pickLang(lang, { fr: "Échelonné (-15% cash, +5% sal.)", en: "Installments (-15% cash, +5% sal.)", es: "A plazos (-15%, +5% sal.)", pt: "Parcelado (-15%, +5% sal.)", ru: "Рассрочка (-15%, +5% ЗП)", de: "Raten (-15%, +5% Geh.)" })}</option>
+                      <option value="resale_clause">{pickLang(lang, { fr: "Clause revente (-16/-20/-25% cash)", en: "Sell-on clause (-16/-20/-25% cash)", es: "Cláusula reventa (-16/-20/-25%)", pt: "Cláusula revenda (-16/-20/-25%)", ru: "Клаузула перепродажи (-16/-20/-25%)", de: "Weiterverkauf (-16/-20/-25%)" })}</option>
                     </select>
                   </div>
                   {mercatoDealType === "resale_clause" && (
-                    <div style={{ flex: "0 1 110px", minWidth: 92 }}>
-                      <label className="muted" style={{ fontSize: 11.5 }}>Sell-on %</label>
+                    <div style={{ flex: "1 1 175px", minWidth: 165, maxWidth: "100%" }}>
+                      <label className="muted" style={{ fontSize: 11.5 }}>
+                        {pickLang(lang, { fr: "Sell-on %", en: "Sell-on %", es: "Sell-on %", pt: "Sell-on %", ru: "Клаузула %", de: "Sell-on %" })}
+                      </label>
                       <select
                         className="select"
-                        aria-label="Sell-on %"
+                        aria-label={pickLang(lang, { fr: "Sell-on %", en: "Sell-on %", es: "Sell-on %", pt: "Sell-on %", ru: "Клаузула %", de: "Sell-on %" })}
                         value={mercatoSellOnPct}
                         onChange={(e) => {
                           const v = Number(e.target.value);
@@ -1264,7 +1308,14 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
               <h3 style={{ margin: 0, fontSize: 14.5, overflowWrap: "anywhere" }}>
-                🔎 Scout Jeunes Prodiges ({state.year})
+                🔎 {pickLang(lang, {
+                  fr: `Scout Jeunes Prodiges (${state.year})`,
+                  en: `Scout Youth Prodigies (${state.year})`,
+                  es: `Ojear Jóvenes Prodigios (${state.year})`,
+                  pt: `Observar Jovens Prodígios (${state.year})`,
+                  ru: `Скаутинг талантов (${state.year})`,
+                  de: `Nachwuchs-Scout (${state.year})`
+                })}
               </h3>
               <span className="tag" style={{ maxWidth: "100%", boxSizing: "border-box" }}>
                 {prospects.length} prospect{prospects.length > 1 ? "s" : ""}
@@ -1325,7 +1376,16 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         return (
           <div className="card" style={{ borderLeft: "3px solid #22c55e", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-              <h3 style={{ margin: 0, fontSize: 14.5 }}>🆓 Agents Libres ($0 Buyout)</h3>
+              <h3 style={{ margin: 0, fontSize: 14.5 }}>
+                🆓 {pickLang(lang, {
+                  fr: "Agents Libres ($0 Buyout)",
+                  en: "Free Agents ($0 Buyout)",
+                  es: "Agentes Libres ($0 Buyout)",
+                  pt: "Agentes Livres ($0 Buyout)",
+                  ru: "Свободные агенты ($0 Buyout)",
+                  de: "Free Agents ($0 Buyout)"
+                })}
+              </h3>
               <span className="tag tag-ok">{freeAgents.length} dispo</span>
             </div>
             {state.contract.teammates.length >= 4 && (
@@ -1386,7 +1446,16 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         return (
           <div className="card" style={{ borderLeft: "3px solid #a855f7", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-              <h3 style={{ margin: 0, fontSize: 14.5 }}>📤 Prêts 6 mois (Développement)</h3>
+              <h3 style={{ margin: 0, fontSize: 14.5 }}>
+                📤 {pickLang(lang, {
+                  fr: "Prêts 6 mois (Développement)",
+                  en: "6-month Loans (Development)",
+                  es: "Cesiones 6 meses (Desarrollo)",
+                  pt: "Empréstimos 6 meses (Evolução)",
+                  ru: "Аренда 6 мес. (Развитие)",
+                  de: "6-Monats-Leihen (Entwicklung)"
+                })}
+              </h3>
               {loans.length > 0 && <span className="tag">{loans.length} actif(s)</span>}
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -1440,10 +1509,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   }
                 }}
               >
-                📤 Prêter (6m)
+                📤 {pickLang(lang, { fr: "Prêter (6m)", en: "Loan out (6m)", es: "Ceder (6m)", pt: "Emprestar (6m)", ru: "В аренду (6м)", de: "Ausleihen (6M)" })}
               </button>
             </div>
-            {state.pendingLoanBuyOption && (
+            {state.pendingLoanBuyOption && (() => {
+              const effSellPrice = Math.round(state.pendingLoanBuyOption.price * (loanSaleSellOnPct === 25 ? 0.88 : loanSaleSellOnPct === 15 ? 0.95 : 1));
+              return (
               <div className="schedule-box" style={{ marginTop: 8, marginBottom: 0, borderLeft: "3px solid var(--gold, #f59e0b)" }}>
                 <div style={{ fontSize: 12, fontWeight: 700, overflowWrap: "anywhere" }}>
                   {pickLang(lang, {
@@ -1455,18 +1526,48 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     de: `💰 ${state.pendingLoanBuyOption.toTeam} zieht die Option (${formatMoney(state.pendingLoanBuyOption.price)}) für ${state.pendingLoanBuyOption.playerName}`
                   })}
                 </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveLoanBuyOption(state, true))}>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
+                  <select
+                    className="select"
+                    aria-label={pickLang(lang, { fr: "Clause revente vente", en: "Sale sell-on %", es: "Cláusula venta %", pt: "Cláusula venda %", ru: "Клаузула продажи %", de: "Verkaufs-Sell-on %" })}
+                    value={loanSaleSellOnPct}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setLoanSaleSellOnPct(v === 15 || v === 25 ? v : 10);
+                    }}
+                    style={{ fontSize: 11.5, padding: "4px 6px", maxWidth: "100%" }}
+                  >
+                    <option value={10}>10% (100%)</option>
+                    <option value={15}>15% (-5%)</option>
+                    <option value={25}>25% (-12%)</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      const res = resolveLoanBuyOption(state, true, loanSaleSellOnPct);
+                      applyEngineAction(res);
+                      if (res.ok) setLoanSaleSellOnPct(10);
+                    }}
+                  >
                     {pickLang(lang, {
-                      fr: `✅ Vendre (+${formatMoney(state.pendingLoanBuyOption.price)})`,
-                      en: `✅ Sell (+${formatMoney(state.pendingLoanBuyOption.price)})`,
-                      es: `✅ Vender (+${formatMoney(state.pendingLoanBuyOption.price)})`,
-                      pt: `✅ Vender (+${formatMoney(state.pendingLoanBuyOption.price)})`,
-                      ru: `✅ Продать (+${formatMoney(state.pendingLoanBuyOption.price)})`,
-                      de: `✅ Verkaufen (+${formatMoney(state.pendingLoanBuyOption.price)})`
+                      fr: `✅ Vendre (+${formatMoney(effSellPrice)})`,
+                      en: `✅ Sell (+${formatMoney(effSellPrice)})`,
+                      es: `✅ Vender (+${formatMoney(effSellPrice)})`,
+                      pt: `✅ Vender (+${formatMoney(effSellPrice)})`,
+                      ru: `✅ Продать (+${formatMoney(effSellPrice)})`,
+                      de: `✅ Verkaufen (+${formatMoney(effSellPrice)})`
                     })}
                   </button>
-                  <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(counterLoanBuyOption(state))}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      const res = counterLoanBuyOption(state);
+                      applyEngineAction(res);
+                      if (res.ok) setLoanSaleSellOnPct(10);
+                    }}
+                  >
                     {pickLang(lang, {
                       fr: "📈 Contre-offre (+10%)",
                       en: "📈 Counter (+10%)",
@@ -1476,7 +1577,15 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       de: "📈 Gegenangebot (+10%)"
                     })}
                   </button>
-                  <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveLoanBuyOption(state, false))}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      const res = resolveLoanBuyOption(state, false);
+                      applyEngineAction(res);
+                      if (res.ok) setLoanSaleSellOnPct(10);
+                    }}
+                  >
                     {pickLang(lang, {
                       fr: "🔙 Refuser & rapatrier",
                       en: "🔙 Decline & recall",
@@ -1488,7 +1597,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   </button>
                 </div>
               </div>
-            )}
+              );
+            })()}
             {loans.length > 0 && (
               <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
                 {loans.map((l) => (
@@ -1970,17 +2080,51 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
       </div>
 
-      {/* Agent / Manager & Sponsors Personnels */}
+      {/* Agent / Manager & Sponsors Personnels (unifié avec perks Mercato r75) */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-          <h3 style={{ margin: 0 }}>🤝 Agent Esport & Sponsors Personnels</h3>
+          <h3 style={{ margin: 0 }}>
+            🤝 {pickLang(lang, {
+              fr: "Agent Esport & Sponsors Personnels",
+              en: "Esports Agent & Personal Sponsors",
+              es: "Agente Esport y Patrocinadores",
+              pt: "Agente Esport e Patrocinadores",
+              ru: "Киберспортивный агент и спонсоры",
+              de: "Esports-Agent & Sponsoren"
+            })}
+          </h3>
           <span className="tag tag-gold">
-            {AGENT_TIERS.find((a) => a.tier === (state.agentTier ?? 0))?.name ?? "Sans Agent"}
+            {(() => {
+              const curTier = state.agentTier ?? 0;
+              const tierLabel =
+                curTier === 1
+                  ? pickLang(lang, { fr: "Agent Local", en: "Local Agent", es: "Agente Local", pt: "Agente Local", ru: "Локальный агент", de: "Lokaler Agent" })
+                  : curTier === 2
+                    ? pickLang(lang, { fr: "Agent EU", en: "EU Agent", es: "Agente EU", pt: "Agente EU", ru: "EU-агент", de: "EU-Agent" })
+                    : curTier === 3
+                      ? pickLang(lang, { fr: "Agence Tier 1", en: "Tier 1 Agency", es: "Agencia Tier 1", pt: "Agência Tier 1", ru: "Агентство Tier 1", de: "Tier-1-Agentur" })
+                      : pickLang(lang, { fr: "Sans Agent", en: "No Agent", es: "Sin Agente", pt: "Sem Agente", ru: "Без агента", de: "Ohne Agent" });
+              const pk = getAgentMercatoPerks(state.agentTier);
+              const aiTag = pickLang(lang, { fr: "IA", en: "AI", es: "IA", pt: "IA", ru: "ИИ", de: "KI" });
+              const negTag = pickLang(lang, { fr: "négo", en: "raise", es: "mej.", pt: "aum.", ru: "ЗП", de: "Geh." });
+              return pk.salaryBonusPct > 0
+                ? `${tierLabel} • +${pk.salaryBonusPct}% ${negTag} / -${Math.round(pk.tradeBlockShield * 100)}% TB / +${Math.round(pk.proposalBoost * 100)}% ${aiTag}`
+                : tierLabel;
+            })()}
           </span>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           {AGENT_TIERS.map((ag) => {
             const owned = (state.agentTier ?? 0) >= ag.tier;
+            const pk = getAgentMercatoPerks(ag.tier);
+            const agName =
+              ag.tier === 1
+                ? pickLang(lang, { fr: "Agent Local", en: "Local Agent", es: "Agente Local", pt: "Agente Local", ru: "Локальный агент", de: "Lokaler Agent" })
+                : ag.tier === 2
+                  ? pickLang(lang, { fr: "Agent EU", en: "EU Agent", es: "Agente EU", pt: "Agente EU", ru: "EU-агент", de: "EU-Agent" })
+                  : pickLang(lang, { fr: "Agence Tier 1", en: "Tier 1 Agency", es: "Agencia Tier 1", pt: "Agência Tier 1", ru: "Агентство Tier 1", de: "Tier-1-Agentur" });
+            const commLabel = pickLang(lang, { fr: "comm.", en: "cut", es: "com.", pt: "com.", ru: "ком.", de: "Prov." });
+            const negLabel = pickLang(lang, { fr: "négo", en: "raise", es: "mej.", pt: "aum.", ru: "ЗП", de: "Geh." });
             return (
               <button
                 key={ag.tier}
@@ -1989,11 +2133,19 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 onClick={() => {
                   const res = hireAgent(state, ag.tier);
                   if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, `🤝 Agent recruté : ${ag.name} (+${ag.negBonusPct}% négo, +${Math.round((ag.sponsorMult - 1) * 100)}% sponsors).`);
-                  notify(`${ag.name} engagé !`);
+                  const msg = pickLang(lang, {
+                    fr: `🤝 Agent recruté : ${agName} (+${pk.salaryBonusPct}% négo, -${Math.round(pk.tradeBlockShield * 100)}% TB, +${Math.round(pk.proposalBoost * 100)}% IA).`,
+                    en: `🤝 Agent hired: ${agName} (+${pk.salaryBonusPct}% raise, -${Math.round(pk.tradeBlockShield * 100)}% TB, +${Math.round(pk.proposalBoost * 100)}% AI).`,
+                    es: `🤝 Agente contratado: ${agName} (+${pk.salaryBonusPct}% mej., -${Math.round(pk.tradeBlockShield * 100)}% TB, +${Math.round(pk.proposalBoost * 100)}% IA).`,
+                    pt: `🤝 Agente contratado: ${agName} (+${pk.salaryBonusPct}% aum., -${Math.round(pk.tradeBlockShield * 100)}% TB, +${Math.round(pk.proposalBoost * 100)}% IA).`,
+                    ru: `🤝 Агент нанят: ${agName} (+${pk.salaryBonusPct}% ЗП, -${Math.round(pk.tradeBlockShield * 100)}% TB, +${Math.round(pk.proposalBoost * 100)}% ИИ).`,
+                    de: `🤝 Agent verpflichtet: ${agName} (+${pk.salaryBonusPct}% Geh., -${Math.round(pk.tradeBlockShield * 100)}% TB, +${Math.round(pk.proposalBoost * 100)}% KI).`
+                  });
+                  onUpdate(res.next, msg);
+                  notify(msg);
                 }}
               >
-                {owned ? `✓ ${ag.name}` : `${ag.name} (${formatMoney(ag.signCost)}, ${ag.minElo}+ Elo)`}
+                {owned ? `✓ ${agName} (${ag.cutPct}% ${commLabel})` : `${agName} (${ag.cutPct}% ${commLabel} · +${pk.salaryBonusPct}% ${negLabel} · ${formatMoney(ag.signCost)}, ${ag.minElo}+ Elo)`}
               </button>
             );
           })}

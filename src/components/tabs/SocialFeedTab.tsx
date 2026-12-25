@@ -5,6 +5,7 @@ import { appendSocialPosts, generateSocialPulse, getEraGoatCandidates } from "..
 import { runImageRedemptionPr } from "../../engine/hardcoreAndPrEngine";
 import { generateInsiderLeakChoices, publishInsiderLeak } from "../../engine/coachKpiInsiderEngine";
 import { appearOnPodcast } from "../../engine/coachGearPodcastEngine";
+import { getDeadlineDayStatus } from "../../engine/mercatoEngine";
 import { clamp } from "../../engine/utils";
 import type { PlayerState, SocialPost } from "../../types/game";
 
@@ -170,6 +171,25 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
         </div>
 
+        {(() => {
+          const dd = getDeadlineDayStatus(state);
+          if (!dd.active) return null;
+          return (
+            <div className="schedule-box" style={{ marginBottom: 0, borderLeft: "3px solid #ef4444", background: "rgba(239,68,68,0.10)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12 }}>
+              <strong>
+                {pickLang(lang, {
+                  fr: `⏰ DEADLINE DAY — J-${dd.daysLeft} avant le Roster Lock (${dd.majorName ?? "Major"})`,
+                  en: `⏰ DEADLINE DAY — D-${dd.daysLeft} until Roster Lock (${dd.majorName ?? "Major"})`,
+                  es: `⏰ DEADLINE DAY — D-${dd.daysLeft} antes del Roster Lock (${dd.majorName ?? "Major"})`,
+                  pt: `⏰ DEADLINE DAY — D-${dd.daysLeft} antes do Roster Lock (${dd.majorName ?? "Major"})`,
+                  ru: `⏰ ДЕДЛАЙН — Д-${dd.daysLeft} до ростер-лока (${dd.majorName ?? "Major"})`,
+                  de: `⏰ DEADLINE DAY — T-${dd.daysLeft} bis Roster-Lock (${dd.majorName ?? "Major"})`
+                })}
+              </strong>
+              <span className="tag tag-ko">LIVE</span>
+            </div>
+          );
+        })()}
         <div
           aria-label="Filtres du feed"
           style={{

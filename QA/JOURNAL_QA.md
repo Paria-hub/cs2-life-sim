@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots GP–GT (`r75` Agents Esport Unifiés, `sell-on` Vente Prêt, `DEADLINE DAY` & i18n Mercato 6 Langues) | 🟢 **GO** (4 S3 & S4 #5 résolus & ré-audités indépendamment ; Vitest 95/95, Build 0 err / 0 cycle / 328.84 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots GK–GO (`r74` Cure Bundle `< 340 KiB`, Paliers `sell-on` `10/15/25%`, Plafond `50M` & Export Mercato CSV) | 🟢 **GO** (1 S2, 4 S3 & 3 S4 résolus & ré-audités indépendamment ; Vitest 94/94, Build 0 err / 0 cycle / 328.84 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots GF–GJ (`r73` Record Salarial, Clauses `sell-on` Bidirectionnelles, Contexte d'Ère & Touche `Escape` HLTV) | 🟢 **GO** (1 S2, 3 S3 & 3 S4 résolus & ré-audités indépendamment ; Vitest 93/93, Build 0 err / 369.40 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots GA–GE (`r72` Inflation Persistante, Majors 2013–2019 Exacts, Clauses `sell-on` 15% & Parcours Économique HoF) | 🟢 **GO** (3 S2, 2 S3 & 4 S4 résolus & ré-audités indépendamment ; Vitest 92/92, Build 0 err / 365.24 KiB, Playwright 16/16).

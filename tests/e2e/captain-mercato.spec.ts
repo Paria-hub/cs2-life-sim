@@ -119,11 +119,13 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
 
     const contractsTab = page.getByRole("tab", { name: /Contracts|Contrats|Contratos|Контракты|Verträge/i }).first();
     await contractsTab.click();
+    await expect(page.getByText(/Agent Esport|Esports Agent|Agente Esport|Киберспортивный агент|Esports-Agent/i)).toBeVisible();
     await expect(page.getByLabel(/Type de deal|Deal type/i)).toBeVisible();
     await page.getByLabel(/Type de deal|Deal type/i).selectOption("resale_clause");
-    await expect(page.getByLabel("Sell-on %")).toBeVisible();
-    await page.getByLabel("Sell-on %").selectOption("25");
-    await expect(page.getByLabel("Sell-on %")).toHaveValue("25");
+    const sellOnSel = page.getByLabel(/Sell-on %|Клаузула %/i);
+    await expect(sellOnSel).toBeVisible();
+    await sellOnSel.selectOption("25");
+    await expect(sellOnSel).toHaveValue("25");
     await page.getByLabel(/Type de deal|Deal type/i).selectOption("full");
     await expect(page.getByText(/Scout Jeunes Prodiges|Scout Youth Prodigies/i)).toBeVisible();
     await expect(page.getByText(/Agents Libres \(\$0 Buyout\)|Free Agents \(\$0 Buyout\)/i)).toBeVisible();
@@ -159,6 +161,9 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     // Verify live pendingLoanBuyOption banner (including Counter +10%) & Trade Block drama at current viewport without overflow
     await page.evaluate(() => {
       const raw = JSON.parse(localStorage.getItem("cs2_life_sim_slot_1") || "{}");
+      raw.year = 2025;
+      raw.month = 1;
+      raw.day = 28;
       raw.onTradeBlock = true;
       raw.pendingLoanBuyOption = {
         playerName: "LoanStar",
@@ -179,6 +184,8 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await page.getByRole("button", { name: /^LOAD$|^CHARGER$|^CARGAR$|^CARREGAR$|^ЗАГРУЗИТЬ$/i }).first().click();
     await page.getByRole("tab", { name: /Contracts|Contrats|Contratos|Контракты|Verträge/i }).first().click();
     await expect(page.getByRole("button", { name: /Contre-offre \(\+10%\)|Counter \(\+10%\)/i })).toBeVisible();
+    await expect(page.getByText(/DEADLINE DAY|ДЕДЛАЙН/i).first()).toBeVisible();
+    await expect(page.getByLabel(/Clause revente vente|Sale sell-on %/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /Baisse salaire \(-20%\)|Take -20% paycut/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /Trade forcé|Force trade/i })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);

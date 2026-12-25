@@ -4327,4 +4327,118 @@ describe("QA Red-Team Regression Guards", () => {
     expect(lines[5]).toBe('"2026-07","sell",0,"\' =SUM(C1)"');
     expect(lines[6]).toBe('"2026-08","sell",0,"\'+1-2\t=X"');
   });
+
+  it("Lots GP-GT (r75): Unified Agent Mercato perks (0/5/10/15%), negotiable loan sale sell-on tiers (10/15/25%) & Deadline Day daysLeft", () => {
+    const c26 = createNewCareer({ name: "Agent26", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    // 1. Reuse existing hireAgent (tier 0 -> 1 -> 3) with Mercato raise bonus & extension commission
+    const t1 = hireAgent({ ...c26, elo: 2400, money: 50_000 }, 1);
+    expect(t1.ok).toBe(true);
+    expect(t1.next.agentTier).toBe(1);
+    const t3 = hireAgent({ ...t1.next, elo: 2400, money: 50_000 }, 3);
+    expect(t3.ok).toBe(true);
+    expect(t3.next.agentTier).toBe(3);
+
+    const contSt: PlayerState = {
+      ...t3.next,
+      matchesPlayed: 10,
+      ratingSum: 13,
+      orgBudget: 2_000_000,
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 10_000, yearsTotal: 2,
+        monthsLeft: 10, monthsPlayed: 8, matchesInTeam: 10, trust: 75, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65, majorsAtSign: 0,
+        teammates: []
+      }
+    };
+    const raised = renegotiatePlayerContract(contSt, "raise");
+    expect(raised.ok).toBe(true);
+    expect(raised.next.contract!.salary).toBe(Math.round(10_000 * 1.15 * 1.15)); // +15% raise * +15% Tier 1 Agency
+    const beforeExtMoney = raised.next.money;
+    const ext = renegotiatePlayerContract(raised.next, "extend");
+    expect(ext.ok).toBe(true);
+    const grossBonus = Math.round(15_000 * computeEraSalaryMultiplier(2026));
+    const expectedNet = grossBonus - Math.round(grossBonus * 0.15);
+    expect(ext.next.money).toBeCloseTo(beforeExtMoney + expectedNet, 2);
+
+    // 2. Tier 3 agency shields against Trade Block roll when player is genuinely overpaid (0.85 R)
+    const tbBase: PlayerState = {
+      ...contSt,
+      agentTier: 3,
+      matchesPlayed: 10,
+      ratingSum: 8.5,
+      contract: { ...contSt.contract!, salary: 250_000 },
+      proMarket: { agent26: { name: "Agent26", teamName: "Team Vitality", role: "IGL", age: 21, rating: 0.85, potential: 1.0, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 10, salary: 250_000, buyout: 500_000, stars: 3 } }
+    };
+    expect(evaluateSalaryCapCrunchMonthly(tbBase, () => 0.3).next.onTradeBlock).toBeFalsy();
+    expect(evaluateSalaryCapCrunchMonthly({ ...tbBase, agentTier: 0 }, () => 0.3).next.onTradeBlock).toBe(true);
+
+    // 3. Loan buy option outgoing sell-on tier trade-offs (10% full, 15% -5%, 25% -12%)
+    const optSt: PlayerState = {
+      ...contSt,
+      captainRank: true,
+      worldState: initWorldState(2026, 2),
+      pendingLoanBuyOption: { playerName: "OutKid", fromTeam: "Team Vitality", toTeam: "MOUZ", price: 200_000, originalRole: "Entry", originalRating: 1.1 }
+    };
+    const s10 = resolveLoanBuyOption(optSt, true, 10);
+    expect(s10.next.orgBudget).toBe(2_200_000);
+    expect(s10.next.incomingSellOnClauses?.["outkid"]).toEqual({ buyerClub: "MOUZ", pct: 10 });
+    const s15 = resolveLoanBuyOption(optSt, true, 15);
+    expect(s15.next.orgBudget).toBe(2_000_000 + Math.round(200_000 * 0.95));
+    expect(s15.next.incomingSellOnClauses?.["outkid"]).toEqual({ buyerClub: "MOUZ", pct: 15 });
+    const s25 = resolveLoanBuyOption(optSt, true, 25);
+    expect(s25.next.orgBudget).toBe(2_000_000 + Math.round(200_000 * 0.88));
+    expect(s25.next.incomingSellOnClauses?.["outkid"]).toEqual({ buyerClub: "MOUZ", pct: 25 });
+
+    // 4. Invalid sellOnPct rejected strictly on resolveLoanBuyOption (zero silent -5% discount)
+    for (const bad of [0, -5, 99, Number.NaN, 12]) {
+      expect(resolveLoanBuyOption(optSt, true, bad as 10 | 15 | 25).ok).toBe(false);
+    }
+
+    // 5. Raise capped strictly at 35% of salaryCap even with Tier 3 agency
+    const capEdgeSt: PlayerState = {
+      ...contSt,
+      lastRenegotiationKey: undefined,
+      contract: { ...contSt.contract!, salary: 65_000 }
+    };
+    const capVal = computeTeamValuationSummary(capEdgeSt);
+    const capMax35 = Math.max(capEdgeSt.contract!.salary, Math.round(capVal.salaryCap * 0.35));
+    const cappedRaise = renegotiatePlayerContract(capEdgeSt, "raise");
+    if (cappedRaise.ok) expect(cappedRaise.next.contract!.salary).toBeLessThanOrEqual(capMax35);
+
+    // 6. Trade Block shield NOT applied when player is NOT overpaid (Salary Dump unaffected by Tier 3 agent)
+    const dumpT3: PlayerState = {
+      ...contSt,
+      agentTier: 3,
+      matchesPlayed: 10,
+      ratingSum: 13.5,
+      contract: {
+        ...contSt.contract!,
+        salary: 5_000,
+        teammates: [
+          { id: "dm1", name: "PriceyT3", flag: "🇫🇷", role: "Entry", age: 22, affinity: 60, rating: 1.18 },
+          { id: "dm2", name: "M2", flag: "🇫🇷", role: "Support", age: 22, affinity: 60, rating: 1.06 }
+        ]
+      },
+      proMarket: {
+        priceyt3: { name: "PriceyT3", teamName: "Team Vitality", role: "Entry", age: 22, rating: 1.18, potential: 1.24, peakAge: 24, declineAge: 30, formTrend: "prime", contractMonthsLeft: 24, salary: 250_000, buyout: 200_000, stars: 4 }
+      }
+    };
+    expect(evaluateSalaryCapCrunchMonthly(dumpT3, () => 0.35).log).toMatch(/SALARY DUMP/i);
+
+    // 7. Exact calendar daysLeft (Feb 28 non-leap = 1, Feb 1 leap = 29, NaN safe = 28) & saveManager numeric agentTier (0..3)
+    const ddFeb28 = getDeadlineDayStatus({ ...c26, year: 2025, month: 1, day: 28 });
+    expect(ddFeb28.active).toBe(true);
+    expect(ddFeb28.daysLeft).toBe(1);
+    const ddLeap = getDeadlineDayStatus({ ...c26, year: 2024, month: 1, day: 1 });
+    expect(ddLeap.active).toBe(true);
+    expect(ddLeap.daysLeft).toBe(29);
+    const ddNan = getDeadlineDayStatus({ ...c26, year: 2025, month: 1, day: Number.NaN });
+    expect(ddNan.daysLeft).toBe(28);
+    expect(Number.isFinite(ddNan.daysLeft)).toBe(true);
+
+    saveToSlot(3, { ...t3.next, agentTier: 99 as unknown as PlayerState["agentTier"] });
+    expect(loadFromSlot(3)?.agentTier).toBe(0);
+    saveToSlot(3, t3.next);
+    expect(loadFromSlot(3)?.agentTier).toBe(3);
+  });
 });

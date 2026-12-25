@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`94` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`95` tests Vitest, `0` erreur de build).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |
@@ -60,7 +60,7 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 
 ## 4. Qualité, Tests & Déploiement
 
-- **Tests unitaires** : `npm test` (**Vitest**, `94/94` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–GO).
+- **Tests unitaires** : `npm test` (**Vitest**, `95/95` tests passés dont QA Gates rosters, i18n 6 langues, 3 piliers HLTV, PWA, PRNG seedé, FSM invariants, soak test 240 mois & Lots CR–GT).
 - **Typage & Build** : `npm run build` (`tsc --noEmit && vite build`) = **`0` erreur**.
 - **CI / CD** : GitHub Actions (`.github/workflows/deploy.yml`) vers GitHub Pages (`main`).
 
@@ -103,3 +103,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots GA–GE (v0.0.1+ Inflation Persistante, Majors 2013–2019 Exacts, Clauses `sell-on` 15% & Parcours Économique HoF) :** drapeau persistant `eraInflationShownYears`, détection exacte des Majors historiques (`DreamHack Winter 2013/2014`, `EMS One Katowice`, `ESL One Cologne/Katowice`, `MLG Columbus`, `ELEAGUE`, `PGL Kraków`, `FACEIT London`), clauses **`sell-on` 15%** actives sur `resale_clause` (déduction auto à la revente/Salary Dump + purge au changement de club), carte **« Parcours Économique & Ères »** dans `HofTab` (`buildCareerEconomySummary`), `92/92` Vitest, bundle `374.00 kB` / `365.24 KiB < 400 KiB`, révision `2026-12-26-r72`.
 - **Lots GF–GJ (v0.0.1+ Record Salarial, Clauses `sell-on` Bidirectionnelles, Contexte d'Ère & Touche `Escape` HLTV) :** `careerPeakSalary` & `biggestBuyoutPaid` dans `HofTab`, créances **`incomingSellOnClauses` 15%** encaissées automatiquement lors des trades IA↔IA (`tickAutonomousAiMercato`), détail des clauses + multiplicateur d'ère + `totalOrgPrizeMoney` dans `StructureTab`, bornage `ESL One Katowice` à `2015`, touche clavier **`Escape`** sur modales `HltvTab`, `93/93` Vitest, bundle `378.26 kB` / `369.40 KiB < 400 KiB`, révision `2026-12-26-r73`.
 - **Lots GK–GO (v0.0.1+ Cure Bundle `< 340 KiB`, Paliers `sell-on` `10/15/25%`, Plafond `50M` & Export Mercato CSV) :** extraction du chunk **`patch-notes`** (`vite.config.ts`) ramenant le bundle principal à **`336.73 kB` / `328.84 KiB`**, clauses `resale_clause` négociables (`10% / 15% / 25%`, rabais/salaire gradués), messages crédit réel & silence `(+0 $)` au plafond `50M`, priorité clavier **`Escape`** E2E (`selectedPlayer → selectedTeam → showFullCalendar`), export **`buildMercatoCsv`** anti-injection formule (`= + - @ \t \r` & espaces initiaux) dans `StructureTab`, `94/94` Vitest, révision `2026-12-26-r74`.
+- **Lots GP–GT (v0.0.1+ Agents Esport Unifiés, `sell-on` Vente Prêt, `DEADLINE DAY` & i18n Mercato 6 Langues) :** `getAgentMercatoPerks` branché sur l'agent existant (`0..3` : bonus négo `+4/+8/+15%`, bouclier `Trade Block`, boost offres IA, comm. `5/10/15%` sur prolongation), `resolveLoanBuyOption(..., 10|15|25)` (`100% / 95% / 88%`), bandeau **`⏰ DEADLINE DAY`** (`J-X` + clubs `Cap Crunch` dans `ContractsTab` & `SocialFeedTab`), i18n 6 langues mercato + `Sell-on %` élargi (`minWidth: 165`), `95/95` Vitest, bundle **`336.73 kB` / `328.84 KiB < 360 KiB`**, révision `2026-12-26-r75`.

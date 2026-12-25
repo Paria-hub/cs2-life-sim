@@ -65,17 +65,33 @@ function syncWorldRosterMove(
   return { ...worldState, rosters: nextRosters };
 }
 
-export function getDeadlineDayStatus(state: PlayerState): { active: boolean; majorName?: string; key: string } {
+export function getDeadlineDayStatus(state: PlayerState): { active: boolean; majorName?: string; daysLeft: number; key: string } {
   const lockNow = getMajorRosterLockStatus(state.year, state.month);
   const nextMonth = (state.month + 1) % 12;
   const nextYear = state.month === 11 ? state.year + 1 : state.year;
   const lockNext = getMajorRosterLockStatus(nextYear, nextMonth);
   const active = !lockNow.locked && lockNext.locked;
+  const daysInMonth = new Date(Date.UTC(state.year, state.month + 1, 0)).getUTCDate();
+  const safeDay = Number.isFinite(state.day) ? Math.max(1, Math.min(daysInMonth, Math.floor(state.day))) : 1;
+  const daysLeft = active ? Math.max(1, daysInMonth - safeDay + 1) : 0;
   return {
     active,
     majorName: lockNext.upcomingMajorName,
+    daysLeft,
     key: `${state.year}-${String(state.month + 1).padStart(2, "0")}`
   };
+}
+
+export function getAgentMercatoPerks(tier: number | undefined): {
+  commissionPct: number;
+  salaryBonusPct: number;
+  tradeBlockShield: number;
+  proposalBoost: number;
+} {
+  if (tier === 3) return { commissionPct: 15, salaryBonusPct: 15, tradeBlockShield: 0.2, proposalBoost: 0.2 };
+  if (tier === 2) return { commissionPct: 10, salaryBonusPct: 8, tradeBlockShield: 0.1, proposalBoost: 0.1 };
+  if (tier === 1) return { commissionPct: 5, salaryBonusPct: 4, tradeBlockShield: 0.05, proposalBoost: 0.05 };
+  return { commissionPct: 0, salaryBonusPct: 0, tradeBlockShield: 0, proposalBoost: 0 };
 }
 
 export interface EraProspectDef {
@@ -461,8 +477,10 @@ export function renegotiatePlayerContract(
         msg: `Conditions requises : Rating ≥ 1.15 (${rating.toFixed(2)}), Cap < 90% (${val.capUsagePct}%), Trust ≥ 60 (${contract.trust}).`
       };
     }
+    const agentDef = getAgentMercatoPerks(state.agentTier);
     const maxAllowed = Math.max(contract.salary, Math.round(val.salaryCap * 0.35));
-    const raised = Math.min(maxAllowed, Math.round(contract.salary * 1.15));
+    const raiseMult = 1.15 * (1 + agentDef.salaryBonusPct / 100);
+    const raised = Math.min(maxAllowed, Math.round(contract.salary * raiseMult));
     if (raised <= contract.salary) {
       return { ok: false, next: state, msg: "Plafond individuel du Salary Cap déjà atteint (35%)." };
     }
@@ -496,6 +514,9 @@ export function renegotiatePlayerContract(
   if (curOrgBudget < signingBonus) {
     return { ok: false, next: state, msg: `Budget org insuffisant pour la prime (${formatMoney(signingBonus)} requis).` };
   }
+  const agentDefExt = getAgentMercatoPerks(state.agentTier);
+  const agentCommission = Math.round(signingBonus * (agentDefExt.commissionPct / 100));
+  const netPlayerBonus = Math.max(0, signingBonus - agentCommission);
   const newMonths = contract.monthsLeft + 24;
   const newBuyoutExt = computeBuyoutClause(contract.salary, newMonths, contract.tier);
   const marketExt = { ...buildProMarketProfile(state) };
@@ -508,8 +529,8 @@ export function renegotiatePlayerContract(
     next: {
       ...state,
       proMarket: marketExt,
-      money: Math.round((state.money + signingBonus) * 100) / 100,
-      totalEarned: Math.round((state.totalEarned + signingBonus) * 100) / 100,
+      money: Math.round((state.money + netPlayerBonus) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + netPlayerBonus) * 100) / 100,
       orgBudget: curOrgBudget - signingBonus,
       contract: {
         ...contract,
@@ -519,7 +540,7 @@ export function renegotiatePlayerContract(
         trust: clamp(contract.trust + 6, 0, 100)
       }
     },
-    msg: `✍️ Contrat prolongé (+24m) ! Prime joueur : +${formatMoney(signingBonus)}.`
+    msg: `✍️ Contrat prolongé (+24m) ! Prime nette : +${formatMoney(netPlayerBonus)}${agentCommission > 0 ? ` (comm. agent ${agentDefExt.commissionPct}% : -${formatMoney(agentCommission)})` : ""}.`
   };
 }
 
@@ -1099,7 +1120,8 @@ function settleLoanBuyOptionSale(
   opt: PendingLoanBuyOpt,
   price: number,
   summary: string,
-  postIdPrefix: string
+  postIdPrefix: string,
+  sellOnPct: 10 | 15 | 25 = 15
 ): { ok: true; next: PlayerState; msg: string } {
   const key = opt.playerName.toLowerCase();
   const market = { ...buildProMarketProfile(state) };
@@ -1127,7 +1149,8 @@ function settleLoanBuyOptionSale(
     }
   }
   const sellOn = settleSellOnClause(state, opt.playerName, price);
-  const nextIncomingOnLoanSale = recordIncomingSellOnClause(state, opt.playerName, opt.toTeam, 15);
+  const safeInPct: 10 | 15 | 25 = sellOnPct === 10 || sellOnPct === 25 ? sellOnPct : 15;
+  const nextIncomingOnLoanSale = recordIncomingSellOnClause(state, opt.playerName, opt.toTeam, safeInPct);
   const prevBudgetLoanSale = ensureOrgBudget(state);
   const nextBudgetLoanSale = clamp(prevBudgetLoanSale + sellOn.netPrice, 0, 50_000_000);
   const actualCreditLoanSale = Math.max(0, nextBudgetLoanSale - prevBudgetLoanSale);
@@ -1235,7 +1258,8 @@ function returnLoanOptionPlayer(
 
 export function resolveLoanBuyOption(
   state: PlayerState,
-  accept: boolean
+  accept: boolean,
+  sellOnPct?: 10 | 15 | 25
 ): { ok: boolean; next: PlayerState; msg: string } {
   const opt = state.pendingLoanBuyOption;
   if (!opt) return { ok: false, next: state, msg: "Aucune option d'achat en attente." };
@@ -1250,8 +1274,16 @@ export function resolveLoanBuyOption(
     return { ok: false, next: state, msg: "Montant d'option d'achat invalide." };
   }
   if (accept) {
-    const summary = `OPTION D'ACHAT LEVÉE : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(opt.price)})`;
-    return settleLoanBuyOptionSale(state, opt, opt.price, summary, "loan-sold");
+    if (sellOnPct !== undefined && sellOnPct !== 10 && sellOnPct !== 15 && sellOnPct !== 25) {
+      return { ok: false, next: state, msg: "Palier sell-on invalide (10, 15 ou 25%)." };
+    }
+    // Explicit 10/15/25 tier selection applies price trade-off (10%: 100%, 15%: 95%, 25%: 88%); omitted keeps legacy 100% + 15%
+    const safePct: 10 | 15 | 25 = sellOnPct ?? 15;
+    const priceMult = sellOnPct === undefined ? 1 : safePct === 25 ? 0.88 : safePct === 15 ? 0.95 : 1;
+    const finalPrice = Math.max(1, Math.round(opt.price * priceMult));
+    const clauseNote = sellOnPct !== undefined ? ` [sell-on ${safePct}%]` : "";
+    const summary = `OPTION D'ACHAT LEVÉE : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(finalPrice)})${clauseNote}`;
+    return settleLoanBuyOptionSale(state, opt, finalPrice, summary, "loan-sold", safePct);
   }
   const refSummary = `OPTION REFUSÉE : ${opt.playerName} revient de prêt chez ${opt.fromTeam}`;
   return returnLoanOptionPlayer(state, opt, refSummary, "loan-opt-ref");
@@ -1977,7 +2009,8 @@ export function evaluateSalaryCapCrunchMonthly(
   const val = computeTeamValuationSummary(state);
   if (val.capStatus !== "crunch") return { next: state, log: null };
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 37 + state.month * 11);
-  if (rng() >= 0.45) return { next: state, log: null };
+  const agentShield = val.isPlayerOverpaid ? getAgentMercatoPerks(state.agentTier).tradeBlockShield : 0;
+  if (rng() >= Math.max(0.15, 0.45 - agentShield)) return { next: state, log: null };
 
   const market = buildProMarketProfile(state);
   if (val.isPlayerOverpaid) {
@@ -2519,8 +2552,9 @@ export function tickAutonomousAiMercato(
     }
   }
 
-  // 2. Proactive AI -> Player 2-team or 3-team proposal (Captain only)
-  if (working.contract && working.captainRank && !working.pendingMercatoProposal && working.contract.teammates.length >= 2 && rng() < 0.35) {
+  // 2. Proactive AI -> Player 2-team or 3-team proposal (Captain only, boosted by Agent tier)
+  const proposalChance = 0.35 + getAgentMercatoPerks(working.agentTier).proposalBoost;
+  if (working.contract && working.captainRank && !working.pendingMercatoProposal && working.contract.teammates.length >= 2 && rng() < proposalChance) {
     const targetTeam = teams[randIntWithRng(rng, 0, Math.max(0, teams.length - 1))];
     const thirdTeam = teams.filter((t) => t.name !== targetTeam?.name)[0];
     const targetPlayer = targetTeam

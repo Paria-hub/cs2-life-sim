@@ -21,7 +21,7 @@
 
 ## 2. Техническая архитектура, TypeScript и PWA
 
-Стек: **Vite + React 18 + строгий TypeScript** (`94` тест Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Стек: **Vite + React 18 + строгий TypeScript** (`95` тест Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Строгий TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — все ✅ включены.
 - **Установка PWA (Android / iOS / ПК)**: `manifest.webmanifest`, иконки PNG `192×192` и `512×512`, Service Worker (`public/sw.js`) для оффлайн-игры, кнопка `📲 Установить` и адаптивная мобильная вёрстка (`≤ 640px`, `safe-area-inset-*`).
@@ -33,7 +33,7 @@
 1. **Создатель и 4 слота**: 8 эпох (`2013–2027+`), 6 регионов, 6 ролей (включая секретного `Coach`), защита рероллов от F5.
 2. **Соревнования**: `Match Room 5v5` (Veto, Knife, 48 сценариев Роль × Карта, система честности), `FACEIT`, `ESEA`, `LAN / Cups`, `Структура` и `Академии`.
 3. **Сцена HLTV и Медиа**: Топ-32 по годам + декабрьский архив HLTV, `480/480` реальных составов, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Кейсы`, `Чёрный рынок` и `Зал славы`.
-4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`94/94` PASS) + автодеплой на GitHub Pages.
+4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`95/95` PASS) + автодеплой на GitHub Pages.
 
 
 ---
@@ -73,4 +73,5 @@
 - **Lots FV–FZ (v0.0.1+ Комиссия отзыва по Эре, Бонус трофеев ИИ, Фильтр `Cap Crunch` `-15%` и Хроника инфляции):** `getLoanRecallFee` по эре, трофеи ИИ в `getTeamCapSnapshot`, фильтр `💸 Cap Crunch` (`HltvTab`), скидка `-15%` на buyout в кризисе и посты `𝕏 Pulse` (`2015–2025+`); `91/91` Vitest, бандл `370.89 kB` / `362.20 KiB`, ревизия `2026-12-26-r71`.
 - **Lots GA–GE (v0.0.1+ Постоянный флаг инфляции, Мейджоры 2013–2019, `sell-on` 15% и Экономика в HoF):** `eraInflationShownYears`, точные призовые мейджоров 2013–2019, активные клаузулы `sell-on` 15% на `resale_clause` (автосписание при продаже/Salary Dump + очистка при смене клуба) и карточка в `HofTab`; `92/92` Vitest, бандл `374.00 kB` / `365.24 KiB`, ревизия `2026-12-26-r72`.
 - **Lots GF–GJ (v0.0.1+ Пик ЗП, Двусторонние `sell-on` 15%, Контекст эры и `Escape` HLTV):** `careerPeakSalary` / `biggestBuyoutPaid`, `incomingSellOnClauses` 15% при сделках ИИ↔ИИ, список клаузул + множитель эры + `totalOrgPrizeMoney` (`StructureTab`), `ESL One Katowice` ограничен `2015` и `Escape` в `HltvTab`; `93/93` Vitest, бандл `378.26 kB` / `369.40 KiB`, ревизия `2026-12-26-r73`.
-- **Lots GK–GO (v0.0.1+ Бандл `< 340 KiB`, Уровни `sell-on` `10/15/25%`, Кап `50M` и CSV):** чанк `patch-notes` (`vite.config.ts`) снижает бандл до **`336.73 kB` / `328.84 KiB`**, уровни клаузулы `10/15/25%`, точные суммы и тишина `(+0 $)` на капе `50M`, приоритет `Escape` E2E и безопасный экспорт **`buildMercatoCsv`** (`StructureTab`); `94/94` Vitest, ревизия `2026-12-26-r74`.
+- **Lots GK–GO (v0.0.1+ Бандл `< 340 KiB`, Уровни `sell-on` `10/15/25%`, Кап `50M` и CSV):** чанк `patch-notes` (`vite.config.ts`) снижает бандл до **`336.73 kB` / `328.84 KiB`**, уровни клаузулы `10/15/25%`, точные суммы и тишина `(+0 $)` на капе `50M`, приоритет `Escape` E2E и безопасный экспорт **`buildMercatoCsv`** (`= + - @ \t \r` и пробелы, `StructureTab`); `94/94` Vitest, ревизия `2026-12-26-r74`.
+- **Lots GP–GT (v0.0.1+ Единые агенты, `sell-on` при продаже, `DEADLINE DAY` и i18n 6 языков):** `getAgentMercatoPerks` в `agentTier` (`0..3`), `resolveLoanBuyOption(..., 10|15|25)` (`100%/95%/88%`), баннер `⏰ DEADLINE DAY` (`ContractsTab` + `SocialFeedTab`) и метки меркато на 6 языках; `95/95` Vitest, бандл **`336.73 kB` / `328.84 KiB`**, ревизия `2026-12-26-r75`.
