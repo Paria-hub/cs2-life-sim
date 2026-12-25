@@ -19,7 +19,7 @@ import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "../../engine/grandSlamAndCareerProEngine";
 import { triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
 import { applyDerbyOutcome, findActiveDerby, getDerbyRivalForTeam } from "../../engine/standInDerbyPinsEngine";
-import { computeTeamValuationSummary } from "../../engine/mercatoEngine";
+import { computeTeamValuationSummary, extendTeammateContract } from "../../engine/mercatoEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -266,10 +266,29 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>Fins de contrat (&lt; 6m)</div>
-            <div style={{ fontSize: 12, fontWeight: 700, marginTop: 2, wordBreak: "break-word" }}>
+            <div style={{ fontSize: 12, fontWeight: 700, marginTop: 2, wordBreak: "break-word", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               {valuation.expiringSoon.length === 0
                 ? "Aucune"
-                : valuation.expiringSoon.map((e) => `${e.name} (${e.monthsLeft}m)`).join(", ")}
+                : valuation.expiringSoon.map((e) => (
+                    <span key={e.name} style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                      {e.name} ({e.monthsLeft}m)
+                      {state.captainRank && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          style={{ padding: "2px 6px", fontSize: 10 }}
+                          onClick={() => {
+                            const res = extendTeammateContract(state, e.name, 12);
+                            if (!res.ok) { notify(res.msg); return; }
+                            onUpdate(res.next, res.msg);
+                            notify(res.msg);
+                          }}
+                        >
+                          ✍️ +12m
+                        </button>
+                      )}
+                    </span>
+                  ))}
             </div>
           </div>
         </div>

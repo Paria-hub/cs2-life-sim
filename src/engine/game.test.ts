@@ -91,6 +91,7 @@ import {
   computeTeamValuationSummary,
   execute3TeamTrade,
   executeBuyoutOr2TeamTrade,
+  extendTeammateContract,
   findCompatibleThirdTeam,
   getDeadlineDayStatus,
   getEraProspects,
@@ -2847,5 +2848,74 @@ describe("QA Red-Team Regression Guards", () => {
     const migratedV8 = migrateRawSaveRecord({ schemaVersion: 8, name: "OldV8" });
     expect(migratedV8.schemaVersion).toBe(9);
     expect(migratedV8.scoutedPlayerNames).toEqual([]);
+  });
+
+  it("Lots EF-EJ (r63): Watchlist alert, extendTeammateContract & inter-team syncWorldRosterMove dedup", () => {
+    const base = createNewCareer({ name: "WatchBoss", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const stateWithWatch: PlayerState = {
+      ...base,
+      ap: 6,
+      captainRank: true,
+      orgBudget: 2_500_000,
+      scoutedPlayerNames: ["WatchStar"],
+      proMarket: {
+        watchstar: {
+          name: "WatchStar",
+          teamName: "Team Spirit",
+          role: "Entry",
+          age: 20,
+          rating: 1.2,
+          potential: 1.32,
+          peakAge: 24,
+          declineAge: 30,
+          formTrend: "rising",
+          contractMonthsLeft: 5,
+          salary: 4000,
+          buyout: 900_000,
+          stars: 4
+        },
+        matea: {
+          name: "MateA",
+          teamName: "Team Vitality",
+          role: "Support",
+          age: 25,
+          rating: 1.09,
+          potential: 1.13,
+          peakAge: 25,
+          declineAge: 30,
+          formTrend: "prime",
+          contractMonthsLeft: 4,
+          salary: 3500,
+          buyout: 300_000,
+          stars: 3
+        }
+      },
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 18, trust: 78, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "w_a", name: "MateA", flag: "🇫🇷", role: "Support", age: 25, affinity: 60, rating: 1.09 },
+          { id: "w_b", name: "MateB", flag: "🇩🇰", role: "Entry", age: 24, affinity: 60, rating: 1.11 },
+          { id: "w_c", name: "MateC", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 60, rating: 1.14 },
+          { id: "w_d", name: "MateD", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 60, rating: 1.18 }
+        ]
+      }
+    };
+
+    // LOT EG: extendTeammateContract extends monthsLeft, raises buyout & affinity
+    const ext = extendTeammateContract(stateWithWatch, "MateA", 12);
+    expect(ext.ok).toBe(true);
+    expect(ext.next.proMarket?.matea?.contractMonthsLeft).toBe(16);
+    expect(ext.next.proMarket?.matea?.buyout).toBeGreaterThan(300_000);
+    expect(ext.next.contract?.teammates[0]?.affinity).toBe(64);
+    expect(extendTeammateContract({ ...stateWithWatch, captainRank: false }, "MateA", 12).ok).toBe(false);
+
+    // LOT EF: Watchlist alert triggers when scouted player has <= 6m remaining
+    const ticked = tickAutonomousAiMercato(ext.next, () => 0.99);
+    expect(ticked.news.some((n) => n.includes("WATCHLIST") && n.includes("WatchStar"))).toBe(true);
+    expect(ticked.next.socialFeed?.some((p) => p.author === "Scout Alert")).toBe(true);
   });
 });

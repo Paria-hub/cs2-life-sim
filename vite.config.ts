@@ -22,7 +22,14 @@ export default defineConfig({
             "./src/engine/chemistryAndAttitudeEngine.ts",
             "./src/engine/signatureAndAwardsEngine.ts",
             "./src/engine/captainAndTryoutEngine.ts",
-            "./src/engine/mercatoEngine.ts"
+            "./src/engine/mercatoEngine.ts",
+            "./src/engine/matchRoomEngine.ts",
+            "./src/engine/majorBracketEngine.ts",
+            "./src/engine/worldSim.ts",
+            "./src/engine/bountiesPickemAudioEngine.ts",
+            "./src/engine/coachLiveAndGearEngine.ts",
+            "./src/engine/regionalAndNewgenEngine.ts",
+            "./src/engine/realismMissionsExportEngine.ts"
           ],
           "i18n-pack": ["./src/i18n/index.ts", "./src/i18n/uiText.ts", "./src/i18n/creatorText.ts"]
         }

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r62";
+export const PATCH_REVISION = "2026-12-26-r63";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Sync WorldState, Deadline Day, Scout Historique (hltv-prospects.json) & Valeur d'Équipe : Les trades joueur et IA↔IA mettent à jour worldState.rosters en temps réel ; bandeau 🚨 DEADLINE DAY pré-Major (activité IA doublée) ; Scout Jeunes Prodiges ($500 / 1 AP) branché sur le fichier évolutif public/hltv-prospects.json (vrai âge par ère, zéro anachronisme) ; encart Valeur totale du 5, masse salariale et derniers transferts dans StructureTab ; migration v9 & verrous maintenus.",
-        "WorldState Sync, Deadline Day, Historical Scout (hltv-prospects.json) & Team Valuation: Player and AI↔AI trades update worldState.rosters live; pre-Major 🚨 DEADLINE DAY banner (doubled AI swaps); Historical Prospects Scout ($500 / 1 AP) powered by editable public/hltv-prospects.json (exact era ages, zero anachronisms); Team Value, payroll & latest global transfers card in StructureTab; v9 migration & locks kept.",
-        "Sync WorldState, Deadline Day, Scout Histórico (hltv-prospects.json) y Valor de Equipo: Trades sincronizan worldState.rosters en vivo; 🚨 DEADLINE DAY pre-Major; Scout de jóvenes prodigios desde public/hltv-prospects.json; valor total del 5 en StructureTab; migración v9 y bloqueos.",
-        "Sync WorldState, Deadline Day, Scout Histórico (hltv-prospects.json) e Valor de Equipe: Trades sincronizam worldState.rosters ao vivo; 🚨 DEADLINE DAY pré-Major; Scout de jovens prodígios via public/hltv-prospects.json; valor total do 5 no StructureTab; migração v9 e bloqueios.",
-        "Синхр. WorldState, Deadline Day, Исторический Скаут (hltv-prospects.json) и Оценка Состава: Трейды сразу обновляют worldState.rosters; баннер 🚨 DEADLINE DAY перед мейджором; скаут талантов из public/hltv-prospects.json; стоимость состава в StructureTab; миграция v9 и замки.",
-        "WorldState-Sync, Deadline Day, Historischer Scout (hltv-prospects.json) & Teamwert: Trades aktualisieren worldState.rosters live; Pre-Major 🚨 DEADLINE DAY Banner; Talent-Scout via public/hltv-prospects.json; Teamwert & Transfers im StructureTab; v9-Migration & Sperren."
+        "Watchlist Scout, Prolongations Coéquipiers & Allègement Bundle : Les joueurs scoutés déclenchent automatiquement des alertes 𝕏 Pulse « Scout Alert » quand leur contrat passe à 6 mois ou moins ; nouveau bouton Prolonger (+12m) dans StructureTab pour verrouiller le buyout de tes coéquipiers avant qu'ils ne partent ; découpage Vite career-engines (< 360 Ko sur le chunk principal), dédoublonnage inter-équipes mercato et verrous maintenus sur Difficile / Coach / 5 Défis Carrières.",
+        "Scout Watchlist, Teammate Contract Extensions & Bundle Slimming: Scouted players trigger automatic 𝕏 Pulse 'Scout Alert' notifications when contracts reach 6 months or less; new Extend (+12m) button in StructureTab to lock teammate buyouts before AI poaching; Vite career-engines chunk split (main bundle < 360 KB), inter-team roster deduplication & Hard / Coach / 5 Career Challenges kept locked.",
+        "Watchlist Scout, Renovaciones y Optimización Bundle: Alertas automáticas 'Scout Alert' en 𝕏 Pulse cuando un talento baja a 6 meses o menos; botón Renovar (+12m) en StructureTab; split career-engines (< 360 KB) y bloqueos mantenidos.",
+        "Watchlist Scout, Renovações e Otimização Bundle: Alertas automáticos 'Scout Alert' no 𝕏 Pulse quando um talento cai para 6 meses ou menos; botão Renovar (+12m) no StructureTab; split career-engines (< 360 KB) e bloqueios mantidos.",
+        "Watchlist Скаута, Продление Тиммейтов и Оптимизация Бандла: Авто-уведомления 'Scout Alert' при контракте ≤ 6м; кнопка Продлить (+12м) в StructureTab; чанк career-engines (< 360 КБ) и прежние замки.",
+        "Scout-Watchlist, Vertragsverlängerungen & Bundle-Optimierung: Automatische 'Scout Alert'-Posts bei ≤ 6M Restvertrag; Button Verlängern (+12M) im StructureTab; career-engines-Split (< 360 KB) & Sperren aktiv."
       )
     ]
   },

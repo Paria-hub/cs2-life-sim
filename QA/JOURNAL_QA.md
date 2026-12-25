@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots EF–EJ (`r63` Watchlist Scout, Prolongations Coéquipiers `+12m`, Allègement Bundle `< 360 KiB` & Dédoublonnage `worldState.rosters`) | 🟢 **GO** (0 S1, 0 S2, 0 S3, 4 S4 mineurs ; Vitest 83/83, Build 0 err / 358.19 KiB, Playwright 12/12).
 - **2026-12-25** | `v0.0.1+` Lots EA–EE (`r62` Sync `worldState.rosters`, Deadline Day pré-Major, Scout Historique `hltv-prospects.json` & Tableau de Bord Valeur d'Équipe) | 🟢 **GO** (0 S1, 0 S2, 1 S3 & 1 S4 corrigés ; Vitest 82/82, Build 0 err / 372.27 KiB, Playwright 12/12).
 - **2026-12-25** | `v0.0.1+` Lots DU–DZ (`r61` Mercato FM/NBA 2K Buyout, Besoins IA, Trades 2 & 3 Équipes, IA↔IA Autonome, Potentiel/Déclin, Pacte Duo & Export `.md`) | 🟢 **GO** (1 S1, 2 S2, 2 S3 & 1 S4 corrigés ; Vitest 81/81, Build 0 err / 370.97 KiB, Playwright 12/12).
 - **2026-12-25** | `v0.0.1+` Lots DP–DT (`r60` Rivalités Nemesis, Tryout Cooldown & Watch Party Event, Frise Chronologique HoF & Veto Intelligent) | 🟢 **GO** (0 S1, 0 S2, 2 S3 & 1 S4 corrigés ; Vitest 80/80, Build 0 err / 367.92 KiB, Playwright 12/12).

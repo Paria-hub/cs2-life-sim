@@ -39,11 +39,23 @@ function syncWorldRosterMove(
     idx >= 0
       ? fromList.splice(idx, 1)[0]!
       : { name: playerName, flag: "🌍", role: fallbackRole, rating: fallbackRating };
+  let resolvedMoved = moved;
   if (idx >= 0) nextRosters[fromTeam] = fromList;
+  else {
+    // S4 r62/r63 guard: deduplicate playerName across ALL other rosters while preserving original metadata
+    for (const [teamKey, list] of Object.entries(nextRosters)) {
+      if (teamKey === toTeam) continue;
+      const hit = list.find((m) => m.name.toLowerCase() === playerName.toLowerCase());
+      if (hit) {
+        if (resolvedMoved === moved) resolvedMoved = hit;
+        nextRosters[teamKey] = list.filter((m) => m.name.toLowerCase() !== playerName.toLowerCase());
+      }
+    }
+  }
   if (toTeam) {
     const toList = nextRosters[toTeam] ? [...nextRosters[toTeam]!] : [];
     if (!toList.some((m) => m.name.toLowerCase() === playerName.toLowerCase())) {
-      toList.push(moved);
+      toList.push(resolvedMoved);
       nextRosters[toTeam] = toList;
     }
   }
@@ -154,6 +166,69 @@ export function scoutPlayerReport(
       scoutedPlayerNames: nextScouted
     },
     msg: `🔎 Scout ${found.name} (${found.age}a, ${found.teamName}) : Potentiel ${found.potential.toFixed(2)} • Pic ${found.peakAge}a • Déclin ${found.declineAge}a • Buyout ${formatMoney(found.buyout)}`
+  };
+}
+
+export function extendTeammateContract(
+  state: PlayerState,
+  teammateName: string,
+  extraMonths = 12
+): { ok: boolean; next: PlayerState; msg: string } {
+  const contract = state.contract;
+  if (!contract || !state.captainRank) {
+    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour prolonger un coéquipier." };
+  }
+  const mate = contract.teammates.find((m) => m.name.toLowerCase() === teammateName.toLowerCase());
+  if (!mate) return { ok: false, next: state, msg: "Coéquipier introuvable dans le roster." };
+
+  const market = buildProMarketProfile(state);
+  const key = mate.name.toLowerCase();
+  const existing = market[key] ?? {
+    name: mate.name,
+    teamName: contract.teamName,
+    role: mate.role,
+    age: mate.age,
+    rating: mate.rating,
+    potential: Number(Math.min(1.42, mate.rating + 0.05).toFixed(2)),
+    peakAge: 24,
+    declineAge: 30,
+    formTrend: "prime" as const,
+    contractMonthsLeft: 6,
+    salary: 3500,
+    buyout: mateToValue(mate, market, state.year),
+    stars: ratingToStars(mate.rating)
+  };
+  if (existing.contractMonthsLeft >= 36) {
+    return { ok: false, next: state, msg: `${mate.name} est déjà prolongé au maximum (36 mois).` };
+  }
+
+  const budget = ensureOrgBudget(state);
+  const signingFee = Math.max(5_000, Math.round(existing.salary * 2.5));
+  if (budget < signingFee) {
+    return { ok: false, next: state, msg: `Budget org insuffisant (${formatMoney(signingFee)} requis).` };
+  }
+
+  const newMonths = Math.min(36, existing.contractMonthsLeft + extraMonths);
+  const newSalary = Math.round(existing.salary * 1.08);
+  const newBuyout = computePlayerBuyout(existing.rating, existing.potential, existing.age, existing.stars, newMonths, state.year);
+  const nextMarket = {
+    ...market,
+    [key]: { ...existing, contractMonthsLeft: newMonths, salary: newSalary, buyout: newBuyout }
+  };
+  const nextMates = contract.teammates.map((m) =>
+    m.id === mate.id ? { ...m, affinity: clamp(m.affinity + 4, 0, 100) } : m
+  );
+
+  return {
+    ok: true,
+    next: {
+      ...state,
+      orgBudget: budget - signingFee,
+      proMarket: nextMarket,
+      mercatoHistory: appendHistory(state, "counter", `Prolongation : ${mate.name} étendu à ${newMonths} mois (buyout ${formatMoney(newBuyout)})`),
+      contract: { ...contract, teammates: nextMates }
+    },
+    msg: `✍️ ${mate.name} prolongé à ${newMonths} mois (buyout ${formatMoney(newBuyout)}, prime ${formatMoney(signingFee)}) !`
   };
 }
 
@@ -687,6 +762,36 @@ export function tickAutonomousAiMercato(
           mercatoHistory: appendHistory(working, "ai_trade", summary),
           socialFeed: appendSocialPosts(working.socialFeed, [post])
         };
+      }
+    }
+  }
+
+  // 1b. LOT EF: Watchlist alerts for scouted players (expiring < 6m or moved team)
+  const watched = new Set((working.scoutedPlayerNames ?? []).map((n) => n.toLowerCase()));
+  if (watched.size > 0) {
+    const curMarket = working.proMarket ?? market;
+    for (const wName of watched) {
+      const p = curMarket[wName];
+      if (!p) continue;
+      if (p.teamName !== working.contract?.teamName && p.contractMonthsLeft <= 6) {
+        const alertText = `👀 WATCHLIST : ${p.name} (${p.teamName}) arrive en fin de contrat (${p.contractMonthsLeft}m restants) — buyout abaissé à ${formatMoney(p.buyout)} !`;
+        news.push(alertText);
+        working = {
+          ...working,
+          socialFeed: appendSocialPosts(working.socialFeed, [{
+            id: `wl-${working.year}-${working.month}-${p.name}`,
+            author: "Scout Alert",
+            handle: "@CS2Scouting",
+            role: "insider",
+            verified: true,
+            category: "mercato",
+            text: alertText,
+            likes: 340,
+            retweets: 55,
+            date: `${working.day}/${String(working.month + 1).padStart(2, "0")}/${working.year}`
+          }])
+        };
+        break;
       }
     }
   }

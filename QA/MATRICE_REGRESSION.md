@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`381.20 kB` / `372.27 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, chunk principal `< 400 KiB` (`366.87 kB` / `358.27 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -51,6 +51,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-041 | P0 | Sync `worldState.rosters` & Deadline Day (`2026-12-26-r62`) | Trades & IA↔IA mettent à jour `worldState.rosters` ; activité doublée avant Lock | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-042 | P0 | Scout Historique (`hltv-prospects.json`) | Vrais âges par ère sans anachronisme, `$500 / 1 AP`, `scoutedPlayerNames` F5 `v9` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-043 | P1 | Valeur d'Équipe (`StructureTab`) | `computeTeamValuationSummary` (valeur 5, masse salariale, fins `< 6m`, 20 transferts) | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
+| REG-044 | P0 | Watchlist Scout & Prolongations (`2026-12-26-r63`) | Alertes `Scout Alert` `< 6m`, `extendTeammateContract` (`+12m`) & dédoublonnage inter-équipes `syncWorldRosterMove` | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 
