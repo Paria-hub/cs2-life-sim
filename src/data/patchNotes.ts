@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r83";
+export const PATCH_REVISION = "2026-12-26-r84";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "fix",
+        "Finition Anglais Secondaire & Micro-Hygiène : traduction 6 langues des derniers verrous Gear Sponsors (Razer / Wooting), actions/descriptions du staff Pro Team, descriptions Case Opening / Vlog LAN, labels Sponsors/Collabs YT/Twitch, indices de rencontre Contacts, Duel de Poste / Pins / Highlights / Top 20 HLTV, description Tryouts Pro & bouton Mois suivant ; alignement du fallback local hz à 60 (ShopTab, saveManager, coachLiveAndGearEngine) et dédoublonnage des 5 adversaires mock de matchRoomEngine (Vexen, Kolden, TaroJP, JarekPL, SantiAR).",
+        "Secondary English Polish & Micro-Hygiene: 6-language translations for remaining Gear Sponsor locks (Razer / Wooting), Pro Team staff names/descriptions, Case Opening / LAN Vlog descriptions, YT/Twitch Sponsor/Collab labels, Contacts unlock hints, HLTV Role Duel / Pins / Highlights / Top 20, Pro Tryouts description & Next Month button; aligned ShopTab local hz fallback to 60 and deduplicated all 5 matchRoomEngine mock opponents (Vexen, Kolden, TaroJP, JarekPL, SantiAR).",
+        "Pulido Inglés Secundario y Micro-Higiene: traducción de bloqueos Razer/Wooting, staff Pro Team, Case Opening/Vlog LAN, Sponsors/Collabs, pistas de Contactos, HLTV Duelo/Pins/Top 20, Tryouts y Mes siguiente; fallback hz 60 en ShopTab y rivales únicos en matchRoomEngine.",
+        "Polimento Inglês Secundário e Micro-Higiene: tradução de travas Razer/Wooting, staff Pro Team, Case Opening/Vlog LAN, Sponsors/Collabs, dicas de Contatos, HLTV Duelo/Pins/Top 20, Tryouts e Próximo mês; fallback hz 60 no ShopTab e rivais únicos no matchRoomEngine.",
+        "Полировка английского и микро-гигиена: перевод замков Razer/Wooting, стаффа Pro Team, описаний Case Opening/Vlog LAN, Sponsors/Collabs, подсказок Контактов, HLTV Дуэль/Пины/Топ-20, Tryouts и След. месяц; fallback hz 60 в ShopTab и уникальные соперники в matchRoomEngine.",
+        "Sekundär-Englisch-Feinschliff & Mikro-Hygiene: Übersetzungen für Razer/Wooting-Sperren, Pro-Team-Staff, Case Opening/LAN-Vlog, Sponsoren/Collabs, Kontakt-Hinweise, HLTV Rollen-Duell/Pins/Top 20, Tryouts & Nächster Monat; hz-Fallback 60 in ShopTab und eindeutige matchRoomEngine-Gegner."
+      ),
       item(
         "fix",
         "Finitions Vrai Joueur CS2, Traduction EN Complète, Refonte ShopTab & Cohérence VRS / Map Pool : exclusion des Académies de la qualification Major VRS 32 (avec remplacement par des équipes non-académiques réelles) ; unification du Map Pool Active Duty sur ContractsTab et CasesTab Souvenirs (ajout Cache / Radiation Hazard, Train, Vertigo, Cobblestone) ; refonte ShopTab (sélecteur 4:3/16:9 unique relié à la sauvegarde & séparation claire Matériel PC vs Kits Tournoi Pro) ; alignement timeline karrigan (FaZe Clan iconique / Falcons 2026–2027) ; dédoublonnage pseudos FACEIT vs Seek Team ; verrouillage transferts région & coupes AMATEUR pour T1, seuil All-Star harmonisé (2100+ Elo ou 1 Major) ; étoiles ☆ grises lisibles partout ; sweep EN sur les 16 onglets & toasts PR 6 langues.",

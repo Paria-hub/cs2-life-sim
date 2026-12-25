@@ -81,7 +81,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const nextNet = INTERNET_TIERS[state.internetTier + 1];
   const signatureDrop = state.signatureDrop;
-  const currentCfg = state.proConfig ?? { dpi: 400, sens: 2.0, res: "4:3 Stretched" as const, hz: 144 as const, gearOwned: [] };
+  const currentCfg = state.proConfig ?? { dpi: 400, sens: 2.0, res: "4:3 Stretched" as const, hz: 60 as const, gearOwned: [] };
   const gs = getTotalGearBonusSummary(state);
 
   const handleSignatureDrop = (kind: "mousepad" | "jersey" | "mouse") => {
@@ -172,7 +172,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       ...state,
                       money: Math.round((state.money - next.price) * 100) / 100,
                       pcBuild: nextPcBuild,
-                      proConfig: slot.slot === "monitor" ? { ...currentCfg, hz: nextHz as 144 | 240 | 360 | 540 } : state.proConfig,
+                      proConfig: slot.slot === "monitor" ? { ...currentCfg, hz: nextHz as 60 | 144 | 240 | 360 | 540 } : state.proConfig,
                       stats: {
                         ...state.stats,
                         aim: clamp(state.stats.aim + (next.fx.aim ?? 0)),

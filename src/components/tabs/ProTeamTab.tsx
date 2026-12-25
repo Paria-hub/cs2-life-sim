@@ -373,7 +373,7 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
           <h2>{tr(lang, "Team Pro — Coachs, Kiné & Staff")}</h2>
-          <span className={`tag ${curTier <= 3 ? "tag-ok" : "tag-ko"}`}>{curTier <= 3 ? `Tier ${curTier}` : pickLang(lang, { fr: "🔒 Contrat requis", en: "🔒 Contract required", es: "🔒 Contrato requerido", pt: "🔒 Contrato obrigatório", ru: "🔒 Нужен контракт" })}</span>
+          <span className={`tag ${curTier <= 3 ? "tag-ok" : "tag-ko"}`}>{curTier <= 3 ? `Tier ${curTier}` : pickLang(lang, { fr: "🔒 Contrat requis", en: "🔒 Contract required", es: "🔒 Contrato requerido", pt: "🔒 Contrato obrigatório", ru: "🔒 Нужен контракт", de: "🔒 Vertrag erforderlich" })}</span>
         </div>
         <div className="grid-auto">
           {PRO_STAFF_ACTIONS.map((a) => {
@@ -381,8 +381,8 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             const canAfford = state.money >= a.price;
             return (
               <div key={a.id} className="schedule-box" style={{ opacity: unlocked ? 1 : 0.6 }}>
-                <strong>{unlocked ? "" : "🔒 "}{a.name} <span className="tag">T{a.minTier}+</span></strong>
-                <div className="muted">{a.desc}</div>
+                <strong>{unlocked ? "" : "🔒 "}{tr(lang, a.name)} <span className="tag">T{a.minTier}+</span></strong>
+                <div className="muted">{tr(lang, a.desc)}</div>
                 <button
                   className="btn btn-primary btn-sm"
                   style={{ marginTop: 8 }}

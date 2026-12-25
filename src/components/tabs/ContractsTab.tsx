@@ -1917,7 +1917,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h3 style={{ margin: 0 }}>🎯 {pickLang(lang, { fr: "Tryouts Pro (3 Matchs)", en: "Pro Tryouts (3 Matches)", es: "Pruebas Pro (3 Partidos)", pt: "Testes Pro (3 Partidas)", ru: "Про-просмотр (3 матча)", de: "Pro-Tryouts (3 Matches)" })}</h3>
                 <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
-                  Tente un essai T1 (3100+ Elo) ou T2 (2800+ Elo) : 2W/3 &amp; 1.08+ R moy. pour signer (+15% bonus).
+                  {pickLang(lang, { fr: "Tente un essai T1 (3100+ Elo) ou T2 (2800+ Elo) : 2W/3 & 1.08+ R moy. pour signer (+15% bonus).", en: "Try out for T1 (3100+ Elo) or T2 (2800+ Elo): win 2/3 with 1.08+ avg Rating to sign (+15% bonus).", es: "Prueba T1 (3100+ Elo) o T2 (2800+ Elo): 2W/3 y 1.08+ R para firmar (+15%).", pt: "Teste T1 (3100+ Elo) ou T2 (2800+ Elo): 2W/3 e 1.08+ R para assinar (+15%).", ru: "Трай-аут в T1 (3100+ Elo) или T2 (2800+ Elo): 2/3 побед и 1.08+ R (+15% бонус).", de: "Tryout für T1 (3100+ Elo) oder T2 (2800+ Elo): 2/3 Siege & 1.08+ R (+15% Bonus)." })}
                 </div>
               </div>
               {pending && (

@@ -5479,10 +5479,70 @@ describe("QA Red-Team Regression Guards", () => {
     }
 
     // 6. FACEIT, matchRoomEngine & Seek Team names do not share recycled prefixes
-    for (const recycled of ["Kairo12", "Soren77", "Trixy09"]) {
+    for (const recycled of ["Kairo12", "Soren77", "Trixy09", "Daxen44", "Nylz88", "Brax23", "Mavik55", "PyroX19"]) {
       expect(faceitTabRaw.includes(recycled)).toBe(false);
       expect(matchRoomEngineRaw.includes(recycled)).toBe(false);
     }
     expect(seekTeamTabRaw.includes("Kairo")).toBe(true);
+  });
+
+  it("Lots IM-IP (r84): covers all 26 secondary EN UI_PHRASES keys (5 target langs), preserves 60Hz fallback & unique opponents", async () => {
+    const r84Keys = [
+      "Pro T1 titulaire OU 250k abos YT/Twitch",
+      "Pro T1 / Top 20 HLTV OU 120k abos YT/Twitch",
+      "Session Coach T3",
+      "Session Coach T2",
+      "Session Coach T1",
+      "Kiné / Poignet",
+      "Psy sportif (LAN)",
+      "Prépa physique & Nutrition",
+      "Bootcamp d'équipe",
+      "Media Training & PR",
+      "+35 Énergie, +12 Santé, +6 Mental",
+      "+10 Mental, +8 Forme",
+      "Endurance & sommeil. +25 ⚡, +4 Forme",
+      "+7 Sense, +5 Mental, +4 Forme",
+      "Image pro impeccable. +8 Rep, +5 000 fans",
+      "Gros buzz viral & réactions chat.",
+      "Coulisses d'un événement CS2.",
+      "Croise-le en Tournoi T1, LAN ou ≥ 2800 Elo",
+      "Croise-le en ESEA, Pracc ou ≥ 2300 Elo",
+      "Croise-le sur FACEIT (≥ 1800 Elo) ou en LAN",
+      "Mois suivant",
+      "Contrat pro : Libre",
+      "Verrouillé",
+      "Débloqué",
+      "🔒 Verrouillé",
+      "🔒 Prérequis incomplets"
+    ];
+    for (const key of r84Keys) {
+      const entry = UI_PHRASES[key];
+      expect(entry, `Missing UI_PHRASES key: ${key}`).toBeTruthy();
+      for (const lc of ["en", "es", "pt", "ru", "de"] as const) {
+        expect(entry?.[lc], `Missing ${lc} for: ${key}`).toBeTruthy();
+      }
+    }
+
+    const proNames = new Set(PRO_PLAYERS.map((p) => p.name.toLowerCase()));
+    for (const opp of ["Vexen", "Kolden", "TaroJP", "JarekPL", "SantiAR"]) {
+      expect(matchRoomEngineRaw.includes(opp)).toBe(true);
+      expect(seekTeamTabRaw.includes(opp)).toBe(false);
+      expect(faceitTabRaw.includes(opp)).toBe(false);
+      expect(proNames.has(opp.toLowerCase())).toBe(false);
+    }
+
+    // Save normalization and gear defaults preserve 60Hz instead of rewriting to 144Hz
+    const career = createNewCareer({ name: "HzQa", originId: "FR", role: "Support", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    const raw60 = { ...career, proConfig: { dpi: 800, sens: 1.0, res: "4:3 Stretched", hz: 60, gearOwned: [] } };
+    const normalized60 = normalizeLegacySave(raw60);
+    expect(normalized60?.proConfig?.hz).toBe(60);
+    const normalizedInvalid = normalizeLegacySave({ ...raw60, proConfig: { ...raw60.proConfig, hz: 75 } });
+    expect(normalizedInvalid?.proConfig?.hz).toBe(60);
+
+    const { buyProGear, updateProSettings } = await import("./coachLiveAndGearEngine");
+    const noCfg = { ...career, proConfig: undefined, money: 1000 };
+    expect(updateProSettings(noCfg, { dpi: 800 }).proConfig?.hz).toBe(60);
+    expect(buyProGear(noCfg, "mouse_superlight").next.proConfig?.hz).toBe(60);
+    expect(buyProGear(noCfg, "mon_360hz").next.proConfig?.hz).toBe(360);
   });
 });

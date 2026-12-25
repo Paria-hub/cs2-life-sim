@@ -84,24 +84,34 @@ function checkSponsorUnlocked(state: PlayerState, sp: SponsorDef): boolean {
   return state.stats.rep >= sp.minRep && state.fans >= sp.minFans;
 }
 
-function getStreamerChecklist(state: PlayerState, st: StreamerDef) {
+function getStreamerChecklist(state: PlayerState, st: StreamerDef, lang: LangCode = "fr") {
   const sponsorsDone = CS_SPONSORS.every((s) => state.completedSponsors.includes(s.id));
   const tierOk =
     st.maxTier === null || (state.contract !== null && state.contract.tier <= st.maxTier);
+  const loc = lang === "fr" ? "fr-FR" : "en-US";
+  const repLbl = pickLang(lang, { fr: "Rép", en: "Rep", es: "Rep", pt: "Rep", ru: "Реп", de: "Rep" });
+  const tierLbl = pickLang(lang, {
+    fr: `Contrat Tier ≤ ${st.maxTier}`,
+    en: `Tier ≤ ${st.maxTier} contract`,
+    es: `Contrato Tier ≤ ${st.maxTier}`,
+    pt: `Contrato Tier ≤ ${st.maxTier}`,
+    ru: `Контракт Tier ≤ ${st.maxTier}`,
+    de: `Tier ≤ ${st.maxTier}-Vertrag`
+  });
 
   const items = [
     { label: `5/5 Sponsors CS`, ok: sponsorsDone },
-    { label: `Rép ${st.rep}+ (${state.stats.rep})`, ok: state.stats.rep >= st.rep },
-    { label: `${st.fans.toLocaleString("fr-FR")} Fans`, ok: state.fans >= st.fans },
-    { label: `${st.ytSubs.toLocaleString("fr-FR")} YT Subs`, ok: state.ytSubs >= st.ytSubs },
-    { label: `${st.twitchSubs.toLocaleString("fr-FR")} Twitch Subs`, ok: state.twitchSubs >= st.twitchSubs },
+    { label: `${repLbl} ${st.rep}+ (${state.stats.rep})`, ok: state.stats.rep >= st.rep },
+    { label: `${st.fans.toLocaleString(loc)} Fans`, ok: state.fans >= st.fans },
+    { label: `${st.ytSubs.toLocaleString(loc)} YT Subs`, ok: state.ytSubs >= st.ytSubs },
+    { label: `${st.twitchSubs.toLocaleString(loc)} Twitch Subs`, ok: state.twitchSubs >= st.twitchSubs },
     { label: `Elo ${st.elo}+ (${state.elo})`, ok: state.elo >= st.elo },
     { label: `LAN ${st.lans}+ (${state.lansPlayed})`, ok: state.lansPlayed >= st.lans },
     {
       label:
         st.maxTier === null
-          ? "Contrat pro : Libre"
-          : `Contrat Tier ≤ ${st.maxTier}`,
+          ? tr(lang, "Contrat pro : Libre")
+          : tierLbl,
       ok: tierOk
     }
   ];
@@ -375,7 +385,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             </div>
           </div>
           <div className="schedule-box ev" style={{ marginBottom: 0 }}>
-            <div className="muted">Subs Twitch</div>
+            <div className="muted">{pickLang(lang, { fr: "Subs Twitch", en: "Twitch Subs", es: "Subs Twitch", pt: "Subs Twitch", ru: "Подп. Twitch", de: "Twitch-Abos" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
               {state.twitchSubs.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")}
             </div>
@@ -526,7 +536,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
         <div className="grid-2">
           {STREAMERS.map((st) => {
-            const { items, unlocked } = getStreamerChecklist(state, st);
+            const { items, unlocked } = getStreamerChecklist(state, st, lang);
             const completed = doneCollabs.includes(st.id);
 
             return (
@@ -544,11 +554,11 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <strong>{st.name}</strong> <span className="tag" style={{ marginLeft: 4 }}>{st.region}</span>
                   </div>
                   {completed ? (
-                    <span className="tag tag-ok">✅ Collab faite</span>
+                    <span className="tag tag-ok">{pickLang(lang, { fr: "✅ Collab faite", en: "✅ Collab done", es: "✅ Collab hecha", pt: "✅ Collab feita", ru: "✅ Коллаб выполнен", de: "✅ Collab erledigt" })}</span>
                   ) : unlocked ? (
-                    <span className="tag tag-ok">Débloqué</span>
+                    <span className="tag tag-ok">{tr(lang, "Débloqué")}</span>
                   ) : (
-                    <span className="tag tag-ko">🔒 Verrouillé</span>
+                    <span className="tag tag-ko">{tr(lang, "🔒 Verrouillé")}</span>
                   )}
                 </div>
                 <div className="muted" style={{ marginBottom: 8 }}>{st.desc}</div>
@@ -567,14 +577,14 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       key={item.label}
                       style={{ color: item.ok ? "#86efac" : "#fca5a5" }}
                     >
-                      {item.ok ? "✅" : "❌"} {item.label}
+                      {item.ok ? "✅" : "❌"} {tr(lang, item.label)}
                     </div>
                   ))}
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="muted" style={{ fontSize: 12 }}>
-                    Récompense : +{formatMoney(st.cash)} • +{st.fansGain.toLocaleString("fr-FR")} fans
+                    {pickLang(lang, { fr: "Récompense :", en: "Reward:", es: "Recompensa:", pt: "Recompensa:", ru: "Награда:", de: "Belohnung:" })} +{formatMoney(st.cash)} • +{st.fansGain.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")} fans
                   </span>
                   <button
                     className={`btn ${unlocked ? "btn-primary" : ""} btn-sm`}
@@ -582,10 +592,10 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     onClick={() => runCollab(st)}
                   >
                     {!unlocked
-                      ? "🔒 Prérequis incomplets"
+                      ? tr(lang, "🔒 Prérequis incomplets")
                       : completed
-                      ? "🔁 Refaire une collab"
-                      : `🚀 Collab avec ${st.name}`}
+                      ? pickLang(lang, { fr: "🔁 Refaire une collab", en: "🔁 Repeat collab", es: "🔁 Repetir collab", pt: "🔁 Repetir collab", ru: "🔁 Повторить коллаб", de: "🔁 Collab wiederholen" })
+                      : pickLang(lang, { fr: `🚀 Collab avec ${st.name}`, en: `🚀 Collab with ${st.name}`, es: `🚀 Collab con ${st.name}`, pt: `🚀 Collab com ${st.name}`, ru: `🚀 Коллаб с ${st.name}`, de: `🚀 Collab mit ${st.name}` })}
                   </button>
                 </div>
               </div>

@@ -288,7 +288,7 @@ export interface PlayerState {
   competitiveRegion?: CompetitiveRegion;
   languageBarrierMonths?: number;
   newgenPool?: Array<{ id: string; name: string; flag: string; role: RoleId; age: number; potential: number; elo: number; region: CompetitiveRegion }>;
-  proConfig?: { dpi: number; sens: number; res: "4:3 Stretched" | "16:9 Native" | "16:10"; hz: 144 | 240 | 360 | 540; gearOwned: string[] };
+  proConfig?: { dpi: number; sens: number; res: "4:3 Stretched" | "16:9 Native" | "16:10"; hz: 60 | 144 | 240 | 360 | 540; gearOwned: string[] };
   coachAwards?: number;
   liveCoachMatch?: { mapNames: string[]; mapIndex: number; scoreUs: number; scoreThem: number; momentum: number; timeoutsLeft: number; finished: boolean; won: boolean } | null;
   pendingLockerDrama?: { id: string; title: string; desc: string; choices: Array<{ label: string; chemDelta: number; trustDelta: number; repDelta: number }> } | null;

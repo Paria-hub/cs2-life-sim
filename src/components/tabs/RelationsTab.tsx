@@ -257,7 +257,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     {isLocked ? (
                       <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>
                         {pickLang(lang, { fr: "Non rencontré — ", en: "Not met yet — ", es: "No conocido — ", pt: "Não conhecido — ", ru: "Не знакомы — ", de: "Noch nicht getroffen — " })}
-                        {getProUnlockHint(p)}
+                        {tr(lang, getProUnlockHint(p))}
                       </div>
                     ) : (
                       <>

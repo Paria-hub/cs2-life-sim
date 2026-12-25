@@ -1069,7 +1069,7 @@ export function App() {
                       ? `⏭ ${lang === "fr" ? "Mois" : lang === "es" ? "Mes" : lang === "pt" ? "Mês" : lang === "ru" ? "Мес." : lang === "de" ? "Monat" : "Month"} (${state.ap} AP)`
                       : state.workedToday < 1 && !state.contract
                         ? `💼 ${tr(lang, "Bosser")}`
-                        : "⏭ Mois suivant"}
+                        : `⏭ ${tr(lang, "Mois suivant")}`}
                   </button>
                 </div>
               </div>

@@ -357,11 +357,11 @@ export function createHeadlessMatchState(
       { name: "NoxPL", flag: "🇵🇱", elo: Math.max(500, player.elo + nextInt(-80, 80)) }
     ],
     opps: [
-      { name: "Daxen44", flag: "🇷🇺", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-      { name: "Nylz88", flag: "🇺🇦", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-      { name: "Brax23", flag: "🇩🇪", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-      { name: "Mavik55", flag: "🇫🇮", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-      { name: "PyroX19", flag: "🇪🇸", elo: Math.max(500, oppElo + nextInt(-80, 80)) }
+      { name: "Vexen", flag: "🇷🇺", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+      { name: "Kolden", flag: "🇺🇦", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+      { name: "TaroJP", flag: "🇯🇵", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+      { name: "JarekPL", flag: "🇵🇱", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
+      { name: "SantiAR", flag: "🇦🇷", elo: Math.max(500, oppElo + nextInt(-80, 80)) }
     ],
     teamCash: 4200,
     lossStreak: 0,

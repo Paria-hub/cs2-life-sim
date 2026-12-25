@@ -631,7 +631,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           <div className="card" style={{ padding: "12px 16px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
               <strong style={{ fontSize: 12, color: "var(--accent)", textTransform: "uppercase" }}>
-                ⚔️ Duel de Poste ({h2h.role}) &amp; Pins / Highlights
+                ⚔️ {pickLang(lang, { fr: `Duel de Poste (${h2h.role}) & Pins / Highlights`, en: `Role Duel (${h2h.role}) & Pins / Highlights`, es: `Duelo de Rol (${h2h.role})`, pt: `Duelo de Função (${h2h.role})`, ru: `Дуэль по роли (${h2h.role})`, de: `Rollen-Duell (${h2h.role})` })}
               </strong>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 {derbyRival && currentTeamName && (
@@ -641,7 +641,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   </span>
                 )}
                 <span className={`tag ${h2h.beatsLegend ? "tag-ok" : ""}`}>
-                  {h2h.beatsLegend ? `👑 Devant ${h2h.legendName}` : `🎯 Chasse à ${h2h.legendName}`}
+                  {h2h.beatsLegend ? `👑 ${pickLang(lang, { fr: "Devant", en: "Ahead of", es: "Delante de", pt: "À frente de", ru: "Впереди", de: "Vor" })} ${h2h.legendName}` : `🎯 ${pickLang(lang, { fr: "Chasse à", en: "Chasing", es: "Caza de", pt: "Caça a", ru: "Погоня за", de: "Jagd auf" })} ${h2h.legendName}`}
                 </span>
                 <span
                   className={`tag ${(state.attitudeScore ?? 78) >= 70 ? "tag-ok" : (state.attitudeScore ?? 78) < 45 ? "tag-ko" : ""}`}
@@ -673,7 +673,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   <strong>📌 Genuine Pins ({pins.length})</strong>
                 </div>
                 {pins.length === 0 ? (
-                  <div className="muted" style={{ fontSize: 11.5 }}>Aucun pin débloqué.</div>
+                  <div className="muted" style={{ fontSize: 11.5 }}>{pickLang(lang, { fr: "Aucun pin débloqué.", en: "No pins unlocked yet.", es: "Sin pins.", pt: "Sem pins.", ru: "Пинов пока нет.", de: "Noch keine Pins." })}</div>
                 ) : (
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                     {pins.map((pin) => (
@@ -693,7 +693,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   <strong>🌟 Career Highlights ({highlights.length}/3)</strong>
                 </div>
                 {highlights.length === 0 ? (
-                  <div className="muted" style={{ fontSize: 11.5 }}>Aucun highlight enregistré.</div>
+                  <div className="muted" style={{ fontSize: 11.5 }}>{pickLang(lang, { fr: "Aucun highlight enregistré.", en: "No highlights recorded yet.", es: "Sin highlights.", pt: "Sem highlights.", ru: "Хайлайтов пока нет.", de: "Noch keine Highlights." })}</div>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11.5 }}>
                     {highlights.map((hl, idx) => (
@@ -749,12 +749,12 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           <div>
             <h3 style={{ margin: 0 }}>🏆 HLTV Top 20 Players of the Year ({top20Data.year})</h3>
             <div className="muted" style={{ fontSize: 11.5 }}>
-              Classement #1–#20 borné à l&apos;ère (historique + Newgens)
+              {pickLang(lang, { fr: "Classement #1–#20 borné à l'ère (historique + Newgens)", en: "#1–#20 era-bounded ranking (historical + Newgens)", es: "Ranking #1–#20 de la era (histórico + Newgens)", pt: "Ranking #1–#20 da era (histórico + Newgens)", ru: "Рейтинг #1–#20 по эпохе (история + Ньюгены)", de: "Ära-gebundenes #1–#20 Ranking (historisch + Newgens)" })}
             </div>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <span className={`tag ${top20Data.playerRank ? "tag-gold" : ""}`}>
-              {top20Data.playerRank ? `Ton rang : #${top20Data.playerRank}` : "Hors Top 20"}
+              {top20Data.playerRank ? `${pickLang(lang, { fr: "Ton rang", en: "Your rank", es: "Tu rango", pt: "Teu rank", ru: "Твой ранг", de: "Dein Rang" })}: #${top20Data.playerRank}` : pickLang(lang, { fr: "Hors Top 20", en: "Outside Top 20", es: "Fuera del Top 20", pt: "Fora do Top 20", ru: "Вне Топ-20", de: "Außerhalb Top 20" })}
             </span>
             <span className="tag" style={{ fontFamily: "var(--mono)" }} title="Écart de Rating vs #1 mondial">
               Δ vs #1 : {top20Data.deltaToTop1 > 0 ? `+${top20Data.deltaToTop1.toFixed(2)}` : top20Data.deltaToTop1.toFixed(2)}

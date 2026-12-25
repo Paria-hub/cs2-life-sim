@@ -642,11 +642,13 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
                 ? ((raw.proConfig as Record<string, unknown>).res as "16:9 Native" | "16:10")
                 : "4:3 Stretched",
             hz:
+              (raw.proConfig as Record<string, unknown>).hz === 60 ||
+              (raw.proConfig as Record<string, unknown>).hz === 144 ||
               (raw.proConfig as Record<string, unknown>).hz === 240 ||
               (raw.proConfig as Record<string, unknown>).hz === 360 ||
               (raw.proConfig as Record<string, unknown>).hz === 540
-                ? ((raw.proConfig as Record<string, unknown>).hz as 240 | 360 | 540)
-                : 144,
+                ? ((raw.proConfig as Record<string, unknown>).hz as 60 | 144 | 240 | 360 | 540)
+                : 60,
             gearOwned: Array.isArray((raw.proConfig as Record<string, unknown>).gearOwned)
               ? ((raw.proConfig as Record<string, unknown>).gearOwned as unknown[])
                   .filter((x): x is string => typeof x === "string")

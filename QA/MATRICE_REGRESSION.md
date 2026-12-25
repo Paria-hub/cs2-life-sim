@@ -8,7 +8,7 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 
 | ID | Priorité | Feature | Critère d'acceptation | Couverture | Verdict |
 |---|---|---|---|---|---|
-| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, 0 cycle, chunk principal `< 400 KiB` (`368.61 kB` / `359.97 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
+| REG-001 | P0 | Compilation & Build | `tsc --noEmit` + `vite build` 0 erreur, 0 cycle, chunk principal `< 400 KiB` (`368.71 kB` / `360.06 KiB`) | 🤖 `npm run build` + `check-bundle-budget.mjs` | ✅ PASS (2026-12-25) |
 | REG-002 | P0 | Parcours principal E2E | Création IGL Normal (Hard/Coach verrouillés) -> Workshop -> MatchRoom Veto/Knife/Play -> F5 -> HLTV CSV + Offline | 🤖 `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-003 | P0 | Données du joueur F5 | `MISSING_FIELDS_COUNT=0`, `runSeed`/`rngStep` et checksum FNV-1a préservés | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-004 | P0 | Anciennes données | `normalizeLegacySave` migre les sauvegardes v0.0.1 sans perte | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
@@ -100,6 +100,8 @@ La mémoire de la QA : chaque feature livrée y a une ligne, et la garde. L'IA l
 | REG-090 | P0 | Map Pool Unifié 4 Écrans & `karrigan` (`2026-12-26-r83`) | `getActiveMapPoolForDate` branché sur `ContractsTab`, `CasesTab` Souvenirs (`Cache` / `Radiation Hazard`), `HltvTab` simulés/paris & `EseaTab` ; `karrigan` (`FaZe Clan` iconique / `2026–2027 Falcons`) & `isRealHltvPro` (`respondIncomingOffer`) | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 | REG-091 | P0 | `ShopTab` Sans Doublon & `60Hz` Réel (`2026-12-26-r83`) | `1× 4:3 Stretched / 16:9 Native` (`state.proConfig`), séparation `PC_SLOTS` vs Kits Tournoi `PRO_GEAR_ITEMS`, `getMonitorHzFromBuild` (`60Hz` Bureau / `360Hz` sync) | 🤖 `game.test.ts` + `realism-day1.spec.ts` | ✅ PASS (2026-12-25) |
 | REG-092 | P0 | Sweep EN, `splitStars` & Gardes `CompsTab` (`2026-12-26-r83`) | Gardes moteur+UI `AMATEUR` T1 / transferts région (`1500 Elo`), `All-Star` (`2100+ Elo` / `1 Major` + `banType`/`ended`), `Luka7`/`MikkelDK`/`RamiroBR`/`NoxPL` (`FaceitTab` + `matchRoomEngine`), `splitStars` `NaN`-safe, `UI_PHRASES` (`0` octet `index-*.js`) & double **`GO`** QA (`106/106`, `20/20`, `0/51` overflow) | 🤖 `game.test.ts` + `realism-day1.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-093 | P0 | Finition EN/6 Langues Secondaires (`2026-12-26-r84`) | `26/26` clés `UI_PHRASES` vérifiées en `en/es/pt/ru/de` (`Razer`/`Wooting`, staff `ProTeamTab` + `de`, `Case Opening`/`Vlog LAN`, `getProUnlockHint`, `Mois suivant`, `Contrat pro : Libre`, verrous), `getStreamerChecklist(state, st, lang)` & collabs localisés (`loc` numérique), `HltvTab` (`Role Duel`/`Pins`/`Highlights`/`Top 20`), `ContractsTab` (`Pro Tryouts`), 2 clés obsolètes retirées | 🤖 `game.test.ts` + `full-career-qa.spec.ts` | ✅ PASS (2026-12-25) |
+| REG-094 | P0 | Fallback `60Hz` Bout-en-Bout & Adversaires Mock Uniques (`2026-12-26-r84`) | `types/game.ts`, `ShopTab`, `saveManager` (`normalizeLegacySave` `60 → 60` & `75 → 60`), `coachLiveAndGearEngine` (`buyProGear`/`updateProSettings` défaut `60`, upgrade `360`) ; 5 adversaires mock uniques (`Vexen`/`Kolden`/`TaroJP`/`JarekPL`/`SantiAR`) sans collision `PRO_PLAYERS`/`FaceitTab`/`SeekTeamTab` ; double **`GO`** QA (`107/107`, `20/20`, `0/51` overflow) | 🤖 `game.test.ts` | ✅ PASS (2026-12-25) |
 
 ## Tenir la matrice
 

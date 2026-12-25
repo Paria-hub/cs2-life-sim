@@ -101,7 +101,7 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
     await page.getByRole("button", { name: /Capsule Genuine Pin/i }).first().click();
     await expect(page.getByText(/Playoffs Souvenir Packages/i)).toBeVisible();
     await page.getByRole("tab", { name: /HLTV/i }).first().click();
-    await expect(page.getByText(/Duel de Poste/i)).toBeVisible();
+    await expect(page.getByText(/Duel de Poste|Role Duel/i)).toBeVisible();
     await expect(page.getByText(/HLTV Top 20 Players of the Year/i)).toBeVisible();
     const [download] = await Promise.all([
       page.waitForEvent("download"),

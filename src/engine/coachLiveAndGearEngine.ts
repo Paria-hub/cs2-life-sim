@@ -97,7 +97,7 @@ export const PRO_GEAR_ITEMS: readonly ProGearDef[] = [
 export function buyProGear(state: PlayerState, gearId: string): { ok: boolean; next: PlayerState; reason?: string } {
   const def = PRO_GEAR_ITEMS.find((g) => g.id === gearId);
   if (!def) return { ok: false, next: state, reason: "Équipement inconnu." };
-  const cfg = state.proConfig ?? { dpi: 400, sens: 2.0, res: "4:3 Stretched" as const, hz: 144 as const, gearOwned: [] };
+  const cfg = state.proConfig ?? { dpi: 400, sens: 2.0, res: "4:3 Stretched" as const, hz: 60 as const, gearOwned: [] };
   if (cfg.gearOwned.includes(gearId)) return { ok: false, next: state, reason: "Déjà possédé." };
   if (state.money < def.cost) return { ok: false, next: state, reason: `Requiert ${formatMoney(def.cost)}.` };
 
@@ -117,7 +117,7 @@ export function updateProSettings(
   state: PlayerState,
   patch: Partial<{ dpi: number; sens: number; res: "4:3 Stretched" | "16:9 Native" | "16:10" }>
 ): PlayerState {
-  const cfg = state.proConfig ?? { dpi: 400, sens: 2.0, res: "4:3 Stretched" as const, hz: 144 as const, gearOwned: [] };
+  const cfg = state.proConfig ?? { dpi: 400, sens: 2.0, res: "4:3 Stretched" as const, hz: 60 as const, gearOwned: [] };
   return {
     ...state,
     proConfig: {
