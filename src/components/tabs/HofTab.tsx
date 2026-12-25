@@ -11,6 +11,7 @@ import { buildCareerCompareCode, parseCareerCompareCode, type CareerCompareSnaps
 import { claimCommunityBounty, COMMUNITY_BOUNTIES } from "../../engine/bountiesPickemAudioEngine";
 import { buildTrophyCabinetSummary, getIntegrityBadge } from "../../engine/overwatchAndUpgradesEngine";
 import { getEraLegendsComparison } from "../../engine/academyScholarshipEngine";
+import { loadUnlockedPerks, PRESTIGE_PERKS, unlockPrestigePerk } from "../../engine/prestigePerksEngine";
 import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
 
@@ -99,10 +100,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   const [subtab, setSubtab] = useState<HofSubtab>("global");
   const [compareInput, setCompareInput] = useState("");
   const [friendSnap, setFriendSnap] = useState<CareerCompareSnapshot | null>(null);
+  const [unlockedPerks, setUnlockedPerks] = useState(() => loadUnlockedPerks());
   const [globalRows, setGlobalRows] = useState<HofRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [localRows] = useState<LocalHofEntry[]>(() => loadLocalHof());
-  const [prestige] = useState<number>(() => loadPrestige());
+  const [prestige, setPrestige] = useState<number>(() => loadPrestige());
   const [retiredMsg, setRetiredMsg] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<HofSort>("score");
 
@@ -426,6 +428,38 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             </div>
           );
         })()}
+      </div>
+
+      {/* LOT BV — Records Personnels & LOT BT — Prestige Perks */}
+      <div className="schedule-box" style={{ marginBottom: 14 }}>
+        <strong style={{ display: "block", marginBottom: 6 }}>📊 {pickLang(lang, { fr: "Records Personnels & Perks Prestige", en: "Personal Records & Prestige Perks", es: "Récords y Perks", pt: "Recordes e Perks", ru: "Личные рекорды и Перки", de: "Rekorde & Prestige-Perks" })}</strong>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, fontSize: 12 }}>
+          <span className="tag">🎯 Best Rating: {(state.careerRecords?.bestMatchRating ?? 0).toFixed(2)}</span>
+          <span className="tag">🔥 Best Streak: {state.careerRecords?.bestWinStreak ?? 0}</span>
+          <span className="tag">💰 Biggest Prize: {formatMoney(state.careerRecords?.biggestPrize ?? 0)}</span>
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {PRESTIGE_PERKS.map((pk) => {
+            const has = unlockedPerks.includes(pk.id);
+            return (
+              <button
+                key={pk.id}
+                type="button"
+                className={`btn btn-sm ${has ? "btn-primary" : ""}`}
+                disabled={has}
+                onClick={() => {
+                  const res = unlockPrestigePerk(pk.id);
+                  setUnlockedPerks(res.perks);
+                  setPrestige(loadPrestige());
+                  setRetiredMsg(res.msg);
+                }}
+                title={pk.desc}
+              >
+                {has ? `✓ ${pk.name}` : `✨ ${pk.name} (${pk.cost}✨)`}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* LOT AP — Défis Communautaires Hebdomadaires */}

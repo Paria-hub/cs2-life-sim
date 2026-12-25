@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-25-r48";
+export const PATCH_REVISION = "2026-12-25-r49";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + rétro-compatibilité), Code-Splitting avancé (< 421 kB), Économie MatchRoom (Loss Bonus $1400-$3400, Full/Force/Eco), Mercato IA Post-Major, Overwatch Demo Review & Badge Intégrité, Upgrades Gaming House, Vitrine des Trophées & Comparaison Légendes d'Ère, Portfolio Skins Live & Showmatch Caritatif (1×/an), Bourse Académie (+$200), Vente Joueurs Structure, Prolongation Contrat (+15%), Drop Merch & Fan Club VIP, Sound Design CS2 & LAN Arena, ARIA, Head Coach, Pick'Em BO3, Défis Communautaires, Sponsors Équipementiers, Podcast HLTV Confirmed & E2E 6 tests.",
-        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + backward compat), Advanced Code-Splitting (< 421 kB), MatchRoom Economy (Loss Bonus $1400-$3400, Full/Force/Eco), Post-Major AI Mercato, Overwatch Demo Review & Integrity Badge, Gaming House Upgrades, Trophy Cabinet & Era Legend Comparison, Live Skin Portfolio & Annual Charity Showmatch, Academy Scholarship (+$200), Org Player Sale, Contract Extension (+15%), Merch Drop & VIP Fan Club, CS2 Sound & LAN Arena, ARIA, Head Coach, Pick'Em BO3, Community Bounties, Gear Sponsors, HLTV Confirmed Podcast & 6-test E2E.",
-        "Técnica y PWA: Alemán (DE), Cloud Save, Code-Splitting (< 421 kB), Economía MatchRoom, Mercato IA, Overwatch, Mejoras Gaming House, Vitrina Trofeos, Portfolio Skins y Showmatch Caritativo, Beca Academia, Venta Jugadores, Extensión Contrato, Drop Merch & Club VIP, Arena Audio, ARIA, Head Coach, Pick'Em BO3 y E2E Playwright.",
-        "Técnica e PWA: Alemão (DE), Cloud Save, Code-Splitting (< 421 kB), Economia MatchRoom, Mercato IA, Overwatch, Melhorias Gaming House, Vitrina Troféus, Portfolio Skins e Showmatch Caritativo, Bolsa Academia, Venda Jogadores, Extensão Contrato, Drop Merch & Clube VIP, Áudio Arena, ARIA, Head Coach, Pick'Em BO3 e E2E.",
-        "Техника и PWA: Немецкий (DE), Облако, Code-Splitting (< 421 kB), Экономика MatchRoom, ИИ-Меркато, Патруль Overwatch, Улучшения Gaming House, Витрина трофеев, Портфолио скинов и Благотворительный шоу-матч, Стипендия академии, Продажа игроков, Мерч и VIP-клуб, Звуки Арены, ARIA, Head Coach и E2E.",
-        "Technik & PWA: Deutsch (DE), Cloud-Save, Code-Splitting (< 421 kB), MatchRoom-Ökonomie, KI-Mercato, Overwatch, Gaming-House-Upgrades, Trophäenvitrine, Live-Skin-Portfolio & Charity-Showmatch, Akademie-Stipendium, Org-Spielerverkauf, Merch-Drop & VIP-Club, LAN-Arena-Sound, ARIA & 6-Test-E2E."
+        "Technique & PWA : 6e langue Allemand (DE), Cloud Save Supabase (checksum + rétro-compatibilité), Code-Splitting avancé (< 421 kB), Économie MatchRoom (Loss Bonus $1400-$3400, Full/Force/Eco), Mercato IA Post-Major, Overwatch Demo Review & Trust Factor (Green/Yellow/Red), Upgrades Gaming House, Vitrine des Trophées, Records Personnels & Perks Prestige, Portfolio Skins Live & Showmatch Caritatif (1×/an), Bourse Académie (+$200), Vente Joueurs Structure, Prolongation Contrat (+15%), Drop Merch & Fan Club VIP, Sound Design CS2 & LAN Arena, ARIA, Head Coach, Pick'Em BO3, Défis Communautaires, Sponsors Équipementiers & E2E 6 tests.",
+        "Tech & PWA: 6th language German (DE), Supabase Cloud Save (checksum + backward compat), Advanced Code-Splitting (< 421 kB), MatchRoom Economy (Loss Bonus $1400-$3400, Full/Force/Eco), Post-Major AI Mercato, Overwatch Demo Review & Trust Factor (Green/Yellow/Red), Gaming House Upgrades, Trophy Cabinet, Personal Records & Prestige Perks, Live Skin Portfolio & Annual Charity Showmatch, Academy Scholarship (+$200), Org Player Sale, Contract Extension (+15%), Merch Drop & VIP Fan Club, CS2 Sound & LAN Arena, ARIA, Head Coach, Pick'Em BO3, Community Bounties, Gear Sponsors & 6-test E2E.",
+        "Técnica y PWA: Alemán (DE), Cloud Save, Code-Splitting (< 421 kB), Economía MatchRoom, Mercato IA, Overwatch & Trust Factor, Mejoras Gaming House, Vitrina Trofeos, Récords y Perks Prestige, Portfolio Skins y Showmatch Caritativo, Beca Academia, Venta Jugadores, Drop Merch & Club VIP, Arena Audio, ARIA, Head Coach y E2E Playwright.",
+        "Técnica e PWA: Alemão (DE), Cloud Save, Code-Splitting (< 421 kB), Economia MatchRoom, Mercato IA, Overwatch & Trust Factor, Melhorias Gaming House, Vitrina Troféus, Recordes e Perks Prestige, Portfolio Skins e Showmatch Caritativo, Bolsa Academia, Venda Jogadores, Drop Merch & Clube VIP, Áudio Arena, ARIA, Head Coach e E2E.",
+        "Техника и PWA: Немецкий (DE), Облако, Code-Splitting (< 421 kB), Экономика MatchRoom, ИИ-Меркато, Патруль Overwatch и Trust Factor, Улучшения Gaming House, Витрина трофеев, Личные рекорды и Перки Престижа, Портфолио скинов, Шоу-матч, Стипендия академии, Мерч и VIP-клуб, Звуки Арены, ARIA и E2E.",
+        "Technik & PWA: Deutsch (DE), Cloud-Save, Code-Splitting (< 421 kB), MatchRoom-Ökonomie, KI-Mercato, Overwatch & Trust Factor, Gaming-House-Upgrades, Trophäenvitrine, Rekorde & Prestige-Perks, Live-Skin-Portfolio & Charity-Showmatch, Akademie-Stipendium, Merch-Drop & VIP-Club, LAN-Arena-Sound, ARIA & 6-Test-E2E."
       )
     ]
   },

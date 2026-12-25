@@ -82,6 +82,7 @@ import { computeAdvancedCareerMetrics, releaseOrgRosterMember, triggerEarlyContr
 import { activateVipFanClub, dropTeamMerchBatch, filterRecentMatches, tickVipFanClubMonthly } from "./merchAndFanClubEngine";
 import { claimAcademyScholarship, getEraLegendsComparison } from "./academyScholarshipEngine";
 import { computeSkinPortfolioValue, runCharityShowmatch } from "./charityAndPortfolioEngine";
+import { getTrustFactorStatus, loadUnlockedPerks } from "./prestigePerksEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1723,5 +1724,16 @@ describe("QA Red-Team Regression Guards", () => {
     expect(chRes.next.fans).toBe(3800);
     expect(chRes.next.suspicion).toBe(10);
     expect(runCharityShowmatch(chRes.next).ok).toBe(false);
+
+    // Lots BT-BW: Trust Factor & Prestige Perks
+    expect(getTrustFactorStatus(chRes.next).label).toBe("Green Trust");
+    expect(getTrustFactorStatus({ ...chRes.next, suspicion: 75 }).label).toBe("Red Trust");
+    expect(Array.isArray(loadUnlockedPerks())).toBe(true);
+    localStorage.setItem("cs2_life_sim_perks_v1", JSON.stringify(["perk_aim", "perk_media"]));
+    const perked = createNewCareer({ name: "Perked", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    localStorage.removeItem("cs2_life_sim_perks_v1");
+    const unperked = createNewCareer({ name: "Unperked", originId: "FR", role: "AWPer", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    expect(perked.stats.aim).toBe(unperked.stats.aim + 2);
+    expect(perked.fans).toBe(138);
   });
 });

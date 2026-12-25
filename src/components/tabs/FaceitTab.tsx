@@ -4,6 +4,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { clamp, formatMoney, getFaceitLvl } from "../../engine/utils";
 import { isFplEligible, playFplMatch } from "../../engine/proCareerEngine";
 import { reviewOverwatchCase } from "../../engine/overwatchAndUpgradesEngine";
+import { getTrustFactorStatus } from "../../engine/prestigePerksEngine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -190,6 +191,10 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div>
             <strong>👁️ {pickLang(lang, { fr: "Overwatch — Analyse de Démo", en: "Overwatch — Demo Review", es: "Overwatch — Revisión Demo", pt: "Overwatch — Revisão Demo", ru: "Overwatch — Патруль", de: "Overwatch — Demo-Analyse" })}</strong>
+            {(() => {
+              const tf = getTrustFactorStatus(state);
+              return <span className={`tag tag-${tf.tone}`} style={{ marginLeft: 8 }}>🛡️ {tf.label}</span>;
+            })()}
             <div className="muted" style={{ fontSize: 11.5 }}>1×/mois • +$150, +3 Rép, +1 Sense</div>
           </div>
           <div style={{ display: "flex", gap: 6 }}>

@@ -77,3 +77,4 @@ Référence : [MDN — Progressive web apps](https://developer.mozilla.org/en-US
 - **Lots BD–BK (v0.0.1+) :** Vente/Libération joueurs Structure (`+$250` Trésorerie), Métriques avancées HLTV (`Winrate %`, `ΔElo`, `Best Streak`), Prolongation contrat pro `+12m (+15%)`, Drop Merch (`5k+ fans`), Fan Club VIP récurrent (`10k+ fans`) & Filtre matchs `W/L`.
 - **Lots BL–BO (v0.0.1+) :** Code-splitting `MatchRoom`/`FaceitTab`/`RelationsTab` (`< 450 kB`), Bourse Académie (`+$200`, confiance ≥ 75) & Comparaison vs Légende Top 1 de l'Ère dans la Vitrine des Trophées.
 - **Lots BP–BS (v0.0.1+) :** Portfolio Skins en direct (`CasesTab`), Showmatch Caritatif annuel (`1×/an`, `+800 fans`, `+6 Rép`, `-10% Suspicion` dans `YoutubeTab`) & hardening complet.
+- **Lots BT–BW (v0.0.1+) :** Perks Prestige permanents (`HofTab`), Trust Factor Matchmaking (`Green/Yellow/Red` dans `FaceitTab`), Vitrine Records Personnels & hardening complet.

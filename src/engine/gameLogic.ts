@@ -4,6 +4,7 @@ import type { Difficulty, PlayerState, RoleId, Teammate } from "../types/game";
 import { clamp, getFaceitLvl, pingGlobalStatRpc, rand } from "./utils";
 import { isTelemetryEnabled } from "./telemetry";
 import { isProNicknameTaken } from "./nicknameGuard";
+import { loadUnlockedPerks } from "./prestigePerksEngine";
 import { initWorldState } from "./worldSim";
 
 export function generateTeammates(isAcademy: boolean): Teammate[] {
@@ -65,6 +66,10 @@ export function createNewCareer(opts: {
   apply(roleDef.bonus);
   apply(opts.family?.fx);
   (opts.traits ?? []).forEach((tr) => apply(tr.fx));
+  const unlockedPerks = loadUnlockedPerks();
+  if (unlockedPerks.includes("perk_aim")) stats.aim = clamp(stats.aim + 2);
+  if (unlockedPerks.includes("perk_clutch")) stats.clutch = clamp(stats.clutch + 2);
+  const startFans = unlockedPerks.includes("perk_media") ? Math.round(120 * 1.15) : 120;
 
   void pingGlobalStatRpc("increment_total_careers");
   const normalizedRole: RoleId = opts.role === "Coach" ? "IGL" : opts.role;
@@ -96,7 +101,7 @@ export function createNewCareer(opts: {
     elo: 1000,
     money: startMoney,
     totalEarned: startMoney,
-    fans: 120,
+    fans: startFans,
     ytSubs: 80,
     twitchSubs: 5,
     pracLevel: isCoach ? 20 : 0,
