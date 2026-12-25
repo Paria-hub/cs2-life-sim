@@ -31,9 +31,96 @@ export interface HeadlessMatchState {
   lossStreak: number;
   us: number;
   them: number;
+  pistolR1Done?: boolean;
+  pistolR13Done?: boolean;
   rounds: MatchReplayTraceRound[];
   finalScoreboard: LobbyPlayer[];
   trace?: MatchReplayTrace;
+}
+
+export type PistolStrategy = "dualies_rush" | "usp_kevlar";
+
+export function isPistolWindowAvailable(m: HeadlessMatchState): "R1" | "R13" | "R16" | null {
+  if (m.phase !== "play") return null;
+  if (m.us >= m.eraRules.roundsToWin || m.them >= m.eraRules.roundsToWin) return null;
+  if (m.us === 0 && m.them === 0 && !m.pistolR1Done) return "R1";
+  const halfTrigger = Math.max(10, m.eraRules.roundsToWin - 1);
+  if (m.us + m.them >= halfTrigger && !m.pistolR13Done) {
+    return m.eraRules.roundsToWin <= 13 ? "R13" : "R16";
+  }
+  return null;
+}
+
+export function resolveHeadlessPistolRound(
+  m: HeadlessMatchState,
+  player: PlayerState,
+  strategy: PistolStrategy,
+  rng: () => number
+): {
+  next: HeadlessMatchState;
+  tag: "R1" | "R13" | "R16" | null;
+  won: boolean;
+  log: string;
+  finished?: ReturnType<typeof finalizeHeadlessMatch>;
+} {
+  const tag = isPistolWindowAvailable(m);
+  if (!tag) {
+    return { next: m, tag: null, won: false, log: "Pistol round indisponible." };
+  }
+  const roleBoost =
+    strategy === "dualies_rush"
+      ? (player.role === "Entry" ? 9 : 4)
+      : (player.role === "AWPer" || player.role === "Support" ? 9 : 5);
+  const pct = clamp(Math.round(48 + (player.stats.aim - 50) * 0.4 + roleBoost), 22, 85);
+  const won = rng() * 100 < pct;
+  const rWin = m.eraRules.roundsToWin;
+  const otStart = m.eraRules.otStart;
+  const rawUs = m.us + (won ? 2 : 0);
+  const rawThem = m.them + (won ? 0 : 2);
+  const nUs = Math.min(rawUs, rWin + 4);
+  const nThem = Math.min(rawThem, rWin + 4);
+  const nextCash = clamp(m.teamCash + (won ? 1800 : -900), 800, 16000);
+  const stratLabel = strategy === "dualies_rush" ? "Pistol Dualies Rush" : "Pistol Kevlar Hold";
+  const traceRound: MatchReplayTraceRound = {
+    roundIdx: m.rounds.length + 1,
+    won,
+    buyType: won ? "full" : "eco",
+    pct,
+    us: nUs,
+    them: nThem,
+    label: `${tag} ${stratLabel}`
+  };
+  const updated: HeadlessMatchState = {
+    ...m,
+    us: nUs,
+    them: nThem,
+    teamCash: nextCash,
+    pistolR1Done: tag === "R1" ? true : m.pistolR1Done,
+    pistolR13Done: tag !== "R1" ? true : m.pistolR13Done,
+    rounds: [...m.rounds.slice(-11), traceRound]
+  };
+  if (nUs >= rWin && nUs > nThem) {
+    const fin = finalizeHeadlessMatch(updated, player, rWin, Math.min(rWin - 2, nThem), rng);
+    return { tag, won, log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${rWin}-${Math.min(rWin - 2, nThem)}`, next: fin.next, finished: fin };
+  }
+  if (nThem >= rWin && nThem > nUs) {
+    const fin = finalizeHeadlessMatch(updated, player, Math.min(rWin - 2, nUs), rWin, rng);
+    return { tag, won, log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${Math.min(rWin - 2, nUs)}-${rWin}`, next: fin.next, finished: fin };
+  }
+  if (nUs >= otStart && nThem >= otStart) {
+    const otWin = otStart + 4;
+    const otLose = otStart + 2;
+    const fU = won ? otWin : otLose;
+    const fT = won ? otLose : otWin;
+    const fin = finalizeHeadlessMatch(updated, player, fU, fT, rng);
+    return { tag, won, log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${fU}-${fT}`, next: fin.next, finished: fin };
+  }
+  return {
+    tag,
+    won,
+    log: `${won ? "✅" : "❌"} ${tag} ${stratLabel} (${pct}%) → ${nUs}-${nThem}`,
+    next: updated
+  };
 }
 
 export function createHeadlessMatchState(player: PlayerState, rng?: () => number): HeadlessMatchState {
@@ -173,6 +260,8 @@ export function resolveHeadlessMatchRound(
 
   const bias = MAP_SIDE_BIAS_EXT[m.pickedMap as OfficialMap] ?? "Balanced";
   const sideBonus = bias === m.side ? 4 : bias === "Balanced" ? 0 : -2;
+  const mapScrimBonus = clamp(Math.round(((player.mapPool?.[m.pickedMap] ?? 42) - 42) * 0.14), 0, 8);
+  const fatiguePenalty = Math.round((player.seasonFatigue ?? 0) * 0.08);
   const buyBonus = getBuyTypeWinBonus(opts.buyType);
   const cheatBonus = cheatImpact?.winBoost ?? 0;
   const pct = clamp(
@@ -183,6 +272,8 @@ export function resolveHeadlessMatchRound(
         (player.stats.health < 50 ? -8 : 0) -
         player.tiltLevel * 0.2 +
         sideBonus +
+        mapScrimBonus -
+        fatiguePenalty +
         opts.timeoutBonus +
         buyBonus +
         cheatBonus +
@@ -220,17 +311,33 @@ export function resolveHeadlessMatchRound(
   const rWin = m.eraRules.roundsToWin;
   const otStart = m.eraRules.otStart;
   if (nUs >= rWin && nUs > nThem) {
-    const fin = finalizeHeadlessMatch(updated, player, rWin, Math.min(rWin - 2, nThem), rng);
+    const fT = Math.min(rWin - 2, nThem);
+    const synced: HeadlessMatchState = {
+      ...updated,
+      rounds: [...m.rounds.slice(-11), { ...traceRound, us: rWin, them: fT }]
+    };
+    const fin = finalizeHeadlessMatch(synced, player, rWin, fT, rng);
     return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
   }
   if (nThem >= rWin && nThem > nUs) {
-    const fin = finalizeHeadlessMatch(updated, player, Math.min(rWin - 2, nUs), rWin, rng);
+    const fU = Math.min(rWin - 2, nUs);
+    const synced: HeadlessMatchState = {
+      ...updated,
+      rounds: [...m.rounds.slice(-11), { ...traceRound, us: fU, them: rWin }]
+    };
+    const fin = finalizeHeadlessMatch(synced, player, fU, rWin, rng);
     return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
   }
   if (nUs >= otStart && nThem >= otStart) {
     const otWin = otStart + 4;
     const otLose = otStart + 2;
-    const fin = finalizeHeadlessMatch(updated, player, wonRound ? otWin : otLose, wonRound ? otLose : otWin, rng);
+    const fU = wonRound ? otWin : otLose;
+    const fT = wonRound ? otLose : otWin;
+    const synced: HeadlessMatchState = {
+      ...updated,
+      rounds: [...m.rounds.slice(-11), { ...traceRound, us: fU, them: fT }]
+    };
+    const fin = finalizeHeadlessMatch(synced, player, fU, fT, rng);
     return { next: fin.next, wonRound, pct, finished: fin, cheatImpact };
   }
   return { next: updated, wonRound, pct, cheatImpact };
@@ -257,22 +364,20 @@ export function simulateHeadlessMatchToEnd(
     : Math.max(rWin, m.them + 1);
   const winUs = won ? Math.max(rWin, fThem + 2) : Math.min(fUs, fThem - 2);
   const winThem = won ? fThem : Math.max(rWin, fUs + 2);
-  const seededState: HeadlessMatchState =
-    m.rounds.length > 0
-      ? m
-      : {
-          ...m,
-          rounds: [
-            {
-              roundIdx: 1,
-              won,
-              buyType: "full",
-              pct: 50,
-              us: winUs,
-              them: winThem,
-              label: "Sim to End"
-            }
-          ]
-        };
+  const seededState: HeadlessMatchState = {
+    ...m,
+    rounds: [
+      ...m.rounds.slice(-11),
+      {
+        roundIdx: m.rounds.length + 1,
+        won,
+        buyType: "full",
+        pct: 50,
+        us: winUs,
+        them: winThem,
+        label: "Sim to End"
+      }
+    ]
+  };
   return finalizeHeadlessMatch(seededState, player, winUs, winThem, rng);
 }

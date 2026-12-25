@@ -23,7 +23,7 @@
 
 ## 2. Technische Architektur, TypeScript & PWA
 
-Entwickelt mit **Vite + React 18 + striktem TypeScript** (`75` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Entwickelt mit **Vite + React 18 + striktem TypeScript** (`76` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Striktes TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — alle ✅ aktiv.
 - **Installierbare PWA (Android / iOS / PC)**: `manifest.webmanifest`, PNG-Icons `192×192` & `512×512`, Service Worker (`public/sw.js`) für Offline-Spiel, `📲 Install`-Button und mobiles Responsive-Design (`≤ 640px`, `safe-area-inset-*`).
@@ -35,7 +35,7 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`75` Vitest-Tests, `0`
 1. **Charakter-Creator & 4 Speicherplätze**: 8 Ären (`2013–2027+`), 6 Regionen, 6 Rollen (inkl. geheimem `Coach`), F5-geschützte Spins.
 2. **Wettkampf**: `5v5 Match Room` (Veto, Knife, 48 Rolle × Map-Szenarien, Integritätssystem), `FACEIT`, `ESEA`, `LAN / Cups`, `Struktur` & `Akademien`.
 3. **HLTV-Szene & Medien**: Jährliche Top 32 + Dezember-HLTV-Archiv, `480/480` echte Roster, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Cases`, `Schwarzmarkt` & `Hall of Fame`.
-4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU / DE`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`75/75` PASS) & GitHub Pages CI/CD.
+4. **Mehrsprachigkeit & QA**: Vollständige Unterstützung (**`FR / EN / ES / PT / RU / DE`** im Spiel + `DE` Doku), verifiziert durch Vitest QA Gate (`76/76` PASS) & GitHub Pages CI/CD.
 
 
 ---
@@ -56,3 +56,4 @@ Entwickelt mit **Vite + React 18 + striktem TypeScript** (`75` Vitest-Tests, `0`
 - **Lots CF–CI (v0.0.1+ Senior QA Hardening):** Deterministischer Mulberry32-PRNG (`seedRngEngine.ts`), volle F5-Persistenz aller `v0.0.1+`-Felder in `saveManager.ts`, 200-Iter Fuzzing-Tests & GitHub Actions CI mit Playwright E2E.
 - **Lots CJ–CM (v0.0.1+ Senior Architect & QA Level 2):** Deterministische PRNG-Dependency-Injection (`runSeed` + `rngStep`) in `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts` & `MatchRoom.tsx`; explizite `CareerLifecyclePhase`-FSM + `stateInvariantsGuard.ts` (1000-Schritte-Fuzzing); Playwright E2E Level 2 (`desktop-1280` + Mobil, `full-career-qa.spec.ts`); Vite `i18n-pack` Code-Splitting (`400.73 kB` / `391.33 KiB` Hauptbundle); Admin QA-Diagnosepanel in `AdminModal.tsx`; Revision `2026-12-25-r53`.
 - **Lots CN–CQ (v0.0.1+ Finales Hardening & Headless MatchRoom):** Reine Logik-Extraktion `matchRoomEngine.ts` + F5 `MatchReplayTrace`; versionierte Migrationen (`v0→v1→v2`) & Quota-Kompaktierung in `saveManager.ts`; **240-Monate Soak-Test (`2013→2033`)** + Duplikat-Guard im `worldSim.ts`-Mercato; CI-Budget-Gate `scripts/check-bundle-budget.mjs`, Tastatur-`Tab/Escape` + Offline-PWA E2E, vorübergehende Sperrung von `Hard/Realism+` & `Coach` auf `StartScreen.tsx`, Revision `2026-12-25-r54`.
+- **Lots CR–CU (v0.0.1+ Pro-Gameplay: Grand Slam, Roster Lock, MatchRoom V2 & Scrims):** **CS Grand Slam ($1M / $200k Spieler-Anteil bei 4/10 Titeln)** Tracker, **Valve Major Roster-Lock** (2M vor Major) & **Franchise Player Klausel** (`grandSlamAndCareerProEngine.ts` & `ContractsTab`); **Pistol-Runden R1/R13**, **Save AWP**-Option & **Runden-Timeline** (`MatchRoom` & `FaceitTab`); **Turnier-Ermüdung** + Skip C-Tier (`CompsTab`) & **Team Map-Scrim**; **Namentliche HLTV-MVP-Medaillen** in Vitrine & PNG-Karte (`Hard`/`Coach` weiter gesperrt), Bundle `< 400 KiB` (`355.81 kB` / `347.47 KiB`), Revision `2026-12-25-r55`.

@@ -417,14 +417,28 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         {(() => {
           const cab = buildTrophyCabinetSummary(state);
           const eraCmp = getEraLegendsComparison(state);
+          const mvpMedals = state.namedMvpMedals ?? [];
           return (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
-              <span className="tag tag-gold">🏆 {cab.majors} Majors</span>
-              <span className="tag">🥇 {cab.sTier} S-Tier</span>
-              <span className="tag">⭐ {cab.mvps} MVPs</span>
-              <span className="tag">🧠 {cab.coachAwards} Coach Awards</span>
-              <span className="tag">🪙 {cab.pickemCoins} Pick&apos;Em Coins</span>
-              <span className={`tag ${eraCmp.beatsTop1 ? "tag-ok" : ""}`}>⚔️ vs {eraCmp.top1Name}: {eraCmp.playerRating.toFixed(2)} / {eraCmp.top1Rating.toFixed(2)} R</span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+                <span className="tag tag-gold">🏆 {cab.majors} Majors</span>
+                {cab.grandSlamWins > 0 && <span className="tag tag-gold">💎 {cab.grandSlamWins} Grand Slam ($1M)</span>}
+                <span className="tag">🥇 {cab.sTier} S-Tier</span>
+                <span className="tag">⭐ {cab.mvps} MVPs</span>
+                <span className="tag">🧠 {cab.coachAwards} Coach Awards</span>
+                <span className="tag">🪙 {cab.pickemCoins} Pick&apos;Em Coins</span>
+                {state.franchiseTeam && <span className="tag tag-ok">🛡️ Franchise: {state.franchiseTeam}</span>}
+                <span className={`tag ${eraCmp.beatsTop1 ? "tag-ok" : ""}`}>⚔️ vs {eraCmp.top1Name}: {eraCmp.playerRating.toFixed(2)} / {eraCmp.top1Rating.toFixed(2)} R</span>
+              </div>
+              {mvpMedals.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 11 }}>
+                  {mvpMedals.slice(0, 8).map((m) => (
+                    <span key={`${m.year}-${m.eventName}`} className="tag tag-gold">
+                      ⭐ MVP {m.eventName} ({m.year}) • {m.rating.toFixed(2)} R
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })()}

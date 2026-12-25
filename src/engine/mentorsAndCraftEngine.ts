@@ -1,6 +1,7 @@
 import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getTeamRosterForYear } from "../data/rostersByEra";
 import { generateTeammates } from "./gameLogic";
+import { applyRosterLockOnTransfer } from "./grandSlamAndCareerProEngine";
 import { computeBuyoutClause } from "./proCareerEngine";
 import { getMonthKey } from "./socialEngine";
 import { clamp, formatMoney, getCareerRating, rand } from "./utils";
@@ -121,15 +122,17 @@ export function respondIncomingOffer(state: PlayerState, accept: boolean): { ok:
     teammates
   };
 
+  const signed: PlayerState = {
+    ...state,
+    academy: null,
+    ownTeam: null,
+    franchiseTeam: state.franchiseTeam === offer.teamName ? state.franchiseTeam : undefined,
+    incomingOffer: null,
+    contract: newContract
+  };
   return {
     ok: true,
-    next: {
-      ...state,
-      academy: null,
-      ownTeam: null,
-      incomingOffer: null,
-      contract: newContract
-    }
+    next: applyRosterLockOnTransfer(signed).next
   };
 }
 

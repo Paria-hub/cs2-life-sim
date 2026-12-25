@@ -6,7 +6,7 @@ import { appendSocialPosts } from "./socialFeedEngine";
  */
 export const LOSS_BONUS_LADDER = [1400, 1900, 2400, 2900, 3400] as const;
 
-export type BuyType = "full" | "force" | "eco";
+export type BuyType = "full" | "force" | "eco" | "save";
 
 export function getLossBonusAmount(lossStreak: number): number {
   const idx = Math.max(0, Math.min(LOSS_BONUS_LADDER.length - 1, Math.floor(lossStreak)));
@@ -16,6 +16,7 @@ export function getLossBonusAmount(lossStreak: number): number {
 export function getBuyTypeWinBonus(buyType: BuyType): number {
   if (buyType === "full") return 5;
   if (buyType === "force") return 1;
+  if (buyType === "save") return -10;
   return -7;
 }
 
@@ -25,10 +26,11 @@ export function computeNextTeamCash(
   wonRound: boolean,
   nextLossStreak: number
 ): number {
-  const spend = buyType === "full" ? 3900 : buyType === "force" ? 2100 : 200;
+  const spend = buyType === "full" ? 3900 : buyType === "force" ? 2100 : buyType === "save" ? 400 : 200;
   const remaining = Math.max(0, currentCash - spend);
   const reward = wonRound ? 3250 : getLossBonusAmount(nextLossStreak);
-  return Math.min(16000, remaining + reward);
+  const savedWeaponBonus = buyType === "save" && !wonRound ? 2100 : 0;
+  return Math.min(16000, remaining + reward + savedWeaponBonus);
 }
 
 /**

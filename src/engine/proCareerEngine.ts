@@ -4,6 +4,7 @@ import { getTeamRosterForYear } from "../data/rostersByEra";
 import { getMonthKey } from "./socialEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
 import { calcPlayerHype, clamp, formatMoney, getCareerRating, rand } from "./utils";
+import { applyRosterLockOnTransfer } from "./grandSlamAndCareerProEngine";
 import { ensureWorldState } from "./worldSim";
 import type {
   BrandSponsorContract,
@@ -151,8 +152,16 @@ export function checkMidSeasonBuyoutAndBench(state: PlayerState): {
     }
   }
 
+  const moved = money !== state.money;
+  const baseOut: PlayerState = {
+    ...state,
+    franchiseTeam: moved ? undefined : state.franchiseTeam,
+    money,
+    totalEarned,
+    contract: nextContract
+  };
   return {
-    next: { ...state, money, totalEarned, contract: nextContract },
+    next: moved ? applyRosterLockOnTransfer(baseOut).next : baseOut,
     events
   };
 }
@@ -607,9 +616,22 @@ export function downloadHltvCareerCardPng(state: PlayerState): boolean {
     ctx.font = "bold 20px monospace";
     ctx.fillText(`BANNED: ${state.banType}`, 36, 422);
   } else {
+    const topMvp = state.namedMvpMedals?.[0];
+    const extraLine = [
+      (state.grandSlamWins ?? 0) > 0 ? `GRAND SLAM x${state.grandSlamWins}` : "",
+      state.franchiseTeam ? `FRANCHISE: ${state.franchiseTeam}` : "",
+      topMvp ? `MVP ${topMvp.eventName} (${topMvp.year})` : ""
+    ]
+      .filter(Boolean)
+      .join(" • ");
+    if (extraLine) {
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 13px monospace";
+      ctx.fillText(extraLine.slice(0, 74), 36, 402);
+    }
     ctx.fillStyle = "#22c55e";
     ctx.font = "bold 16px monospace";
-    ctx.fillText("VERIFIED CAREER • paria-hub.github.io/cs2-life-sim", 36, 422);
+    ctx.fillText("VERIFIED CAREER • paria-hub.github.io/cs2-life-sim", 36, 426);
   }
 
   const link = document.createElement("a");

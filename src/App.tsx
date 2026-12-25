@@ -723,6 +723,7 @@ export function App() {
         eloHistory: nextHistory,
         newgenPool: nextNewgens,
         languageBarrierMonths: nextBarrier,
+        seasonFatigue: Math.max(0, (nextWithHistory.seasonFatigue ?? 0) - 10),
         ap: finalAp,
         injuryMonthsLeft: finalInjury,
         ended: nextWithHistory.suspicion >= 100 ? true : afterChallenge.ended,

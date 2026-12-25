@@ -656,17 +656,21 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           })()}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
-          {computeMapPoolWinrates(state).map((mp) => (
-            <div key={mp.map} style={{ padding: "6px 8px", borderRadius: 6, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
-                <strong>{mp.map}</strong>
-                <span>{mp.total > 0 ? `${mp.winrate}%` : "—"}</span>
+          {computeMapPoolWinrates(state).map((mp) => {
+            const scrim = state.mapPool?.[mp.map] ?? 42;
+            const fillPct = mp.total > 0 ? mp.winrate : scrim;
+            return (
+              <div key={mp.map} style={{ padding: "6px 8px", borderRadius: 6, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
+                  <strong>{mp.map}</strong>
+                  <span>{mp.total > 0 ? `${mp.winrate}% • S:${scrim}%` : `S:${scrim}%`}</span>
+                </div>
+                <div style={{ height: 4, borderRadius: 99, background: "rgba(255,255,255,0.08)", marginTop: 4, overflow: "hidden" }}>
+                  <div style={{ width: `${fillPct}%`, height: "100%", background: fillPct >= 55 ? "var(--green)" : "var(--gold)" }} />
+                </div>
               </div>
-              <div style={{ height: 4, borderRadius: 99, background: "rgba(255,255,255,0.08)", marginTop: 4, overflow: "hidden" }}>
-                <div style={{ width: `${mp.winrate}%`, height: "100%", background: mp.winrate >= 55 ? "var(--green)" : "var(--gold)" }} />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

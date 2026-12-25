@@ -18,6 +18,7 @@ import {
 import { playOpenQualifierMatch, runMajorMediaDay } from "../../engine/rmrAndInvestmentsEngine";
 import { inferRegionFromOrigin, playRegionalEvent, REGION_LABELS, REGIONAL_EVENTS, transferCompetitiveRegion } from "../../engine/regionalAndNewgenEngine";
 import { playAllStarShowmatch } from "../../engine/mentorsAndCraftEngine";
+import { adjustSeasonFatigue, skipMinorEventForRecovery } from "../../engine/grandSlamAndCareerProEngine";
 import { playCsfx } from "../../engine/sound";
 import type { PlayerState } from "../../types/game";
 
@@ -138,8 +139,11 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         form: clamp(state.stats.form + (travel === "comfort" ? 4 : 0))
       }
     };
-    const withRivalry = recordRivalryResult(baseAfterLan, lan.name, won);
-    onUpdate(withRivalry, won ? `🏆 Victoire LAN ${lan.name} (${lan.city}) (+${formatMoney(gain)})` : `LAN ${lan.name} (${lan.city}) terminée (${formatMoney(gain)})`);
+    const nextLanState = adjustSeasonFatigue(
+      recordRivalryResult(baseAfterLan, lan.name, won),
+      travel === "comfort" ? 10 : 16
+    );
+    onUpdate(nextLanState, won ? `🏆 Victoire LAN ${lan.name} (${lan.city}) (+${formatMoney(gain)})` : `LAN ${lan.name} (${lan.city}) terminée (${formatMoney(gain)})`);
     notify(won ? `🏆 Champion LAN : ${lan.name} !` : `Éliminé de ${lan.name}`);
   };
 
@@ -160,6 +164,25 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span className="tag tag-ok">PRAC : {state.pracLevel}%</span>
+          <span className="tag tag-gold" title="Gagne 4 Big Events/Majors sur 10 pour $200,000 bonus joueur ($1M Grand Slam)">
+            🏆 Grand Slam {(state.grandSlamProgress ?? []).filter((g) => g.won).length}/4{(state.grandSlamWins ?? 0) > 0 ? ` (${state.grandSlamWins}×)` : ""}
+          </span>
+          <span className={`tag ${(state.seasonFatigue ?? 0) >= 60 ? "tag-ko" : ""}`}>
+            🩺 Fatigue {state.seasonFatigue ?? 0}%
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={state.ap < 1 || (state.seasonFatigue ?? 0) <= 0}
+            onClick={() => {
+              const res = skipMinorEventForRecovery(state);
+              if (!res.ok) { notify(res.msg); return; }
+              onUpdate(res.next, res.msg);
+              notify(res.msg);
+            }}
+          >
+            🧘 Skip C-Tier (-25% Fatigue)
+          </button>
           {activeCoach && <span className="tag tag-gold">🧠 {activeCoach.name} (+{activeCoach.winBonus}% win)</span>}
           <select className="select" value={travel} onChange={(e) => setTravel(e.target.value as "eco" | "comfort")}>
             <option value="eco">{pickLang(lang, { fr: "Voyage LAN : Éco", en: "LAN Travel: Eco", es: "Viaje LAN: Eco", pt: "Viagem LAN: Eco", ru: "Поездка LAN: Эко" })}</option>

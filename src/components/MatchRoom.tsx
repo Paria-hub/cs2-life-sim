@@ -8,10 +8,13 @@ import { getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardenin
 import {
   applyHeadlessVetoBan,
   createHeadlessMatchState,
+  isPistolWindowAvailable,
   resolveHeadlessMatchRound,
+  resolveHeadlessPistolRound,
   resolveIglCallBonus,
   simulateHeadlessMatchToEnd,
-  type HeadlessMatchState
+  type HeadlessMatchState,
+  type PistolStrategy
 } from "../engine/matchRoomEngine";
 import { stepSeededRng } from "../engine/seedRngEngine";
 import type { LangCode, MatchRecord, PlayerState } from "../types/game";
@@ -160,10 +163,12 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
     const timeoutBonus = timeoutRounds > 0 ? 6 : 0;
     if (timeoutRounds > 0) setTimeoutRounds((r) => Math.max(0, r - 1));
 
+    const safeBuyType: BuyType =
+      buyType === "save" && (hm.teamCash < 400 || hm.rounds.length === 0) ? "full" : buyType;
     const res = resolveHeadlessMatchRound(
       hm,
       state,
-      { bonus, label, buyType, cheatActive, context, timeoutBonus },
+      { bonus, label, buyType: safeBuyType, cheatActive, context, timeoutBonus },
       getRng()
     );
 
@@ -223,6 +228,19 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
   const shootTiming = () => {
     const hit = cursor >= zoneLeft && cursor <= zoneLeft + zoneWidth;
     playRound(hit ? 20 : -12, hit ? "🎯 Tir parfait !" : "😬 Tir manqué");
+  };
+
+  const playPistol = (strategy: PistolStrategy) => {
+    if (roundLockRef.current) return;
+    roundLockRef.current = true;
+    window.setTimeout(() => { roundLockRef.current = false; }, 120);
+    const res = resolveHeadlessPistolRound(hm, state, strategy, getRng());
+    setHm(res.next);
+    setLog((prev) => [res.log, ...prev].slice(0, 6));
+    if (res.finished) {
+      const f = res.finished;
+      queuePendingCompletion(f.record, f.eloDelta, f.record.won, f.rating, f.trace);
+    }
   };
 
   const quickSim = () => {
@@ -316,20 +334,44 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
       </div>
 
       {phase === "play" && (
-        <div className="row" style={{ marginBottom: 8, fontSize: 12, gap: 6, flexWrap: "wrap" }}>
-          <span>💰 ${teamCash} • Loss Bonus: ${getLossBonusAmount(lossStreak)}</span>
-          <div style={{ display: "flex", gap: 4 }}>
-            {(["full", "force", "eco"] as const).map((bt) => (
-              <button
-                key={bt}
-                type="button"
-                className={`btn btn-sm ${buyType === bt ? "btn-primary" : ""}`}
-                onClick={() => setBuyType(bt)}
-              >
-                {bt === "full" ? "Full Buy" : bt === "force" ? "Force" : "Eco"}
-              </button>
-            ))}
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
+          <div className="row" style={{ fontSize: 12, gap: 6, flexWrap: "wrap", marginBottom: 0 }}>
+            <span>💰 ${teamCash} • Loss Bonus: ${getLossBonusAmount(lossStreak)}</span>
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+              {(["full", "force", "eco", "save"] as const).map((bt) => {
+                const saveLocked = bt === "save" && (hm.teamCash < 400 || hm.rounds.length === 0);
+                return (
+                  <button
+                    key={bt}
+                    type="button"
+                    disabled={saveLocked}
+                    title={saveLocked ? "Requiert ≥ $400 et 1+ round joué pour conserver une arme" : undefined}
+                    className={`btn btn-sm ${buyType === bt && !saveLocked ? "btn-primary" : ""}`}
+                    onClick={() => setBuyType(bt)}
+                  >
+                    {bt === "full" ? "Full Buy" : bt === "force" ? "Force" : bt === "eco" ? "Eco" : "Save AWP"}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+          {(() => {
+            const pistolTag = isPistolWindowAvailable(hm);
+            if (!pistolTag) return null;
+            return (
+              <div className="row" style={{ marginBottom: 0, fontSize: 12, borderColor: "var(--gold)", background: "rgba(250,204,21,0.08)" }}>
+                <span>🔫 <strong>Pistol Round {pistolTag}</strong></span>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => playPistol("dualies_rush")}>
+                    ⚡ Dualies Rush
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={() => playPistol("usp_kevlar")}>
+                    🛡️ USP + Kevlar
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 

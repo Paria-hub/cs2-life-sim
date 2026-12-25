@@ -6,7 +6,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -122,6 +122,16 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
     migrate: (raw) => ({
       ...raw,
       schemaVersion: 2
+    })
+  },
+  {
+    fromVersion: 2,
+    toVersion: 3,
+    migrate: (raw) => ({
+      ...raw,
+      seasonFatigue: typeof raw.seasonFatigue === "number" ? raw.seasonFatigue : 0,
+      grandSlamWins: typeof raw.grandSlamWins === "number" ? raw.grandSlamWins : 0,
+      schemaVersion: 3
     })
   }
 ];
@@ -718,6 +728,33 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
     twitchPartnerMonthKey: typeof raw.twitchPartnerMonthKey === "string" ? raw.twitchPartnerMonthKey.slice(0, 10) : undefined,
     rngStep: typeof raw.rngStep === "number" ? safeInt(raw.rngStep, 0, 0, 1_000_000) : 0,
     schemaVersion: CURRENT_SCHEMA_VERSION,
+    grandSlamProgress: Array.isArray(raw.grandSlamProgress)
+      ? (raw.grandSlamProgress as unknown[])
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+          .slice(-10)
+          .map((g) => ({
+            year: safeInt(g.year, 2026, 2013, 2100),
+            month: safeInt(g.month, 0, 0, 11),
+            eventName: safeStr(g.eventName, "Big Event", 48),
+            teamName: safeStr(g.teamName, "Mix", 36),
+            won: typeof g.won === "boolean" ? g.won : true
+          }))
+      : undefined,
+    grandSlamWins: typeof raw.grandSlamWins === "number" ? safeInt(raw.grandSlamWins, 0, 0, 50) : undefined,
+    namedMvpMedals: Array.isArray(raw.namedMvpMedals)
+      ? (raw.namedMvpMedals as unknown[])
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+          .slice(0, 40)
+          .map((m) => ({
+            year: safeInt(m.year, 2026, 2013, 2100),
+            eventName: safeStr(m.eventName, "Big Event", 48),
+            rating: safeNum(m.rating, 1.15, 0.5, 4.0)
+          }))
+      : undefined,
+    franchiseTeam: typeof raw.franchiseTeam === "string" ? raw.franchiseTeam.slice(0, 36) : undefined,
+    seasonFatigue: typeof raw.seasonFatigue === "number" ? safeInt(raw.seasonFatigue, 0, 0, 100) : undefined,
+    fatigueSkipMonthKey: typeof raw.fatigueSkipMonthKey === "string" ? raw.fatigueSkipMonthKey.slice(0, 10) : undefined,
+    majorRosterLockedUntil: typeof raw.majorRosterLockedUntil === "string" ? raw.majorRosterLockedUntil.slice(0, 48) : undefined,
     lastMatchTrace:
       raw.lastMatchTrace && typeof raw.lastMatchTrace === "object" && !Array.isArray(raw.lastMatchTrace)
         ? (() => {
@@ -735,7 +772,7 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
                 .map((r, i) => ({
                   roundIdx: safeInt(r.roundIdx, i + 1, 1, 100),
                   won: Boolean(r.won),
-                  buyType: (r.buyType === "force" || r.buyType === "eco" ? r.buyType : "full") as "full" | "force" | "eco",
+                  buyType: (r.buyType === "force" || r.buyType === "eco" || r.buyType === "save" ? r.buyType : "full") as "full" | "force" | "eco" | "save",
                   pct: safeInt(r.pct, 50, 0, 100),
                   us: safeInt(r.us, 0, 0, 60),
                   them: safeInt(r.them, 0, 0, 60),

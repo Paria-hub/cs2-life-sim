@@ -84,6 +84,15 @@ import { buildCareerStatsCsv, buildCareerStatsJson, claimDailyMission, computeMa
 import { appearOnPodcast, buildCareerCompareCode, parseCareerCompareCode, runHeadCoachPrep, signGearSponsor, tickGearSponsorMonthly } from "./coachGearPodcastEngine";
 import { claimCommunityBounty, simulatePlayoffBo3Series } from "./bountiesPickemAudioEngine";
 import { computeNextTeamCash, getLossBonusAmount, runPostMajorMercatoTransfer, unwrapCloudSaveEnvelope, wrapCloudSaveEnvelope } from "./matchEconAndHardeningEngine";
+import {
+  applyRosterLockOnTransfer,
+  awardNamedMvpMedal,
+  claimFranchisePlayerClause,
+  getMajorRosterLockStatus,
+  recordGrandSlamEventResult,
+  runTeamMapScrim,
+  skipMinorEventForRecovery
+} from "./grandSlamAndCareerProEngine";
 import { buildTrophyCabinetSummary, buyGamingHouseUpgrade, getIntegrityBadge, reviewOverwatchCase, tickGamingHouseUpgradesMonthly } from "./overwatchAndUpgradesEngine";
 import { computeAdvancedCareerMetrics, releaseOrgRosterMember, triggerEarlyContractExtension } from "./coachRosterMgmtEngine";
 import { activateVipFanClub, dropTeamMerchBatch, filterRecentMatches, tickVipFanClubMonthly } from "./merchAndFanClubEngine";
@@ -95,7 +104,9 @@ import { analyzeLastMatchReplay, claimTwitchPartnerPayout, getTotalGearBonusSumm
 import {
   applyHeadlessVetoBan,
   createHeadlessMatchState,
+  isPistolWindowAvailable,
   resolveHeadlessMatchRound,
+  resolveHeadlessPistolRound,
   simulateHeadlessMatchToEnd
 } from "./matchRoomEngine";
 import { createSeededRng, stepSeededRng } from "./seedRngEngine";
@@ -2054,5 +2065,100 @@ describe("QA Red-Team Regression Guards", () => {
     expect(deriveCareerPhase({ ...soakPlayer, ended: true })).toBe("retired");
     expect(deriveCareerPhase({ ...soakPlayer, ended: true, banType: "ESIC 322" })).toBe("banned");
     expect(versionManifest.revision).toBe(PATCH_REVISION);
+  });
+
+  it("supports Lot CR-CU: Grand Slam $1M (rolling 10-event purge), Valve Roster Lock blocking, Franchise Clause, Pistol R1/R13 close, Save AWP, Fatigue cooldown/Scrim & Named MVPs", () => {
+    // 1. Grand Slam rolling 10-event window purges older wins on losses
+    let gs = createNewCareer({ name: "GrandSlamQA", originId: "FR", role: "Entry", startYear: 2026, birthYear: 2005, difficulty: "normal", runSeed: "GS-77" });
+    expect(gs.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    gs = recordGrandSlamEventResult(gs, "IEM Katowice", "Team Vitality", true).next;
+    gs = recordGrandSlamEventResult(gs, "IEM Cologne", "Team Vitality", true).next;
+    for (let i = 0; i < 9; i++) {
+      gs = recordGrandSlamEventResult(gs, `Lost Event ${i}`, "Team Vitality", false).next;
+    }
+    // 9 losses pushed the first 2 wins out of the 10-event rolling window
+    const afterLosses = recordGrandSlamEventResult(gs, "ESL Pro League Finals", "Team Vitality", true);
+    expect(afterLosses.wonGrandSlam).toBe(false);
+
+    // 4 wins inside active window pays $200k
+    let freshSlam = createNewCareer({ name: "GrandSlamWin", originId: "FR", role: "Entry", startYear: 2026, birthYear: 2005, difficulty: "normal", runSeed: "GS-88" });
+    let lastWonSlam = false;
+    for (const ev of ["IEM Katowice", "ESL Pro League Finals", "IEM Cologne", "Budapest Major"]) {
+      const r = recordGrandSlamEventResult(freshSlam, ev, "Team Vitality", true);
+      freshSlam = r.next;
+      lastWonSlam = r.wonGrandSlam;
+    }
+    expect(lastWonSlam).toBe(true);
+    expect(freshSlam.grandSlamWins).toBe(1);
+    expect(freshSlam.money).toBeGreaterThanOrEqual(200_000);
+    expect(freshSlam.grandSlamProgress).toEqual([]);
+
+    // 2. Valve Major Roster Lock: Dec -> Feb next year + enforcement on startMajorBracket unless RMR qualified
+    expect(getMajorRosterLockStatus(2016, 11).locked).toBe(true); // Dec 2016 -> Jan 2017 ELEAGUE Atlanta Major (year + 1)
+    expect(getMajorRosterLockStatus(2014, 9).locked).toBe(true);
+    const lockedRes = applyRosterLockOnTransfer({ ...freshSlam, year: 2014, month: 9 });
+    expect(lockedRes.next.majorRosterLockedUntil).toBeDefined();
+    expect(startMajorBracket({ ...lockedRes.next, ap: 6, elo: 2200 }, "DreamHack Winter 2014").ok).toBe(false);
+    expect(
+      startMajorBracket({ ...lockedRes.next, ap: 6, elo: 2200, openQualifierState: { id: "oq1", halfYearKey: "2014-H2", wins: 3, losses: 0, qualified: true, eliminated: false } }, "DreamHack Winter 2014").ok
+    ).toBe(true);
+
+    // 3. Franchise Player clause blocked when benched, succeeds when active
+    const proBase = {
+      ...freshSlam,
+      matchesPlayed: 20,
+      ratingSum: 25,
+      suspicion: 0,
+      contract: {
+        teamName: "Team Vitality", tier: 1 as const, country: "🇫🇷", salary: 2000, yearsTotal: 1,
+        monthsLeft: 6, monthsPlayed: 14, matchesInTeam: 8, trust: 75, benched: true,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 70,
+        majorsAtSign: 0, teammates: []
+      }
+    };
+    expect(claimFranchisePlayerClause(proBase).ok).toBe(false);
+    const withPro = { ...proBase, contract: { ...proBase.contract, benched: false } };
+    const franchise = claimFranchisePlayerClause(withPro);
+    expect(franchise.ok).toBe(true);
+    expect(franchise.next.franchiseTeam).toBe("Team Vitality");
+    expect(franchise.next.contract!.salary).toBe(Math.round(2000 * 1.12));
+
+    // 4. MatchRoom V2: Pistol R1 + Pistol R13 cleanly finishes match without overflowing roundsToWin
+    const rng = stepSeededRng("GS-77", 10);
+    let hm = createHeadlessMatchState(withPro, rng);
+    hm = { ...hm, phase: "play" };
+    expect(isPistolWindowAvailable(hm)).toBe("R1");
+    const pistolRes = resolveHeadlessPistolRound(hm, withPro, "dualies_rush", rng);
+    hm = pistolRes.next;
+    expect(hm.pistolR1Done).toBe(true);
+    expect(isPistolWindowAvailable(hm)).toBeNull();
+    const r13End = resolveHeadlessPistolRound({ ...hm, us: 12, them: 10, pistolR13Done: false }, withPro, "dualies_rush", () => 0.1);
+    expect(r13End.next.phase).toBe("interview");
+    expect(r13End.next.us).toBe(13);
+    expect(computeNextTeamCash(3000, "save", false, 1)).toBe(3000 - 400 + getLossBonusAmount(1) + 2100);
+
+    // 5. Fatigue 1x/month Skip cooldown & Map Scrim requires team
+    expect(runTeamMapScrim({ ...createNewCareer({ name: "Solo", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" }), ap: 6 }, "Mirage").ok).toBe(false);
+    const fatigued = { ...franchise.next, seasonFatigue: 55, ap: 6 };
+    const recovered = skipMinorEventForRecovery(fatigued);
+    expect(recovered.ok).toBe(true);
+    expect(recovered.next.seasonFatigue).toBe(30);
+    expect(skipMinorEventForRecovery(recovered.next).ok).toBe(false);
+    const scrimmed = runTeamMapScrim({ ...recovered.next, ap: 5 }, "Mirage");
+    expect(scrimmed.ok).toBe(true);
+    expect(scrimmed.next.mapPool?.Mirage).toBeGreaterThan(42);
+
+    // 6. Named MVP Medals + Vitrine + F5 round-trip
+    const withMedals = awardNamedMvpMedal(scrimmed.next, 2026, "IEM Cologne", 1.31);
+    const dedupMedals = awardNamedMvpMedal(withMedals, 2026, "IEM Cologne", 1.31);
+    expect(dedupMedals.namedMvpMedals).toHaveLength(1);
+    expect(buildTrophyCabinetSummary(dedupMedals).namedMvpCount).toBe(1);
+    saveToSlot(3, dedupMedals);
+    const restored = loadFromSlot(3)!;
+    expect(restored.grandSlamWins).toBe(1);
+    expect(restored.franchiseTeam).toBe("Team Vitality");
+    expect(restored.namedMvpMedals?.[0]?.eventName).toBe("IEM Cologne");
+    expect(restored.seasonFatigue).toBe(30);
+    expect(restored.fatigueSkipMonthKey).toBeDefined();
   });
 });

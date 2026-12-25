@@ -144,7 +144,9 @@ export function createNewCareer(opts: {
     ended: false,
     countedInGlobalStats: isTelemetryEnabled(),
     runSeed: opts.runSeed ?? `CS2-${opts.startYear}-${normalizedRole}-${cleanedName.toUpperCase().slice(0, 6)}`,
-    rngStep: 0
+    rngStep: 0,
+    schemaVersion: 3,
+    seasonFatigue: 0
   };
 }
 

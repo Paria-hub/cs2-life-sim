@@ -47,10 +47,16 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
       await banBtn.click();
     }
     await page.getByRole("button", { name: /CT \(!stay\)/i }).click();
+    await expect(page.getByRole("button", { name: "Save AWP", exact: true })).toBeDisabled();
+    const pistolR1Btn = page.getByRole("button", { name: /Dualies Rush/i }).first();
+    await expect(pistolR1Btn).toBeVisible();
+    await pistolR1Btn.click();
     const arenaBtn = page.getByRole("button", { name: /Arena (ON|OFF)/i }).first();
     await expect(arenaBtn).toBeVisible();
     await arenaBtn.click();
     await expect(page.getByRole("button", { name: /Arena OFF/i })).toBeVisible();
+    await page.getByRole("button", { name: "Save AWP", exact: true }).click();
+    await page.getByRole("button", { name: /Play Safe|Jouer safe/i }).first().click();
     await page.getByRole("button", { name: "Force", exact: true }).click();
     await page.getByRole("button", { name: /Simuler la fin|Sim to End/i }).first().click();
     await page.getByRole("button", { name: /Humble/i }).first().click();
@@ -66,14 +72,16 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
       lastMatchTrace?: { map: string; finalScore: string };
     };
     expect(parsed.matchesPlayed).toBeGreaterThanOrEqual(1);
-    expect(parsed.schemaVersion).toBe(2);
+    expect(parsed.schemaVersion).toBe(3);
     expect(parsed.workshopProgress?.aim_botz).toBe(5);
     expect(parsed.lastMatchTrace?.finalScore).toMatch(/^\d+-\d+$/);
 
-    // 7. Load Slot 1 & verify HLTV CSV download + non-empty CSV payload
+    // 7. Load Slot 1 & verify FACEIT Timeline + HLTV CSV download
     const loadBtn = page.getByRole("button", { name: /^LOAD$|^CHARGER$|^CARGAR$|^CARREGAR$|^ЗАГРУЗИТЬ$/i }).first();
     await expect(loadBtn).toBeVisible();
     await loadBtn.click();
+    await page.getByRole("tab", { name: /FACEIT/i }).first().click();
+    await expect(page.getByText(/Timeline Match/i)).toBeVisible();
     await page.getByRole("tab", { name: /HLTV/i }).first().click();
     const [download] = await Promise.all([
       page.waitForEvent("download"),

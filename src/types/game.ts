@@ -334,6 +334,13 @@ export interface PlayerState {
   twitchPartnerMonthKey?: string;
   rngStep?: number;
   schemaVersion?: number;
+  grandSlamProgress?: Array<{ year: number; month: number; eventName: string; teamName: string; won: boolean }>;
+  grandSlamWins?: number;
+  namedMvpMedals?: Array<{ year: number; eventName: string; rating: number }>;
+  franchiseTeam?: string;
+  seasonFatigue?: number;
+  fatigueSkipMonthKey?: string;
+  majorRosterLockedUntil?: string;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";
@@ -344,7 +351,7 @@ export interface PlayerState {
     rounds: Array<{
       roundIdx: number;
       won: boolean;
-      buyType: "full" | "force" | "eco";
+      buyType: "full" | "force" | "eco" | "save";
       pct: number;
       us: number;
       them: number;

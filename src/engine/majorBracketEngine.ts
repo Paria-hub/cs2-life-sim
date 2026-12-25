@@ -1,5 +1,6 @@
 import { getEraTeams } from "../data/gameData";
 import { getMatchRulesForDate } from "../data/mapPoolsByEra";
+import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "./grandSlamAndCareerProEngine";
 import { grantMajorSticker } from "./proCareerEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { clamp, getCareerRating } from "./utils";
@@ -33,6 +34,13 @@ export function startMajorBracket(state: PlayerState, majorName: string): { ok: 
   }
   if (!state.contract && !(state.ownTeam && state.ownTeam.tier > 0) && state.elo < 1800) {
     return { ok: false, next: state, reason: "Équipe Pro/Org ou 1800+ Elo requis pour le Major Bracket." };
+  }
+  if (state.majorRosterLockedUntil && !state.openQualifierState?.qualified) {
+    return {
+      ok: false,
+      next: state,
+      reason: `⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}) : gagne d'abord l'Open Qualifier / RMR !`
+    };
   }
   if (state.ap < 1) return { ok: false, next: state, reason: "1 AP requis pour entrer dans le Major." };
 
@@ -182,6 +190,13 @@ export function playNextMajorBracketMatch(
 
   if (stage === "done") {
     nextState = grantMajorSticker(nextState, br.majorName, champion);
+    nextState = adjustSeasonFatigue(nextState, 16);
+    if (mvpEarned) {
+      nextState = awardNamedMvpMedal(nextState, state.year, br.majorName, avgTournamentRating);
+    }
+    const teamLabel = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
+    nextState = recordGrandSlamEventResult(nextState, br.majorName, teamLabel, champion).next;
+    nextState = { ...nextState, majorRosterLockedUntil: undefined };
   }
 
   return { ok: true, next: nextState, match };

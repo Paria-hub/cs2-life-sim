@@ -16,6 +16,7 @@ import { draftNewgenIntoOrg, generateNewgensForYear, inferRegionFromOrigin } fro
 import { startLiveCoachBo3, stepLiveCoachBo3 } from "../../engine/coachLiveAndGearEngine";
 import { buyGamingHouseUpgrade, GAMING_HOUSE_UPGRADES } from "../../engine/overwatchAndUpgradesEngine";
 import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
+import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "../../engine/grandSlamAndCareerProEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { CoachProposal, OrgLedgerEntry, PlayerState } from "../../types/game";
 import { TeamLogo } from "../TeamLogo";
@@ -67,6 +68,10 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const handleAcceptProposal = (prop: CoachProposal) => {
     if (state.ap <= 0) {
       notify("Plus d'AP disponible aujourd'hui (1 AP requis).");
+      return;
+    }
+    if (prop.tier === "MAJOR" && state.majorRosterLockedUntil && !state.openQualifierState?.qualified) {
+      notify(`⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}) : gagne d'abord l'Open Qualifier / RMR dans Compétitions !`);
       return;
     }
     const playerPays = !state.contract;
@@ -138,11 +143,27 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         form: clamp(state.stats.form + (won ? 4 : -1))
       }
     };
-    const finalNext = isMajor ? grantMajorSticker(baseNext, prop.eventName, wonMajor) : baseNext;
+    let finalNext = isMajor ? grantMajorSticker(baseNext, prop.eventName, wonMajor) : baseNext;
+    finalNext = adjustSeasonFatigue(finalNext, isSTier ? 15 : 8);
+    let extraTag = "";
+    if (wonMvp) {
+      const mvpR = Number((1.18 + Math.max(0, state.stats.aim - 55) * 0.004).toFixed(2));
+      finalNext = awardNamedMvpMedal(finalNext, state.year, prop.eventName, mvpR);
+      extraTag += ` • ⭐ MVP (${mvpR} R)`;
+    }
+    if (isSTier) {
+      const teamLabel = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
+      const gsRes = recordGrandSlamEventResult(finalNext, prop.eventName, teamLabel, wonSTier);
+      finalNext = gsRes.next;
+      if (gsRes.message) extraTag += ` • ${gsRes.message}`;
+      if (isMajor && wonMajor && finalNext.majorRosterLockedUntil) {
+        finalNext = { ...finalNext, majorRosterLockedUntil: undefined };
+      }
+    }
     onUpdate(
       finalNext,
       won
-        ? `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut)} perso, +${formatMoney(orgCut)} structure)`
+        ? `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut)} perso, +${formatMoney(orgCut)} structure)${extraTag}`
         : `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut)}).`
     );
     notify(won ? `🏆 Victoire : ${prop.eventName} !` : `Éliminé de ${prop.eventName}.`);

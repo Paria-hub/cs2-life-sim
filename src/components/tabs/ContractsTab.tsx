@@ -28,6 +28,7 @@ import { PRESET_STRATS, trainStratbookEntry } from "../../engine/tacticsAndMedia
 import { resolveLockerDrama } from "../../engine/coachLiveAndGearEngine";
 import { respondIncomingOffer } from "../../engine/mentorsAndCraftEngine";
 import { triggerEarlyContractExtension } from "../../engine/coachRosterMgmtEngine";
+import { applyRosterLockOnTransfer, claimFranchisePlayerClause, getMajorRosterLockStatus, runTeamMapScrim } from "../../engine/grandSlamAndCareerProEngine";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -253,19 +254,22 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       state.majorsWon
     );
     const betrayalDm = isBetrayal ? buildBetrayalDM(state.ownTeam!, team.name) : null;
+    const baseSigned: PlayerState = {
+      ...state,
+      academy: null,
+      ownTeam: isBetrayal ? null : state.ownTeam,
+      franchiseTeam: state.franchiseTeam === team.name ? state.franchiseTeam : undefined,
+      contract: newContract,
+      worldState: nextWorld,
+      displacedPros: nextDisplacedPros,
+      betrayedTeams: nextBetrayedTeams,
+      loyaltyScore: isBetrayal ? clamp((state.loyaltyScore ?? 100) - 20, 0, 100) : (state.loyaltyScore ?? 100),
+      rivalDMs: betrayalDm ? [betrayalDm, newDM, ...state.rivalDMs] : [newDM, ...state.rivalDMs]
+    };
+    const lockRes = applyRosterLockOnTransfer(baseSigned);
 
     onUpdate(
-      {
-        ...state,
-        academy: null,
-        ownTeam: isBetrayal ? null : state.ownTeam,
-        contract: newContract,
-        worldState: nextWorld,
-        displacedPros: nextDisplacedPros,
-        betrayedTeams: nextBetrayedTeams,
-        loyaltyScore: isBetrayal ? clamp((state.loyaltyScore ?? 100) - 20, 0, 100) : (state.loyaltyScore ?? 100),
-        rivalDMs: betrayalDm ? [betrayalDm, newDM, ...state.rivalDMs] : [newDM, ...state.rivalDMs]
-      },
+      lockRes.next,
       `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
         isBetrayal ? ` — TRAHISON de ${state.ownTeam!.name} (-20 Loyauté, rivalité Nemesis activée !)` : ""
       }${
@@ -274,7 +278,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           : isReplacing5Star
             ? ` — Tu remplaces la légende ${rivalName} (${formatStars(rivalStars)}) !`
             : ""
-      }`
+      }${lockRes.log ? ` • ${lockRes.log}` : ""}`
     );
     notify(
       isReplacing5Star
@@ -319,7 +323,16 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <h3 style={{ margin: 0 }}>{contract.country} {contract.teamName}</h3>
                   <span className="tag">Tier {contract.tier}</span>
                   {contract.isTop5 && <span className="tag tag-gold">TOP 5 MONDIAL</span>}
+                  {state.franchiseTeam === contract.teamName && <span className="tag tag-ok">⭐ FRANCHISE</span>}
                   {contract.benched && <span className="tag tag-ko">BANC</span>}
+                  {(() => {
+                    const lk = getMajorRosterLockStatus(state.year, state.month);
+                    return lk.locked ? (
+                      <span className="tag tag-ko" title={`Transfert tardif avant ${lk.upcomingMajorName} = perte slot direct (RMR requis)`}>
+                        ⚠️ Roster Lock ({lk.upcomingMajorName})
+                      </span>
+                    ) : null;
+                  })()}
                 </div>
                 <div className="muted">
                   Salaire : <strong>{formatMoney(contract.salary)}/mois</strong> • Restant : <strong>{formatDuration(contract.monthsLeft)}</strong> ({contract.yearsTotal} an{contract.yearsTotal > 1 ? "s" : ""}) • Joué : <strong>{contract.monthsPlayed} mois</strong>
@@ -450,6 +463,20 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               ✍️ Prolonger +12m (+15%)
             </button>
             <button
+              type="button"
+              className="btn btn-sm"
+              disabled={state.franchiseTeam === contract.teamName}
+              onClick={() => {
+                const res = claimFranchisePlayerClause(state);
+                if (!res.ok) { notify(res.msg); return; }
+                onUpdate(res.next, res.msg);
+                notify(res.msg);
+              }}
+              title="Nécessite Rating ≥ 1.12, 5+ matchs & Suspicion < 20%"
+            >
+              {state.franchiseTeam === contract.teamName ? "⭐ Franchise Player Actif" : "⭐ Clause Franchise (+$2,500)"}
+            </button>
+            <button
               className="btn btn-danger btn-sm"
               disabled={contract.monthsPlayed < 12}
               onClick={handleTradeRequest}
@@ -561,25 +588,41 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div className="stat-bar" style={{ margin: "6px 0 8px" }}>
                   <div className="stat-fill" style={{ width: `${mastery}%`, background: barColor }} />
                 </div>
-                <button
-                  className="btn btn-sm"
-                  disabled={state.ap < 1 || state.stats.energy < 8 || mastery >= 100}
-                  onClick={() => {
-                    const nextMastery = clamp(mastery + 8);
-                    onUpdate(
-                      {
-                        ...state,
-                        ap: state.ap - 1,
-                        mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
-                        stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
-                      },
-                      `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%, -1 AP)`
-                    );
-                    notify(`Maîtrise ${m} : ${nextMastery}% (+1 Sense) !`);
-                  }}
-                >
-                  {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-1 AP, -8 ⚡)"}
-                </button>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button
+                    className="btn btn-sm"
+                    disabled={state.ap < 1 || state.stats.energy < 8 || mastery >= 100}
+                    onClick={() => {
+                      const nextMastery = clamp(mastery + 8);
+                      onUpdate(
+                        {
+                          ...state,
+                          ap: state.ap - 1,
+                          mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
+                          stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
+                        },
+                        `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%, -1 AP)`
+                      );
+                      notify(`Maîtrise ${m} : ${nextMastery}% (+1 Sense) !`);
+                    }}
+                  >
+                    {mastery >= 100 ? "✓ Maîtrisée" : "Pratiquer (-1 AP, -8 ⚡)"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={(!state.contract && !state.academy && !state.ownTeam) || state.ap < 1 || state.stats.energy < 10 || mastery >= 100}
+                    title={!state.contract && !state.academy && !state.ownTeam ? "Équipe requise (Pro, Académie ou Équipe perso)" : undefined}
+                    onClick={() => {
+                      const res = runTeamMapScrim(state, m);
+                      if (!res.ok) { notify(res.msg); return; }
+                      onUpdate(res.next, res.msg);
+                      notify(res.msg);
+                    }}
+                  >
+                    🎯 Scrim Map (+10%)
+                  </button>
+                </div>
               </div>
             );
           })}

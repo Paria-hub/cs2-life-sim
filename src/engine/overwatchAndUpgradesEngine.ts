@@ -113,12 +113,16 @@ export function buildTrophyCabinetSummary(state: PlayerState): {
   mvps: number;
   coachAwards: number;
   pickemCoins: number;
+  grandSlamWins: number;
+  namedMvpCount: number;
 } {
   return {
     majors: state.majorsWon,
     sTier: state.sTierWins,
     mvps: state.mvps,
     coachAwards: state.coachAwards ?? 0,
-    pickemCoins: (state.pickemMedals ?? []).length
+    pickemCoins: (state.pickemMedals ?? []).length,
+    grandSlamWins: state.grandSlamWins ?? 0,
+    namedMvpCount: (state.namedMvpMedals ?? []).length
   };
 }

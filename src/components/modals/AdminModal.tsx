@@ -179,7 +179,7 @@ export function AdminModal({ state, adminAccessToken, adminUsername, onUpdate, n
                   <span className={`tag ${quota.isHighPressure ? "tag-ko" : ""}`}>
                     Slot: {kb} KB • Storage: {quota.usedKb} / {quota.budgetKb} KB ({quota.usagePct}%)
                   </span>
-                  <span className="tag">Schema v{state.schemaVersion ?? 2}</span>
+                  <span className="tag">Schema v{state.schemaVersion ?? 3}</span>
                   <span className="tag">FNV-1a: {chk}</span>
                   <span className="tag">PRNG #{state.rngStep ?? 0}</span>
                   <span className="tag">AP {state.ap}/{state.apMax} • Tilt {state.tiltLevel}% • Susp {state.suspicion}%</span>

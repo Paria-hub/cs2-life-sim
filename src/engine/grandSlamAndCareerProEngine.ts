@@ -1,0 +1,219 @@
+import { getFullYearEvents } from "../data/eventCalendar";
+import { MAPS } from "../data/gameData";
+import type { PlayerState } from "../types/game";
+import { clamp, getCareerRating } from "./utils";
+
+/**
+ * LOT CR — Official CS Grand Slam ($1,000,000 pool / $200,000 player share):
+ * Win 4 eligible Big Events / Majors inside a rolling window of 10 events.
+ */
+export function isGrandSlamEligibleEvent(eventName: string, category?: string): boolean {
+  if (category === "major" || category === "stier") return true;
+  return /major|katowice|cologne|pro league|epl|blast|eleague|masters|iEM|pgl/i.test(eventName);
+}
+
+export function recordGrandSlamEventResult(
+  state: PlayerState,
+  eventName: string,
+  teamName: string,
+  wonTitle: boolean
+): { next: PlayerState; wonGrandSlam: boolean; message?: string } {
+  const prev = state.grandSlamProgress ?? [];
+  // Rolling 10-event window records BOTH wins and losses so old titles age out after 10 events
+  const nextWindow = [
+    ...prev,
+    { year: state.year, month: state.month, eventName, teamName, won: wonTitle }
+  ].slice(-10);
+  const winsInWindow = nextWindow.filter((e) => e.won && e.teamName === teamName).length;
+
+  if (winsInWindow >= 4 && wonTitle) {
+    const payout = 200_000;
+    return {
+      next: {
+        ...state,
+        money: Math.round((state.money + payout) * 100) / 100,
+        totalEarned: Math.round((state.totalEarned + payout) * 100) / 100,
+        fans: state.fans + 18000,
+        grandSlamWins: (state.grandSlamWins ?? 0) + 1,
+        grandSlamProgress: [],
+        stats: { ...state.stats, rep: clamp(state.stats.rep + 8) }
+      },
+      wonGrandSlam: true,
+      message: `🏆💰 CS GRAND SLAM ($1M) REMPORTÉ avec ${teamName} ! (+$200,000 part joueur, +18k fans)`
+    };
+  }
+
+  return {
+    next: { ...state, grandSlamProgress: nextWindow },
+    wonGrandSlam: false,
+    message: wonTitle ? `🥇 Grand Slam : ${winsInWindow}/4 titres (${nextWindow.length}/10 events)` : undefined
+  };
+}
+
+/**
+ * LOT CR — Valve Major Roster Lock (within 2 months before an upcoming Major).
+ */
+export function getMajorRosterLockStatus(
+  year: number,
+  month: number
+): { locked: boolean; upcomingMajorName?: string; monthsUntil?: number } {
+  const eventsThisYear = getFullYearEvents(year);
+  const eventsNextYear = getFullYearEvents(year + 1);
+  const candidates = [
+    ...eventsThisYear.map((e) => ({ ...e, y: year })),
+    ...eventsNextYear.map((e) => ({ ...e, y: year + 1 }))
+  ].filter((e) => e.category === "major");
+
+  for (const ev of candidates) {
+    const diff = (ev.y - year) * 12 + (ev.month - month);
+    if (diff >= 0 && diff <= 2) {
+      return { locked: true, upcomingMajorName: ev.name, monthsUntil: diff };
+    }
+  }
+  return { locked: false };
+}
+
+export function applyRosterLockOnTransfer(
+  state: PlayerState
+): { next: PlayerState; log?: string } {
+  const lock = getMajorRosterLockStatus(state.year, state.month);
+  if (!lock.locked || !lock.upcomingMajorName) return { next: state };
+  return {
+    next: {
+      ...state,
+      majorRosterLockedUntil: lock.upcomingMajorName
+    },
+    log: `⚠️ Valve Roster Lock (${lock.upcomingMajorName}) : transfert tardif -> passage obligé par Open/RMR Qualifier !`
+  };
+}
+
+/**
+ * LOT CR — Franchise Player Contract Extension (+$2,500 bonus, +12% salary, +12 months).
+ */
+export function claimFranchisePlayerClause(
+  state: PlayerState
+): { ok: boolean; next: PlayerState; msg: string } {
+  const c = state.contract;
+  if (!c) return { ok: false, next: state, msg: "Aucun contrat pro actif." };
+  if (c.benched) return { ok: false, next: state, msg: "Indisponible tant que tu es sur le banc." };
+  if (state.franchiseTeam === c.teamName) {
+    return { ok: false, next: state, msg: `Déjà Franchise Player chez ${c.teamName}.` };
+  }
+  const rating = getCareerRating(state);
+  if (rating < 1.12 || c.matchesInTeam < 5 || state.suspicion >= 20) {
+    return {
+      ok: false,
+      next: state,
+      msg: "Requis : Rating ≥ 1.12, 5+ matchs dans l'équipe et Suspicion < 20%."
+    };
+  }
+  const bonus = 2500;
+  const newSalary = Math.round(c.salary * 1.12);
+  return {
+    ok: true,
+    next: {
+      ...state,
+      money: Math.round((state.money + bonus) * 100) / 100,
+      totalEarned: Math.round((state.totalEarned + bonus) * 100) / 100,
+      franchiseTeam: c.teamName,
+      stats: { ...state.stats, rep: clamp(state.stats.rep + 4) },
+      contract: {
+        ...c,
+        salary: newSalary,
+        monthsLeft: c.monthsLeft + 12,
+        yearsTotal: c.yearsTotal + 1,
+        trust: clamp(c.trust + 5, 0, 100)
+      }
+    },
+    msg: `⭐ Statut Franchise Player chez ${c.teamName} ! (+$2,500 prime, +12% salaire, +12 mois)`
+  };
+}
+
+/**
+ * LOT CT — Travel Fatigue & Strategic Event Skip + Map-Targeted Team Scrim.
+ */
+export function adjustSeasonFatigue(state: PlayerState, delta: number): PlayerState {
+  return {
+    ...state,
+    seasonFatigue: clamp((state.seasonFatigue ?? 0) + delta, 0, 100)
+  };
+}
+
+export function skipMinorEventForRecovery(
+  state: PlayerState
+): { ok: boolean; next: PlayerState; msg: string } {
+  const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  if (state.fatigueSkipMonthKey === mk) {
+    return { ok: false, next: state, msg: "Repos de tournée déjà effectué ce mois-ci." };
+  }
+  const fatigue = state.seasonFatigue ?? 0;
+  if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis." };
+  if (fatigue <= 0) return { ok: false, next: state, msg: "Fatigue de tournée déjà à 0%." };
+  const nextFatigue = Math.max(0, fatigue - 25);
+  return {
+    ok: true,
+    next: {
+      ...state,
+      ap: state.ap - 1,
+      seasonFatigue: nextFatigue,
+      fatigueSkipMonthKey: mk,
+      stats: {
+        ...state.stats,
+        energy: clamp(state.stats.energy + 8),
+        mental: clamp(state.stats.mental + 3)
+      }
+    },
+    msg: `🧘 Tournoi mineur skippé : Fatigue ${fatigue}% → ${nextFatigue}% (+8 ⚡, +3 Mental)`
+  };
+}
+
+export function runTeamMapScrim(
+  state: PlayerState,
+  mapName: string
+): { ok: boolean; next: PlayerState; msg: string } {
+  if (!state.contract && !state.academy && !state.ownTeam) {
+    return { ok: false, next: state, msg: "Requis : contrat pro, académie ou équipe perso pour un Scrim." };
+  }
+  if (!MAPS.includes(mapName as typeof MAPS[number])) {
+    return { ok: false, next: state, msg: "Map non reconnue." };
+  }
+  if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis." };
+  if (state.stats.energy < 10) return { ok: false, next: state, msg: "10% Énergie requise." };
+  const cur = state.mapPool?.[mapName] ?? 42;
+  if (cur >= 100) return { ok: false, next: state, msg: `${mapName} est déjà maîtrisée à 100%.` };
+  const nextVal = clamp(cur + 10);
+  return {
+    ok: true,
+    next: {
+      ...state,
+      ap: state.ap - 1,
+      mapPool: { ...(state.mapPool ?? {}), [mapName]: nextVal },
+      pracLevel: clamp(state.pracLevel + 4),
+      stats: {
+        ...state.stats,
+        energy: clamp(state.stats.energy - 10),
+        sense: clamp(state.stats.sense + 1)
+      }
+    },
+    msg: `🎯 Team Scrim ${mapName} : ${cur}% → ${nextVal}% (+4% PRAC, +1 Sense)`
+  };
+}
+
+/**
+ * LOT CU — Named HLTV MVP Medal Award (era-safe, zero duplicates).
+ */
+export function awardNamedMvpMedal(
+  state: PlayerState,
+  year: number,
+  eventName: string,
+  rating: number
+): PlayerState {
+  const prev = state.namedMvpMedals ?? [];
+  if (prev.some((m) => m.year === year && m.eventName === eventName)) {
+    return state;
+  }
+  return {
+    ...state,
+    namedMvpMedals: [{ year, eventName, rating: Number(rating.toFixed(2)) }, ...prev].slice(0, 40)
+  };
+}

@@ -21,7 +21,7 @@
 
 ## 2. Техническая архитектура, TypeScript и PWA
 
-Стек: **Vite + React 18 + строгий TypeScript** (`75` тестов Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Стек: **Vite + React 18 + строгий TypeScript** (`76` тестов Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Строгий TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — все ✅ включены.
 - **Установка PWA (Android / iOS / ПК)**: `manifest.webmanifest`, иконки PNG `192×192` и `512×512`, Service Worker (`public/sw.js`) для оффлайн-игры, кнопка `📲 Установить` и адаптивная мобильная вёрстка (`≤ 640px`, `safe-area-inset-*`).
@@ -33,7 +33,7 @@
 1. **Создатель и 4 слота**: 8 эпох (`2013–2027+`), 6 регионов, 6 ролей (включая секретного `Coach`), защита рероллов от F5.
 2. **Соревнования**: `Match Room 5v5` (Veto, Knife, 48 сценариев Роль × Карта, система честности), `FACEIT`, `ESEA`, `LAN / Cups`, `Структура` и `Академии`.
 3. **Сцена HLTV и Медиа**: Топ-32 по годам + декабрьский архив HLTV, `480/480` реальных составов, `Major Pick'Em`, `HLTV Awards`, `𝕏 Pulse`, `YT / Twitch`, `Кейсы`, `Чёрный рынок` и `Зал славы`.
-4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`75/75` PASS) + автодеплой на GitHub Pages.
+4. **6 языков и QA**: Полная поддержка **`FR / EN / ES / PT / RU / DE`** проверена Vitest QA Gate (`76/76` PASS) + автодеплой на GitHub Pages.
 
 
 ---
@@ -54,3 +54,4 @@
 - **Лоты CF–CI (v0.0.1+ QA Senior Hardening):** Детерминированный ГСЧ Mulberry32 (`seedRngEngine.ts`), полное сохранение F5 всех полей `v0.0.1+` в `saveManager.ts`, Фаззинг-тест (200 итераций) и CI GitHub Actions с Playwright E2E.
 - **Лоты CJ–CM (v0.0.1+ Senior Architect & QA Уровень 2):** Внедрение зависимостей детерминированного ГСЧ (`runSeed` + `rngStep`) в `gameLogic.ts`, `majorBracketEngine.ts`, `coachLiveAndGearEngine.ts` и `MatchRoom.tsx`; явная FSM `CareerLifecyclePhase` + `stateInvariantsGuard.ts` (фаззинг 1000 шагов); Playwright E2E Уровень 2 (`desktop-1280` + моб., `full-career-qa.spec.ts`); code-splitting `i18n-pack` (`400.73 kB` / `391.33 KiB`); панель QA Diagnostics в `AdminModal.tsx` и ревизия `2026-12-25-r53`.
 - **Лоты CN–CQ (v0.0.1+ Финальное усиление и Headless MatchRoom):** Чистый движок `matchRoomEngine.ts` + `MatchReplayTrace` F5; версионированные миграции (`v0→v1→v2`) и сжатие квоты в `saveManager.ts`; soak-тест **240 мес. (`2013→2033`)** + защита от дублей в меркато `worldSim.ts`; CI-бюджет `scripts/check-bundle-budget.mjs`, E2E клавиатура `Tab/Escape` + офлайн PWA, временная блокировка `Hard/Realism+` и `Coach` в `StartScreen.tsx`, ревизия `2026-12-25-r54`.
+- **Лоты CR–CU (v0.0.1+ Про-контент: Grand Slam, Roster Lock, MatchRoom V2 и Скримы):** Трекер **CS Grand Slam ($1M / $200k за 4/10 титулов)**, правило **Valve Major Roster Lock** (за 2 мес. до Мейджора) и **Franchise Player**; **Пистолетные раунды R1/R13**, **Save AWP** и **Таймлайн раундов** (`MatchRoom` & `FaceitTab`); **Усталость от турниров** + Skip C-Tier и **Скрим по карте**; **Именные медали MVP HLTV** в Витрине и PNG-карте (`Hard`/`Coach` закрыты), бандл `< 400 KiB` (`355.81 kB` / `347.47 KiB`), ревизия `2026-12-25-r55`.
