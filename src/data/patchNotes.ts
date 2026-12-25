@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r64";
+export const PATCH_REVISION = "2026-12-26-r65";
 
 const item = (
   type: PatchItemType,
@@ -81,12 +81,12 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ),
       item(
         "new",
-        "Agents Libres ($0 Buyout), Négociation Buyout, Transferts HLTV & Audit Mobile : Les joueurs IA en fin de contrat rejoignent un pool Agent Libre ($0 buyout, prime de signature) ; sélecteur Type de deal dans le Mercato (Buyout sec, Paiement échelonné -15% / +5% salaire, Clause revente -20% / +10% salaire, zéro cashBack sur rabais) ; fiche d'équipe HLTV affichant transferts récents et tag ⚔️ Rivalité Active ; audit anti-overflow 360px sur Contrats/Structure/HoF et verrous maintenus.",
-        "Free Agents ($0 Buyout), Deal Types, HLTV Transfers & Mobile Audit: Expiring AI players enter a Free Agent pool ($0 buyout, signing bonus); new Mercato deal selector (Full Buyout, Installment -15% / +5% salary, Resale Clause -20% / +10% salary, zero discount cashBack); HLTV team modal shows recent transfers & ⚔️ Active Rivalry tag; 360px overflow E2E audit on Contracts/Structure/HoF & locks kept.",
-        "Agentes Libres ($0 Buyout), Tipos de Acuerdo, Traspasos HLTV y Auditoría Móvil: Jugadores IA libres ($0 buyout); selector de acuerdo (Contado, Plazos -15% / +5% salario, Cláusula reventa -20% / +10% salario); ficha HLTV con traspasos y ⚔️ Rivalidad; auditoría 360px y bloqueos.",
-        "Agentes Livres ($0 Buyout), Tipos de Acordo, Transferências HLTV e Auditoria Mobile: Jogadores IA livres ($0 buyout); seletor de acordo (À vista, Parcelado -15% / +5% salário, Cláusula revenda -20% / +10% salário); ficha HLTV com transferências e ⚔️ Rivalidade; auditoria 360px e bloqueios.",
-        "Свободные агенты ($0 Buyout), Типы сделок, Трансферы HLTV и Мобильный аудит: Истекающие игроки ИИ становятся свободными агентами ($0 выкуп); выбор сделки (Полный выкуп, Рассрочка -15% / +5% ЗП, Клауза перепродажи -20% / +10% ЗП); карточка HLTV с трансферами и ⚔️ Соперничеством; аудит 360px и замки.",
-        "Free Agents ($0 Buyout), Deal-Typen, HLTV-Transfers & Mobile-Audit: Auslaufende KI-Spieler landen im Free-Agent-Pool ($0 Buyout); Deal-Wahl (Vollkauf, Raten -15% / +5% Gehalt, Weiterverkauf -20% / +10% Gehalt); HLTV-Teamkarte mit Transfers & ⚔️ Rivalität; 360px-Audit & Sperren."
+        "Prêts 6 mois, Fillers Academy Uniques, E2E Capitaine & Audit Économique 2013–2027 : Prête un jeune vers une équipe T2/T3 (progression accélérée +0.008 R/mois, retour automatique) ; fillers Academy uniques avec badge ACAD dans HltvTab ; suite Playwright dédiée Capitaine/Mercato (16/16) ; audit ratios buyout/budget 2013–2027, migration v10 & verrous maintenus.",
+        "6-Month Loans, Unique Academy Fillers, Captain E2E & 2013–2027 Economy Audit: Loan young players to T2/T3 teams (accelerated +0.008 R/mo growth, auto-return); unique Academy fillers with ACAD badge in HltvTab; dedicated Captain/Mercato Playwright suite (16/16); 2013–2027 buyout/budget ratio check, v10 migration & locks kept.",
+        "Préstamos de 6 meses, Fillers Academia Únicos, E2E Capitán y Auditoría Económica: Presta jóvenes a equipos T2/T3 (+0.008 R/mes y retorno auto); badge ACAD en HltvTab; E2E Capitán (16/16); migración v10 y bloqueos.",
+        "Empréstimos de 6 meses, Fillers Academia Únicos, E2E Capitão e Auditoria Econômica: Empreste jovens para times T2/T3 (+0.008 R/mês e retorno auto); selo ACAD no HltvTab; E2E Capitão (16/16); migração v10 e bloqueios.",
+        "Аренда на 6 месяцев, Уникальные игроки Академии, E2E Капитана и Аудит Экономики: Отдавайте молодых в аренду в T2/T3 (+0.008 R/мес, авто-возврат); бейдж ACAD в HltvTab; E2E Капитана (16/16); миграция v10 и замки.",
+        "6-Monats-Leihen, Eindeutige Academy-Filler, Kapitäns-E2E & Wirtschafts-Audit: Verleihe Talente an T2/T3 (+0.008 R/Monat, Auto-Rückkehr); ACAD-Badge im HltvTab; Kapitäns-E2E (16/16); v10-Migration & Sperren."
       )
     ]
   },

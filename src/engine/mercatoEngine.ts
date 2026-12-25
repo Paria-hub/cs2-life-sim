@@ -382,11 +382,21 @@ export function tickProPlayerDevelopment(state: PlayerState, customRng?: () => n
       continue;
     }
 
-    if (p.contractMonthsLeft <= 1 && p.teamName !== state.contract?.teamName && rng() < 0.45) {
+    if (p.contractMonthsLeft <= 1 && p.teamName !== state.contract?.teamName && !(state.activeLoans ?? []).some((l) => l.playerName.toLowerCase() === p.name.toLowerCase()) && rng() < 0.45) {
       const stars = ratingToStars(rating);
       nextWorld = syncWorldRosterMove(nextWorld, p.name, p.teamName, "", p.role, rating);
       if (nextWorld?.rosters?.[p.teamName] && nextWorld.rosters[p.teamName]!.length < 5) {
-        const fillName = `Academy ${p.teamName.slice(0, 3).toUpperCase()}-${state.month + 1}`;
+        const cleanClub = p.teamName.replace(/^Team\s+/i, "").replace(/[^A-Za-z0-9]/g, "");
+        const tag = cleanClub.slice(0, 3).toUpperCase() || "CLB";
+        const allNames = new Set(
+          Object.values(nextWorld.rosters).flatMap((list) => list.map((m) => m.name.toLowerCase()))
+        );
+        let seq = nextWorld.rosters[p.teamName]!.length + 1;
+        let fillName = `Academy ${tag}-${state.month + 1}-${seq}`;
+        while (allNames.has(fillName.toLowerCase())) {
+          seq++;
+          fillName = `Academy ${tag}-${state.month + 1}-${seq}`;
+        }
         nextWorld.rosters[p.teamName] = [
           ...nextWorld.rosters[p.teamName]!,
           { name: fillName, flag: "🌍", role: p.role, rating: 0.97 }
@@ -428,6 +438,220 @@ export function tickProPlayerDevelopment(state: PlayerState, customRng?: () => n
   }
 
   return { ...state, worldState: nextWorld, proMarket: nextMarket, socialFeed: nextFeed };
+}
+
+export function loanPlayerOut(
+  state: PlayerState,
+  teammateName: string,
+  targetTeamName: string,
+  durationMonths = 6
+): { ok: boolean; next: PlayerState; msg: string } {
+  const contract = state.contract;
+  if (!contract || !state.captainRank) {
+    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour prêter un joueur." };
+  }
+  const lock = getMajorRosterLockStatus(state.year, state.month);
+  if (lock.locked) {
+    return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
+  }
+  const destTeam = getEraTeams(state.year).find((t) => t.name === targetTeamName && t.tier >= 2 && t.name !== contract.teamName);
+  if (!destTeam) {
+    return { ok: false, next: state, msg: "Destination invalide : choisis une équipe T2 ou T3." };
+  }
+  const mate = contract.teammates.find((m) => m.name.toLowerCase() === teammateName.toLowerCase());
+  if (!mate) return { ok: false, next: state, msg: "Coéquipier introuvable." };
+  if (mate.name.startsWith("Academy ") || mate.id.startsWith("loanfill_") || mate.id.startsWith("acad_")) {
+    return { ok: false, next: state, msg: "Impossible de prêter un remplaçant Academy." };
+  }
+  const existingLoans = state.activeLoans ?? [];
+  if (existingLoans.length >= 12) {
+    return { ok: false, next: state, msg: "Limite atteinte : max 12 prêts actifs simultanés." };
+  }
+  if (existingLoans.some((l) => l.playerName.toLowerCase() === mate.name.toLowerCase())) {
+    return { ok: false, next: state, msg: `${mate.name} est déjà en prêt.` };
+  }
+
+  const months = clamp(Math.round(durationMonths), 3, 12);
+  const market = buildProMarketProfile(state);
+  const key = mate.name.toLowerCase();
+  const prevMarket = market[key];
+  const nextMarket: Record<string, ProMarketEntry> = {
+    ...market,
+    [key]: prevMarket
+      ? { ...prevMarket, teamName: destTeam.name }
+      : {
+          name: mate.name,
+          teamName: destTeam.name,
+          role: mate.role,
+          age: mate.age,
+          rating: mate.rating,
+          potential: Number(Math.min(1.42, mate.rating + 0.08).toFixed(2)),
+          peakAge: 24,
+          declineAge: 30,
+          formTrend: "rising",
+          contractMonthsLeft: 18,
+          salary: 2800,
+          buyout: mateToValue(mate, market, state.year),
+          stars: ratingToStars(mate.rating)
+        }
+  };
+
+  const cleanClub = contract.teamName.replace(/^Team\s+/i, "").replace(/[^A-Za-z0-9]/g, "");
+  const tag = cleanClub.slice(0, 3).toUpperCase() || "CLB";
+  const usedNames = new Set([
+    ...contract.teammates.map((m) => m.name.toLowerCase()),
+    ...existingLoans.map((l) => (l.fillerName ?? "").toLowerCase()),
+    ...Object.values(state.worldState?.rosters ?? {}).flatMap((list) => list.map((m) => m.name.toLowerCase()))
+  ]);
+  const usedIds = new Set(contract.teammates.map((m) => m.id));
+  let seq = existingLoans.length + 1;
+  let fillerName = `Academy ${tag}-${state.month + 1}-${seq}`;
+  while (usedNames.has(fillerName.toLowerCase())) {
+    seq++;
+    fillerName = `Academy ${tag}-${state.month + 1}-${seq}`;
+  }
+  let fillerId = `loanfill_${state.year}_${state.month}_${seq}`;
+  while (usedIds.has(fillerId)) {
+    seq++;
+    fillerId = `loanfill_${state.year}_${state.month}_${seq}`;
+  }
+  const fillerMate: Teammate = {
+    id: fillerId,
+    name: fillerName,
+    flag: state.originFlag,
+    role: mate.role,
+    age: 18,
+    affinity: 62,
+    rating: 0.99
+  };
+  const nextMates = contract.teammates.map((m) => (m.id === mate.id ? fillerMate : m));
+  let nextWorld = syncWorldRosterMove(state.worldState, mate.name, contract.teamName, destTeam.name, mate.role, mate.rating);
+  if (nextWorld?.rosters?.[contract.teamName] && nextWorld.rosters[contract.teamName]!.length < 5) {
+    nextWorld.rosters[contract.teamName] = [
+      ...nextWorld.rosters[contract.teamName]!,
+      { name: fillerName, flag: state.originFlag, role: mate.role, rating: 0.99 }
+    ];
+  }
+
+  const loan = {
+    playerName: mate.name,
+    fromTeam: contract.teamName,
+    toTeam: destTeam.name,
+    monthsLeft: months,
+    originalRole: mate.role,
+    originalRating: mate.rating,
+    fillerName,
+    originalFlag: mate.flag,
+    originalAffinity: mate.affinity
+  };
+  const summary = `PRÊT ${months}m : ${mate.name} prêté à ${destTeam.name} (xp accélérée, retour auto)`;
+  const post: SocialPost = {
+    id: `loan-out-${state.year}-${state.month}-${mate.name}`,
+    author: "HLTV Confirmed",
+    handle: "@HLTVorg",
+    role: "journalist",
+    verified: true,
+    category: "mercato",
+    text: `📤 ${summary}`,
+    likes: 690,
+    retweets: 112,
+    date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+  };
+
+  return {
+    ok: true,
+    next: {
+      ...state,
+      worldState: nextWorld,
+      proMarket: nextMarket,
+      activeLoans: [loan, ...existingLoans],
+      mercatoHistory: appendHistory(state, "ai_trade", summary),
+      socialFeed: appendSocialPosts(state.socialFeed, [post]),
+      contract: { ...contract, teammates: nextMates }
+    },
+    msg: `📤 ${summary}`
+  };
+}
+
+export function tickActiveLoans(state: PlayerState): { next: PlayerState; returnedNames: string[] } {
+  const loans = state.activeLoans ?? [];
+  if (loans.length === 0) return { next: state, returnedNames: [] };
+
+  const market = { ...(state.proMarket ?? {}) };
+  let nextWorld = state.worldState;
+  const remaining: NonNullable<PlayerState["activeLoans"]> = [];
+  const returnedNames: string[] = [];
+  let nextMates = state.contract ? [...state.contract.teammates] : null;
+  let nextFeed = state.socialFeed;
+
+  for (const l of loans) {
+    const key = l.playerName.toLowerCase();
+    const entry = market[key];
+    const nextRating = entry
+      ? clamp(Number((entry.rating + 0.008).toFixed(3)), entry.rating, entry.potential)
+      : l.originalRating;
+    if (entry) {
+      market[key] = { ...entry, rating: nextRating, stars: ratingToStars(nextRating), formTrend: "rising" };
+    }
+    const left = l.monthsLeft - 1;
+    if (left > 0) {
+      remaining.push({ ...l, monthsLeft: left });
+    } else {
+      returnedNames.push(l.playerName);
+      if (entry) market[key] = { ...market[key]!, teamName: l.fromTeam };
+      // Remove exact loan filler from worldState.rosters[fromTeam] so roster stays strictly 5/5
+      if (nextWorld?.rosters?.[l.fromTeam] && l.fillerName) {
+        nextWorld = {
+          ...nextWorld,
+          rosters: {
+            ...nextWorld.rosters,
+            [l.fromTeam]: nextWorld.rosters[l.fromTeam]!.filter((m) => m.name !== l.fillerName)
+          }
+        };
+      }
+      nextWorld = syncWorldRosterMove(nextWorld, l.playerName, l.toTeam, l.fromTeam, l.originalRole, nextRating);
+      if (nextMates && state.contract?.teamName === l.fromTeam) {
+        const fillIdx = l.fillerName
+          ? nextMates.findIndex((m) => m.name === l.fillerName)
+          : nextMates.findIndex((m) => m.name.startsWith("Academy "));
+        const backMate: Teammate = {
+          id: `loanret_${key}_${state.year}`,
+          name: l.playerName,
+          flag: l.originalFlag ?? state.originFlag,
+          role: l.originalRole,
+          age: entry?.age ?? 20,
+          affinity: l.originalAffinity ?? 68,
+          rating: nextRating
+        };
+        if (fillIdx >= 0) nextMates[fillIdx] = backMate;
+        else if (nextMates.length < 4) nextMates.push(backMate);
+      }
+      nextFeed = appendSocialPosts(nextFeed, [{
+        id: `loan-ret-${state.year}-${state.month}-${l.playerName}`,
+        author: "HLTV Confirmed",
+        handle: "@HLTVorg",
+        role: "journalist",
+        verified: true,
+        category: "mercato",
+        text: `🔙 RETOUR DE PRÊT : ${l.playerName} revient chez ${l.fromTeam} (${nextRating.toFixed(2)} R) !`,
+        likes: 760,
+        retweets: 140,
+        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
+      }]);
+    }
+  }
+
+  return {
+    next: {
+      ...state,
+      worldState: nextWorld,
+      proMarket: market,
+      activeLoans: remaining,
+      socialFeed: nextFeed,
+      contract: state.contract && nextMates ? { ...state.contract, teammates: nextMates } : state.contract
+    },
+    returnedNames
+  };
 }
 
 export function signFreeAgent(
@@ -906,12 +1130,15 @@ export function tickAutonomousAiMercato(
   customRng?: () => number
 ): { next: PlayerState; news: string[] } {
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 29 + state.month * 7);
-  let working = tickProPlayerDevelopment(state, rng);
+  // 0. LOT EP: Progress active 6-month loans & auto-return completed ones
+  const loanTick = tickActiveLoans(state);
+  let working = tickProPlayerDevelopment(loanTick.next, rng);
   const market = working.proMarket ?? buildProMarketProfile(working);
   const teams = getEraTeams(working.year).filter((t) => t.name !== working.contract?.teamName);
-  const news: string[] = [];
+  const news: string[] = loanTick.returnedNames.map((n) => `RETOUR PRÊT : ${n}`);
 
   // 1. Autonomous AI <-> AI swap (doubled activity during pre-Major Deadline Day!)
+  const loanedNames = new Set((working.activeLoans ?? []).map((l) => l.playerName.toLowerCase()));
   const isDeadline = getDeadlineDayStatus(working).active;
   const swapCount = isDeadline ? 2 : 1;
   for (let sIdx = 0; sIdx < swapCount; sIdx++) {
@@ -919,8 +1146,8 @@ export function tickAutonomousAiMercato(
       const curMarket = working.proMarket ?? market;
       const tA = teams[randIntWithRng(rng, 0, teams.length - 1)]!;
       const tB = teams.filter((t) => t.name !== tA.name)[randIntWithRng(rng, 0, teams.length - 2)]!;
-      const pA = Object.values(curMarket).find((p) => p.teamName === tA.name);
-      const pB = Object.values(curMarket).find((p) => p.teamName === tB.name && p.role !== pA?.role);
+      const pA = Object.values(curMarket).find((p) => p.teamName === tA.name && !loanedNames.has(p.name.toLowerCase()));
+      const pB = Object.values(curMarket).find((p) => p.teamName === tB.name && p.role !== pA?.role && !loanedNames.has(p.name.toLowerCase()));
       if (pA && pB) {
         const nextMarket = { ...curMarket };
         nextMarket[pA.name.toLowerCase()] = { ...pA, teamName: tB.name };

@@ -446,6 +446,17 @@ export interface PlayerState {
   duoPactActive?: boolean;
   scoutedPlayerNames?: string[];
   deadlineDayUsedKey?: string;
+  activeLoans?: Array<{
+    playerName: string;
+    fromTeam: string;
+    toTeam: string;
+    monthsLeft: number;
+    originalRole: RoleId;
+    originalRating: number;
+    fillerName?: string;
+    originalFlag?: string;
+    originalAffinity?: number;
+  }>;
   lastMatchTrace?: {
     map: string;
     side: "CT" | "T";

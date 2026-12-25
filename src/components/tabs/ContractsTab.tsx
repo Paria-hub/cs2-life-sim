@@ -57,6 +57,7 @@ import {
   findCompatibleThirdTeam,
   getDeadlineDayStatus,
   getEraProspects,
+  loanPlayerOut,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
   signFreeAgent,
@@ -344,6 +345,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mercatoCashOffer, setMercatoCashOffer] = useState<number>(0);
   const [mercatoDealType, setMercatoDealType] = useState<BuyoutDealType>("full");
   const [freeAgentReplaceId, setFreeAgentReplaceId] = useState<string>("");
+  const [loanMateName, setLoanMateName] = useState<string>("");
+  const [loanDestTeam, setLoanDestTeam] = useState<string>("");
   const [mercatoThirdTeam, setMercatoThirdTeam] = useState<string>("");
   const [showThirdTeam, setShowThirdTeam] = useState<boolean>(false);
 
@@ -1335,6 +1338,72 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 </div>
               ))}
             </div>
+          </div>
+        );
+      })()}
+
+      {/* LOT EP — Prêts 6 mois (Développement) */}
+      {state.contract && state.captainRank && (() => {
+        const destTeams = getEraTeams(state.year).filter((t) => t.tier >= 2 && t.name !== state.contract?.teamName);
+        const loanableMates = state.contract.teammates.filter(
+          (m) => !m.name.startsWith("Academy ") && !m.id.startsWith("loanfill_") && !m.id.startsWith("acad_")
+        );
+        const selMate = loanableMates.some((m) => m.name === loanMateName)
+          ? loanMateName
+          : (loanableMates[0]?.name || "");
+        const selDest = loanDestTeam || destTeams[0]?.name || "";
+        const loans = state.activeLoans ?? [];
+        return (
+          <div className="card" style={{ borderLeft: "3px solid #a855f7", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 14.5 }}>📤 Prêts 6 mois (Développement)</h3>
+              {loans.length > 0 && <span className="tag">{loans.length} actif(s)</span>}
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <select
+                className="select"
+                aria-label="Coéquipier à prêter"
+                value={selMate}
+                onChange={(e) => setLoanMateName(e.target.value)}
+                style={{ flex: "1 1 130px", maxWidth: "100%", boxSizing: "border-box", fontSize: 12 }}
+              >
+                {loanableMates.map((m) => (
+                  <option key={m.id} value={m.name}>{m.name} ({m.role} · {m.rating.toFixed(2)} R)</option>
+                ))}
+              </select>
+              <select
+                className="select"
+                aria-label="Club de prêt"
+                value={selDest}
+                onChange={(e) => setLoanDestTeam(e.target.value)}
+                style={{ flex: "1 1 130px", maxWidth: "100%", boxSizing: "border-box", fontSize: 12 }}
+              >
+                {destTeams.slice(0, 12).map((t) => (
+                  <option key={t.name} value={t.name}>{t.name} (T{t.tier})</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={!selMate || !selDest}
+                onClick={() => {
+                  const res = loanPlayerOut(state, selMate, selDest, 6);
+                  applyEngineAction(res);
+                  if (res.ok) setLoanMateName("");
+                }}
+              >
+                📤 Prêter (6m)
+              </button>
+            </div>
+            {loans.length > 0 && (
+              <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+                {loans.map((l) => (
+                  <div key={l.playerName} className="muted" style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>
+                    🔄 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft} mois restants)
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         );
       })()}

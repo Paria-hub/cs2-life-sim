@@ -94,11 +94,14 @@ import {
   extendTeammateContract,
   findCompatibleThirdTeam,
   getDeadlineDayStatus,
+  getDefaultOrgBudget,
   getEraProspects,
+  loanPlayerOut,
   requestDuoPackTransfer,
   resolvePendingMercatoProposal,
   scoutPlayerReport,
   signFreeAgent,
+  tickActiveLoans,
   tickAutonomousAiMercato,
   tickProPlayerDevelopment
 } from "./mercatoEngine";
@@ -2479,11 +2482,11 @@ describe("QA Red-Team Regression Guards", () => {
     // F5 v5 round-trip + v4 -> v6 migration check
     saveToSlot(2, souvDrop.next);
     const loadedV5 = loadFromSlot(2)!;
-    expect(loadedV5.schemaVersion).toBe(9);
+    expect(loadedV5.schemaVersion).toBe(10);
     expect(loadedV5.signatureDrop?.itemName).toContain("StarTop");
     expect(loadedV5.playerAutographs).toHaveLength(1);
     const migratedV4 = migrateRawSaveRecord({ schemaVersion: 4, name: "OldV4" });
-    expect(migratedV4.schemaVersion).toBe(9);
+    expect(migratedV4.schemaVersion).toBe(10);
     expect(migratedV4.attitudeScore).toBe(78);
   });
 
@@ -2583,14 +2586,14 @@ describe("QA Red-Team Regression Guards", () => {
       expect(bm.next.activeMajorBracket?.matches.at(-1)?.roundLabel).toContain("Mirage");
     }
 
-    // LOT DO: v5 -> v9 migration & F5 round-trip
+    // LOT DO: v5 -> v10 migration & F5 round-trip
     saveToSlot(2, badMove.next);
     const reloadedV6 = loadFromSlot(2)!;
-    expect(reloadedV6.schemaVersion).toBe(9);
+    expect(reloadedV6.schemaVersion).toBe(10);
     expect(reloadedV6.nemesisNames).toContain("ropz");
     expect(reloadedV6.captainMovesCount).toBe(1);
     const migratedV5 = migrateRawSaveRecord({ schemaVersion: 5, name: "OldV5" });
-    expect(migratedV5.schemaVersion).toBe(9);
+    expect(migratedV5.schemaVersion).toBe(10);
     expect(migratedV5.nemesisNames).toEqual([]);
   });
 
@@ -2641,13 +2644,13 @@ describe("QA Red-Team Regression Guards", () => {
     expect(timeline[0]!.titles).toContain("Major CS Major 2026");
     expect(timeline[0]!.milestones.some((m) => m.includes("Capitaine"))).toBe(true);
 
-    // LOT DT: v6 -> v9 migration & F5 round-trip
+    // LOT DT: v6 -> v10 migration & F5 round-trip
     saveToSlot(2, f3.next);
     const reloadedV7 = loadFromSlot(2)!;
-    expect(reloadedV7.schemaVersion).toBe(9);
+    expect(reloadedV7.schemaVersion).toBe(10);
     expect(reloadedV7.lastTryoutMonthKey).toBe(f3.next.lastTryoutMonthKey);
     const migratedV6 = migrateRawSaveRecord({ schemaVersion: 6, name: "OldV6", lastTryoutMonthKey: "2026-01" });
-    expect(migratedV6.schemaVersion).toBe(9);
+    expect(migratedV6.schemaVersion).toBe(10);
     expect(migratedV6.lastTryoutMonthKey).toBe("2026-01");
   });
 
@@ -2772,14 +2775,14 @@ describe("QA Red-Team Regression Guards", () => {
     );
     expect(rndCap.pct).toBeLessThanOrEqual(88);
 
-    // LOT DY: v7 -> v9 migration & F5 round-trip
+    // LOT DY: v7 -> v10 migration & F5 round-trip
     saveToSlot(2, packReq.next);
     const reloadedV8 = loadFromSlot(2)!;
-    expect(reloadedV8.schemaVersion).toBe(9);
+    expect(reloadedV8.schemaVersion).toBe(10);
     expect(reloadedV8.duoPactActive).toBe(true);
     expect(reloadedV8.mercatoHistory?.length).toBeGreaterThanOrEqual(1);
     const migratedV7 = migrateRawSaveRecord({ schemaVersion: 7, name: "OldV7", orgBudget: 999_000 });
-    expect(migratedV7.schemaVersion).toBe(9);
+    expect(migratedV7.schemaVersion).toBe(10);
     expect(migratedV7.orgBudget).toBe(999_000);
   });
 
@@ -2841,13 +2844,13 @@ describe("QA Red-Team Regression Guards", () => {
     expect(val.totalValue).toBeGreaterThan(0);
     expect(val.monthlyPayroll).toBeGreaterThan(0);
 
-    // LOT EE: v8 -> v9 migration & F5 round-trip
+    // LOT EE: v8 -> v10 migration & F5 round-trip
     saveToSlot(2, scoutRes.next);
     const reloadedV9 = loadFromSlot(2)!;
-    expect(reloadedV9.schemaVersion).toBe(9);
+    expect(reloadedV9.schemaVersion).toBe(10);
     expect(reloadedV9.scoutedPlayerNames).toContain("kyousuke");
     const migratedV8 = migrateRawSaveRecord({ schemaVersion: 8, name: "OldV8" });
-    expect(migratedV8.schemaVersion).toBe(9);
+    expect(migratedV8.schemaVersion).toBe(10);
     expect(migratedV8.scoutedPlayerNames).toEqual([]);
   });
 
@@ -3026,5 +3029,81 @@ describe("QA Red-Team Regression Guards", () => {
     expect(resResale.ok).toBe(true);
     expect(resResale.next.orgBudget).toBe(2_500_000 - 820_000);
     expect(resResale.next.proMarket?.bigstar?.salary).toBe(Math.round(6000 * 1.1));
+  });
+
+  it("Lots EP-ET (r65): 6-month Loans with auto-return dev, unique Academy fillers, 2013-2027 buyout/budget ratios & v10 migration", () => {
+    const base = createNewCareer({ name: "LoanBoss", originId: "FR", role: "IGL", startYear: 2026, birthYear: 2005, difficulty: "normal" });
+    const t2Team = getEraTeams(2026).find((t) => t.tier >= 2 && t.name !== "Team Vitality")!;
+    const stLoan: PlayerState = {
+      ...base,
+      month: 2,
+      captainRank: true,
+      worldState: initWorldState(2026, 2),
+      contract: {
+        teamName: "Team Vitality", tier: 1, country: "🇫🇷", salary: 6000, yearsTotal: 2,
+        monthsLeft: 20, monthsPlayed: 10, matchesInTeam: 18, trust: 78, benched: false,
+        isTop5: true, minRating: 1.1, minMatches: 5, minPrac: 50, minChemistry: 65,
+        majorsAtSign: 0,
+        teammates: [
+          { id: "ln_1", name: "YoungGun", flag: "🇫🇷", role: "Entry", age: 18, affinity: 68, rating: 1.05 },
+          { id: "ln_2", name: "Mate2", flag: "🇩🇰", role: "Support", age: 24, affinity: 60, rating: 1.11 },
+          { id: "ln_3", name: "Mate3", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 60, rating: 1.14 },
+          { id: "ln_4", name: "Mate4", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 60, rating: 1.18 }
+        ]
+      }
+    };
+
+    // LOT EP: Send player on 6-month loan -> block re-loaning Academy filler -> develop +0.008/mo -> auto-return cleanly
+    const out = loanPlayerOut(stLoan, "YoungGun", t2Team.name, 6);
+    expect(out.ok).toBe(true);
+    expect(out.next.activeLoans).toHaveLength(1);
+    const fillerName = out.next.contract!.teammates[0]!.name;
+    expect(fillerName.startsWith("Academy ")).toBe(true);
+    expect(loanPlayerOut(out.next, "YoungGun", t2Team.name, 6).ok).toBe(false);
+    expect(loanPlayerOut(out.next, fillerName, t2Team.name, 6).ok).toBe(false); // S2: cannot loan filler!
+    // S2: loaned player excluded from Free Agent expiry even at 1 month left
+    const expCheck = tickProPlayerDevelopment({
+      ...out.next,
+      proMarket: {
+        ...(out.next.proMarket ?? {}),
+        younggun: { ...out.next.proMarket!.younggun!, contractMonthsLeft: 1 }
+      }
+    }, () => 0.1);
+    expect(expCheck.proMarket?.younggun?.teamName).not.toBe("Agent Libre");
+
+    let cur = out.next;
+    for (let i = 0; i < 5; i++) {
+      const tk = tickActiveLoans(cur);
+      expect(tk.returnedNames).toHaveLength(0);
+      cur = tk.next;
+    }
+    const finalTick = tickActiveLoans(cur);
+    expect(finalTick.returnedNames).toContain("YoungGun");
+    expect(finalTick.next.activeLoans).toHaveLength(0);
+    expect(finalTick.next.contract?.teammates.some((m) => m.name === "YoungGun")).toBe(true);
+    expect(finalTick.next.contract?.teammates.some((m) => m.name === fillerName)).toBe(false);
+    expect(finalTick.next.worldState?.rosters?.["Team Vitality"]?.some((m) => m.name === fillerName)).toBe(false);
+    expect(finalTick.next.contract?.teammates.find((m) => m.name === "YoungGun")?.affinity).toBe(68);
+    expect((finalTick.next.proMarket?.younggun?.rating ?? 0)).toBeGreaterThan(1.05);
+
+    // LOT ES: Multi-era economic ratio audit (2013, 2016, 2020, 2024, 2027)
+    for (const y of [2013, 2016, 2020, 2024, 2027]) {
+      const b1 = getDefaultOrgBudget(1, y);
+      const star5 = computePlayerBuyout(1.25, 1.32, 22, 5, 24, y);
+      const mid3 = computePlayerBuyout(1.08, 1.12, 25, 3, 18, y);
+      expect(star5 / b1).toBeGreaterThan(0.5);
+      expect(star5 / b1).toBeLessThan(2.5);
+      expect(mid3 / b1).toBeGreaterThan(0.1);
+      expect(mid3 / b1).toBeLessThan(0.8);
+    }
+
+    // LOT ET: v9 -> v10 migration & F5 round-trip
+    saveToSlot(2, out.next);
+    const reloadedV10 = loadFromSlot(2)!;
+    expect(reloadedV10.schemaVersion).toBe(10);
+    expect(reloadedV10.activeLoans).toHaveLength(1);
+    const migratedV9 = migrateRawSaveRecord({ schemaVersion: 9, name: "OldV9" });
+    expect(migratedV9.schemaVersion).toBe(10);
+    expect(migratedV9.activeLoans).toEqual([]);
   });
 });

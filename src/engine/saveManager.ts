@@ -6,7 +6,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { clamp, pingGlobalStatRpc } from "./utils";
 
 export const MAX_SAVE_SLOTS = 4;
-export const CURRENT_SCHEMA_VERSION = 9;
+export const CURRENT_SCHEMA_VERSION = 10;
 const SLOT_PREFIX = "cs2_life_sim_slot_";
 const ACTIVE_SLOT_KEY = "cs2_life_sim_active_slot";
 const LEGACY_SAVE_KEY = "cs2_life_sim_v3_save";
@@ -197,6 +197,15 @@ const SAVE_MIGRATION_PIPELINE: readonly SaveMigrationStep[] = [
       scoutedPlayerNames: Array.isArray(raw.scoutedPlayerNames) ? raw.scoutedPlayerNames : [],
       deadlineDayUsedKey: typeof raw.deadlineDayUsedKey === "string" ? raw.deadlineDayUsedKey : undefined,
       schemaVersion: 9
+    })
+  },
+  {
+    fromVersion: 9,
+    toVersion: 10,
+    migrate: (raw) => ({
+      ...raw,
+      activeLoans: Array.isArray(raw.activeLoans) ? raw.activeLoans : [],
+      schemaVersion: 10
     })
   }
 ];
@@ -1039,6 +1048,35 @@ function normalizeLegacySave(input: Record<string, unknown>): PlayerState {
           .map((n) => n.slice(0, 36))
       : [],
     deadlineDayUsedKey: typeof raw.deadlineDayUsedKey === "string" ? raw.deadlineDayUsedKey.slice(0, 16) : undefined,
+    activeLoans: (() => {
+      if (!Array.isArray(raw.activeLoans)) return [];
+      const seen = new Set<string>();
+      const out: NonNullable<PlayerState["activeLoans"]> = [];
+      for (const x of raw.activeLoans as unknown[]) {
+        if (!x || typeof x !== "object" || Array.isArray(x)) continue;
+        const l = x as Record<string, unknown>;
+        const playerName = safeStr(l.playerName, "", 36).trim();
+        const fromTeam = safeStr(l.fromTeam, "", 48).trim();
+        const toTeam = safeStr(l.toTeam, "", 48).trim();
+        if (!playerName || !fromTeam || !toTeam || fromTeam === toTeam) continue;
+        const key = playerName.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          playerName,
+          fromTeam,
+          toTeam,
+          monthsLeft: typeof l.monthsLeft === "number" ? safeInt(l.monthsLeft, 6, 1, 24) : 6,
+          originalRole: (["AWPer", "IGL", "Entry", "Lurker", "Support"].includes(String(l.originalRole)) ? String(l.originalRole) : "Support") as RoleId,
+          originalRating: typeof l.originalRating === "number" && Number.isFinite(l.originalRating) ? clamp(Number(l.originalRating.toFixed(2)), 0.5, 1.7) : 1.05,
+          ...(typeof l.fillerName === "string" && l.fillerName.trim() ? { fillerName: l.fillerName.trim().slice(0, 40) } : {}),
+          ...(typeof l.originalFlag === "string" && l.originalFlag.trim() ? { originalFlag: l.originalFlag.trim().slice(0, 12) } : {}),
+          ...(typeof l.originalAffinity === "number" && Number.isFinite(l.originalAffinity) ? { originalAffinity: safeInt(l.originalAffinity, 65, 0, 100) } : {})
+        });
+        if (out.length >= 12) break;
+      }
+      return out;
+    })(),
     lastMatchTrace:
       raw.lastMatchTrace && typeof raw.lastMatchTrace === "object" && !Array.isArray(raw.lastMatchTrace)
         ? (() => {

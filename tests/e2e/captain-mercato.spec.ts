@@ -1,0 +1,131 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Renewals)", () => {
+  test("renders all Captain Mercato cards cleanly without horizontal overflow", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+
+    await page.goto("./");
+    await page.evaluate(() => {
+      const save = {
+        schemaVersion: 10,
+        name: "CapE2E",
+        originId: "FR",
+        originFlag: "🇫🇷",
+        role: "IGL",
+        difficulty: "normal",
+        year: 2026,
+        startYear: 2026,
+        month: 2,
+        day: 1,
+        age: 21,
+        birthYear: 2005,
+        ap: 6,
+        money: 5000,
+        totalEarned: 25000,
+        elo: 2700,
+        fans: 45000,
+        ytSubs: 5000,
+        twitchSubs: 800,
+        pracLevel: 70,
+        tiltLevel: 0,
+        suspicion: 0,
+        hackusations: 0,
+        badStreak: 0,
+        matchesPlayed: 20,
+        wins: 14,
+        ratingSum: 24.4,
+        lansPlayed: 4,
+        majorsWon: 0,
+        sTierWins: 1,
+        mvps: 0,
+        captainRank: true,
+        attitudeScore: 88,
+        orgBudget: 2500000,
+        lastFaceitLvlForSkipAp: 10,
+        skipAp: { day: 1, week: 1, month: 1 },
+        eseaRankIdx: 12,
+        stats: { aim: 84, sense: 86, mental: 82, clutch: 80, energy: 90, health: 92, form: 85, rep: 68 },
+        contract: {
+          teamName: "Team Vitality",
+          tier: 1,
+          country: "🇫🇷",
+          salary: 6000,
+          yearsTotal: 2,
+          monthsLeft: 18,
+          monthsPlayed: 8,
+          matchesInTeam: 20,
+          trust: 80,
+          benched: false,
+          isTop5: true,
+          minRating: 1.1,
+          minMatches: 5,
+          minPrac: 50,
+          minChemistry: 65,
+          majorsAtSign: 0,
+          teammates: [
+            { id: "e_1", name: "MateOne", flag: "🇫🇷", role: "Support", age: 25, affinity: 65, rating: 1.09 },
+            { id: "e_2", name: "MateTwo", flag: "🇩🇰", role: "Entry", age: 24, affinity: 70, rating: 1.13 },
+            { id: "e_3", name: "MateThree", flag: "🇸🇪", role: "Lurker", age: 23, affinity: 72, rating: 1.14 },
+            { id: "e_4", name: "MateFour", flag: "🇵🇱", role: "AWPer", age: 22, affinity: 75, rating: 1.18 }
+          ]
+        },
+        proMarket: {
+          mateone: {
+            name: "MateOne",
+            teamName: "Team Vitality",
+            role: "Support",
+            age: 25,
+            rating: 1.09,
+            potential: 1.14,
+            peakAge: 25,
+            declineAge: 30,
+            formTrend: "prime",
+            contractMonthsLeft: 4,
+            salary: 3500,
+            buyout: 280000,
+            stars: 3
+          },
+          freebiee2e: {
+            name: "FreebieE2E",
+            teamName: "Agent Libre",
+            role: "Entry",
+            age: 21,
+            rating: 1.16,
+            potential: 1.24,
+            peakAge: 24,
+            declineAge: 30,
+            formTrend: "rising",
+            contractMonthsLeft: 0,
+            salary: 3000,
+            buyout: 0,
+            stars: 4
+          }
+        },
+        logs: [],
+        recentMatches: [],
+        skins: [],
+        socialFeed: [],
+        rivalDMs: []
+      };
+      localStorage.setItem("cs2_life_sim_slot_1", JSON.stringify(save));
+    });
+    await page.reload();
+    await page.getByRole("button", { name: /^LOAD$|^CHARGER$|^CARGAR$|^CARREGAR$|^ЗАГРУЗИТЬ$/i }).first().click();
+
+    const contractsTab = page.getByRole("tab", { name: /Contracts|Contrats|Contratos|Контракты|Verträge/i }).first();
+    await contractsTab.click();
+    await expect(page.getByLabel("Type de deal")).toBeVisible();
+    await expect(page.getByText(/Scout Jeunes Prodiges/i)).toBeVisible();
+    await expect(page.getByText(/Agents Libres \(\$0 Buyout\)/i)).toBeVisible();
+    await expect(page.getByText(/Prêts 6 mois/i)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+
+    const structureTab = page.getByRole("tab", { name: /Structure|Estructura|Estrutura|Структура|Struktur/i }).first();
+    await structureTab.click();
+    await expect(page.getByRole("button", { name: /\+12m/i }).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+
+    expect(errors).toEqual([]);
+  });
+});

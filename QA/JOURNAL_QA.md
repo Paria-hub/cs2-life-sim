@@ -8,6 +8,7 @@ Une ligne par mise à jour, la plus récente en haut, même quand la réponse es
 |---|---|---|---|---|---|
 | | *Aucune campagne pour l'instant : la première couvre tout le projet.* | | | | |
 
+- **2026-12-25** | `v0.0.1+` Lots EP–ET (`r65` Prêts 6 mois, Fillers Academy uniques + badge `ACAD`, E2E `captain-mercato.spec.ts` `16/16` & Audit économique `2013–2027`) | 🟢 **GO** (3 S2 & 5 S3 résolus & ré-audités ; Vitest 85/85, Build 0 err / 359.28 KiB, Playwright 16/16).
 - **2026-12-25** | `v0.0.1+` Lots EK–EO (`r64` Agents Libres `$0 buyout`, Types de deal Buyout, Fiche HLTV Transferts/Rivalité & Audit `360px`) | 🟢 **GO** (1 S2, 4 S3 & 3 S4 résolus & ré-audités ; Vitest 84/84, Build 0 err / 358.66 KiB, Playwright 12/12).
 - **2026-12-25** | `v0.0.1+` Lots EF–EJ (`r63` Watchlist Scout, Prolongations Coéquipiers `+12m`, Allègement Bundle `< 360 KiB` & Dédoublonnage `worldState.rosters`) | 🟢 **GO** (0 S1, 0 S2, 0 S3, 4 S4 mineurs ; Vitest 83/83, Build 0 err / 358.19 KiB, Playwright 12/12).
 - **2026-12-25** | `v0.0.1+` Lots EA–EE (`r62` Sync `worldState.rosters`, Deadline Day pré-Major, Scout Historique `hltv-prospects.json` & Tableau de Bord Valeur d'Équipe) | 🟢 **GO** (0 S1, 0 S2, 1 S3 & 1 S4 corrigés ; Vitest 82/82, Build 0 err / 372.27 KiB, Playwright 12/12).

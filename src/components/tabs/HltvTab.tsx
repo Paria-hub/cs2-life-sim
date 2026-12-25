@@ -1543,6 +1543,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                       <div style={{ fontWeight: 800, fontSize: 13.5, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
                         <span>{rp.flag} {rp.name}</span>
                         <span className="tag">{rp.role}</span>
+                        {rp.name.startsWith("Academy ") && <span className="tag" style={{ fontSize: 9.5, background: "rgba(56,189,248,0.16)", color: "#7dd3fc" }}>ACAD</span>}
                         {rp.transferred && <span className="tag tag-gold" style={{ fontSize: 9.5 }}>Transfert</span>}
                       </div>
                       <div style={{ fontSize: 11.5, color: "var(--gold)" }}>
