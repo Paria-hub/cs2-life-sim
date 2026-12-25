@@ -34,6 +34,12 @@ import pwaManifestRaw from "../../public/manifest.webmanifest?raw";
 import swRaw from "../../public/sw.js?raw";
 import faceitTabRaw from "../components/tabs/FaceitTab.tsx?raw";
 import seekTeamTabRaw from "../components/tabs/SeekTeamTab.tsx?raw";
+import hltvTabRaw from "../components/tabs/HltvTab.tsx?raw";
+import hofTabRaw from "../components/tabs/HofTab.tsx?raw";
+import relationsTabRaw from "../components/tabs/RelationsTab.tsx?raw";
+import youtubeTabRaw from "../components/tabs/YoutubeTab.tsx?raw";
+import appRaw from "../App.tsx?raw";
+import casesTabRaw from "../components/tabs/CasesTab.tsx?raw";
 import matchRoomEngineRaw from "./matchRoomEngine.ts?raw";
 import { MAP_SCENARIOS, pickMatchScenario, ROLE_SCENARIOS } from "../data/roleScenarios";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
@@ -5544,5 +5550,70 @@ describe("QA Red-Team Regression Guards", () => {
     expect(updateProSettings(noCfg, { dpi: 800 }).proConfig?.hz).toBe(60);
     expect(buyProGear(noCfg, "mouse_superlight").next.proConfig?.hz).toBe(60);
     expect(buyProGear(noCfg, "mon_360hz").next.proConfig?.hz).toBe(360);
+  });
+
+  it("Lots IQ-IT (r85): cosmetic polish, 6-lang UI_PHRASES, IEM Kraków 2026+, Major countdown & CasesTab filters", () => {
+    const r85Keys = [
+      "Code promo trade de skins.",
+      "Lien affiliation marketplace.",
+      "Partenariat ouverture caisses.",
+      "Intégration rapide démo.",
+      "Collab défi 1v1.",
+      "Analyse de démo & react.",
+      "Défi 1v1 & caisses.",
+      "Duo Pug NA/EU.",
+      "Showmatch Faceit.",
+      "Review inventaire & Pick'Em.",
+      "Opening fou Hellcase.",
+      "Pro OU ≥ 1 800 Elo OU ≥ 1 500 fans requis.",
+      "Pro OU ≥ 200 subs Twitch OU ≥ 1 500 fans requis.",
+      "⏳ Utilisé ce mois"
+    ];
+    for (const key of r85Keys) {
+      const entry = UI_PHRASES[key];
+      expect(entry, `Missing UI_PHRASES key: ${key}`).toBeTruthy();
+      for (const lc of ["en", "es", "pt", "ru", "de"] as const) {
+        expect(entry?.[lc], `Missing ${lc} for: ${key}`).toBeTruthy();
+      }
+    }
+
+    // No broken French grammar or internal "Supabase" word in player-facing HofTab headers
+    expect(appRaw.includes("Passe par une ")).toBe(false);
+    expect(hofTabRaw.includes("Top Mondial Supabase")).toBe(false);
+    expect(hofTabRaw.includes("Live Supabase")).toBe(false);
+    expect(hofTabRaw.includes("Supabase en direct")).toBe(false);
+
+    // 2026+ calendar and HltvTab flagship event use IEM Kraków consistently; 2020 uses ESL One Cologne
+    const upcoming2027 = getUpcomingEvents(2027, 0, 1, 10);
+    expect(upcoming2027.some((e) => e.name === "IEM Kraków")).toBe(true);
+    expect(upcoming2027.some((e) => e.name === "IEM Katowice")).toBe(false);
+    expect(getFullYearEvents(2020).some((e) => e.name === "ESL One Cologne")).toBe(true);
+    expect(getFullYearEvents(2020).some((e) => e.name === "IEM Cologne")).toBe(false);
+    const nextMaj2027 = upcoming2027.find((e) => e.category === "major");
+    expect(nextMaj2027?.daysUntil).toBeGreaterThan(0);
+
+    // Late-season 2027 points to Spring Major 2028 (calendar modal follows nextMajorEvent.year)
+    const late2027Major = getUpcomingEvents(2027, 11, 28, 12).find((e) => e.category === "major");
+    expect(late2027Major?.year).toBe(2028);
+    expect(hltvTabRaw.includes("setCalendarYear(nextMajorEvent.year)")).toBe(true);
+    expect(hltvTabRaw.includes("getFullYearEvents(activeCalendarYear)")).toBe(true);
+
+    // Historical eras & MR15/MR12 parity in HltvTab (no static legacy EVENTS_POOL)
+    expect(hltvTabRaw.includes("EVENTS_POOL")).toBe(false);
+    expect(hltvTabRaw.includes("BLAST Pro Series")).toBe(true);
+    expect(hltvTabRaw.includes("RaidCall EMS")).toBe(true);
+    expect(hltvTabRaw.includes("SLTV StarSeries")).toBe(true);
+    expect(hltvTabRaw.includes("const winScore = ot ? (isMr12 ? 16 : 19) : (isMr12 ? 13 : 16)")).toBe(true);
+    expect(hltvTabRaw.includes("const regWin = state.year >= 2024 ? 13 : 16")).toBe(true);
+
+    // RelationsTab & YoutubeTab localize streamer descriptions and Watch Party fallback
+    expect(relationsTabRaw.includes("{tr(lang, s.desc)}")).toBe(true);
+    expect(youtubeTabRaw.includes('en: "Match of the Week"')).toBe(true);
+
+    // CasesTab auto-resets empty rarity filter, copies before sort, shows Steam value + tooltip on best drop
+    expect(casesTabRaw.includes('const effectiveRarity = invRarity !== "all" && state.skins.some((s) => s.rarity === invRarity) ? invRarity : "all"')).toBe(true);
+    expect(casesTabRaw.includes("[...filtered].sort(")).toBe(true);
+    expect(casesTabRaw.includes("title={`${bestSkin.name}")).toBe(true);
+    expect(casesTabRaw.includes("getSkinMarketSellPrice(bestSkin.value")).toBe(true);
   });
 });

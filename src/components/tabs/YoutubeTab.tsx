@@ -139,7 +139,16 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const activeWatchPartyEvents = getFullYearEvents(state.year).filter(
     (e) => e.month === state.month && (e.category === "major" || e.category === "stier")
   );
-  const watchPartyEventName = activeWatchPartyEvents[0]?.name ?? "Match de la Semaine";
+  const watchPartyEventName =
+    activeWatchPartyEvents[0]?.name ??
+    pickLang(lang, {
+      fr: "Match de la Semaine",
+      en: "Match of the Week",
+      es: "Partido de la Semana",
+      pt: "Jogo da Semana",
+      ru: "Матч недели",
+      de: "Match der Woche"
+    });
   const isMajorWatchParty = activeWatchPartyEvents.length > 0;
 
   const publishVideo = (v: VideoType) => {
@@ -406,15 +415,29 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <h3 style={{ margin: 0, fontSize: 14 }}>📺 Watch Party — {watchPartyEventName} (1×/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })} • -1 AP)</h3>
             <div className="muted" style={{ fontSize: 11.5 }}>
               {isMajorWatchParty
-                ? `Événement du mois actif (${watchPartyEventName}) : boost subs YT/Twitch, fans & revenus pub.`
-                : "Aucun Major / S-Tier ce mois — Watch Party Match de la Semaine (subs YT/Twitch, fans & pub)."}
+                ? pickLang(lang, {
+                    fr: `Événement du mois actif (${watchPartyEventName}) : boost subs YT/Twitch, fans & revenus pub.`,
+                    en: `Active monthly event (${watchPartyEventName}): boosts YT/Twitch subs, fans & ad revenue.`,
+                    es: `Evento activo (${watchPartyEventName}): sube subs YT/Twitch, fans e ingresos.`,
+                    pt: `Evento ativo (${watchPartyEventName}): aumenta inscritos YT/Twitch, fãs e receita.`,
+                    ru: `Активный турнир (${watchPartyEventName}): бонус подп. YT/Twitch, фанов и дохода.`,
+                    de: `Aktives Event (${watchPartyEventName}): Boost für YT/Twitch-Abos, Fans & Werbung.`
+                  })
+                : pickLang(lang, {
+                    fr: "Aucun Major / S-Tier ce mois — Watch Party Match de la Semaine (subs YT/Twitch, fans & pub).",
+                    en: "No Major / S-Tier this month — Match of the Week Watch Party (YT/Twitch subs, fans & ads).",
+                    es: "Sin Major / S-Tier este mes — Watch Party del Partido de la Semana (subs, fans y ads).",
+                    pt: "Sem Major / S-Tier este mês — Watch Party do Jogo da Semana (inscritos, fãs e anúncios).",
+                    ru: "Нет Мейджора / S-Tier — Watch Party матча недели (подп. YT/Twitch, фаны и реклама).",
+                    de: "Kein Major / S-Tier diesen Monat — Match-der-Woche Watch Party (Abos, Fans & Werbung)."
+                  })}
             </div>
           </div>
           <button
             type="button"
             className="btn btn-primary btn-sm"
             disabled={state.watchPartyMonthKey === monthKey || state.ap < 1 || !canHostWatchParty(state).ok}
-            title={!canHostWatchParty(state).ok ? canHostWatchParty(state).reason : undefined}
+            title={!canHostWatchParty(state).ok ? tr(lang, canHostWatchParty(state).reason) : undefined}
             onClick={() => {
               const res = hostMajorWatchParty(state);
               if (!res.ok) { notify(res.msg); return; }
@@ -422,7 +445,11 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify(res.msg);
             }}
           >
-            {state.watchPartyMonthKey === monthKey ? "✓ Faite ce mois" : !canHostWatchParty(state).ok ? "🔒 Pro / 200 subs / 1.5k fans" : "📺 Lancer (-1 AP)"}
+            {state.watchPartyMonthKey === monthKey
+              ? pickLang(lang, { fr: "✓ Faite ce mois", en: "✓ Done this month", es: "✓ Hecha este mes", pt: "✓ Feita este mês", ru: "✓ Проведено", de: "✓ Diesen Monat erledigt" })
+              : !canHostWatchParty(state).ok
+                ? pickLang(lang, { fr: "🔒 Pro / 200 abos / 1.5k fans", en: "🔒 Pro / 200 subs / 1.5k fans", es: "🔒 Pro / 200 subs / 1.5k fans", pt: "🔒 Pro / 200 insc. / 1.5k fãs", ru: "🔒 Про / 200 подп. / 1.5k фан.", de: "🔒 Pro / 200 Abos / 1.5k Fans" })
+                : pickLang(lang, { fr: "📺 Lancer (-1 AP)", en: "📺 Host (-1 AP)", es: "📺 Lanzar (-1 AP)", pt: "📺 Iniciar (-1 AP)", ru: "📺 Запустить (-1 AP)", de: "📺 Starten (-1 AP)" })}
           </button>
         </div>
       </div>
@@ -497,7 +524,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <span className="tag tag-ko">{pickLang(lang, { fr: "Verrouillé", en: "Locked", es: "Bloqueado", pt: "Bloqueado", ru: "Закрыто", de: "Gesperrt" })}</span>
                   )}
                 </div>
-                <div className="muted" style={{ marginBottom: 6 }}>{sp.desc}</div>
+                <div className="muted" style={{ marginBottom: 6 }}>{tr(lang, sp.desc)}</div>
                 <div style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2, marginBottom: 8 }}>
                   <span style={{ color: repOk ? "#86efac" : "#fca5a5" }}>
                     {repOk ? "✅" : "❌"} Rep {sp.minRep}+ ({state.stats.rep})
@@ -561,7 +588,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <span className="tag tag-ko">{tr(lang, "🔒 Verrouillé")}</span>
                   )}
                 </div>
-                <div className="muted" style={{ marginBottom: 8 }}>{st.desc}</div>
+                <div className="muted" style={{ marginBottom: 8 }}>{tr(lang, st.desc)}</div>
 
                 <div
                   style={{

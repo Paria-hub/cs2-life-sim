@@ -128,7 +128,21 @@ export const UI_PHRASES: Record<string, Omit<MultiLangPack, "fr">> = {
   "Verrouillé": { en: "Locked", es: "Bloqueado", pt: "Bloqueado", ru: "Закрыто", de: "Gesperrt" },
   "Débloqué": { en: "Unlocked", es: "Desbloqueado", pt: "Desbloqueado", ru: "Открыто", de: "Freigeschaltet" },
   "🔒 Verrouillé": { en: "🔒 Locked", es: "🔒 Bloqueado", pt: "🔒 Bloqueado", ru: "🔒 Закрыто", de: "🔒 Gesperrt" },
-  "🔒 Prérequis incomplets": { en: "🔒 Requirements unmet", es: "🔒 Requisitos incompletos", pt: "🔒 Requisitos incompletos", ru: "🔒 Не все требования", de: "🔒 Anforderungen fehlen" }
+  "🔒 Prérequis incomplets": { en: "🔒 Requirements unmet", es: "🔒 Requisitos incompletos", pt: "🔒 Requisitos incompletos", ru: "🔒 Не все требования", de: "🔒 Anforderungen fehlen" },
+  "Code promo trade de skins.": { en: "Skin trading promo code.", es: "Código promo de skins.", pt: "Cupom de troca de skins.", ru: "Промокод на трейд скинов.", de: "Skin-Trading-Promocode." },
+  "Lien affiliation marketplace.": { en: "Marketplace affiliate link.", es: "Enlace de afiliado marketplace.", pt: "Link de afiliado marketplace.", ru: "Партнёрская ссылка маркета.", de: "Marketplace-Affiliate-Link." },
+  "Partenariat ouverture caisses.": { en: "Case opening partnership.", es: "Patrocinio de cajas.", pt: "Parceria de abertura de caixas.", ru: "Партнёрка открытия кейсов.", de: "Case-Opening-Partnerschaft." },
+  "Intégration rapide démo.": { en: "Quick demo integration.", es: "Integración rápida en demo.", pt: "Integração rápida na demo.", ru: "Быстрая интеграция в демо.", de: "Kurze Demo-Integration." },
+  "Collab défi 1v1.": { en: "1v1 challenge collab.", es: "Collab reto 1v1.", pt: "Collab desafio 1v1.", ru: "Коллаб-челлендж 1v1.", de: "1v1-Challenge-Collab." },
+  "Analyse de démo & react.": { en: "Demo review & react.", es: "Análisis de demo y react.", pt: "Análise de demo e react.", ru: "Разбор демо и реакции.", de: "Demo-Analyse & React." },
+  "Défi 1v1 & caisses.": { en: "1v1 duels & cases.", es: "Reto 1v1 y cajas.", pt: "Desafio 1v1 e caixas.", ru: "Дуэли 1v1 и кейсы.", de: "1v1-Duelle & Cases." },
+  "Duo Pug NA/EU.": { en: "NA/EU Duo Pug.", es: "Duo Pug NA/EU.", pt: "Duo Pug NA/EU.", ru: "Дуо паб NA/EU.", de: "NA/EU Duo-Pug." },
+  "Showmatch Faceit.": { en: "FACEIT showmatch.", es: "Showmatch FACEIT.", pt: "Showmatch FACEIT.", ru: "Шоуматч FACEIT.", de: "FACEIT-Showmatch." },
+  "Review inventaire & Pick'Em.": { en: "Inventory review & Pick'Em.", es: "Review de inventario y Pick'Em.", pt: "Review de inventário e Pick'Em.", ru: "Обзор инвентаря и Pick'Em.", de: "Inventar-Review & Pick'Em." },
+  "Opening fou Hellcase.": { en: "Crazy Hellcase opening.", es: "Opening loco de Hellcase.", pt: "Opening insano Hellcase.", ru: "Безумный опенинг Hellcase.", de: "Verrücktes Hellcase-Opening." },
+  "Pro OU ≥ 1 800 Elo OU ≥ 1 500 fans requis.": { en: "Pro OR ≥ 1,800 Elo OR ≥ 1,500 fans required.", es: "Pro o ≥ 1,800 Elo o ≥ 1,500 fans.", pt: "Pro ou ≥ 1,800 Elo ou ≥ 1,500 fãs.", ru: "Нужен Про ИЛИ ≥ 1 800 Elo ИЛИ ≥ 1 500 фан.", de: "Pro ODER ≥ 1 800 Elo ODER ≥ 1 500 Fans." },
+  "Pro OU ≥ 200 subs Twitch OU ≥ 1 500 fans requis.": { en: "Pro OR ≥ 200 Twitch subs OR ≥ 1,500 fans required.", es: "Pro o ≥ 200 subs Twitch o ≥ 1,500 fans.", pt: "Pro ou ≥ 200 insc. Twitch ou ≥ 1,500 fãs.", ru: "Нужен Про ИЛИ ≥ 200 подп. Twitch ИЛИ ≥ 1 500 фан.", de: "Pro ODER ≥ 200 Twitch-Abos ODER ≥ 1 500 Fans." },
+  "⏳ Utilisé ce mois": { en: "⏳ Used this month", es: "⏳ Usado este mes", pt: "⏳ Usado este mês", ru: "⏳ Исп. в этом мес.", de: "⏳ Diesen Monat genutzt" }
 };
 
 /**

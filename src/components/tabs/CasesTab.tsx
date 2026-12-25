@@ -309,6 +309,8 @@ const PLAYOFF_SOUVENIR_MAPS_FALLBACK = ["Ancient", "Anubis", "Cache", "Dust2", "
 
 export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mode, setMode] = useState<CaseMode>("official");
+  const [invRarity, setInvRarity] = useState<"all" | Rarity>("all");
+  const [invSort, setInvSort] = useState<"recent" | "value">("recent");
 
   const openCase = (c: RichCaseDef) => {
     if (state.money < c.price) { notify("Solde insuffisant !"); return; }
@@ -608,6 +610,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <button
             type="button"
             className="btn btn-primary btn-sm"
+            style={{ whiteSpace: "normal", textAlign: "center" }}
             disabled={state.money < 25}
             onClick={() => {
               const res = openGenuinePinCapsule(state);
@@ -650,7 +653,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
         <strong>
-          Inventaire ({state.skins.length} skins • {formatMoney(totalInv)}) • Marché Steam :{" "}
+          {pickLang(lang, { fr: "Inventaire", en: "Inventory", es: "Inventario", pt: "Inventário", ru: "Инвентарь", de: "Inventar" })} ({state.skins.length} skins • {formatMoney(totalInv)}) • {pickLang(lang, { fr: "Marché Steam", en: "Steam Market", es: "Mercado Steam", pt: "Mercado Steam", ru: "Рынок Steam", de: "Steam-Markt" })} :{" "}
           <span className={(state.skinMarketIndex ?? 1) >= 1 ? "tag tag-ok" : "tag tag-ko"}>
             {(state.skinMarketIndex ?? 1) >= 1 ? "📈" : "📉"} {Math.round((state.skinMarketIndex ?? 1) * 100)}%
           </span>
@@ -658,6 +661,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button
             className="btn btn-sm"
+            style={{ whiteSpace: "normal", textAlign: "center" }}
             disabled={state.money < 2}
             onClick={() => {
               const res = openTeamStickerCapsule(state);
@@ -666,51 +670,121 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify(`${res.sticker.team} (${res.sticker.rarity}) !`);
             }}
           >
-            🏷️ Capsule Sticker (2,00 $)
+            🏷️ {pickLang(lang, { fr: "Capsule Sticker", en: "Sticker Capsule", es: "Cápsula Sticker", pt: "Cápsula Sticker", ru: "Капсула стикера", de: "Sticker-Kapsel" })} ({formatMoney(2)})
           </button>
-          {(state.teamStickersOwned ?? []).length > 0 && state.skins.length > 0 && (
-            <button
-              className="btn btn-sm"
-              onClick={() => {
-                const st = state.teamStickersOwned![0]!;
-                const sk = state.skins[0]!;
-                const res = applyStickerToSkin(state, st.id, sk.id);
-                if (res.ok) onUpdate(res.next, `✨ Sticker ${st.team} appliqué sur ${sk.name} !`);
-              }}
-            >
-              ✨ Coller Sticker sur {state.skins[0]?.name.slice(0, 14)}
-            </button>
-          )}
-          <button className="btn btn-sm" disabled={!tradeUpRarity} onClick={doTradeUp}>
+          {(state.teamStickersOwned ?? []).length > 0 && state.skins.length > 0 && (() => {
+            const st = state.teamStickersOwned![0]!;
+            const sk = state.skins[0]!;
+            const skShort = sk.name.length > 14 ? `${sk.name.slice(0, 13)}…` : sk.name;
+            return (
+              <button
+                className="btn btn-sm"
+                style={{ whiteSpace: "normal", textAlign: "center" }}
+                title={`${st.team} (${st.rarity}) → ${sk.name}`}
+                onClick={() => {
+                  const res = applyStickerToSkin(state, st.id, sk.id);
+                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  const msg = `✨ Sticker ${st.team} → ${sk.name} !`;
+                  onUpdate(res.next, msg);
+                  notify(msg);
+                }}
+              >
+                ✨ {pickLang(lang, { fr: "Coller Sticker sur", en: "Apply Sticker to", es: "Pegar Sticker en", pt: "Colar Sticker em", ru: "Наклеить на", de: "Sticker auf" })} {skShort}
+              </button>
+            );
+          })()}
+          <button className="btn btn-sm" style={{ whiteSpace: "normal", textAlign: "center" }} disabled={!tradeUpRarity} onClick={doTradeUp}>
           {tradeUpRarity
             ? `🔁 Trade-Up (10 ${tradeUpRarity} → ${NEXT_RARITY[tradeUpRarity]})`
             : pickLang(lang, { fr: "🔁 Trade-Up (10 skins → rareté +1)", en: "🔁 Trade-Up (10 skins → +1 rarity)", es: "🔁 Trade-Up (10 skins → +1 rareza)", pt: "🔁 Trade-Up (10 skins → +1 raridade)", ru: "🔁 Trade-Up (10 скинов → +1 редкость)", de: "🔁 Trade-Up (10 Skins → +1 Seltenheit)" })}
           </button>
         </div>
       </div>
-      <div className="grid-auto" style={{ marginTop: 8 }}>
-        {state.skins.length === 0 ? <div className="muted">Aucun skin pour l'instant.</div> : state.skins.map((s) => {
-          const isEquipped = Object.values(state.equippedLoadout ?? {}).includes(s.id);
-          const slot = s.name.includes("Gloves") ? "glovesId" : s.name.includes("★") ? "knifeId" : s.name.includes("AWP") ? "awpId" : "rifleId";
-          return (
-            <div key={s.id} className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-              <span>
-                <strong>{s.name}</strong>{" "}
-                <span className={`tag ${s.rarity === "gold" ? "tag-gold" : ""}`}>{s.rarity.toUpperCase()}</span>
-                {s.wear && <span className="tag" style={{ marginLeft: 4 }}>{s.wear} ({s.float?.toFixed(3)})</span>}
-              </span>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button
-                  className={`btn btn-sm ${isEquipped ? "btn-primary" : ""}`}
-                  onClick={() => onUpdate(equipLoadoutSkin(state, slot, s.id))}
-                >
-                  {isEquipped ? "✓ Équipé" : "Équiper"}
-                </button>
-                <button className="btn btn-sm" onClick={() => sellSkin(s.id)}>Vendre {formatMoney(getSkinMarketSellPrice(s.value, state.skinMarketIndex ?? 1.0))}</button>
-              </div>
+      {state.skins.length > 0 && (() => {
+        const effectiveRarity = invRarity !== "all" && state.skins.some((s) => s.rarity === invRarity) ? invRarity : "all";
+        const bestSkin = state.skins.reduce((best, s) => (s.value > best.value ? s : best), state.skins[0]!);
+        const bestLabel = bestSkin.name.length > 18 ? `${bestSkin.name.slice(0, 17)}…` : bestSkin.name;
+        const bestMarketVal = getSkinMarketSellPrice(bestSkin.value, state.skinMarketIndex ?? 1.0);
+        const rarityLabel = (r: "all" | Rarity) =>
+          r === "all"
+            ? pickLang(lang, { fr: "Tous", en: "All", es: "Todos", pt: "Todos", ru: "Все", de: "Alle" })
+            : r === "gold"
+              ? pickLang(lang, { fr: "Or", en: "Gold", es: "Oro", pt: "Ouro", ru: "Золото", de: "Gold" })
+              : r === "red"
+                ? pickLang(lang, { fr: "Rouge", en: "Red", es: "Rojo", pt: "Vermelho", ru: "Красное", de: "Rot" })
+                : r === "purple"
+                  ? pickLang(lang, { fr: "Violet", en: "Purple", es: "Morado", pt: "Roxo", ru: "Фиолет.", de: "Lila" })
+                  : pickLang(lang, { fr: "Bleu", en: "Blue", es: "Azul", pt: "Azul", ru: "Синее", de: "Blau" });
+        return (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+              {(["all", "gold", "red", "purple", "blue"] as const).map((r) => {
+                const count = r === "all" ? state.skins.length : state.skins.filter((s) => s.rarity === r).length;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`btn btn-sm ${effectiveRarity === r ? "btn-primary" : ""}`}
+                    style={{ fontSize: 11, padding: "2px 8px" }}
+                    onClick={() => setInvRarity(r)}
+                  >
+                    {rarityLabel(r)} ({count})
+                  </button>
+                );
+              })}
             </div>
-          );
-        })}
+            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <span className="tag tag-gold" style={{ fontSize: 11 }} title={`${bestSkin.name} (${formatMoney(bestMarketVal)})`}>
+                💎 {bestLabel} ({formatMoney(bestMarketVal)})
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ fontSize: 11, padding: "2px 8px" }}
+                onClick={() => setInvSort(invSort === "recent" ? "value" : "recent")}
+              >
+                {invSort === "recent"
+                  ? pickLang(lang, { fr: "Tri : Récents", en: "Sort: Recent", es: "Orden: Recientes", pt: "Ordem: Recentes", ru: "Сорт: Новые", de: "Sort: Neu" })
+                  : pickLang(lang, { fr: "Tri : Valeur ↓", en: "Sort: Value ↓", es: "Orden: Valor ↓", pt: "Ordem: Valor ↓", ru: "Сорт: Цена ↓", de: "Sort: Wert ↓" })}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+      <div className="grid-auto" style={{ marginTop: 8 }}>
+        {(() => {
+          const effectiveRarity = invRarity !== "all" && state.skins.some((s) => s.rarity === invRarity) ? invRarity : "all";
+          const filtered = effectiveRarity === "all" ? state.skins : state.skins.filter((s) => s.rarity === effectiveRarity);
+          const displayed = invSort === "value" ? [...filtered].sort((a, b) => b.value - a.value) : filtered;
+          if (state.skins.length === 0) {
+            return <div className="muted">{pickLang(lang, { fr: "Aucun skin pour l'instant.", en: "No skins yet.", es: "Sin skins aún.", pt: "Sem skins ainda.", ru: "Пока нет скинов.", de: "Noch keine Skins." })}</div>;
+          }
+          if (displayed.length === 0) {
+            return <div className="muted">{pickLang(lang, { fr: "Aucun skin dans cette rareté.", en: "No skins in this rarity.", es: "Sin skins de esta rareza.", pt: "Sem skins nesta raridade.", ru: "Нет скинов этой редкости.", de: "Keine Skins in dieser Seltenheit." })}</div>;
+          }
+          return displayed.map((s) => {
+            const isEquipped = Object.values(state.equippedLoadout ?? {}).includes(s.id);
+            const slot = s.name.includes("Gloves") ? "glovesId" : s.name.includes("★") ? "knifeId" : s.name.includes("AWP") ? "awpId" : "rifleId";
+            return (
+              <div key={s.id} className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+                <span>
+                  <strong>{s.name}</strong>{" "}
+                  <span className={`tag ${s.rarity === "gold" ? "tag-gold" : ""}`}>{s.rarity.toUpperCase()}</span>
+                  {s.wear && <span className="tag" style={{ marginLeft: 4 }}>{s.wear} ({s.float?.toFixed(3)})</span>}
+                </span>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button
+                    className={`btn btn-sm ${isEquipped ? "btn-primary" : ""}`}
+                    onClick={() => onUpdate(equipLoadoutSkin(state, slot, s.id))}
+                  >
+                    {isEquipped ? pickLang(lang, { fr: "✓ Équipé", en: "✓ Equipped", es: "✓ Equipado", pt: "✓ Equipado", ru: "✓ Экипировано", de: "✓ Ausgerüstet" }) : pickLang(lang, { fr: "Équiper", en: "Equip", es: "Equipar", pt: "Equipar", ru: "Надеть", de: "Ausrüsten" })}
+                  </button>
+                  <button className="btn btn-sm" onClick={() => sellSkin(s.id)}>{pickLang(lang, { fr: "Vendre", en: "Sell", es: "Vender", pt: "Vender", ru: "Продать", de: "Verkaufen" })} {formatMoney(getSkinMarketSellPrice(s.value, state.skinMarketIndex ?? 1.0))}</button>
+                </div>
+              </div>
+            );
+          });
+        })()}
       </div>
     </div>
   );

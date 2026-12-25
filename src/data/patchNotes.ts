@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r84";
+export const PATCH_REVISION = "2026-12-26-r85";
 
 const item = (
   type: PatchItemType,
@@ -41,7 +41,7 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
-    date: "2026-12-25",
+    date: "2026-12-26",
     tag: "PRO & MAJOR+",
     summary: {
       fr: "Mise à jour majeure v0.0.1+ : Mercato FM / NBA 2K (Buyout, Besoins IA, Trades à 2 & 3 Équipes, IA↔IA autonome, Potentiel & Déclin), Pacte Duo, Export Bilan .md & Pouvoir du Capitaine.",
@@ -53,13 +53,22 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     },
     items: [
       item(
+        "new",
+        "Finitions Cosmétiques, Tournois HLTV Historiques 2013–2027+, MR15/MR12, Compteur Prochain Major & Filtres Inventaire Skins : correction grammaire Académie (Accueil, 6 langues), retrait du mot technique « Supabase » des titres HoF, tournois HLTV alignés par ère (DreamHack Winter / SLTV / ESL One Cologne / BLAST Pro Series / IEM Katowice / IEM Kraków 2026+) et scores simulés/paris MR15 (<= 2023) vs MR12 (2024+), badge compte à rebours du prochain Major ouvrant le calendrier de la bonne année (modale localisée), traduction 6 langues des descriptions sponsors/streamers (YT/Twitch & Relations), Watch Party, Mentors, boutons staff Pro Team & badges/infobulles HLTV ; filtres rareté auto-réinitialisables, tri par valeur, meilleur drop au prix marché Steam et boutons mobiles adaptés (CasesTab).",
+        "Cosmetic Polish, Historical 2013–2027+ HLTV Events, MR15/MR12, Next Major Countdown & Skin Inventory Filters: fixed minor Academy grammar on Home (6 langs), removed internal 'Supabase' wording from HoF headers, aligned HLTV tournaments accurately across eras (2013–2027+ including IEM Kraków 2026+) and MR15 (<= 2023) vs MR12 (2024+) sim/bet scores, added clickable Next Major countdown pill opening the matching calendar year (localized modal), translated remaining CS2 sponsor/streamer descriptions (YT/Twitch & Relations), Watch Party, Mentors, Pro Team staff buttons & HLTV badges/tooltips (6 langs); auto-resetting rarity filters, value sorting, Steam-indexed best-drop pill & mobile-wrapped buttons in CasesTab.",
+        "Pulido Cosmético, Torneos HLTV 2013–2027+, MR15/MR12, Contador Próximo Major y Filtros de Skins: gramática Academia corregida (6 idiomas), retiro de 'Supabase' en HoF, torneos HLTV por era (incluido IEM Kraków 2026+) y MR15/MR12 en simulaciones/apuestas, contador del próximo Major con calendario del año exacto, traducciones de sponsors/streamers/Watch Party/Mentores/Pro Team/HLTV y filtros auto-reset + orden por valor + mejor drop Steam en CasesTab.",
+        "Polimento Cosmético, Torneios HLTV 2013–2027+, MR15/MR12, Contador Próximo Major e Filtros de Skins: gramática Academia corrigida (6 idiomas), remoção de 'Supabase' no HoF, torneios HLTV por era (incluindo IEM Kraków 2026+) e MR15/MR12 em simulações/apostas, contador do próximo Major com calendário do ano exato, traduções de patrocinadores/streamers/Watch Party/Mentores/Pro Team/HLTV e filtros auto-reset + ordem por valor + melhor drop Steam no CasesTab.",
+        "Косметика, исторические турниры HLTV 2013–2027+, MR15/MR12, таймер Мейджора и фильтры скинов: исправлен текст Академии (6 языков), убрано 'Supabase' из заголовков HoF, турниры HLTV по эпохам (включая IEM Kraków 2026+) и MR15/MR12 в симуляции/ставках, таймер следующего Мейджора открывает календарь нужного года, перевод спонсоров/стримеров/Watch Party/наставников/стаффа/HLTV и фильтры редкости со сбросом + сортировка по цене + лучший дроп в CasesTab.",
+        "Kosmetik, Historische HLTV-Turniere 2013–2027+, MR15/MR12, Major-Countdown & Skin-Filter: Akademie-Text auf Start (6 Sprachen), 'Supabase' aus HoF-Titeln entfernt, HLTV-Turniere nach Ära (inkl. IEM Kraków 2026+) & MR15/MR12-Scores, Major-Countdown öffnet passendes Kalenderjahr (lokalisiert), Übersetzungen für Sponsoren/Streamer/Watch Party/Mentoren/Staff/HLTV sowie selbst-zurücksetzende Seltenheitsfilter, Wert-Sortierung & Steam-Best-Drop im Skin-Inventar."
+      ),
+      item(
         "fix",
         "Finition Anglais Secondaire & Micro-Hygiène : traduction 6 langues des derniers verrous Gear Sponsors (Razer / Wooting), actions/descriptions du staff Pro Team, descriptions Case Opening / Vlog LAN, labels Sponsors/Collabs YT/Twitch, indices de rencontre Contacts, Duel de Poste / Pins / Highlights / Top 20 HLTV, description Tryouts Pro & bouton Mois suivant ; alignement du fallback local hz à 60 (ShopTab, saveManager, coachLiveAndGearEngine) et dédoublonnage des 5 adversaires mock de matchRoomEngine (Vexen, Kolden, TaroJP, JarekPL, SantiAR).",
-        "Secondary English Polish & Micro-Hygiene: 6-language translations for remaining Gear Sponsor locks (Razer / Wooting), Pro Team staff names/descriptions, Case Opening / LAN Vlog descriptions, YT/Twitch Sponsor/Collab labels, Contacts unlock hints, HLTV Role Duel / Pins / Highlights / Top 20, Pro Tryouts description & Next Month button; aligned ShopTab local hz fallback to 60 and deduplicated all 5 matchRoomEngine mock opponents (Vexen, Kolden, TaroJP, JarekPL, SantiAR).",
-        "Pulido Inglés Secundario y Micro-Higiene: traducción de bloqueos Razer/Wooting, staff Pro Team, Case Opening/Vlog LAN, Sponsors/Collabs, pistas de Contactos, HLTV Duelo/Pins/Top 20, Tryouts y Mes siguiente; fallback hz 60 en ShopTab y rivales únicos en matchRoomEngine.",
-        "Polimento Inglês Secundário e Micro-Higiene: tradução de travas Razer/Wooting, staff Pro Team, Case Opening/Vlog LAN, Sponsors/Collabs, dicas de Contatos, HLTV Duelo/Pins/Top 20, Tryouts e Próximo mês; fallback hz 60 no ShopTab e rivais únicos no matchRoomEngine.",
-        "Полировка английского и микро-гигиена: перевод замков Razer/Wooting, стаффа Pro Team, описаний Case Opening/Vlog LAN, Sponsors/Collabs, подсказок Контактов, HLTV Дуэль/Пины/Топ-20, Tryouts и След. месяц; fallback hz 60 в ShopTab и уникальные соперники в matchRoomEngine.",
-        "Sekundär-Englisch-Feinschliff & Mikro-Hygiene: Übersetzungen für Razer/Wooting-Sperren, Pro-Team-Staff, Case Opening/LAN-Vlog, Sponsoren/Collabs, Kontakt-Hinweise, HLTV Rollen-Duell/Pins/Top 20, Tryouts & Nächster Monat; hz-Fallback 60 in ShopTab und eindeutige matchRoomEngine-Gegner."
+        "Secondary English Polish & Micro-Hygiene: 6-language translations for remaining Gear Sponsor locks (Razer / Wooting), Pro Team staff names/descriptions, Case Opening / LAN Vlog descriptions, YT/Twitch Sponsor/Collab labels, Contacts unlock hints, HLTV Role Duel / Pins / Highlights / Top 20, Pro Tryouts description & Next Month button; aligned hz fallback to 60 (ShopTab, saveManager, coachLiveAndGearEngine) and deduplicated all 5 matchRoomEngine mock opponents (Vexen, Kolden, TaroJP, JarekPL, SantiAR).",
+        "Pulido Inglés Secundario y Micro-Higiene: traducción de bloqueos Razer/Wooting, staff Pro Team, Case Opening/Vlog LAN, Sponsors/Collabs, pistas de Contactos, HLTV Duelo/Pins/Top 20, Tryouts y Mes siguiente; fallback hz 60 (ShopTab, saveManager, coachLiveAndGearEngine) y rivales únicos en matchRoomEngine.",
+        "Polimento Inglês Secundário e Micro-Higiene: tradução de travas Razer/Wooting, staff Pro Team, Case Opening/Vlog LAN, Sponsors/Collabs, dicas de Contatos, HLTV Duelo/Pins/Top 20, Tryouts e Próximo mês; fallback hz 60 (ShopTab, saveManager, coachLiveAndGearEngine) e rivais únicos no matchRoomEngine.",
+        "Полировка английского и микро-гигиена: перевод замков Razer/Wooting, стаффа Pro Team, описаний Case Opening/Vlog LAN, Sponsors/Collabs, подсказок Контактов, HLTV Дуэль/Пины/Топ-20, Tryouts и След. месяц; fallback hz 60 (ShopTab, saveManager, coachLiveAndGearEngine) и уникальные соперники в matchRoomEngine.",
+        "Sekundär-Englisch-Feinschliff & Mikro-Hygiene: Übersetzungen für Razer/Wooting-Sperren, Pro-Team-Staff, Case Opening/LAN-Vlog, Sponsoren/Collabs, Kontakt-Hinweise, HLTV Rollen-Duell/Pins/Top 20, Tryouts & Nächster Monat; hz-Fallback 60 (ShopTab, saveManager, coachLiveAndGearEngine) und eindeutige matchRoomEngine-Gegner."
       ),
       item(
         "fix",

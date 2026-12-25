@@ -69,14 +69,20 @@ interface DetailedPlayer {
   eraEnd?: number;
 }
 
-const EVENTS_POOL = [
-  "IEM Katowice",
-  "BLAST Premier",
-  "ESL Pro League",
-  "PGL Major",
-  "IEM Cologne",
-  "BLAST World Final"
-] as const;
+function getIemFlagshipEvent(year: number): string {
+  return year >= 2026 ? "IEM Kraków" : year === 2015 ? "ESL One Katowice" : year === 2014 ? "EMS One Katowice" : year <= 2013 ? "DreamHack Winter" : "IEM Katowice";
+}
+
+function getEventsPoolForYear(year: number): readonly string[] {
+  if (year <= 2013) return ["DreamHack Winter", "SLTV StarSeries", "ESEA Invite", "RaidCall EMS"];
+  if (year === 2014) return ["DreamHack Winter", "EMS One Katowice", "ESL One Cologne", "SLTV StarSeries"];
+  if (year === 2015) return ["ESL One Katowice", "ESL One Cologne", "DreamHack Cluj-Napoca", "FACEIT League"];
+  if (year <= 2019) return ["IEM Katowice", "ESL One Cologne", "BLAST Pro Series", "ESL Pro League"];
+  if (year === 2020) return ["IEM Katowice", "ESL One Cologne", "BLAST Premier", "ESL Pro League"];
+  if (year <= 2024) return ["IEM Katowice", "IEM Cologne", "BLAST Premier", "ESL Pro League"];
+  if (year === 2025) return ["IEM Katowice", "BLAST Bounty", "ESL Pro League", "PGL Cluj-Napoca"];
+  return ["IEM Kraków", "BLAST Bounty", "ESL Pro League", "PGL Bucharest"];
+}
 
 function buildDetailedPlayer(p: ProPlayerDef): DetailedPlayer {
   const rating = p.baseRating;
@@ -139,10 +145,11 @@ function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: num
   const teamA = pool[idxA]!;
   const teamB = pool[idxB]!;
 
+  const isMr12 = year >= 2024;
   const aWins = Math.random() < clamp(0.5 + (teamA.elo - teamB.elo) / 900, 0.25, 0.75);
   const ot = Math.random() < 0.16;
-  const winScore = ot ? 16 : 13;
-  const loseScore = ot ? rand(12, 14) : rand(5, 11);
+  const winScore = ot ? (isMr12 ? 16 : 19) : (isMr12 ? 13 : 16);
+  const loseScore = ot ? (isMr12 ? rand(12, 14) : rand(15, 17)) : (isMr12 ? rand(5, 11) : rand(7, 14));
   const scoreA = aWins ? winScore : loseScore;
   const scoreB = aWins ? loseScore : winScore;
   const winnerName = aWins ? teamA.name : teamB.name;
@@ -155,6 +162,7 @@ function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: num
     : `${(aWins ? teamA : teamB).short} Star`;
 
   const activePool = getActiveMapPoolForDate(year, 0);
+  const evPool = getEventsPoolForYear(year);
   return {
     id: `m-${Date.now()}-${indexSeed}-${rand(10, 999)}`,
     teamA: teamA.name,
@@ -162,7 +170,7 @@ function createSimulatedMatch(indexSeed: number, poolTeams: TeamDef[], year: num
     scoreA,
     scoreB,
     map: activePool[rand(0, activePool.length - 1)] ?? "Mirage",
-    event: EVENTS_POOL[rand(0, EVENTS_POOL.length - 1)] ?? "IEM Katowice",
+    event: evPool[rand(0, evPool.length - 1)] ?? getIemFlagshipEvent(year),
     mvp
   };
 }
@@ -181,7 +189,7 @@ function getInitialMatches(year: number): SimulatedMatch[] {
     const ros = getTeamRosterForYear(teamName, year);
     return ros && ros.length > 0 ? ros[0]!.name : `${teamName.slice(0, 3).toUpperCase()} Star`;
   };
-  const eventLabel = year <= 2014 ? "DreamHack Winter" : year <= 2018 ? "ESL One Cologne" : "IEM Katowice";
+  const eventLabel = year <= 2014 ? "DreamHack Winter" : year <= 2018 ? "ESL One Cologne" : getIemFlagshipEvent(year);
   return [
     {
       id: "init-1",
@@ -200,7 +208,7 @@ function getInitialMatches(year: number): SimulatedMatch[] {
       scoreA: win2,
       scoreB: lose2,
       map: "Mirage",
-      event: "ESL Pro League",
+      event: year <= 2014 ? "SLTV StarSeries" : "ESL Pro League",
       mvp: pickMvp(t(2))
     },
     {
@@ -210,7 +218,7 @@ function getInitialMatches(year: number): SimulatedMatch[] {
       scoreA: lose3,
       scoreB: win3,
       map: "Nuke",
-      event: year >= 2024 ? "BLAST Bounty" : "StarSeries LAN",
+      event: year >= 2025 ? "BLAST Bounty" : year >= 2020 ? "BLAST Premier" : "StarSeries LAN",
       mvp: pickMvp(t(5))
     }
   ];
@@ -247,11 +255,7 @@ function calcMatchOdds(ptsA: number, ptsB: number): { oddsA: number; oddsB: numb
 function generateFixtures(poolTeams: TeamDef[], year: number, seqSeed = 0): UpcomingFixture[] {
   const pool = poolTeams.slice(0, 12);
   if (pool.length < 4) return [];
-  const evPool = year <= 2015
-    ? ["DreamHack Winter", "SLTV StarSeries", "ESL One Cologne", "FACEIT League"]
-    : year <= 2020
-      ? ["IEM Katowice", "ESL Pro League", "BLAST Premier", "IEM Cologne"]
-      : ["IEM Katowice", "BLAST Bounty", "ESL Pro League", "PGL Cluj-Napoca"];
+  const evPool = getEventsPoolForYear(year);
   const used = new Set<number>();
   const out: UpcomingFixture[] = [];
   for (let i = 0; i < 4; i++) {
@@ -300,6 +304,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
   }, [state.year, state.recentProMatches]);
   const [onlyCurrentEra, setOnlyCurrentEra] = useState(true);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
+  const [calendarYear, setCalendarYear] = useState<number | null>(null);
   useEffect(() => {
     if (!selectedTeam && !selectedPlayer && !showFullCalendar) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -366,8 +371,15 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     () => getUpcomingEvents(state.year, state.month, state.day, 5),
     [state.year, state.month, state.day]
   );
-  const fullYearEvents = useMemo(() => getFullYearEvents(state.year), [state.year]);
-  const MONTH_SHORT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."] as const;
+  const nextMajorEvent = useMemo(
+    () => getUpcomingEvents(state.year, state.month, state.day, 12).find((e) => e.category === "major") ?? null,
+    [state.year, state.month, state.day]
+  );
+  const activeCalendarYear = calendarYear ?? state.year;
+  const fullYearEvents = useMemo(() => getFullYearEvents(activeCalendarYear), [activeCalendarYear]);
+  const MONTH_SHORT = lang === "fr"
+    ? (["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."] as const)
+    : (["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const);
 
   const liveWorld = useMemo(
     () => ensureWorldState(state.worldState, state.year, state.month),
@@ -473,8 +485,10 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     const delta = won ? profit : -betStake;
     const nextMoney = Math.round((state.money + delta) * 100) / 100;
 
-    const scoreA = fixture.bo === "BO3" ? (aWins ? 2 : rand(0, 1)) : (aWins ? 13 : rand(5, 11));
-    const scoreB = fixture.bo === "BO3" ? (aWins ? rand(0, 1) : 2) : (aWins ? rand(5, 11) : 13);
+    const regWin = state.year >= 2024 ? 13 : 16;
+    const regLoseMax = state.year >= 2024 ? 11 : 14;
+    const scoreA = fixture.bo === "BO3" ? (aWins ? 2 : rand(0, 1)) : (aWins ? regWin : rand(5, regLoseMax));
+    const scoreB = fixture.bo === "BO3" ? (aWins ? rand(0, 1) : 2) : (aWins ? rand(5, regLoseMax) : regWin);
     const scoreStr = `${scoreA}-${scoreB}`;
     const livePool = getActiveMapPoolForDate(state.year, state.month);
     const map = fixture.bo === "BO3" ? "BO3" : (livePool[rand(0, livePool.length - 1)] ?? "Mirage");
@@ -540,6 +554,28 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <span className="pill">💰 {formatMoney(state.money)}</span>
+          {nextMajorEvent && (
+            <button
+              type="button"
+              className={`tag ${nextMajorEvent.isOngoing ? "tag-ok" : "tag-gold"}`}
+              style={{ cursor: "pointer" }}
+              title={pickLang(lang, {
+                fr: `Ouvrir le calendrier HLTV ${nextMajorEvent.year}`,
+                en: `Open HLTV ${nextMajorEvent.year} calendar`,
+                es: `Abrir calendario HLTV ${nextMajorEvent.year}`,
+                pt: `Abrir calendário HLTV ${nextMajorEvent.year}`,
+                ru: `Открыть календарь HLTV ${nextMajorEvent.year}`,
+                de: `HLTV-Kalender ${nextMajorEvent.year} öffnen`
+              })}
+              aria-label={`${nextMajorEvent.name} (${nextMajorEvent.year})`}
+              onClick={() => {
+                setCalendarYear(nextMajorEvent.year);
+                setShowFullCalendar(true);
+              }}
+            >
+              🏆 {nextMajorEvent.name} • {nextMajorEvent.isOngoing ? pickLang(lang, { fr: "EN COURS", en: "LIVE", es: "EN VIVO", pt: "AO VIVO", ru: "ИДЁТ", de: "LIVE" }) : pickLang(lang, { fr: `J-${nextMajorEvent.daysUntil}`, en: `D-${nextMajorEvent.daysUntil}`, es: `D-${nextMajorEvent.daysUntil}`, pt: `D-${nextMajorEvent.daysUntil}`, ru: `Д-${nextMajorEvent.daysUntil}`, de: `T-${nextMajorEvent.daysUntil}` })}
+            </button>
+          )}
           <button className="btn btn-primary" onClick={onOpenPickem}>
             Pick&apos;Em Major {state.year}
           </button>
@@ -636,7 +672,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 {derbyRival && currentTeamName && (
                   <span className="tag tag-gold">
-                    ⚔️ Rival Classico : {derbyRival} ({currentTeamName}
+                    ⚔️ {pickLang(lang, { fr: "Rival Classico :", en: "Derby Rival:", es: "Rival Clásico:", pt: "Rival Clássico:", ru: "Соперник дерби:", de: "Derby-Rivale:" })} {derbyRival} ({currentTeamName}
                     {(state.seasonDerbyWins ?? 0) > 0 ? ` • ${state.seasonDerbyWins}W` : ""})
                   </span>
                 )}
@@ -645,13 +681,13 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                 </span>
                 <span
                   className={`tag ${(state.attitudeScore ?? 78) >= 70 ? "tag-ok" : (state.attitudeScore ?? 78) < 45 ? "tag-ko" : ""}`}
-                  title="Attitude vestiaire"
+                  title={pickLang(lang, { fr: "Attitude vestiaire", en: "Locker room attitude", es: "Actitud en vestuario", pt: "Atitude no vestiário", ru: "Атмосфера в команде", de: "Kabinen-Einstellung" })}
                 >
-                  🤝 Attitude {state.attitudeScore ?? 78}%
+                  🤝 {pickLang(lang, { fr: "Attitude", en: "Attitude", es: "Actitud", pt: "Atitude", ru: "Настрой", de: "Einstellung" })} {state.attitudeScore ?? 78}%
                 </span>
                 {(state.playerAutographs?.length ?? 0) > 0 && (
-                  <span className="tag tag-gold" title="Autographes Joueur gravés en Major">
-                    ✍️ {state.playerAutographs!.length} Autographe{(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}
+                  <span className="tag tag-gold" title={pickLang(lang, { fr: "Autographes Joueur gravés en Major", en: "Player autographs engraved at Majors", es: "Autógrafos grabados en Major", pt: "Autógrafos gravados em Major", ru: "Автографы игрока с Мейджора", de: "Major-Autogramme des Spielers" })}>
+                    ✍️ {state.playerAutographs!.length} {pickLang(lang, { fr: `Autographe${(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}`, en: `Autograph${(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}`, es: `Autógrafo${(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}`, pt: `Autógrafo${(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}`, ru: (state.playerAutographs!.length ?? 0) > 1 ? "Автографы" : "Автограф", de: (state.playerAutographs!.length ?? 0) > 1 ? "Autogramme" : "Autogramm" })}
                   </span>
                 )}
               </div>
@@ -756,8 +792,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             <span className={`tag ${top20Data.playerRank ? "tag-gold" : ""}`}>
               {top20Data.playerRank ? `${pickLang(lang, { fr: "Ton rang", en: "Your rank", es: "Tu rango", pt: "Teu rank", ru: "Твой ранг", de: "Dein Rang" })}: #${top20Data.playerRank}` : pickLang(lang, { fr: "Hors Top 20", en: "Outside Top 20", es: "Fuera del Top 20", pt: "Fora do Top 20", ru: "Вне Топ-20", de: "Außerhalb Top 20" })}
             </span>
-            <span className="tag" style={{ fontFamily: "var(--mono)" }} title="Écart de Rating vs #1 mondial">
-              Δ vs #1 : {top20Data.deltaToTop1 > 0 ? `+${top20Data.deltaToTop1.toFixed(2)}` : top20Data.deltaToTop1.toFixed(2)}
+            <span className="tag" style={{ fontFamily: "var(--mono)" }} title={pickLang(lang, { fr: "Écart de Rating vs #1 mondial", en: "Rating gap vs world #1", es: "Diferencia de Rating vs #1", pt: "Diferença de Rating vs #1", ru: "Отрыв рейтинга от #1", de: "Rating-Abstand zu #1" })}>
+              {lang === "fr" ? "Δ vs #1 :" : "Δ vs #1:"} {top20Data.deltaToTop1 > 0 ? `+${top20Data.deltaToTop1.toFixed(2)}` : top20Data.deltaToTop1.toFixed(2)}
             </span>
             <div style={{ display: "inline-flex", gap: 4 }}>
               {(state.year > startYear ? [state.year, state.year - 1] : [state.year]).map((yr) => (
@@ -1394,18 +1430,18 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       {showFullCalendar && (
         <div
           className="modal-bg"
-          onClick={() => setShowFullCalendar(false)}
+          onClick={() => { setShowFullCalendar(false); setCalendarYear(null); }}
           role="dialog"
           aria-modal="true"
-          aria-label={`Calendrier HLTV ${state.year}`}
+          aria-label={`HLTV Calendar ${activeCalendarYear}`}
         >
           <div className="card modal-box" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <div>
-                <h2 style={{ margin: 0 }}>📅 Calendrier HLTV {state.year}</h2>
-                <div className="muted" style={{ fontSize: 12 }}>Tournois adaptés à l&apos;ère courante.</div>
+                <h2 style={{ margin: 0 }}>📅 {pickLang(lang, { fr: "Calendrier HLTV", en: "HLTV Calendar", es: "Calendario HLTV", pt: "Calendário HLTV", ru: "Календарь HLTV", de: "HLTV-Kalender" })} {activeCalendarYear}</h2>
+                <div className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Tournois adaptés à l'ère courante.", en: "Tournaments adapted to the selected era.", es: "Torneos adaptados a la era seleccionada.", pt: "Torneios adaptados à era selecionada.", ru: "Турниры выбранной эпохи.", de: "Turniere passend zur gewählten Ära." })}</div>
               </div>
-              <button className="btn btn-sm" onClick={() => setShowFullCalendar(false)}>✕</button>
+              <button className="btn btn-sm" onClick={() => { setShowFullCalendar(false); setCalendarYear(null); }}>✕</button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 420, overflowY: "auto" }}>
               {fullYearEvents.map((ev) => {
@@ -1434,7 +1470,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                       <div>
                         <strong style={{ fontSize: 13 }}>{ev.name}</strong>
                         <div className="muted" style={{ fontSize: 11 }}>
-                          {ev.day} {MONTH_SHORT[ev.month]} {state.year} • {ev.durationDays} j
+                          {ev.day} {MONTH_SHORT[ev.month]} {activeCalendarYear} • {ev.durationDays} {lang === "fr" ? "j" : "d"}
                         </div>
                       </div>
                     </div>
@@ -1446,7 +1482,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               })}
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
-              <button className="btn btn-primary btn-sm" onClick={() => setShowFullCalendar(false)}>Fermer</button>
+              <button className="btn btn-primary btn-sm" onClick={() => { setShowFullCalendar(false); setCalendarYear(null); }}>{pickLang(lang, { fr: "Fermer", en: "Close", es: "Cerrar", pt: "Fechar", ru: "Закрыть", de: "Schließen" })}</button>
             </div>
           </div>
         </div>

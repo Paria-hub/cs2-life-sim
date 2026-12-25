@@ -1325,13 +1325,14 @@ export function App() {
                   ) : (
                     <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>
                       🎓 {pickLang(lang, {
-                        fr: `Mineur (${state.age} ans) : petits boulots adaptés • Passe par une `,
+                        fr: `Mineur (${state.age} ans) : petits boulots adaptés • Regarde l'onglet `,
                         en: `Minor (${state.age} y/o): minor jobs only • Check out `,
-                        es: `Menor (${state.age} años): empleos menores • Únete a una `,
-                        pt: `Menor (${state.age} anos): empregos menores • Junta-te a uma `,
-                        ru: `Юниор (${state.age} лет): подработки • Вступи в `
+                        es: `Menor (${state.age} años): empleos menores • Explora `,
+                        pt: `Menor (${state.age} anos): empregos menores • Explora `,
+                        ru: `Юниор (${state.age} лет): подработки • Открой вкладку `,
+                        de: `Minderjährig (${state.age} J.): Nebenjobs • Schau in den Tab `
                       })}
-                      <strong>{t.tabs.academy}</strong>!
+                      <strong>{t.tabs.academy}</strong>{lang === "fr" ? " !" : "!"}
                     </div>
                   )}
                   <div className="fm-action-grid">

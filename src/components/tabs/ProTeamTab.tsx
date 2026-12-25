@@ -411,7 +411,7 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     notify(`${a.name} effectué !`);
                   }}
                 >
-                  {!unlocked ? `🔒 Tier ${a.minTier}` : state.proStaffMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? "⏳ Utilisé ce mois" : `Utiliser (${formatMoney(a.price)})`}
+                  {!unlocked ? `🔒 Tier ${a.minTier}` : state.proStaffMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? tr(lang, "⏳ Utilisé ce mois") : `${pickLang(lang, { fr: "Utiliser", en: "Use", es: "Usar", pt: "Usar", ru: "Использовать", de: "Nutzen" })} (${formatMoney(a.price)})`}
                 </button>
               </div>
             );

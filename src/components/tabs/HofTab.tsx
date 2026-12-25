@@ -341,7 +341,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   return (
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-        <h2>{pickLang(lang, { fr: "Hall of Fame & Top Mondial Supabase", en: "Hall of Fame & Global Top 100", es: "Hall of Fame y Top 100 Mundial", pt: "Hall of Fame e Top 100 Mundial", ru: "Зал славы и Мировой Топ-100" })}</h2>
+        <h2>{pickLang(lang, { fr: "Hall of Fame & Top 100 Mondial", en: "Hall of Fame & Global Top 100", es: "Hall of Fame y Top 100 Mundial", pt: "Hall of Fame e Top 100 Mundial", ru: "Зал славы и Мировой Топ-100", de: "Hall of Fame & Globale Top 100" })}</h2>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span className="pill">✨ Prestige : {prestige}</span>
           <button className="btn btn-sm" onClick={() => void shareCareer()}>
@@ -1011,7 +1011,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
 
       {subtab === "global" && (
         <div>
-          <strong style={{ display: "block", marginBottom: 8 }}>{isFr ? "🌍 Top 100 Mondial (Supabase en direct)" : "🌍 Global Top 100 (Live Supabase)"}</strong>
+          <strong style={{ display: "block", marginBottom: 8 }}>{pickLang(lang, { fr: "🌍 Top 100 Mondial (en direct)", en: "🌍 Global Top 100 (Live)", es: "🌍 Top 100 Mundial (en vivo)", pt: "🌍 Top 100 Mundial (ao vivo)", ru: "🌍 Мировой Топ-100 (онлайн)", de: "🌍 Globale Top 100 (Live)" })}</strong>
           {loading ? <div className="muted">{isFr ? "Chargement..." : "Loading..."}</div> : (
             <div className="log-list">
               {sortedGlobal.length === 0 ? <div className="muted">{isFr ? "Aucun score en ligne disponible." : "No online scores yet."}</div> : sortedGlobal.map((r, i) => (

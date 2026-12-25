@@ -87,7 +87,7 @@ function buildEventsForYear(year: number): CalendarEventDef[] {
         { id: `iem-kato-maj-${year}`, name: `IEM Katowice Major`, organizer: "IEM", category: "major", month: 1, day: 15, durationDays: 12 },
         { id: `epl-${year}`, name: `ESL Pro League`, organizer: "ESL", category: "stier", month: 2, day: 20, durationDays: 14 },
         { id: `spring-maj-${year}`, name: year === 2020 ? "ESL One Rio Major" : "IEM Cologne Major", organizer: year === 2020 ? "ESL" : "IEM", category: "major", month: 4, day: 9, durationDays: 14 },
-        { id: `iem-col-${year}`, name: year === 2020 ? "IEM Cologne" : "ESL Pro League Fall", organizer: year === 2020 ? "IEM" : "ESL", category: "stier", month: 6, day: 6, durationDays: 12 },
+        { id: `iem-col-${year}`, name: year === 2020 ? "ESL One Cologne" : "ESL Pro League Fall", organizer: "ESL", category: "stier", month: 6, day: 6, durationDays: 12 },
         { id: `fall-maj-${year}`, name: year === 2020 ? "IEM Global Challenge Major" : "PGL Stockholm Major", organizer: year === 2020 ? "IEM" : "PGL", category: "major", month: 9, day: 26, durationDays: 14 },
         { id: `blast-wf-${year}`, name: `BLAST World Final`, organizer: "BLAST", category: "stier", month: 11, day: 14, durationDays: 5 }
       ];

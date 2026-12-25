@@ -275,7 +275,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       ) : (
                         <>
                           {onCooldown ? (
-                            <span className="tag tag-gold">⏳ Cooldown (mois)</span>
+                            <span className="tag tag-gold">⏳ {pickLang(lang, { fr: "Cooldown (mois)", en: "Cooldown (mo)", es: "Espera (mes)", pt: "Espera (mês)", ru: "Кулдаун (мес.)", de: "Abklingzeit (M)" })}</span>
                           ) : (
                             <>
                               <button className="btn btn-sm" disabled={disabled} onClick={() => interactPro(p.id, p.name, "duo")}>
@@ -290,7 +290,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                             type="button"
                             className="btn btn-sm"
                             disabled={(affinities[p.id] ?? 0) < 25 || onCooldown || state.ap < 1}
-                            title="25+ affinité requise • 1x/mois • -1 AP"
+                            title={pickLang(lang, { fr: "25+ affinité requise • 1x/mois • -1 AP", en: "25+ affinity required • 1×/mo • -1 AP", es: "25+ afinidad • 1×/mes • -1 AP", pt: "25+ afinidade • 1×/mês • -1 AP", ru: "Нужно 25+ симпатии • 1×/мес. • -1 AP", de: "25+ Bindung nötig • 1×/M • -1 AP" })}
                             onClick={() => {
                               const res = runProVideoCollab(state, p.id, p.name);
                               if (!res.ok) { notify(res.msg); return; }
@@ -352,7 +352,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     </div>
                     <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                       {nexoCooldown ? (
-                        <span className="tag tag-gold">⏳ Cooldown</span>
+                        <span className="tag tag-gold">⏳ {pickLang(lang, { fr: "Cooldown", en: "Cooldown", es: "Espera", pt: "Espera", ru: "Кулдаун", de: "Abklingzeit" })}</span>
                       ) : (
                         <>
                           <button className="btn btn-sm" disabled={state.ap < 1 || state.stats.energy < 8} onClick={() => interactPro(nexoDef.id, nexoDef.name, "duo")}>
@@ -435,7 +435,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           {STREAMERS.map((s) => (
             <div key={s.id} className="schedule-box pm" style={{ marginBottom: 0 }}>
               <strong>{s.name} ({s.region})</strong>
-              <div className="muted">{s.desc}</div>
+              <div className="muted">{tr(lang, s.desc)}</div>
             </div>
           ))}
         </div>
@@ -448,7 +448,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div style={{ marginTop: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
               <strong>🎓 {pickLang(lang, { fr: "Mentors & Légendes 1-on-1", en: "1-on-1 Mentors & Legends", es: "Mentores y Leyendas 1-on-1", pt: "Mentores e Lendas 1-on-1", ru: "Наставники 1-на-1", de: "1-on-1 Mentoren & Legenden" })}</strong>
-              {!mentorElig.ok && <span className="tag">🔒 {mentorElig.reason}</span>}
+              {!mentorElig.ok && <span className="tag">🔒 {tr(lang, mentorElig.reason)}</span>}
             </div>
             <div className="grid-auto">
               {MENTOR_DEFS.map((m) => {
@@ -460,7 +460,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <button
                       className="btn btn-sm"
                       disabled={unlocked || !mentorElig.ok || state.ap < 1 || state.money < m.cost}
-                      title={!mentorElig.ok ? mentorElig.reason : undefined}
+                      title={!mentorElig.ok ? tr(lang, mentorElig.reason) : undefined}
                       onClick={() => {
                         const res = trainWithMentor(state, m.id);
                         if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
