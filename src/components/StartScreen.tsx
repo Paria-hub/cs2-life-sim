@@ -3,11 +3,10 @@ import { ORIGINS } from "../data/gameData";
 import { fetchGlobalStats, pingOnlinePresence, type GlobalStats } from "../engine/supabaseStats";
 import { getOrCreateDeviceId, isTelemetryEnabled, shouldCountPlayerOnce } from "../engine/telemetry";
 import {
-  CREATOR_ROLES, getPrestigePoints, hasHoFCompletion, rollFamilyOrigin,
+  CREATOR_ROLES, getPrestigePoints, rollFamilyOrigin,
   rollStartingTrait, spendPrestigePoints, type FamilyOriginDef, type Rarity, type TraitDef
 } from "../data/creatorData";
 import { formatMoney, pingGlobalStatRpc } from "../engine/utils";
-import { isCoachRoleUnlocked } from "../engine/balanceEngine";
 import type { Translations } from "../i18n";
 import type { Difficulty, LangCode, RoleId, SaveSlotSummary } from "../types/game";
 import { DropsModal } from "./modals/DropsModal";
@@ -187,7 +186,6 @@ export function StartScreen({
   };
   const theme = darkMode ? "dark" : "light";
   const isFr = lang === "fr";
-  const hofUnlocked = isCoachRoleUnlocked() || hasHoFCompletion();
 
   const telemetryOn = isTelemetryEnabled();
 
@@ -624,17 +622,6 @@ export function StartScreen({
             </div>
             <div className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>
               {getRoleDesc(activeRole.id, lang, activeRole.desc)} <span style={{ color: "var(--accent)", fontFamily: "var(--mono)" }}>• {activeRole.bonusText}</span>
-              {hofUnlocked && (
-                <span style={{ display: "block", color: "var(--gold)", marginTop: 3 }}>
-                  {pickLang(lang, {
-                    fr: "🔓 Rôle Coach débloqué (100% HoF) — gameplay Coach dédié bientôt disponible dans une prochaine MAJ.",
-                    en: "🔓 Coach role unlocked (100% HoF) — dedicated Coach gameplay coming in a future update.",
-                    es: "🔓 Rol Coach desbloqueado (100% HoF) — gameplay dedicado próximamente.",
-                    pt: "🔓 Função Coach desbloqueada (100% HoF) — gameplay dedicado em breve.",
-                    ru: "🔓 Роль Тренера открыта (100% HoF) — геймплей тренера скоро появится."
-                  })}
-                </span>
-              )}
             </div>
           </div>
 

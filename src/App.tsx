@@ -1432,7 +1432,17 @@ export function App() {
           notify={notify}
         />
       )}
-      {tab === "hof" && <HofTab state={state} lang={lang} onRetire={() => handleRetireCareer()} />}
+      {tab === "hof" && (
+        <HofTab
+          state={state}
+          lang={lang}
+          onRetire={() => handleRetireCareer()}
+          onUpdate={(next, msg) => {
+            commit(next, msg ? { text: msg, kind: "good" } : undefined);
+            if (msg) notify(msg);
+          }}
+        />
+      )}
         </main>
       </div>
 

@@ -320,7 +320,9 @@ export interface PlayerState {
   } | null;
   intlBootcamp?: { region: "EU" | "NA" | "ASIA"; cost: number; jetlagShield: number; chemBoost: number; monthKey: string } | null;
   gearSponsor?: { id: "zowie" | "logitech" | "razer" | "wooting"; name: string; monthlyPay: number; majorBonus: number } | null;
+  gearSponsorClaimed?: string[];
   podcastMonthKey?: string;
+  claimedBounties?: string[];
 }
 
 export interface SaveSlotSummary {

@@ -4,6 +4,7 @@ import { ensureWorldState, getSortedWorldTeams } from "../../engine/worldSim";
 import { TeamLogo } from "../TeamLogo";
 import { PickemCoin } from "../PickemCoin";
 import { clamp } from "../../engine/utils";
+import { simulatePlayoffBo3Series } from "../../engine/bountiesPickemAudioEngine";
 import type { TeamDef, WorldRankingState } from "../../types/game";
 
 interface Props {
@@ -134,15 +135,16 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
 
   const simulatePlayoffs = () => {
     if (!playoffPicks.champ) return;
-    const winByElo = (aName: string, bName: string) => {
-      const a = pool.find((t) => t.name === aName);
-      const b = pool.find((t) => t.name === bName);
-      const pA = clamp(0.5 + ((a?.elo ?? 3000) - (b?.elo ?? 3000)) / 700, 0.25, 0.75);
-      return Math.random() < pA ? aName : bName;
-    };
-    const qf = qfPairs.map(([a, b]) => winByElo(a.name, b.name));
-    const sf = [winByElo(qf[0]!, qf[1]!), winByElo(qf[2]!, qf[3]!)];
-    const champ = winByElo(sf[0]!, sf[1]!);
+    const eloOf = (name: string) => pool.find((t) => t.name === name)?.elo ?? 3000;
+    const qfSeries = qfPairs.map(([a, b]) => simulatePlayoffBo3Series(a.name, a.elo, b.name, b.elo));
+    const qf = qfSeries.map((s) => s.winner);
+    const sfSeries = [
+      simulatePlayoffBo3Series(qf[0]!, eloOf(qf[0]!), qf[1]!, eloOf(qf[1]!)),
+      simulatePlayoffBo3Series(qf[2]!, eloOf(qf[2]!), qf[3]!, eloOf(qf[3]!))
+    ];
+    const sf = sfSeries.map((s) => s.winner);
+    const finalSeries = simulatePlayoffBo3Series(sf[0]!, eloOf(sf[0]!), sf[1]!, eloOf(sf[1]!));
+    const champ = finalSeries.winner;
     let hits = 0;
     qf.forEach((w, i) => { if (playoffPicks.qf[i] === w) hits += 1; });
     sf.forEach((w, i) => { if (playoffPicks.sf[i] === w) hits += 1; });

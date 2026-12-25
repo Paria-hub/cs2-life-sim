@@ -75,6 +75,7 @@ import { broadcastDeskMatch, getSkinMarketSellPrice, joinCasterDesk, requestAcad
 import { evaluateCoachKpiMonthly, generateInsiderLeakChoices, generateMonthlyCoachKpi, publishInsiderLeak, resolveInsiderLeaksMonthly, trainWorkshopMap } from "./coachKpiInsiderEngine";
 import { buildCareerStatsCsv, buildCareerStatsJson, claimDailyMission, computeMapPoolWinrates, getRealismTravelMultiplier, progressDailyMission, startIntlBootcamp } from "./realismMissionsExportEngine";
 import { appearOnPodcast, buildCareerCompareCode, parseCareerCompareCode, runHeadCoachPrep, signGearSponsor, tickGearSponsorMonthly } from "./coachGearPodcastEngine";
+import { claimCommunityBounty, simulatePlayoffBo3Series } from "./bountiesPickemAudioEngine";
 import type { PlayerState, RoleId } from "../types/game";
 
 function makeMemoryStorage() {
@@ -1587,5 +1588,22 @@ describe("QA Red-Team Regression Guards", () => {
     const parsedCmp = parseCareerCompareCode(cmpCode);
     expect(parsedCmp?.difficulty).toBe("hard");
     expect(parsedCmp?.name).toBe("HeadCoach");
+
+    // Lots AO-AR: Pick'Em BO3, Community Bounties, Gear Sponsor anti-exploit
+    const bo3 = simulatePlayoffBo3Series("Team Vitality", 3400, "G2 Esports", 3100, () => 0.1);
+    expect(bo3.winner).toBe("Team Vitality");
+    expect(bo3.score).toBe("2-0");
+
+    const bountyRes = claimCommunityBounty({ ...pod.next, elo: 1600, money: 500 }, "bounty_elo_1500");
+    expect(bountyRes.ok).toBe(true);
+    expect(bountyRes.next.money).toBe(750);
+
+    // Anti-exploit: re-signing same gear sponsor must NOT stack statBonus again
+    const baseSense = gs.next.stats.sense;
+    const gsZowie = signGearSponsor(gs.next, "zowie");
+    expect(gsZowie.ok).toBe(true);
+    const gsLogiAgain = signGearSponsor(gsZowie.next, "logitech");
+    expect(gsLogiAgain.ok).toBe(true);
+    expect(gsLogiAgain.next.stats.sense).toBe(baseSense);
   });
 });

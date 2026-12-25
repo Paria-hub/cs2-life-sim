@@ -3,6 +3,7 @@ import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type 
 import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
 import { canUseCheatToggle, computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
 import { calcOfficialFaceitElo, clamp, rand } from "../engine/utils";
+import { isSoundEnabled, playArenaCue, toggleSound } from "../engine/sound";
 import type { LangCode, MatchRecord, PlayerState } from "../types/game";
 
 interface LobbyPlayer {
@@ -47,6 +48,7 @@ const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
 export function MatchRoom({ state, lang = "fr", context = "online", onCancel, onCheatTick, onBanned, onComplete }: Props) {
   const isFr = lang === "fr";
   const [phase, setPhase] = useState<"veto" | "knife" | "play" | "interview">("veto");
+  const [arenaAudio, setArenaAudio] = useState(() => isSoundEnabled());
   const hasCheatGear = canUseCheatToggle(state);
   const [cheatActive, setCheatActive] = useState(false);
   const [accumSusp, setAccumSusp] = useState(0);
@@ -330,6 +332,24 @@ export function MatchRoom({ state, lang = "fr", context = "online", onCancel, on
             ))}
           </select>
           <button className="btn btn-sm" onClick={copyServerIp} title={SERVER_CONNECT_CMD}>📋 IP</button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              const next = toggleSound();
+              setArenaAudio(next);
+              if (next) playArenaCue("crowd");
+            }}
+            title="Audio LAN Arena"
+          >
+            {arenaAudio ? "🎧 Arena ON" : "🔇 Arena OFF"}
+          </button>
+          {arenaAudio && (
+            <>
+              <button type="button" className="btn btn-sm" onClick={() => playArenaCue("clutch")} title="Clutch 1v3">⚡</button>
+              <button type="button" className="btn btn-sm" onClick={() => playArenaCue("c4")} title="C4 Beep">💣</button>
+            </>
+          )}
           {phase === "play" && (
             <button
               className="btn btn-sm"

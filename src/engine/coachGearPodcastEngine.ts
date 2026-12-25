@@ -38,14 +38,19 @@ export function signGearSponsor(
   if (totalSubs < def.minSubs) {
     return { ok: false, next: state, msg: `${def.minSubs} abonnés Twitch/YT requis.` };
   }
+  const claimed = state.gearSponsorClaimed ?? [];
+  const alreadyClaimedBonus = claimed.includes(def.id);
   return {
     ok: true,
     next: {
       ...state,
-      stats: {
-        ...state.stats,
-        [def.statKey]: clamp(state.stats[def.statKey] + def.statBonus)
-      },
+      stats: alreadyClaimedBonus
+        ? state.stats
+        : {
+            ...state.stats,
+            [def.statKey]: clamp(state.stats[def.statKey] + def.statBonus)
+          },
+      gearSponsorClaimed: alreadyClaimedBonus ? claimed : [...claimed, def.id],
       gearSponsor: {
         id: def.id,
         name: def.name,
@@ -53,7 +58,7 @@ export function signGearSponsor(
         majorBonus: def.majorBonus
       }
     },
-    msg: `🖱️ Contrat équipementier signé : ${def.name} (+$${def.monthlyPay}/mois, +${def.statBonus} ${def.statKey})`
+    msg: `🖱️ Contrat équipementier signé : ${def.name} (+$${def.monthlyPay}/mois${alreadyClaimedBonus ? "" : `, +${def.statBonus} ${def.statKey}`})`
   };
 }
 

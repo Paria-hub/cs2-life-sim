@@ -8,6 +8,7 @@ import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlocked
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
 import { buildSeasonSummary, getHardcoreLegacyMultiplier } from "../../engine/hardcoreAndPrEngine";
 import { buildCareerCompareCode, parseCareerCompareCode, type CareerCompareSnapshot } from "../../engine/coachGearPodcastEngine";
+import { claimCommunityBounty, COMMUNITY_BOUNTIES } from "../../engine/bountiesPickemAudioEngine";
 import { CareerChartSvg } from "../CareerChartSvg";
 import type { LangCode, PlayerState } from "../../types/game";
 
@@ -43,6 +44,7 @@ interface Props {
   state: PlayerState;
   lang?: LangCode;
   onRetire?: () => void;
+  onUpdate?: (next: PlayerState, msg?: string) => void;
 }
 
 type HofSubtab = "global" | "local" | "shame";
@@ -90,7 +92,7 @@ function calcLegacyScore(state: PlayerState, rating: number): number {
   return Math.round(raw * getHardcoreLegacyMultiplier(state));
 }
 
-export function HofTab({ state, lang = "fr", onRetire }: Props) {
+export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   const isFr = lang === "fr";
   const [subtab, setSubtab] = useState<HofSubtab>("global");
   const [compareInput, setCompareInput] = useState("");
@@ -397,6 +399,35 @@ export function HofTab({ state, lang = "fr", onRetire }: Props) {
             <div className="row"><strong>{friendSnap.name} {friendSnap.difficulty === "hard" ? "🔥 Realism+" : ""}</strong><span>{friendSnap.elo} Elo • {friendSnap.rating.toFixed(2)} R • {friendSnap.majors}M</span></div>
           </div>
         )}
+      </div>
+
+      {/* LOT AP — Défis Communautaires Hebdomadaires */}
+      <div className="schedule-box" style={{ marginBottom: 14 }}>
+        <strong style={{ display: "block", marginBottom: 6 }}>🌍 {pickLang(lang, { fr: "Défis Communautaires (Bounties)", en: "Community Bounties", es: "Desafíos Comunitarios", pt: "Desafios Comunitários", ru: "Задания сообщества", de: "Community-Bounties" })}</strong>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          {COMMUNITY_BOUNTIES.map((b) => {
+            const cur = b.getCurrent(state);
+            const claimed = (state.claimedBounties ?? []).includes(b.id);
+            const ready = cur >= b.target && !claimed;
+            return (
+              <div key={b.id} className="row" style={{ fontSize: 12 }}>
+                <span>{b.title} ({Math.min(cur, b.target)}/{b.target})</span>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${ready ? "btn-primary" : ""}`}
+                  disabled={!ready || !onUpdate}
+                  onClick={() => {
+                    if (!onUpdate) return;
+                    const res = claimCommunityBounty(state, b.id);
+                    if (res.ok) onUpdate(res.next, res.msg);
+                  }}
+                >
+                  {claimed ? "✓" : `+$${b.rewardCash} / +${b.rewardFans} fans`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Succès & Badges de Compte */}

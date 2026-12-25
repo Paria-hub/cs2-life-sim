@@ -49,3 +49,21 @@ export function playCsfx(kind: "accept" | "c4" | "case_gold" | "major_win"): voi
     setTimeout(() => playBeep(1046, 0.25), 300);
   }
 }
+
+/**
+ * LOT AR — LAN Arena WebAudio Cues (Crowd roar, Clutch tension, C4 beep).
+ */
+export function playArenaCue(kind: "crowd" | "clutch" | "c4"): void {
+  if (!isSoundEnabled()) return;
+  if (kind === "c4") {
+    playBeep(1120, 0.05);
+    setTimeout(() => playBeep(1120, 0.05), 220);
+  } else if (kind === "clutch") {
+    playBeep(220, 0.14);
+    setTimeout(() => playBeep(277, 0.18), 160);
+  } else {
+    playBeep(392, 0.12);
+    setTimeout(() => playBeep(523, 0.14), 100);
+    setTimeout(() => playBeep(659, 0.2), 210);
+  }
+}
