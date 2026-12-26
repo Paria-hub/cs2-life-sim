@@ -32,7 +32,7 @@ export default defineConfig({
             "./src/engine/regionalAndNewgenEngine.ts",
             "./src/engine/realismMissionsExportEngine.ts"
           ],
-          "i18n-pack": ["./src/i18n/index.ts", "./src/i18n/uiText.ts", "./src/i18n/creatorText.ts"]
+          "i18n-pack": ["./src/i18n/index.ts", "./src/i18n/uiText.ts", "./src/i18n/creatorText.ts", "./src/i18n/matchScenariosText.ts"]
         }
       }
     }

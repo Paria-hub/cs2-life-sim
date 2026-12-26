@@ -1,6 +1,7 @@
 import { isRealHltvPro, ORIGINS, PRO_PLAYERS } from "../data/gameData";
 import { CREATOR_ROLES, type FamilyOriginDef, type TraitDef } from "../data/creatorData";
-import type { Difficulty, PlayerState, RoleId, Teammate } from "../types/game";
+import type { Difficulty, LangCode, PlayerState, RoleId, Teammate } from "../types/game";
+import { pickLang } from "../i18n/uiText";
 import { clamp, getFaceitLvl, pingGlobalStatRpc, rand } from "./utils";
 import { isTelemetryEnabled } from "./telemetry";
 import { isProNicknameTaken } from "./nicknameGuard";
@@ -36,6 +37,7 @@ export function createNewCareer(opts: {
   traits?: TraitDef[];
   challengeId?: string | null;
   runSeed?: string;
+  lang?: LangCode;
 }): PlayerState {
   const cleanedName = opts.name.trim().slice(0, 24) || "Kovax";
   const safeName = isProNicknameTaken(cleanedName) ? "Rookie" : cleanedName;
@@ -133,7 +135,18 @@ export function createNewCareer(opts: {
     academy: null,
     rivalDMs: [],
     recentMatches: [],
-    logs: [{ date: `1/01/${opts.startYear}`, text: `Début de carrière v0.0.1 !`, kind: "major" }],
+    logs: [{
+      date: `1/01/${opts.startYear}`,
+      text: pickLang(opts.lang ?? "fr", {
+        fr: "Début de carrière v0.0.1 !",
+        en: "Career started (v0.0.1)!",
+        es: "¡Inicio de carrera v0.0.1!",
+        pt: "Início de carreira v0.0.1!",
+        ru: "Старт карьеры v0.0.1!",
+        de: "Karrierestart v0.0.1!"
+      }),
+      kind: "major"
+    }],
     drinks: 2,
     internetTier: 0,
     pcBuild: {},

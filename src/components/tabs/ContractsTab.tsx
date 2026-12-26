@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
+import { translateChemistryStatus } from "../../i18n/matchScenariosText";
 import { getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
@@ -714,7 +715,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <strong>🧪 Team Chemistry 2.0</strong>
                   <span className="tag" style={{ borderColor: chemV2.statusColor, color: chemV2.statusColor }}>
-                    {chemV2.statusLabel}
+                    {translateChemistryStatus(chemV2.statusLabel, lang)}
                   </span>
                   {bootcampActiveThisMonth && (
                     <span className="tag tag-ok">🏕️ Mini-Bootcamp (+{state.teamBootcampBuff?.bonusPct ?? 4}%)</span>

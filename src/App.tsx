@@ -436,7 +436,7 @@ export function App() {
     birthYear: number; birthDay: number; birthMonth: number; difficulty: Difficulty;
     family: FamilyOriginDef; traits: TraitDef[]; challengeId?: PlayerState["challengeId"];
   }) => {
-    const base = createNewCareer({ ...opts, accountUsername: authProfile?.username });
+    const base = createNewCareer({ ...opts, accountUsername: authProfile?.username, lang });
     const runSeed = base.runSeed || generateRunSeed(base.year, base.role);
     const fresh: PlayerState = opts.challengeId
       ? {
@@ -444,12 +444,36 @@ export function App() {
           runSeed,
           challengeId: opts.challengeId,
           challengeStatus: "active",
-          careerTimeline: [{ year: base.year, month: base.month, title: `Défi lancé : ${opts.challengeId}`, kind: "award" }]
+          careerTimeline: [{
+            year: base.year,
+            month: base.month,
+            title: pickLang(lang, {
+              fr: `Défi lancé : ${opts.challengeId}`,
+              en: `Challenge started: ${opts.challengeId}`,
+              es: `Desafío iniciado: ${opts.challengeId}`,
+              pt: `Desafio iniciado: ${opts.challengeId}`,
+              ru: `Испытание начато: ${opts.challengeId}`,
+              de: `Challenge gestartet: ${opts.challengeId}`
+            }),
+            kind: "award"
+          }]
         }
       : {
           ...base,
           runSeed,
-          careerTimeline: [{ year: base.year, month: base.month, title: `Début de carrière (${base.originFlag} ${base.role})`, kind: "transfer" }]
+          careerTimeline: [{
+            year: base.year,
+            month: base.month,
+            title: pickLang(lang, {
+              fr: `Début de carrière (${base.originFlag} ${base.role})`,
+              en: `Career start (${base.originFlag} ${base.role})`,
+              es: `Inicio de carrera (${base.originFlag} ${base.role})`,
+              pt: `Início de carreira (${base.originFlag} ${base.role})`,
+              ru: `Старт карьеры (${base.originFlag} ${base.role})`,
+              de: `Karrierestart (${base.originFlag} ${base.role})`
+            }),
+            kind: "transfer"
+          }]
         };
     clearPendingMatch();
     saveToSlot(slot, fresh);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { pickLang } from "../i18n/uiText";
+import { localizeMatchScenario, translateChemistryStatus } from "../i18n/matchScenariosText";
 import { MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
 import { pickMatchScenario, type MatchScenarioDef, type ScenarioChoice } from "../data/roleScenarios";
 import { applyNemesisRivalryOutcome, findActiveNemesisRivalry } from "../engine/captainAndTryoutEngine";
@@ -430,7 +431,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
 
   const shootTiming = () => {
     const hit = cursor >= zoneLeft && cursor <= zoneLeft + zoneWidth;
-    playRound(hit ? 20 : -12, hit ? "🎯 Tir parfait !" : "😬 Tir manqué");
+    const msg = hit
+      ? pickLang(lang, { fr: "🎯 Tir parfait !", en: "🎯 Perfect shot!", es: "🎯 ¡Tiro perfecto!", pt: "🎯 Tiro perfeito!", ru: "🎯 Идеальный выстрел!", de: "🎯 Perfekter Schuss!" })
+      : pickLang(lang, { fr: "😬 Tir manqué", en: "😬 Shot missed", es: "😬 Tiro fallado", pt: "😬 Tiro errado", ru: "😬 Промах", de: "😬 Daneben" });
+    playRound(hit ? 20 : -12, msg);
   };
 
   const shootTimingRef = useRef(shootTiming);
@@ -623,9 +627,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           <span
             className={`tag ${chemV2.matchBonusPct > 0 ? "tag-ok" : chemV2.matchBonusPct < 0 ? "tag-ko" : ""}`}
             style={{ fontSize: 11, borderColor: chemV2.statusColor, color: chemV2.statusColor }}
-            title={`Team Chemistry V2 : ${chemV2.score}/100 • Tilt Shield : ${chemV2.tiltShieldPct}%`}
+            title={`Team Chemistry V2: ${chemV2.score}/100 • Tilt Shield: ${chemV2.tiltShieldPct}%`}
           >
-            🤝 {chemV2.statusLabel}{chemBonusText}
+            🤝 {translateChemistryStatus(chemV2.statusLabel, lang)}{chemBonusText}
           </span>
           {activeBootcamp && (
             <span className="tag tag-ok" style={{ fontSize: 11 }}>
@@ -923,40 +927,50 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               ))}
             </div>
           )}
-          {activeScenario && (
-            <div className="schedule-box" style={{ borderLeftColor: "var(--gold)", marginBottom: 10, background: "rgba(250, 204, 21, 0.08)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                <strong style={{ color: "var(--gold)" }}>🎭 {activeScenario.title}</strong>
-                <span className="tag tag-gold" style={{ fontSize: 9.5 }}>
-                  {activeScenario.scope === "map" ? `MAP • ${activeScenario.map}` : `${isFr ? "RÔLE" : "ROLE"} • ${activeScenario.role}`}
-                </span>
+          {activeScenario && (() => {
+            const locSc = localizeMatchScenario(activeScenario, lang);
+            return (
+              <div className="schedule-box" style={{ borderLeftColor: "var(--gold)", marginBottom: 10, background: "rgba(250, 204, 21, 0.08)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                  <strong style={{ color: "var(--gold)" }}>🎭 {locSc.title}</strong>
+                  <span className="tag tag-gold" style={{ fontSize: 9.5 }}>
+                    {locSc.scope === "map" ? `MAP • ${locSc.map}` : `${pickLang(lang, { fr: "RÔLE", en: "ROLE", es: "ROL", pt: "FUNÇÃO", ru: "РОЛЬ", de: "ROLLE" })} • ${locSc.role}`}
+                  </span>
+                </div>
+                <div style={{ fontSize: 12.5, marginBottom: 8 }}>{locSc.prompt}</div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {locSc.choices.map((ch) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => resolveScenarioChoice(ch)}
+                    >
+                      {ch.label} (+{ch.winBonus}%)
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div style={{ fontSize: 12.5, marginBottom: 8 }}>{activeScenario.prompt}</div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {activeScenario.choices.map((ch) => (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => resolveScenarioChoice(ch)}
-                  >
-                    {ch.label} (+{ch.winBonus}%)
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+            );
+          })()}
           <div className="muted" style={{ marginBottom: 6 }}>
             🎯 {isFr ? "Mini-jeu de timing (zone dorée :" : "Timing minigame (gold zone:"} <strong>{zoneWidth}%</strong>
             {state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""}
-            {` • Moral ${us >= them ? "🔥" : "❄️"} ${clamp(50 + (us - them) * 8, 10, 95)}%`}
+            {` • ${pickLang(lang, { fr: "Moral", en: "Morale", es: "Moral", pt: "Moral", ru: "Мораль", de: "Moral" })} ${us >= them ? "🔥" : "❄️"} ${clamp(50 + (us - them) * 8, 10, 95)}%`}
           </div>
           <div style={{ position: "relative", height: 22, background: "#0b0e14", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 4 }}>
             <div style={{ position: "absolute", left: `${zoneLeft}%`, width: `${zoneWidth}%`, top: 0, bottom: 0, background: "rgba(250,204,21,0.45)", borderLeft: "2px solid var(--gold)", borderRight: "2px solid var(--gold)" }} />
             <div style={{ position: "absolute", left: `${cursor}%`, top: 0, bottom: 0, width: 4, background: "#fff", boxShadow: "0 0 8px #fff" }} />
           </div>
           <div className="muted" style={{ fontSize: 10.5, marginBottom: 8, textAlign: "right", opacity: 0.78 }}>
-            [1-4] Buy • [Espace] Tir
+            {pickLang(lang, {
+              fr: "[1-4] Buy • [Espace] Tir",
+              en: "[1-4] Buy • [Space] Shoot",
+              es: "[1-4] Compra • [Espacio] Disparar",
+              pt: "[1-4] Compra • [Espaço] Atirar",
+              ru: "[1-4] Закуп • [Пробел] Выстрел",
+              de: "[1-4] Kauf • [Leertaste] Schuss"
+            })}
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
             <button className="btn btn-primary btn-sm" onClick={shootTiming}>{isFr ? "🎯 TIRER !" : "🎯 SHOOT!"}</button>

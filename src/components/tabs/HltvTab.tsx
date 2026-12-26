@@ -644,7 +644,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             const lossesRecent = filterRecentMatches(state, "L").length;
             return (
               <span className="muted" style={{ fontSize: 11 }}>
-                {nat.country} {nat.rankLabel} • {state.matchesPlayed} matchs • Winrate {adv.winratePct}% ({winsRecent}W/{lossesRecent}L récents) • ΔElo {adv.avgEloDelta >= 0 ? `+${adv.avgEloDelta}` : adv.avgEloDelta} • Best Streak {adv.bestStreak}
+                {nat.country} {nat.rankLabel} • {state.matchesPlayed} {pickLang(lang, { fr: "matchs", en: "matches", es: "partidos", pt: "partidas", ru: "матчей", de: "Spiele" })} • {pickLang(lang, { fr: "Winrate", en: "Winrate", es: "Winrate", pt: "Winrate", ru: "Винрейт", de: "Winrate" })} {adv.winratePct}% ({winsRecent}W/{lossesRecent}L {pickLang(lang, { fr: "récents", en: "recent", es: "recientes", pt: "recentes", ru: "послед.", de: "zuletzt" })}) • ΔElo {adv.avgEloDelta >= 0 ? `+${adv.avgEloDelta}` : adv.avgEloDelta} • {pickLang(lang, { fr: "Meilleure série", en: "Best Streak", es: "Mejor racha", pt: "Melhor sequência", ru: "Лучшая серия", de: "Beste Serie" })} {adv.bestStreak}
               </span>
             );
           })()}
@@ -1709,7 +1709,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               return (
                 <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
                   <div className="muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>
-                    🔄 Transferts récents ({selectedTeam.name})
+                    🔄 {pickLang(lang, { fr: "Transferts récents", en: "Recent transfers", es: "Fichajes recientes", pt: "Transferências recentes", ru: "Недавние трансферы", de: "Letzte Transfers" })} ({selectedTeam.name})
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     {teamMoves.map((mv) => (
