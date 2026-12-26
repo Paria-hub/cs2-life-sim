@@ -4,10 +4,11 @@ The source code is licensed under **GNU AGPL-3.0** ([`LICENSE`](./LICENSE)). Tha
 
 | Asset / Folder | Count | Origin & Rights Status |
 | :--- | :--- | :--- |
-| `public/teams/*.png` | 108 files | Pixelated PNG logos generated via `scripts/pixelate-teams.ps1` from esports organization emblems. Source image origin: **origine inconnue / à confirmer**. Organization names and logos remain trademarks of their respective owners. |
+| `public/teams/*.png` | 108 files | Pixelated 32×32 PNG logos generated via `scripts/pixelate-teams.ps1` (`633f65b`, `0691b4f`) from local esports emblem files. Source file URLs/licenses: **origine inconnue / à confirmer**. Organization names and logos remain trademarks of their respective owners. |
 | `public/players/` | 0 photos | Contains `README.md` only. No third-party player photos are bundled. Player portraits are rendered as original 16×16 SVG pixel art in `src/components/ProPortrait.tsx`. |
-| `public/bg-*.jpg` & `public/hero-arena.jpg` | 7 files | Background and hero arena illustrations (`bg-arena.jpg`, `bg-banned.jpg`, `bg-career.jpg`, `bg-compete.jpg`, `bg-media.jpg`, `bg-scene.jpg`, `hero-arena.jpg`). Exact generator/source license: **origine inconnue / à confirmer**. |
-| `public/icon.svg`, `public/icon-192.png`, `public/icon-512.png` | 3 files | Project app icons created for CS2 Life Sim. Exact authoring tool/license: **à confirmer**. |
+| `public/bg-*.jpg` & `public/hero-arena.jpg` | 7 files | Background and hero arena illustrations (`bg-arena.jpg`, `bg-banned.jpg`, `bg-career.jpg`, `bg-compete.jpg`, `bg-media.jpg`, `bg-scene.jpg`, `hero-arena.jpg`; commits `8dd2016`, `b3b983d`, `c0c1d69`, `6bf16cb`, `074b41e`). Exact generator/source license: **origine inconnue / à confirmer**. |
+| `public/icon.svg` | 1 file | Hand-authored 16×16 pixel-art SVG trophy icon (commits `1af3b4a`, `29bee86`). Covered by the repository code license (`GNU AGPL-3.0`). |
+| `public/icon-192.png`, `public/icon-512.png` | 2 files | Rasterized PNG app icons (commit `480024a`). Exact export/generator tool: **à confirmer** (not recorded in repo). |
 | `src/data/teamPixelLogos.ts` & `src/components/TrophySprite.tsx` | code | Hand-authored pixel matrices in TypeScript. Team emblems depicted remain trademarks of their respective owners. |
 | Audio (`src/engine/sound.ts`) | code | Synthesized client-side with the Web Audio API (no external audio files). |
 | Pro player, team, map & event names (`src/data/`) | data | Historical Counter-Strike references used for an unofficial fan simulation. No affiliation with Valve, HLTV, FACEIT, ESEA, or listed teams. |

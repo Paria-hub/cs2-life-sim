@@ -17,11 +17,9 @@
 
 ## Скриншоты
 
-Скриншоты планируются в `docs/images/` (пока не добавлены).
-
-- `docs/images/creator.png` — Создание игрока (`StartScreen`)
-- `docs/images/match-room.png` — Match Room 5v5
-- `docs/images/hltv.png` — Рейтинг HLTV и календарь
+| Создание игрока | Match Room 5v5 | Рейтинг HLTV и календарь |
+| :---: | :---: | :---: |
+| ![Экран создания игрока](./docs/images/creator.png) | ![Match Room 5v5](./docs/images/match-room.png) | ![Рейтинг HLTV и календарь](./docs/images/hltv.png) |
 
 ## Основные возможности
 

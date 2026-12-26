@@ -17,11 +17,9 @@ Un simulador web de carrera esports de Counter-Strike (`CS:GO → CS2`, 2013–2
 
 ## Capturas
 
-Las capturas están previstas en `docs/images/` (pendientes de añadir).
-
-- `docs/images/creator.png` — Creador de jugador (`StartScreen`)
-- `docs/images/match-room.png` — Match Room 5v5 en directo
-- `docs/images/hltv.png` — Rankings HLTV y calendario
+| Creador de jugador | Match Room 5v5 en directo | Rankings HLTV y calendario |
+| :---: | :---: | :---: |
+| ![Pantalla de creación de jugador](./docs/images/creator.png) | ![Match Room 5v5 en directo](./docs/images/match-room.png) | ![Rankings HLTV y calendario](./docs/images/hltv.png) |
 
 ## Características clave
 

@@ -17,11 +17,9 @@ A browser-based Counter-Strike esports career simulator (`CS:GO → CS2`, 2013�
 
 ## Screenshots
 
-Screenshots are planned in `docs/images/` (not captured yet).
-
-- `docs/images/creator.png` — Player creator (`StartScreen`)
-- `docs/images/match-room.png` — Live 5v5 Match Room
-- `docs/images/hltv.png` — HLTV rankings and event calendar
+| Player Creator | Live 5v5 Match Room | HLTV Rankings & Calendar |
+| :---: | :---: | :---: |
+| ![Player creator screen](./docs/images/creator.png) | ![Live 5v5 Match Room](./docs/images/match-room.png) | ![HLTV rankings and calendar](./docs/images/hltv.png) |
 
 ## Key Features
 
