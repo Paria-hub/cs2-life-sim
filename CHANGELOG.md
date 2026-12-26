@@ -3,6 +3,54 @@
 La convention de versionage est décrite dans [VERSIONING.md](./VERSIONING.md).
 La source unique de vérité utilisée par le jeu est [`src/data/patchNotes.ts`](./src/data/patchNotes.ts).
 
+## [0.0.1+] — 2026-12-23 → 2026-12-26 (Historique des Lots migré depuis `TECHNICAL_SPECIFICATIONS.md`)
+
+- **Lots 1–3 & A–AF :** Agents (3 paliers), sponsors, buyouts T1, stickers Major, Roster Mania, mode Propriétaire de Structure, Gaming House, KPI Coach, RMR, Major Live Bracket, FPL/Rank S, Scènes régionales, Newgens `2027+`, Fantasy League, Skins 2.0, Mentors, Desk Analyste, Prêt Académie T2, Mode Insider, maps Workshop, 5 Défis (verrouillés), Carte HLTV PNG, 6 langues, Cloud Save Supabase, WebAudio CS2.
+- **Lots AG–AV :** Mode `Realism+` (verrouillé), Missions du Jour & streaks, Bootcamp international (`EU/NA/ASIA`), export CSV/JSON, Head Coach (verrouillé), sponsors équipementiers, Podcast `HLTV Confirmed`, comparateur ami, `Pick'Em` BO3 live, défis communautaires, audio LAN, économie MatchRoom, mercato IA post-Major, checksum cloud et modales ARIA.
+- **Lots AW–BC :** Enveloppe Cloud Save FNV-1a, panneau Head Coach, Overwatch Demo Review, upgrades Gaming House, Vitrine des Trophées et E2E Playwright.
+- **Lots BD–BK :** Vente/libération joueurs Structure, métriques avancées HLTV, prolongation contrat `+12m (+15%)`, merch drop, Fan Club VIP et filtre `W/L`.
+- **Lots BL–BO :** Code-splitting `MatchRoom`/`FaceitTab`/`RelationsTab`, bourse Académie et comparaison vs légende Top 1.
+- **Lots BP–BS :** Portfolio Skins live et Showmatch Caritatif annuel.
+- **Lots BT–BW :** Perks Prestige permanents, Trust Factor matchmaking et vitrine records personnels.
+- **Lots BX–CA :** Psychologue esport et rang Elo national.
+- **Lots CB–CE :** Analyse replay post-match, paiement partenaire Twitch et résumé config Pro.
+- **Lots CF–CI :** PRNG déterministe `Mulberry32`, persistance `F5` complète, fuzzing invariants et CI Playwright.
+- **Lots CJ–CM :** Injection PRNG seedé, FSM `CareerLifecyclePhase`, garde d'invariants 1 000 étapes, E2E desktop/mobile, split `i18n-pack` et panneau diagnostic admin.
+- **Lots CN–CQ :** Extraction headless `matchRoomEngine.ts`, pipeline migrations versionné, soak test 240 mois, garde doublons `worldSim.ts`, budget bundle CI, audit clavier/offline.
+- **Lots CR–CU :** `CS Grand Slam`, `Valve Major Roster Lock`, clause Franchise, pistol rounds `R1/R13`, `Save AWP`, timeline round par round, fatigue de tournée, scrims par map et médailles MVP.
+- **Lots CV–CY :** Stand-in d'urgence T1, derbies historiques par ère, pins Valve Genuine, duel de poste sans spoiler et Top 3 Highlights.
+- **Lots CZ–DG :** `Team Chemistry 2.0`, `attitudeScore` et bench/kick comportemental, merch signature, clauses Prime MVP & Anti-Poach, MatchRoom V3 (highlights auto), Top 20 HLTV, autographes, souvenirs Playoffs et bandeau mobile.
+- **Lots DI–DO :** Pouvoir du capitaine (kick/trade/coach), tryouts 3 matchs, bonus fidélité, Major BO3 veto + timeout, Watch Parties, collabs vidéo, Carte PNG V2 et raccourcis `[1–4]`/`[Espace]`.
+- **Lots DP–DT :** Rivalités Nemesis actives, cooldown tryout, frise chronologique et veto intelligent par winrate.
+- **Lots DU–DZ :** `mercatoEngine.ts` (buyouts multi-ères, potentiel/déclin, trades à 2 et 3 équipes, swaps IA↔IA, propositions entrantes), Pacte Duo et export `.md`.
+- **Lots EA–EE :** Sync `worldState.rosters`, bannière `DEADLINE DAY`, scout jeunes prodiges (`public/hltv-prospects.json`) et carte valeur d'équipe.
+- **Lots EF–EJ :** Alertes `Scout Alert`, prolongations coéquipiers, dédoublonnage inter-équipes et allègement bundle.
+- **Lots EK–EO :** Agents libres `$0`, sélecteur de type de deal (`full`/`installment`/`resale_clause`), modale transferts HLTV et audit `360px`.
+- **Lots EP–ET :** Prêts 6 mois, fillers Academy uniques, suite E2E `captain-mercato.spec.ts` et audit économique `2013–2027`.
+- **Lots EU–EZ :** Plafond `5000` Elo FACEIT, rappel de prêt anticipé, blocage rachat joueur prêté, sous-filtres mercato et alerte `ROSTER LOCK`.
+- **Lots FA–FE :** Option d'achat sur prêt (`85%`), protection Roster Mania/post-Major et i18n 6 langues des filtres mercato & `ROSTER LOCK`.
+- **Lots FF–FJ :** Trim multi-prêts (`7→5`), contre-offre `+10%`, Fair-Play Financier, balance nette, filtres journal et prêts dans `HltvTab`.
+- **Lots FK–FP :** Salary Cap dynamique, `Trade Block` / `Salary Dump`, dette échelonnée & purge changement club, contre-offre RNG seedée et drames vestiaire mercato.
+- **Lots FQ–FU :** Salaires & caps scalés par ère (`0.35× → 1.15×`), `force_trade` `5/5`, Salary Cap sur deals sans départ, renégociation joueur et dotations S-Tier/Major.
+- **Lots FV–FZ :** Frais rappel par ère, bonus trophées IA, filtre `Cap Crunch` `-15%` et brèves inflation `𝕏 Pulse`.
+- **Lots GA–GE :** Drapeau inflation persistant, prix Majors `2013–2019` exacts, clauses `sell-on` `15%` actives et bilan économique HoF.
+- **Lots GF–GJ :** Record salarial, plus gros buyout, clauses `sell-on` bidirectionnelles IA↔IA et touche `Escape` sur `HltvTab`.
+- **Lots GK–GO :** Chunk `patch-notes` dédié, paliers `sell-on` `10/15/25%`, plafond `50M`, priorité `Escape` E2E et export `buildMercatoCsv` anti-formule.
+- **Lots GP–GT :** Avantages agent unifiés, `sell-on` vente de prêt, bandeau `DEADLINE DAY` (`J-X`) et i18n mercato 6 langues.
+- **Lots GU–GY :** Guerres d'enchères `DEADLINE DAY`, objectif annuel agent et compteurs records HoF.
+- **Lots GZ–HD :** Conférence de presse pré-match, objectif mensuel capitaine et export JSON carrière.
+- **Lots HE–HI :** Filtre `Presse` `𝕏 Pulse`, série leadership capitaine (`Leader Exemplaire`) et comparateur JSON strict (`≤ 64 Ko`).
+- **Lots HJ–HN :** Typage strict JSON, verdict `vs` avec deltas, snapshot annuel de saison et résilience offline `HofTab`.
+- **Lots HO–HT :** Cap 100 tests, vrai knife round 50/50, bascule mi-temps `CT ↔ T`, bouton Copier Verdict et Service Worker `v2`.
+- **Lots HU–HY :** MatchRoom `ESEA` + lifecycle `cancelSubmitRef`, trace `startSide → endSide` / `HT` et prolongations `OT MR3`.
+- **Lots HZ–IG :** Fil Mercato HLTV réel, isolation `Nexo` dans Amis, scout strict `15–19` ans, `Seek Team` `+250` Elo, verrous réalisme Jour 1, parité stricte `5/5` et Playwright `20/20`.
+- **Lots IH–IL :** Exclusion académies `VRS 32`, Map Pool Active Duty unifié, refonte `ShopTab`, alignement `karrigan`, verrous `CompsTab` et sweep EN.
+- **Lots IM–IP :** Finitions EN secondaires, fallback `60Hz` bout-en-bout et adversaires mock uniques.
+- **Lots IQ–IT :** Cosmétique 6 langues, tournois HLTV `2013–2027+`, `MR15`/`MR12`, compteur Major cliquable et filtres inventaire skins.
+- **Lots IU–IX :** `Escape` calendrier HLTV, `BLAST Pro` `2017+`, pluriels russes `getRuPluralForm`, sticker picker mobile iOS-safe et confirmations `350ms`/`4s`.
+- **Lots IY–JC :** `MatchRoom V4` (`matchRoomV4Engine.ts`), scoreboard live `5v5`, playbook symétrique `CT ↔ T`, vrai détail Elo `FACEIT` et playoffs `ESEA Top 4`.
+- **Lots JD–JG :** Vrai bonus `5-Stack` (`+3/-2`), séparation `competition` (`faceit`/`esea`/`esea_playoff`), `CAP 5000`, plancher Elo `100`, gardes énergie ESEA (`-16/-12/-6⚡`), interview 6 langues et alignement `HofTab` sur la colonne `legacy`.
+
 ## [0.0.1] — 2026-12-23 (`PRE-ALPHA TS`)
 Base pré-alpha propre en **Vite + React + TypeScript strict** (anciennes versions JS archivées ci-dessous).
 - **NEW** : Architecture modulaire React + TypeScript strict (zéro wrapper legacy `_orig*`).
