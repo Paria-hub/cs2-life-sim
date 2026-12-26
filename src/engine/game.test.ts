@@ -40,6 +40,8 @@ import relationsTabRaw from "../components/tabs/RelationsTab.tsx?raw";
 import youtubeTabRaw from "../components/tabs/YoutubeTab.tsx?raw";
 import appRaw from "../App.tsx?raw";
 import casesTabRaw from "../components/tabs/CasesTab.tsx?raw";
+import eseaTabRaw from "../components/tabs/EseaTab.tsx?raw";
+import matchRoomRaw from "../components/MatchRoom.tsx?raw";
 import matchRoomEngineRaw from "./matchRoomEngine.ts?raw";
 import { MAP_SCENARIOS, pickMatchScenario, ROLE_SCENARIOS } from "../data/roleScenarios";
 import { getEraSpotlight, resolveHeroSpotlight } from "../data/eraSpotlight";
@@ -5876,5 +5878,118 @@ describe("QA Red-Team Regression Guards", () => {
     }
     const distinctDeaths = new Set(Array.from(deathCounts.values()));
     expect(distinctDeaths.size).toBeGreaterThan(1);
+  });
+
+  it("Lots JD-JG (r88): real 5-Stack Elo bonus, FACEIT/ESEA competition split, CAP 5000 & F5 persistence", async () => {
+    const {
+      buildFaceitEloBreakdown,
+      computeCumulativeCtTProfile,
+      computeFaceitStreak,
+      filterFaceitMatches
+    } = await import("./matchRoomV4Engine");
+
+    // 1. Real 5-Stack Elo bonus (+3 win / -2 loss) and cappedAt5000 flag
+    const w5 = buildFaceitEloBreakdown(2000, 2000, true, { isFiveStack: true });
+    expect(w5.lobbyBonus).toBe(3);
+    expect(w5.total).toBe(w5.base + 3);
+    const l5 = buildFaceitEloBreakdown(2000, 2000, false, { isFiveStack: true });
+    expect(l5.lobbyBonus).toBe(-2);
+    expect(l5.total).toBe(l5.base - 2);
+    const cap = buildFaceitEloBreakdown(4990, 4800, true, { isFiveStack: true, isMvp: true });
+    expect(cap.cappedAt5000).toBe(true);
+    expect(4990 + cap.total).toBe(5000);
+
+    // 2. FACEIT vs ESEA competition split (legacy records without competition stay FACEIT)
+    const mixed: PlayerState["recentMatches"] = [
+      { date: "3", enemy: "ESEA PO", map: "Mirage", score: "13-9", won: false, rating: 0.88, eloDelta: 0, side: "T", competition: "esea_playoff" },
+      { date: "2", enemy: "ESEA Opp", map: "Nuke", score: "13-7", won: false, rating: 0.9, eloDelta: -10, side: "CT", competition: "esea" },
+      { date: "1", enemy: "Mix 1", map: "Inferno", score: "13-8", won: true, rating: 1.25, eloDelta: 28, side: "CT", competition: "faceit" },
+      { date: "0", enemy: "Legacy", map: "Mirage", score: "13-10", won: true, rating: 1.1, eloDelta: 25, side: "T" }
+    ];
+    const faceitOnly = filterFaceitMatches(mixed);
+    expect(faceitOnly).toHaveLength(2);
+    expect(computeFaceitStreak(faceitOnly)).toEqual({ kind: "win", count: 2 });
+
+    // 3. lastTrace dedup respects competition strictly (no double-count on same comp, NO false match legacy vs esea_playoff)
+    const dedupSame = computeCumulativeCtTProfile(
+      mixed,
+      { map: "Inferno", side: "CT", finalScore: "13-8", won: true, eloDelta: 28, rating: 1.25, ctRating: 1.3, tRating: 1.2, competition: "faceit", rounds: [] }
+    );
+    expect(dedupSame.sampleSize).toBe(2);
+    const dedupCross = computeCumulativeCtTProfile(
+      [{ date: "0", enemy: "Legacy", map: "Mirage", score: "13-10", won: true, rating: 1.1, eloDelta: 25, side: "T" }],
+      { map: "Mirage", side: "CT", finalScore: "13-10", won: true, eloDelta: 0, rating: 1.2, ctRating: 1.2, tRating: 1.2, competition: "esea_playoff", rounds: [] }
+    );
+    expect(dedupCross.sampleSize).toBe(2); // Legacy (faceit) MUST NOT suppress esea_playoff trace
+
+    // 4. F5 save normalization persists competition and strictly validates cappedAt5000 === true
+    const baseCareer = createNewCareer({ name: "StackQa", originId: "FR", role: "IGL", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    const raw = {
+      ...baseCareer,
+      recentMatches: [
+        { date: "1", enemy: "Mix", map: "Mirage", score: "13-9", won: true, rating: 1.3, eloDelta: 10, side: "CT", competition: "faceit", eloBreakdown: { base: 25, streakBonus: 4, lobbyBonus: 3, mvpBonus: 4, cappedAt5000: true } },
+        { date: "2", enemy: "BadFlag", map: "Dust2", score: "13-8", won: true, rating: 1.1, eloDelta: 22, side: "CT", competition: "faceit", eloBreakdown: { base: 22, streakBonus: 0, lobbyBonus: 0, mvpBonus: 0, cappedAt5000: "false" } },
+        { date: "3", enemy: "PO", map: "Nuke", score: "13-7", won: true, rating: 1.1, eloDelta: 0, side: "T", competition: "esea_playoff" }
+      ],
+      lastMatchTrace: { map: "Mirage", side: "CT", finalScore: "13-9", won: true, eloDelta: 10, rating: 1.3, competition: "faceit", rounds: [] }
+    };
+    const saved = normalizeLegacySave(raw as unknown as Record<string, unknown>);
+    expect(saved?.recentMatches[0]?.competition).toBe("faceit");
+    expect(saved?.recentMatches[0]?.eloBreakdown?.cappedAt5000).toBe(true);
+    expect(saved?.recentMatches[1]?.eloBreakdown?.cappedAt5000).toBeUndefined();
+    expect(saved?.recentMatches[2]?.competition).toBe("esea_playoff");
+    expect(saved?.lastMatchTrace?.competition).toBe("faceit");
+
+    // 5. Wiring & realism contracts across FaceitTab, MatchRoom, EseaTab & App.tsx
+    expect(faceitTabRaw).not.toContain("0% bonus Elo");
+    expect(faceitTabRaw).not.toContain("+15% gain sur victoire");
+    expect(faceitTabRaw).toContain("selectedFriends.length === 4");
+    expect(faceitTabRaw).toContain("filterFaceitMatches(state.recentMatches)");
+    expect(faceitTabRaw).toContain("computeCumulativeCtTProfile(faceitOnly");
+    expect(faceitTabRaw).toContain("CAP 5000");
+
+    expect(matchRoomRaw).toContain("computeFaceitStreak(filterFaceitMatches(state.recentMatches))");
+    expect(matchRoomRaw).toContain('effectiveCompetition === "esea_playoff"');
+    expect(matchRoomRaw).toContain('effectiveCompetition === "faceit"');
+    expect(matchRoomRaw).toContain("clamp(state.elo + Math.round(eloBd!.base * 0.4), 100, 5000) - state.elo");
+    expect(matchRoomRaw).toContain("Interview d'après-match :");
+    expect(matchRoomRaw).toContain("Entrevista postpartido:");
+    expect(matchRoomRaw).toContain("Entrevista pós-jogo:");
+    expect(matchRoomRaw).toContain("Интервью после матча:");
+    expect(matchRoomRaw).toContain("Interview nach dem Match:");
+    expect(matchRoomRaw).toContain("🏆 SIEG");
+
+    // Behavioral check: ESEA league Elo cap 5000 + applied == logged (40%), and low-Elo lobby floor == 100
+    const { applyEseaLeagueResult, createHeadlessMatchState } = await import("./matchRoomEngine");
+    const capState = {
+      ...baseCareer,
+      elo: 4998,
+      eseaState: { passPlan: "season" as const, passMonthsLeft: 3, rankProgress: 0, seasonNumber: 1, standings: [] }
+    };
+    const eseaCap = applyEseaLeagueResult(capState, {
+      oppId: "opp_1", oppName: "Nordic Wolves", oppFlag: "🇸🇪", map: "Mirage",
+      myRounds: 13, oppRounds: 8, rating: 1.2, eloDelta: 15, side: "CT", simulated: true
+    });
+    expect(eseaCap.next.elo).toBe(5000);
+    expect(eseaCap.next.recentMatches[0]?.eloDelta).toBe(2);
+    expect(eseaCap.next.recentMatches[0]?.competition).toBe("esea");
+    const lowState = { ...baseCareer, elo: 120 };
+    const lowHm = createHeadlessMatchState(lowState, () => 0.1);
+    expect(lowHm.oppElo).toBeGreaterThanOrEqual(100);
+    expect(lowHm.oppElo).toBeLessThan(500);
+
+    expect(eseaTabRaw).toContain("state.stats.energy < 12");
+    expect(eseaTabRaw).toContain("state.stats.energy < 6");
+    expect(eseaTabRaw).toContain('competition: "esea_playoff" as const');
+    expect(eseaTabRaw).toContain("(-1 AP, -16⚡)");
+    expect(eseaTabRaw).toContain("(-1 AP, -6⚡)");
+    expect(eseaTabRaw).toContain(".slice(0, 20)");
+
+    expect(/Math\.max\(500\s*,/.test(appRaw)).toBe(false);
+    expect(/Math\.max\(500\s*,/.test(matchRoomEngineRaw)).toBe(false);
+    expect(appRaw).toContain("const isFaceitMatch = !pendingEseaOpp;");
+    expect(appRaw).toContain("lastMatchTrace: isFaceitMatch ? (replayTrace ?? state.lastMatchTrace) : state.lastMatchTrace");
+    expect(appRaw).toContain("setPendingFiveStack(false);");
+    expect(appRaw).not.toContain("clamp(state.eseaRankIdx + (won && Math.random() < 0.2 ? 1 : 0)");
   });
 });

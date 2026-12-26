@@ -307,6 +307,10 @@ export function computeSideRatings(
   return { ctRating: rate(ct), tRating: rate(t), ctRounds: ct.length, tRounds: t.length };
 }
 
+export function filterFaceitMatches(recentMatches: ReadonlyArray<MatchRecord>): MatchRecord[] {
+  return recentMatches.filter((m) => !m.competition || m.competition === "faceit");
+}
+
 export function computeCumulativeCtTProfile(
   recentMatches: ReadonlyArray<MatchRecord>,
   lastTrace?: PlayerState["lastMatchTrace"]
@@ -319,13 +323,15 @@ export function computeCumulativeCtTProfile(
     if (typeof m.tRating === "number" && Number.isFinite(m.tRating)) tVals.push(m.tRating);
     else if (m.side === "T" && Number.isFinite(m.rating)) tVals.push(m.rating);
   }
-  // Only fall back to lastTrace when recentMatches does not already include that latest match (prevents double counting)
-  const latest = recentMatches[0];
+  // Only append lastTrace if it isn't already represented in recentMatches (prevents double counting even after ESEA sim)
   const traceAlreadyIncluded = Boolean(
     lastTrace &&
-      latest &&
-      latest.score === lastTrace.finalScore &&
-      latest.map === lastTrace.map
+      recentMatches.some(
+        (m) =>
+          m.score === lastTrace.finalScore &&
+          m.map === lastTrace.map &&
+          (m.competition ?? "faceit") === (lastTrace.competition ?? "faceit")
+      )
   );
   if (lastTrace && !traceAlreadyIncluded) {
     if (typeof lastTrace.ctRating === "number" && Number.isFinite(lastTrace.ctRating)) ctVals.push(lastTrace.ctRating);

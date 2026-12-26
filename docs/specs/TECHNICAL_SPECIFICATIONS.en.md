@@ -22,7 +22,7 @@
 
 ## 2. Technical Architecture & TypeScript Standards
 
-Built on **Vite + React 18 + strict TypeScript** (`107` Vitest tests, `0` build errors).
+Built on **Vite + React 18 + strict TypeScript** (`124` Vitest tests, `0` build errors, revision `2026-12-26-r88`, bundle `375.13 KiB < 400 KiB`, Playwright `20/20`).
 
 ### `tsconfig.json` Strictness
 | Flag | Purpose | Status |

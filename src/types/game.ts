@@ -117,7 +117,8 @@ export interface MatchRecord {
   mvpName?: string;
   openingWon?: number;
   openingLost?: number;
-  eloBreakdown?: { base: number; streakBonus: number; lobbyBonus: number; mvpBonus: number };
+  competition?: "faceit" | "esea" | "esea_playoff";
+  eloBreakdown?: { base: number; streakBonus: number; lobbyBonus: number; mvpBonus: number; cappedAt5000?: boolean };
 }
 
 export interface LogEntry {
@@ -543,6 +544,7 @@ export interface PlayerState {
     mvpName?: string;
     openingWon?: number;
     openingLost?: number;
+    competition?: "faceit" | "esea" | "esea_playoff";
     scoreboard?: Array<{
       name: string;
       flag: string;

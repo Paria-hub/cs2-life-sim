@@ -99,7 +99,7 @@ export function rollPostMatchEncounter(
       name: pickedName,
       flag: flags[rand(0, flags.length - 1)] ?? "🇫🇷",
       role: roles[rand(0, roles.length - 1)] ?? "Entry",
-      elo: clamp(state.elo + rand(-140, 140), 500, 4000),
+      elo: clamp(state.elo + rand(-140, 140), 100, 5000),
       source,
       affinity: rand(8, 22),
       added: false

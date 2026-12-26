@@ -23,7 +23,7 @@
 
 ## 2. Technische Architektur, TypeScript & PWA
 
-Entwickelt mit **Vite + React 18 + striktem TypeScript** (`107` Vitest-Tests, `0` Build-Fehler) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Entwickelt mit **Vite + React 18 + striktem TypeScript** (`124` Vitest-Tests, `0` Build-Fehler, Revision `2026-12-26-r88`, Bundle `375.13 KiB < 400 KiB`, Playwright `20/20`) und **vollständiger PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Striktes TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — alle ✅ aktiv.
 - **Installierbare PWA (Android / iOS / PC)**: `manifest.webmanifest`, PNG-Icons `192×192` & `512×512`, Service Worker (`public/sw.js`) für Offline-Spiel, `📲 Install`-Button und mobiles Responsive-Design (`≤ 640px`, `safe-area-inset-*`).

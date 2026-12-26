@@ -21,7 +21,7 @@
 
 ## 2. Техническая архитектура, TypeScript и PWA
 
-Стек: **Vite + React 18 + строгий TypeScript** (`107` тестов Vitest, `0` ошибок сборки) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Стек: **Vite + React 18 + строгий TypeScript** (`124` тестов Vitest, `0` ошибок сборки, ревизия `2026-12-26-r88`, бандл `375.13 KiB < 400 KiB`, Playwright `20/20`) и **полноценная PWA** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **Строгий TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — все ✅ включены.
 - **Установка PWA (Android / iOS / ПК)**: `manifest.webmanifest`, иконки PNG `192×192` и `512×512`, Service Worker (`public/sw.js`) для оффлайн-игры, кнопка `📲 Установить` и адаптивная мобильная вёрстка (`≤ 640px`, `safe-area-inset-*`).

@@ -14,6 +14,7 @@ import indexHtmlRaw from "../../index.html?raw";
 import deployYmlRaw from "../../.github/workflows/deploy.yml?raw";
 import ciYmlRaw from "../../.github/workflows/ci.yml?raw";
 import hltvTabRaw from "../components/tabs/HltvTab.tsx?raw";
+import hofTabRaw from "../components/tabs/HofTab.tsx?raw";
 import proPortraitRaw from "../components/ProPortrait.tsx?raw";
 import errorBoundaryRaw from "../components/ErrorBoundary.tsx?raw";
 
@@ -187,5 +188,10 @@ describe("Browser, cache, and CI hardening contracts", () => {
     expect(deployYmlRaw).toContain("npm test");
     expect(deployYmlRaw).toContain("check-bundle-budget.mjs");
     expect(ciYmlRaw).toContain('node-version: "22"');
+  });
+
+  it("queries live hof_scores legacy column cleanly", () => {
+    expect(hofTabRaw).toContain("hof_scores?select=name,legacy,majors,rating,fans&order=legacy.desc&limit=100");
+    expect(hofTabRaw).not.toContain("order=legacy_score.desc");
   });
 });

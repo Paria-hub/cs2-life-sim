@@ -28,6 +28,7 @@ import {
   computeFaceitStreak,
   computeSideRatings,
   createInitialScoreboard5v5,
+  filterFaceitMatches,
   getPlayerMvp,
   resolveTacticalCallOutcome,
   TACTICAL_CALLS_BY_SIDE,
@@ -44,6 +45,8 @@ interface Props {
   lang?: LangCode;
   context?: CheatMatchContext;
   oppOverrideName?: string;
+  isFiveStack?: boolean;
+  competition?: "faceit" | "esea" | "esea_playoff";
   cancelSubmitRef?: { current: boolean };
   onCancel: () => void;
   onCheatTick?: (suspDelta: number, hackDelta: number, mentalDelta: number) => void;
@@ -75,8 +78,9 @@ const SERVERS = [
 
 const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
 
-export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideName, cancelSubmitRef, onCancel, onCheatTick, onBanned, onComplete }: Props) {
+export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideName, isFiveStack = false, competition, cancelSubmitRef, onCancel, onCheatTick, onBanned, onComplete }: Props) {
   const isFr = lang === "fr";
+  const effectiveCompetition: "faceit" | "esea" | "esea_playoff" = competition ?? (oppOverrideName ? "esea" : "faceit");
   const roundLockRef = useRef(false);
   const scenarioResolvedRef = useRef(false);
   const matchRngRef = useRef<(() => number) | null>(null);
@@ -169,17 +173,29 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     const sideStats = computeSideRatings(roundSidesRef.current, finalRating);
     const mvp = getPlayerMvp(board, won);
     const isMvp = Boolean(mvp?.isYou);
-    const prevStreak = computeFaceitStreak(state.recentMatches);
-    const eloBd = buildFaceitEloBreakdown(state.elo, hm.oppElo, won, {
-      streak: prevStreak,
-      isFiveStack: false,
-      isMvp,
-      rating: finalRating
-    });
+    const prevStreak = computeFaceitStreak(filterFaceitMatches(state.recentMatches));
+    const eloBd =
+      effectiveCompetition === "faceit"
+        ? buildFaceitEloBreakdown(state.elo, hm.oppElo, won, {
+            streak: prevStreak,
+            isFiveStack: Boolean(isFiveStack),
+            isMvp,
+            rating: finalRating
+          })
+        : effectiveCompetition === "esea"
+          ? buildFaceitEloBreakdown(state.elo, hm.oppElo, won)
+          : null;
+    const finalEloDelta =
+      effectiveCompetition === "faceit"
+        ? eloBd!.total
+        : effectiveCompetition === "esea"
+          ? clamp(state.elo + Math.round(eloBd!.base * 0.4), 100, 5000) - state.elo
+          : 0;
     const nextRecord: MatchRecord = {
       ...record,
       rating: finalRating,
-      eloDelta: eloBd.total,
+      eloDelta: finalEloDelta,
+      competition: effectiveCompetition,
       ctRating: sideStats.ctRating,
       tRating: sideStats.tRating,
       adr: me?.adr ?? Math.round(58 + finalRating * 22),
@@ -187,18 +203,24 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       mvpName: mvp?.name ?? state.name,
       openingWon: me?.openingWon ?? 0,
       openingLost: me?.openingLost ?? 0,
-      eloBreakdown: {
-        base: eloBd.base,
-        streakBonus: eloBd.streakBonus,
-        lobbyBonus: eloBd.lobbyBonus,
-        mvpBonus: eloBd.mvpBonus
-      }
+      ...(effectiveCompetition === "faceit" && eloBd
+        ? {
+            eloBreakdown: {
+              base: eloBd.base,
+              streakBonus: eloBd.streakBonus,
+              lobbyBonus: eloBd.lobbyBonus,
+              mvpBonus: eloBd.mvpBonus,
+              ...(eloBd.cappedAt5000 ? { cappedAt5000: true } : {})
+            }
+          }
+        : {})
     };
     const nextTrace: PlayerState["lastMatchTrace"] = trace
       ? {
           ...trace,
           rating: finalRating,
-          eloDelta: eloBd.total,
+          eloDelta: finalEloDelta,
+          competition: effectiveCompetition,
           ctRating: sideStats.ctRating,
           tRating: sideStats.tRating,
           adr: nextRecord.adr,
@@ -209,7 +231,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           scoreboard: board.map(({ _dmg: _d, _hsKills: _h, _rounds: _r, ...pub }) => pub)
         }
       : undefined;
-    return { nextRecord, nextTrace, finalRating, finalEloDelta: eloBd.total };
+    return { nextRecord, nextTrace, finalRating, finalEloDelta };
   };
 
   const queuePendingCompletion = (
@@ -595,6 +617,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <strong>🎮 MATCH ROOM 5v5 [{eraRules.engineLabel} {eraRules.format}] — {pickedMap} ({side}) • {us} : {them}</strong>
+          <span className="tag" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>
+            {effectiveCompetition === "esea_playoff" ? "ESEA PO" : effectiveCompetition === "esea" ? "ESEA" : "FACEIT"}
+          </span>
           <span
             className={`tag ${chemV2.matchBonusPct > 0 ? "tag-ok" : chemV2.matchBonusPct < 0 ? "tag-ko" : ""}`}
             style={{ fontSize: 11, borderColor: chemV2.statusColor, color: chemV2.statusColor }}
@@ -738,8 +763,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       )}
 
       <div className="grid-2" style={{ marginBottom: 10 }}>
-        <div>{allies.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong style={{ color: p.isYou ? "var(--gold)" : "var(--text)" }}>{p.name}</strong> • {p.elo}</div>)}</div>
-        <div>{opps.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong>{p.name}</strong> • {p.elo}</div>)}</div>
+        <div>{allies.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong style={{ color: p.isYou ? "var(--gold)" : "var(--text)" }}>{p.name}</strong>{effectiveCompetition === "faceit" ? ` • ${p.elo}` : ""}</div>)}</div>
+        <div>{opps.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong>{p.name}</strong>{effectiveCompetition === "faceit" ? ` • ${p.elo}` : ""}</div>)}</div>
       </div>
 
       {(phase === "veto" || phase === "knife") && (
@@ -1019,7 +1044,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       {phase === "interview" && (
         <div>
           <strong style={{ color: us > them ? "var(--green)" : "var(--red)" }}>
-            {us > them ? (isFr ? "🏆 VICTOIRE" : "🏆 VICTORY") : (isFr ? "💔 DÉFAITE" : "💔 DEFEAT")} {us} – {them} ({pickedMap})
+            {us > them
+              ? pickLang(lang, { fr: "🏆 VICTOIRE", en: "🏆 VICTORY", es: "🏆 VICTORIA", pt: "🏆 VITÓRIA", ru: "🏆 ПОБЕДА", de: "🏆 SIEG" })
+              : pickLang(lang, { fr: "💔 DÉFAITE", en: "💔 DEFEAT", es: "💔 DERROTA", pt: "💔 DERROTA", ru: "💔 ПОРАЖЕНИЕ", de: "💔 NIEDERLAGE" })}{" "}
+            {us} – {them} ({pickedMap})
           </strong>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
             <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
@@ -1089,11 +1117,47 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                   </div>
                 ))}
           </div>
-          <div className="muted" style={{ marginBottom: 6 }}>{isFr ? "Interview d'après-match :" : "Post-match interview:"}</div>
+          <div className="muted" style={{ marginBottom: 6 }}>
+            {pickLang(lang, {
+              fr: "Interview d'après-match :",
+              en: "Post-match interview:",
+              es: "Entrevista postpartido:",
+              pt: "Entrevista pós-jogo:",
+              ru: "Интервью после матча:",
+              de: "Interview nach dem Match:"
+            })}
+          </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button className="btn btn-sm" onClick={() => completeWithInterview("humble")}>{isFr ? "Humble (+Mental, +Rep, +4 Attitude)" : "Humble (+Mental, +Rep, +4 Attitude)"}</button>
-            <button className="btn btn-primary btn-sm" onClick={() => completeWithInterview("confident")}>{isFr ? "Confiant (+Rep, +Forme, +1 Attitude)" : "Confident (+Rep, +Form, +1 Attitude)"}</button>
-            <button className="btn btn-danger btn-sm" onClick={() => completeWithInterview("trash")}>{isFr ? "Trash talk (+12 Rep, -Mental, -8 Attitude)" : "Trash talk (+12 Rep, -Mental, -8 Attitude)"}</button>
+            <button className="btn btn-sm" onClick={() => completeWithInterview("humble")}>
+              {pickLang(lang, {
+                fr: "Humble (+Mental, +Rep, +4 Attitude)",
+                en: "Humble (+Mental, +Rep, +4 Attitude)",
+                es: "Humilde (+Mental, +Rep, +4 Actitud)",
+                pt: "Humilde (+Mental, +Rep, +4 Atitude)",
+                ru: "Скромно (+Ментал, +Реп, +4 Настрой)",
+                de: "Bescheiden (+Mental, +Rep, +4 Einstellung)"
+              })}
+            </button>
+            <button className="btn btn-primary btn-sm" onClick={() => completeWithInterview("confident")}>
+              {pickLang(lang, {
+                fr: "Confiant (+Rep, +Forme, +1 Attitude)",
+                en: "Confident (+Rep, +Form, +1 Attitude)",
+                es: "Seguro (+Rep, +Forma, +1 Actitud)",
+                pt: "Confiante (+Rep, +Forma, +1 Atitude)",
+                ru: "Уверенно (+Реп, +Форма, +1 Настрой)",
+                de: "Selbstbewusst (+Rep, +Form, +1 Einstellung)"
+              })}
+            </button>
+            <button className="btn btn-danger btn-sm" onClick={() => completeWithInterview("trash")}>
+              {pickLang(lang, {
+                fr: "Trash talk (+12 Rep, -Mental, -8 Attitude)",
+                en: "Trash talk (+12 Rep, -Mental, -8 Attitude)",
+                es: "Provocar (+12 Rep, -Mental, -8 Actitud)",
+                pt: "Provocar (+12 Rep, -Mental, -8 Atitude)",
+                ru: "Трэш-ток (+12 Реп, -Ментал, -8 Настрой)",
+                de: "Trash Talk (+12 Rep, -Mental, -8 Einstellung)"
+              })}
+            </button>
           </div>
         </div>
       )}

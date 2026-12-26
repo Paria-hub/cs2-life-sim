@@ -22,7 +22,7 @@
 
 ## 2. Architecture Technique & Standards TypeScript
 
-La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`107` tests Vitest, `0` erreur de build).
+La version **`v0.0.1+`** repose sur **Vite + React 18 + TypeScript strict** (`124` tests Vitest, `0` erreur de build, révision `2026-12-26-r88`, bundle `375.13 KiB < 400 KiB`, Playwright `20/20`).
 
 ### Standards `tsconfig.json`
 | Flag | Rôle | Statut |

@@ -265,15 +265,27 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   useEffect(() => {
     let active = true;
     const headers = { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}` };
-    const fetchWithFallback = async () => {
-      let r = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,account_username,legacy_score,majors,rating,fans&order=legacy_score.desc&limit=100`, { headers });
-      if (!r.ok) {
-        // Fallback if account_username column has not been migrated on live Supabase yet
-        r = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,legacy_score,majors,rating,fans&order=legacy_score.desc&limit=100`, { headers });
-      }
-      return r.ok ? (r.json() as Promise<HofRow[]>) : [];
+    const fetchLeaderboard = async () => {
+      const normalize = (rows: Array<Partial<HofRow> & { legacy?: number }>): HofRow[] =>
+        rows
+          .filter((row): row is Partial<HofRow> & { legacy?: number; name: string } => typeof row?.name === "string")
+          .map((row) => ({
+            name: row.name,
+            account_username: typeof row.account_username === "string" ? row.account_username : null,
+            legacy_score: Number(row.legacy_score ?? row.legacy ?? 0),
+            majors: Number(row.majors ?? 0),
+            rating: Number(row.rating ?? 1),
+            fans: Number(row.fans ?? 0)
+          }));
+      const r = await fetch(
+        `${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,legacy,majors,rating,fans&order=legacy.desc&limit=100`,
+        { headers }
+      );
+      if (!r.ok) return [];
+      const data = (await r.json()) as unknown;
+      return Array.isArray(data) ? normalize(data as Array<Partial<HofRow> & { legacy?: number }>) : [];
     };
-    fetchWithFallback()
+    fetchLeaderboard()
       .then((rows) => { if (active) { setGlobalRows(rows); setLoading(false); } })
       .catch(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -1017,8 +1029,8 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               {sortedGlobal.length === 0 ? <div className="muted">{isFr ? "Aucun score en ligne disponible." : "No online scores yet."}</div> : sortedGlobal.map((r, i) => (
                 <div key={`${r.name}_${i}`} className="row">
                   <span>
-                    <strong>#{i + 1}</strong> <strong>{r.name}</strong>{" "}
-                    <span className="muted" style={{ fontSize: 11.5 }}>• {r.account_username ? `@${r.account_username}` : "@Invité"}</span>
+                    <strong>#{i + 1}</strong> <strong>{r.name}</strong>
+                    {r.account_username ? <span className="muted" style={{ fontSize: 11.5 }}> • @{r.account_username}</span> : null}
                   </span>
                   <span className="tag tag-gold">{r.legacy_score} pts • {r.majors}M • {Number(r.rating).toFixed(2)} R</span>
                 </div>

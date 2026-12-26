@@ -330,7 +330,7 @@ export function createHeadlessMatchState(
   const nextInt = (min: number, max: number) => randIntWithRng(prng, min, max);
   const eraRules = getMatchRulesForDate(player.year, player.month);
   const eraPool = getActiveMapPoolForDate(player.year, player.month);
-  const oppElo = Math.max(500, player.elo + nextInt(-140, 140));
+  const oppElo = Math.max(100, Math.min(5000, player.elo + nextInt(-140, 140)));
   const rivalTeam = getDerbyRivalForTeam(player.contract?.teamName, player.year);
   const activeDerby =
     !oppOverrideName && rivalTeam && prng() < 0.35
@@ -351,17 +351,17 @@ export function createHeadlessMatchState(
     ...(activeDerby && rivalTeam ? { derbyLabel: activeDerby.label } : {}),
     allies: [
       { name: player.name, flag: player.originFlag, elo: player.elo, isYou: true },
-      { name: "Luka7", flag: "🇫🇷", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
-      { name: "MikkelDK", flag: "🇩🇰", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
-      { name: "RamiroBR", flag: "🇧🇷", elo: Math.max(500, player.elo + nextInt(-80, 80)) },
-      { name: "NoxPL", flag: "🇵🇱", elo: Math.max(500, player.elo + nextInt(-80, 80)) }
+      { name: "Luka7", flag: "🇫🇷", elo: Math.max(100, Math.min(5000, player.elo + nextInt(-80, 80))) },
+      { name: "MikkelDK", flag: "🇩🇰", elo: Math.max(100, Math.min(5000, player.elo + nextInt(-80, 80))) },
+      { name: "RamiroBR", flag: "🇧🇷", elo: Math.max(100, Math.min(5000, player.elo + nextInt(-80, 80))) },
+      { name: "NoxPL", flag: "🇵🇱", elo: Math.max(100, Math.min(5000, player.elo + nextInt(-80, 80))) }
     ],
     opps: [
-      { name: "Vexen", flag: "🇷🇺", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-      { name: "Kolden", flag: "🇺🇦", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-      { name: "TaroJP", flag: "🇯🇵", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-      { name: "JarekPL", flag: "🇵🇱", elo: Math.max(500, oppElo + nextInt(-80, 80)) },
-      { name: "SantiAR", flag: "🇦🇷", elo: Math.max(500, oppElo + nextInt(-80, 80)) }
+      { name: "Vexen", flag: "🇷🇺", elo: Math.max(100, Math.min(5000, oppElo + nextInt(-80, 80))) },
+      { name: "Kolden", flag: "🇺🇦", elo: Math.max(100, Math.min(5000, oppElo + nextInt(-80, 80))) },
+      { name: "TaroJP", flag: "🇯🇵", elo: Math.max(100, Math.min(5000, oppElo + nextInt(-80, 80))) },
+      { name: "JarekPL", flag: "🇵🇱", elo: Math.max(100, Math.min(5000, oppElo + nextInt(-80, 80))) },
+      { name: "SantiAR", flag: "🇦🇷", elo: Math.max(100, Math.min(5000, oppElo + nextInt(-80, 80))) }
     ],
     teamCash: 4200,
     lossStreak: 0,
@@ -912,6 +912,9 @@ export function applyEseaLeagueResult(
     : opts.simulated
       ? "SIM"
       : L({ fr: "LIGUE", en: "LEAGUE", es: "LIGA", pt: "LIGA", ru: "ЛИГА", de: "LIGA" });
+  const appliedEloDelta = opts.skipCoreStats
+    ? clamp(state.elo + opts.eloDelta, 100, 5000) - state.elo
+    : clamp(state.elo + Math.round(opts.eloDelta * 0.4), 100, 5000) - state.elo;
   const matchRecord: MatchRecord = {
     date: `${String(state.day).padStart(2, "0")}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
     enemy: `${opts.oppFlag} ${opts.oppName}`,
@@ -919,8 +922,9 @@ export function applyEseaLeagueResult(
     score: `${opts.myRounds}-${opts.oppRounds}`,
     won,
     rating: opts.rating,
-    eloDelta: opts.eloDelta,
-    side: opts.side
+    eloDelta: appliedEloDelta,
+    side: opts.side,
+    competition: "esea"
   };
 
   const next: PlayerState = {
@@ -932,7 +936,7 @@ export function applyEseaLeagueResult(
           matchesPlayed: state.matchesPlayed + 1,
           wins: state.wins + (won ? 1 : 0),
           ratingSum: Number((state.ratingSum + opts.rating).toFixed(2)),
-          elo: Math.max(100, state.elo + Math.round(opts.eloDelta * 0.4)),
+          elo: clamp(state.elo + appliedEloDelta, 100, 5000),
           recentMatches: [matchRecord, ...state.recentMatches].slice(0, 20),
           stats: {
             ...state.stats,

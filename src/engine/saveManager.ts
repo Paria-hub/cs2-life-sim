@@ -338,13 +338,15 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
               ...(typeof m.mvpName === "string" ? { mvpName: safeStr(m.mvpName, "MVP", 32) } : {}),
               ...(typeof m.openingWon === "number" ? { openingWon: safeInt(m.openingWon, 0, 0, 60) } : {}),
               ...(typeof m.openingLost === "number" ? { openingLost: safeInt(m.openingLost, 0, 0, 60) } : {}),
+              ...(m.competition === "faceit" || m.competition === "esea" || m.competition === "esea_playoff" ? { competition: m.competition } : {}),
               ...(rawBd
                 ? {
                     eloBreakdown: {
                       base: safeInt(rawBd.base, 0, -200, 200),
                       streakBonus: safeInt(rawBd.streakBonus, 0, -50, 50),
                       lobbyBonus: safeInt(rawBd.lobbyBonus, 0, -20, 20),
-                      mvpBonus: safeInt(rawBd.mvpBonus, 0, 0, 20)
+                      mvpBonus: safeInt(rawBd.mvpBonus, 0, 0, 20),
+                      ...(rawBd.cappedAt5000 === true ? { cappedAt5000: true } : {})
                     }
                   }
                 : {})
@@ -1375,6 +1377,7 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
               ...(typeof tr.mvpName === "string" ? { mvpName: safeStr(tr.mvpName, "MVP", 32) } : {}),
               ...(typeof tr.openingWon === "number" ? { openingWon: safeInt(tr.openingWon, 0, 0, 60) } : {}),
               ...(typeof tr.openingLost === "number" ? { openingLost: safeInt(tr.openingLost, 0, 0, 60) } : {}),
+              ...(tr.competition === "faceit" || tr.competition === "esea" || tr.competition === "esea_playoff" ? { competition: tr.competition } : {}),
               ...(Array.isArray(tr.scoreboard)
                 ? {
                     scoreboard: (tr.scoreboard as unknown[])

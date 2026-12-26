@@ -22,7 +22,7 @@
 
 ## 2. Arquitectura Técnica, TypeScript y PWA
 
-Basado en **Vite + React 18 + TypeScript estricto** (`107` tests Vitest, `0` errores de compilación) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
+Basado en **Vite + React 18 + TypeScript estricto** (`124` tests Vitest, `0` errores de compilación, revisión `2026-12-26-r88`, bundle `375.13 KiB < 400 KiB`, Playwright `20/20`) y **PWA completa** ([MDN — Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)):
 
 - **TypeScript estricto**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `forceConsistentCasingInFileNames` — todos ✅ activos.
 - **PWA instalable (Android / iOS / PC)**: `manifest.webmanifest`, iconos PNG `192×192` y `512×512`, Service Worker (`public/sw.js`) con modo sin conexión, botón `📲 Instalar` en pantalla de inicio, metaetiquetas Apple y diseño responsive móvil (`≤ 640px`, `safe-area-inset-*`).

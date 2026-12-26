@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r87";
+export const PATCH_REVISION = "2026-12-26-r88";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Bonus 5-Stack FACEIT réel, vraie séparation FACEIT / ESEA & finitions MatchRoom : jouer en 5-Stack avec 4 amis donne maintenant vraiment +3 Elo en victoire (-2 en défaite), et les libellés Solo/Duo/5-Stack reflètent les vrais gains ; vos matchs de ligue et Playoffs ESEA ne polluent plus votre série, alerte anti-tilt, profil CT/T ni l'historique FACEIT (les Playoffs ESEA ne touchent plus votre Elo FACEIT) ; badge CAP 5000 avec le vrai total plafonné, coût en énergie affiché sur chaque bouton ESEA (-16⚡ MatchRoom / -12⚡ Ligue / -6⚡ Sim), plancher Elo cohérent à 100, et fin de match + interview traduites dans les 6 langues.",
+        "Real FACEIT 5-Stack bonus, clean FACEIT / ESEA split & MatchRoom polish: queuing 5-Stack with 4 friends now truly grants +3 Elo on wins (-2 on losses), and Solo/Duo/5-Stack labels match real rewards; ESEA league and Playoff matches no longer affect your FACEIT streak, tilt warning, CT/T profile, or Recent FACEIT list (and ESEA Playoffs no longer move FACEIT Elo); CAP 5000 badge shows the true capped total, energy costs appear on every ESEA button (-16⚡ MatchRoom / -12⚡ League / -6⚡ Sim), consistent 100 Elo floor, and post-match banner + interview translated across all 6 languages.",
+        "Bonus 5-Stack FACEIT real, separación FACEIT / ESEA y mejoras en MatchRoom: jugar en 5-Stack con 4 amigos ahora da realmente +3 Elo al ganar (-2 al perder) y las etiquetas coinciden; los partidos y Playoffs de ESEA ya no afectan tu racha, alerta tilt, perfil CT/T ni historial FACEIT; aviso CAP 5000 con el total real, coste de energía visible en ESEA (-16⚡ / -12⚡ / -6⚡), piso Elo 100 y entrevista/resultado en 6 idiomas.",
+        "Bônus 5-Stack FACEIT real, separação FACEIT / ESEA e melhorias na MatchRoom: jogar em 5-Stack com 4 amigos agora dá realmente +3 Elo na vitória (-2 na derrota) e os rótulos batem com o jogo; partidas e Playoffs da ESEA não afetam mais sua sequência, alerta de tilt, perfil CT/T nem histórico FACEIT; aviso CAP 5000 com o total real, custo de energia visível na ESEA (-16⚡ / -12⚡ / -6⚡), piso Elo 100 e entrevista/resultado em 6 idiomas.",
+        "Настоящий бонус 5-Stack FACEIT, разделение FACEIT / ESEA и полировка MatchRoom: игра в 5-Stack с 4 друзьями теперь реально даёт +3 Elo за победу (-2 за поражение), а описания режимов честные; матчи и плей-офф ESEA больше не влияют на серию, тильт, статистику CT/T и историю FACEIT; значок CAP 5000 показывает реальный итог, указана цена по энергии в ESEA (-16⚡ / -12⚡ / -6⚡), единый минимум 100 Elo и экран итогов с интервью на 6 языках.",
+        "Echter FACEIT 5-Stack-Bonus, saubere Trennung FACEIT / ESEA & MatchRoom-Feinschliff: 5-Stack mit 4 Freunden gibt jetzt wirklich +3 Elo bei Sieg (-2 bei Niederlage) mit ehrlichen Modus-Infos; ESEA-Liga- und Playoff-Matches beeinflussen weder FACEIT-Serie, Tilt-Warnung, CT/T-Profil noch den FACEIT-Verlauf; CAP-5000-Hinweis zeigt den echten Gesamtwert, Energiekosten stehen auf allen ESEA-Buttons (-16⚡ / -12⚡ / -6⚡), einheitliches Elo-Minimum 100 sowie Ergebnis & Interview in 6 Sprachen."
+      ),
       item(
         "new",
         "MatchRoom V4 (Scoreboard Live 5v5, Appels Tactiques CT↔T), Détail Elo FACEIT & Playoffs ESEA Top 4 : scoreboard 5v5 round par round (K/D/A, ADR, HS%, Duels d'ouverture, Clutches, MVP & notes séparées CT vs T) avec bouton compact 📊 Scoreboard et persistance F5 complète ; playbook tactique symétrique selon le side (5 T / 5 CT, verrou Double AWP sur pistol/éco) avec lecture adverse révélée (LU ! / CONTRÉ, 6 langues) ; vrai détail Elo FACEIT appliqué au match (Base ± Série ± MVP), badge série/slump, alerte anti-tilt & profil CT vs T sans double-compte ; bracket Playoffs ESEA Top 4 (Demi-Finale + Finale 1 map jouables en MatchRoom ou simulables, autre demi-finale simulée, médaille Division Champion, prime d'ère & promotion unique garantie).",

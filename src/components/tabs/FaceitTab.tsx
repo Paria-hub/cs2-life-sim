@@ -10,13 +10,14 @@ import { findActiveNemesisRivalry } from "../../engine/captainAndTryoutEngine";
 import {
   computeCumulativeCtTProfile,
   computeFaceitStreak,
+  filterFaceitMatches,
   getTiltAlertStatus
 } from "../../engine/matchRoomV4Engine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
   state: PlayerState;
-  onStartMatch: () => void;
+  onStartMatch: (opts?: { isFiveStack?: boolean }) => void;
   onUpdate: (next: PlayerState, log?: string) => void;
   notify: (msg: string) => void;
   lang?: LangCode;
@@ -66,15 +67,15 @@ const QUEUE_OPTIONS: ReadonlyArray<QueueOption> = [
     id: "solo",
     label: "Solo Q",
     maxFriends: 0,
-    eloBonusLabel: "+Elo bonus",
-    bonusText: "Solo Q = +Elo bonus (+15% gain sur victoire)"
+    eloBonusLabel: "Base Elo",
+    bonusText: "Solo Q = 0 ami • Elo FACEIT standard"
   },
   {
     id: "duo",
     label: "Duo",
     maxFriends: 1,
-    eloBonusLabel: "+5% synergie",
-    bonusText: "Duo = 1 ami • Communication rapide"
+    eloBonusLabel: "Pacte Duo",
+    bonusText: "Duo = 1 ami • Bonus si Pacte Duo (Relations)"
   },
   {
     id: "trio",
@@ -87,8 +88,8 @@ const QUEUE_OPTIONS: ReadonlyArray<QueueOption> = [
     id: "stack5",
     label: "5-Stack",
     maxFriends: 4,
-    eloBonusLabel: "0% bonus Elo",
-    bonusText: "5-Stack = 4 amis • Cohésion max, lobby tryhard"
+    eloBonusLabel: "+3 / -2 Elo",
+    bonusText: "5-Stack = 4 amis • Bonus +3 Elo victoire / -2 défaite"
   }
 ];
 
@@ -156,6 +157,8 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
     setQueueMode(option.id);
     if (option.maxFriends === 0) {
       setSelectedFriends([]);
+    } else if (option.id === "stack5") {
+      setSelectedFriends(MOCK_FRIENDS.map((f) => f.id));
     } else if (selectedFriends.length > option.maxFriends) {
       setSelectedFriends((prev) => prev.slice(0, option.maxFriends));
     }
@@ -189,7 +192,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
       }
       return;
     }
-    onStartMatch();
+    onStartMatch({ isFiveStack: queueMode === "stack5" && selectedFriends.length === 4 });
   };
 
   return (
@@ -357,10 +360,15 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
 
         {/* LOT JA — Streak / Tilt Alert + CT vs T Profile */}
         {(() => {
-          const streak = computeFaceitStreak(state.recentMatches);
+          const faceitOnly = filterFaceitMatches(state.recentMatches);
+          const streak = computeFaceitStreak(faceitOnly);
           const tiltAlert = getTiltAlertStatus(streak, state.stats.mental);
-          const sideProfile = computeCumulativeCtTProfile(state.recentMatches, state.lastMatchTrace);
-          const lastRec = state.recentMatches[0];
+          const faceitTrace =
+            state.lastMatchTrace && (!state.lastMatchTrace.competition || state.lastMatchTrace.competition === "faceit")
+              ? state.lastMatchTrace
+              : undefined;
+          const sideProfile = computeCumulativeCtTProfile(faceitOnly, faceitTrace);
+          const lastRec = faceitOnly[0];
           const breakdown = lastRec?.eloBreakdown ?? null;
           return (
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
@@ -375,23 +383,29 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
                 <span className="tag" style={{ fontSize: 11, fontFamily: "var(--mono)" }}>
                   🛡️ CT {sideProfile.ctAvg.toFixed(2)} R • 💣 T {sideProfile.tAvg.toFixed(2)} R
                 </span>
-                {breakdown && lastRec && (
+                {lastRec && breakdown && (
                   <span
                     className="tag"
                     style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}
                     title={pickLang(lang, {
-                      fr: "Détail Elo réel du dernier match (Base ± Série ± Stack ± MVP)",
-                      en: "Actual last-match Elo breakdown (Base ± Streak ± Stack ± MVP)",
-                      es: "Detalle Elo real del último partido (Base ± Racha ± Stack ± MVP)",
-                      pt: "Detalhe Elo real do último jogo (Base ± Série ± Stack ± MVP)",
-                      ru: "Реальные детали Elo (База ± Серия ± Стак ± MVP)",
-                      de: "Echte Elo-Aufschlüsselung (Basis ± Serie ± Stack ± MVP)"
+                      fr: "Détail Elo réel du dernier match FACEIT (Base ± Série ± Stack ± MVP)",
+                      en: "Actual last FACEIT Elo breakdown (Base ± Streak ± Stack ± MVP)",
+                      es: "Detalle Elo real último FACEIT (Base ± Racha ± Stack ± MVP)",
+                      pt: "Detalhe Elo real último FACEIT (Base ± Série ± Stack ± MVP)",
+                      ru: "Реальные детали Elo FACEIT (База ± Серия ± Стак ± MVP)",
+                      de: "Echte FACEIT-Elo-Aufschlüsselung (Basis ± Serie ± Stack ± MVP)"
                     })}
                   >
-                    Δ Elo: {breakdown.base >= 0 ? `+${breakdown.base}` : breakdown.base}
+                    FACEIT Δ Elo: {breakdown.base >= 0 ? `+${breakdown.base}` : breakdown.base}
                     {breakdown.streakBonus > 0 ? ` +${breakdown.streakBonus}🔥` : breakdown.streakBonus < 0 ? ` ${breakdown.streakBonus}🧊` : ""}
                     {breakdown.lobbyBonus !== 0 ? ` ${breakdown.lobbyBonus > 0 ? `+${breakdown.lobbyBonus}` : breakdown.lobbyBonus}👥` : ""}
                     {breakdown.mvpBonus > 0 ? ` +${breakdown.mvpBonus}⭐` : ""}
+                    {breakdown.cappedAt5000 ? ` = ${lastRec.eloDelta >= 0 ? `+${lastRec.eloDelta}` : lastRec.eloDelta} · CAP 5000` : ""}
+                  </span>
+                )}
+                {lastRec && !breakdown && (
+                  <span className="tag" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>
+                    FACEIT Δ Elo: {lastRec.eloDelta >= 0 ? `+${lastRec.eloDelta}` : lastRec.eloDelta}
                   </span>
                 )}
               </div>
@@ -526,8 +540,10 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
             </strong>
             <span className="muted" style={{ fontSize: 11.5 }}>
               {queueMode === "solo"
-                ? "Solo Q = +Elo bonus (aucun ami invité)"
-                : `Sélectionne jusqu'à ${activeQueue.maxFriends} ami(s)`}
+                ? "Solo Q = Elo standard (aucun ami invité)"
+                : queueMode === "stack5"
+                  ? `4/4 amis requis pour +3 / -2 Elo (${selectedFriends.length}/4)`
+                  : `Sélectionne jusqu'à ${activeQueue.maxFriends} ami(s)`}
             </span>
           </div>
 
@@ -640,7 +656,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
       </div>
 
       {/* LOT CS — Timeline Round-par-Round du Dernier Match */}
-      {state.lastMatchTrace && (
+      {state.lastMatchTrace && (!state.lastMatchTrace.competition || state.lastMatchTrace.competition === "faceit") && (
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
             <h3 style={{ margin: 0 }}>🎬 Timeline Match ({state.lastMatchTrace.map} • {state.lastMatchTrace.finalScore})</h3>
@@ -696,6 +712,9 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
       )}
 
       {/* Recent Faceit Matches */}
+      {(() => {
+        const faceitRecent = filterFaceitMatches(state.recentMatches);
+        return (
       <div className="card">
         <div
           style={{
@@ -706,16 +725,16 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
           }}
         >
           <h3>Recent Faceit Matches</h3>
-          <span className="tag">{state.recentMatches.length}</span>
+          <span className="tag">{faceitRecent.length}</span>
         </div>
 
-        {state.recentMatches.length === 0 ? (
+        {faceitRecent.length === 0 ? (
           <div className="muted" style={{ fontSize: 13 }}>
             Aucun match enregistré pour le moment. Lance un match FACEIT pour voir ton historique.
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {state.recentMatches.slice(0, 12).map((m, i) => (
+            {faceitRecent.slice(0, 12).map((m, i) => (
               <div key={`${m.date}-${m.enemy}-${i}`} className="row">
                 <div
                   style={{
@@ -759,6 +778,8 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
           </div>
         )}
       </div>
+        );
+      })()}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { CAREER_JOBS, ESEA_OFFICIAL_RANKS, getAvailableJobs } from "./data/gameData";
+import { CAREER_JOBS, getAvailableJobs } from "./data/gameData";
 import type { FamilyOriginDef, TraitDef } from "./data/creatorData";
 import { createNewCareer } from "./engine/gameLogic";
 import { deleteSlot, getActiveSlot, listSaveSlots, loadFromSlot, saveToSlot, setActiveSlot, syncSingleSlotToCloud } from "./engine/saveManager";
@@ -302,6 +302,7 @@ export function App() {
   // Active Match Room & Modals
   const [matchOpen, setMatchOpen] = useState(false);
   const [pendingEseaOpp, setPendingEseaOpp] = useState<{ id: string; name: string; flag: string; playoffStage?: "semi" | "final" } | null>(null);
+  const [pendingFiveStack, setPendingFiveStack] = useState(false);
   const cancelMatchSubmitRef = useRef(false);
   const [showPickem, setShowPickem] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -382,6 +383,7 @@ export function App() {
     cancelMatchSubmitRef.current = true;
     setMatchOpen(false);
     setPendingEseaOpp(null);
+    setPendingFiveStack(false);
   };
 
   const handleRetireCareer = (customReason?: string) => {
@@ -488,12 +490,13 @@ export function App() {
     });
   };
 
-  const startFaceitMatch = () => {
+  const startFaceitMatch = (opts?: { isFiveStack?: boolean }) => {
     if (!state || matchOpen) return;
     if (state.ap <= 0) { notify("Plus d'AP ce mois-ci !"); return; }
     if (state.stats.energy < 16) { notify("Énergie insuffisante (-16 ⚡) !"); return; }
     cancelMatchSubmitRef.current = false;
     setPendingEseaOpp(null);
+    setPendingFiveStack(Boolean(opts?.isFiveStack));
     setMatchOpen(true);
   };
 
@@ -507,7 +510,7 @@ export function App() {
     const yearsPassed = Math.floor((state.month + months) / 12);
     const nextYear = state.year + yearsPassed;
     const nextAge = state.age + yearsPassed;
-    const nextElo = Math.max(state.elo - 100, state.elo + rand(-45, 55));
+    const nextElo = clamp(state.elo + rand(-45, 55), Math.max(100, state.elo - 100), 5000);
     let nextStats = clampStatsToAgeCaps(state.stats, nextAge);
     for (let y = 1; y <= yearsPassed; y++) {
       nextStats = applyYearlyAgeDecline(nextStats, state.age + y).stats;
@@ -1095,6 +1098,8 @@ export function App() {
                 lang={lang}
                 context={pendingEseaOpp || state.contract ? "esea" : "online"}
                 oppOverrideName={pendingEseaOpp?.name}
+                isFiveStack={pendingFiveStack && !pendingEseaOpp}
+                competition={pendingEseaOpp?.playoffStage ? "esea_playoff" : pendingEseaOpp ? "esea" : "faceit"}
                 cancelSubmitRef={cancelMatchSubmitRef}
                 onCancel={clearPendingMatch}
                 onCheatTick={(suspDelta, hackDelta, mentalDelta) => {
@@ -1121,13 +1126,14 @@ export function App() {
                 }}
                 onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, nemesisSocialPost, pressOutcome, interviewFx }) => {
                   if (cancelMatchSubmitRef.current) return;
+                  const isFaceitMatch = !pendingEseaOpp;
                   const nextElo = Math.max(100, Math.min(5000, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
-                  const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
-                  const enc = rollPostMatchEncounter({ ...state, elo: nextElo }, "faceit");
+                  const lvlUp = isFaceitMatch && newLvl > state.lastFaceitLvlForSkipAp;
+                  const enc = isFaceitMatch ? rollPostMatchEncounter({ ...state, elo: nextElo }, "faceit") : null;
                   const nextSusp = clamp(state.suspicion + cheatSuspicionDelta, 0, 100);
                   const nextHack = clamp((state.hackusations ?? 0) + cheatHackDelta + (rating >= 1.65 && cheatHackDelta === 0 ? 4 : 0), 0, 100);
-                  const nextMetPros = enc.unlockedPro
+                  const nextMetPros = enc?.unlockedPro
                     ? {
                         ...(state.metPros ?? {}),
                         [enc.unlockedPro.id]: {
@@ -1136,12 +1142,12 @@ export function App() {
                         }
                       }
                     : state.metPros;
-                  const nextFriendPool = enc.newFriend
+                  const nextFriendPool = enc?.newFriend
                     ? [enc.newFriend, ...(state.friendPool ?? [])].slice(0, 16)
                     : state.friendPool;
                   const encounterSuffix = [
-                    enc.unlockedPro ? ` • Pro croisé : ${enc.unlockedPro.name}` : "",
-                    enc.newFriend ? ` • Joueur croisé : ${enc.newFriend.name} (${enc.newFriend.elo} Elo)` : ""
+                    enc?.unlockedPro ? ` • Pro croisé : ${enc.unlockedPro.name}` : "",
+                    enc?.newFriend ? ` • Joueur croisé : ${enc.newFriend.name} (${enc.newFriend.elo} Elo)` : ""
                   ].join("");
                   const prevMapStat = state.mapStats?.[record.map] ?? { wins: 0, losses: 0 };
                   const nextMapStats = {
@@ -1152,6 +1158,7 @@ export function App() {
                     }
                   };
                   setMatchOpen(false);
+                  setPendingFiveStack(false);
                   const withRecords = updateCareerRecords(state, rating, won);
                   const withMatchMission = progressDailyMission({
                     ...state,
@@ -1165,12 +1172,12 @@ export function App() {
                     wins: state.wins + (won ? 1 : 0),
                     ratingSum: state.ratingSum + rating,
                     rngStep: (state.rngStep ?? 0) + 1,
-                    lastMatchTrace: replayTrace ?? state.lastMatchTrace,
+                    lastMatchTrace: isFaceitMatch ? (replayTrace ?? state.lastMatchTrace) : state.lastMatchTrace,
                     badStreak: won ? 0 : state.badStreak + 1,
                     tiltLevel: won ? Math.max(0, state.tiltLevel - 18) : clamp(state.tiltLevel + 25),
                     lastFaceitLvlForSkipAp: lvlUp ? newLvl : state.lastFaceitLvlForSkipAp,
                     skipAp: lvlUp ? { ...state.skipAp, month: 1 } : state.skipAp,
-                    eseaRankIdx: pendingEseaOpp ? state.eseaRankIdx : clamp(state.eseaRankIdx + (won && Math.random() < 0.2 ? 1 : 0), 0, ESEA_OFFICIAL_RANKS.length - 1),
+                    eseaRankIdx: state.eseaRankIdx,
                     metPros: nextMetPros,
                     friendPool: nextFriendPool,
                     stats: {
@@ -1181,7 +1188,7 @@ export function App() {
                       form: clamp(state.stats.form + (interviewFx.form ?? 0) + (pressOutcome?.formDelta ?? 0))
                     },
                     fans: Math.max(0, state.fans + scenarioFanDelta + (pressOutcome?.fanDelta ?? 0)),
-                    recentMatches: [record, ...state.recentMatches].slice(0, 14)
+                    recentMatches: [record, ...state.recentMatches].slice(0, 20)
                   }, "match", 1);
                   let finalState = derbyLabel ? applyDerbyOutcome(withMatchMission, derbyLabel, won) : withMatchMission;
                   if (nemesisSocialPost) {
@@ -1442,7 +1449,7 @@ export function App() {
             <div className="dash-section">
               <div className="dash-label"><span>{t.home.evening}</span></div>
               <div className="fm-action-grid">
-                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={startFaceitMatch}>{t.home.startFaceit}</button>
+                <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 16 || matchOpen} onClick={() => startFaceitMatch()}>{t.home.startFaceit}</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.stream <= 0} onClick={() => doDaily("stream")}>Live Twitch ({state.dailyQ.stream}/1)</button>
                 {state.isCoach && (
                   <button
@@ -1748,7 +1755,7 @@ export function App() {
         <FaceitTab
           state={state}
           lang={lang}
-          onStartMatch={() => { setTab("play"); startFaceitMatch(); }}
+          onStartMatch={(opts) => { setTab("play"); startFaceitMatch(opts); }}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)}
           notify={notify}
         />
@@ -1794,6 +1801,7 @@ export function App() {
             if (state.stats.energy < 16) { notify("Énergie insuffisante (-16 ⚡) !"); return; }
             cancelMatchSubmitRef.current = false;
             setPendingEseaOpp(opp);
+            setPendingFiveStack(false);
             setTab("play");
             setMatchOpen(true);
           }}
@@ -1990,7 +1998,7 @@ export function App() {
             commit({
               ...state,
               pendingEventId: undefined,
-              elo: Math.max(500, Math.min(5000, state.elo + (fx.elo ?? 0))),
+              elo: Math.max(100, Math.min(5000, state.elo + (fx.elo ?? 0))),
               money: Math.max(0, Math.round((state.money + (fx.money ?? 0)) * 100) / 100),
               totalEarned: (fx.money ?? 0) > 0 ? state.totalEarned + (fx.money ?? 0) : state.totalEarned,
               stats: {

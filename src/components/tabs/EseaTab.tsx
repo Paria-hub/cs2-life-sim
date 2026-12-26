@@ -215,6 +215,11 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
       notify("Plus d'AP aujourd'hui. Passe au jour/mois suivant pour rejouer en ligue.");
       return;
     }
+    const minEnergy = simulated ? 6 : 12;
+    if (state.stats.energy < minEnergy) {
+      notify(`Énergie insuffisante (${minEnergy}⚡ requis).`);
+      return;
+    }
 
     const opponents = standings.filter((t) => !t.isPlayer);
     const chosenOpp = opponents[rand(0, opponents.length - 1)];
@@ -465,28 +470,28 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                 }}
               >
                 🎮 {pickLang(lang, {
-                  fr: "Jouer en MatchRoom (-1 AP)",
-                  en: "Play in MatchRoom (-1 AP)",
-                  es: "Jugar en MatchRoom (-1 AP)",
-                  pt: "Jogar na MatchRoom (-1 AP)",
-                  ru: "Играть в MatchRoom (-1 AP)",
-                  de: "In MatchRoom spielen (-1 AP)"
+                  fr: "Jouer en MatchRoom (-1 AP, -16⚡)",
+                  en: "Play in MatchRoom (-1 AP, -16⚡)",
+                  es: "Jugar en MatchRoom (-1 AP, -16⚡)",
+                  pt: "Jogar na MatchRoom (-1 AP, -16⚡)",
+                  ru: "Играть в MatchRoom (-1 AP, -16⚡)",
+                  de: "In MatchRoom spielen (-1 AP, -16⚡)"
                 })}
               </button>
             )}
             <button
               className="btn btn-primary btn-sm"
-              disabled={!passActive || seasonFinished || state.ap <= 0 || isPlayerRosterIncomplete(state)}
+              disabled={!passActive || seasonFinished || state.ap <= 0 || state.stats.energy < 12 || isPlayerRosterIncomplete(state)}
               onClick={() => runLeagueMatch(false)}
             >
-              ▶ {pickLang(lang, { fr: "Jouer match de ligue (-1 AP)", en: "Play league match (-1 AP)", es: "Jugar partido (-1 AP)", pt: "Jogar partida (-1 AP)", ru: "Сыграть матч (-1 AP)", de: "Ligamatch spielen (-1 AP)" })}
+              ▶ {pickLang(lang, { fr: "Jouer match de ligue (-1 AP, -12⚡)", en: "Play league match (-1 AP, -12⚡)", es: "Jugar partido (-1 AP, -12⚡)", pt: "Jogar partida (-1 AP, -12⚡)", ru: "Сыграть матч (-1 AP, -12⚡)", de: "Ligamatch spielen (-1 AP, -12⚡)" })}
             </button>
             <button
               className="btn btn-sm"
-              disabled={!passActive || seasonFinished || state.ap <= 0 || isPlayerRosterIncomplete(state)}
+              disabled={!passActive || seasonFinished || state.ap <= 0 || state.stats.energy < 6 || isPlayerRosterIncomplete(state)}
               onClick={() => runLeagueMatch(true)}
             >
-              ⚡ {pickLang(lang, { fr: "Simuler match", en: "Sim match", es: "Simular partido", pt: "Simular partida", ru: "Симулировать", de: "Match simulieren" })}
+              ⚡ {pickLang(lang, { fr: "Simuler match (-1 AP, -6⚡)", en: "Sim match (-1 AP, -6⚡)", es: "Simular partido (-1 AP, -6⚡)", pt: "Simular partida (-1 AP, -6⚡)", ru: "Симулировать (-1 AP, -6⚡)", de: "Match simulieren (-1 AP, -6⚡)" })}
             </button>
             <button className="btn btn-sm" disabled={!passActive || !seasonFinished || playoffPending || canEnterPlayoffs} onClick={resetSeason}>
               🔄 {pickLang(lang, { fr: "Nouvelle saison", en: "New season", es: "Nueva temporada", pt: "Nova temporada", ru: "Новый сезон", de: "Neue Saison" })}
@@ -543,13 +548,13 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                           disabled={state.ap <= 0 || state.stats.energy < 16 || isPlayerRosterIncomplete(state)}
                           onClick={() => onPlayMatchRoom({ id: opp.id, name: opp.name, flag: opp.flag, playoffStage: stage })}
                         >
-                          🎮 MatchRoom ({stage === "semi" ? "SF" : "F"}) (-1 AP)
+                          🎮 MatchRoom ({stage === "semi" ? "SF" : "F"}) (-1 AP, -16⚡)
                         </button>
                       )}
                       <button
                         type="button"
                         className="btn btn-sm"
-                        disabled={state.ap <= 0 || isPlayerRosterIncomplete(state)}
+                        disabled={state.ap <= 0 || state.stats.energy < 6 || isPlayerRosterIncomplete(state)}
                         onClick={() => {
                           const winProb = clamp(0.5 + (55 - opp.rating) * 0.012 + (state.elo - 1600) * 0.0002, 0.25, 0.8);
                           const won = Math.random() < winProb;
@@ -566,18 +571,24 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                             won,
                             rating: Number((won ? 1.12 : 0.88).toFixed(2)),
                             eloDelta: 0,
-                            side: "CT" as const
+                            side: (Math.random() < 0.5 ? "CT" : "T") as "CT" | "T",
+                            competition: "esea_playoff" as const
                           };
                           const msg = res.champion
                             ? `🏆 CHAMPION ESEA S${seasonNumber} (${score}) ! +${formatMoney(res.reward)}${res.promoted ? " • PROMOTION !" : ""}`
                             : won
                               ? `✅ Victoire Demi-Finale ESEA (${score}) — en Finale !`
                               : `❌ Défaite Playoffs ESEA (${score}).`;
-                          onUpdate({ ...res.next, ap: Math.max(0, res.next.ap - 1), recentMatches: [rec, ...res.next.recentMatches].slice(0, 60) }, msg);
+                          onUpdate({
+                            ...res.next,
+                            ap: Math.max(0, res.next.ap - 1),
+                            stats: { ...res.next.stats, energy: clamp(res.next.stats.energy - 6, 0, 100) },
+                            recentMatches: [rec, ...res.next.recentMatches].slice(0, 20)
+                          }, msg);
                           notify(msg);
                         }}
                       >
-                        ⚡ {pickLang(lang, { fr: "Simuler", en: "Sim", es: "Simular", pt: "Simular", ru: "Сим", de: "Sim" })} ({stage === "semi" ? "SF" : "F"}) (-1 AP)
+                        ⚡ {pickLang(lang, { fr: "Simuler", en: "Sim", es: "Simular", pt: "Simular", ru: "Сим", de: "Sim" })} ({stage === "semi" ? "SF" : "F"}) (-1 AP, -6⚡)
                       </button>
                     </>
                   );
@@ -672,12 +683,24 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
       {/* Recent matches preview */}
       {state.recentMatches.length > 0 && (
         <div className="card">
-          <h3 style={{ marginBottom: 8 }}>Derniers matchs enregistrés</h3>
+          <h3 style={{ marginBottom: 8 }}>
+            {pickLang(lang, {
+              fr: "Derniers matchs enregistrés",
+              en: "Recent Matches",
+              es: "Últimos partidos",
+              pt: "Últimas partidas",
+              ru: "Последние матчи",
+              de: "Letzte Matches"
+            })}
+          </h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {state.recentMatches.slice(0, 5).map((m, i) => (
               <div key={`${m.date}-${m.enemy}-${i}`} className="row">
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <span className={`tag ${m.won ? "tag-ok" : "tag-ko"}`}>{m.won ? "WIN" : "LOSS"}</span>
+                  <span className="tag" style={{ fontSize: 10, fontFamily: "var(--mono)" }}>
+                    {m.competition === "esea_playoff" ? "ESEA PO" : m.competition === "esea" ? "ESEA" : "FACEIT"}
+                  </span>
                   <strong>{m.enemy}</strong>
                   <span className="muted">{m.map} • {m.score} • {m.side}</span>
                 </div>
