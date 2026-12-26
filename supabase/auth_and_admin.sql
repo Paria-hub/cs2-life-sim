@@ -23,17 +23,16 @@ REVOKE UPDATE (is_admin) ON public.profiles FROM anon, authenticated;
 DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
 CREATE POLICY "profiles_select_own"
   ON public.profiles FOR SELECT
-  USING (auth.uid() = id);
+  TO authenticated
+  USING ((SELECT auth.uid()) = id);
 
--- Mise à jour de son pseudo uniquement
+-- Mise à jour de son pseudo uniquement (is_admin protégé par REVOKE UPDATE colonne + trigger)
 DROP POLICY IF EXISTS "profiles_update_own_username" ON public.profiles;
 CREATE POLICY "profiles_update_own_username"
   ON public.profiles FOR UPDATE
-  USING (auth.uid() = id)
-  WITH CHECK (
-    auth.uid() = id
-    AND is_admin = (SELECT p.is_admin FROM public.profiles p WHERE p.id = auth.uid())
-  );
+  TO authenticated
+  USING ((SELECT auth.uid()) = id)
+  WITH CHECK ((SELECT auth.uid()) = id);
 
 CREATE OR REPLACE FUNCTION public.guard_profile_admin_flag()
 RETURNS trigger
