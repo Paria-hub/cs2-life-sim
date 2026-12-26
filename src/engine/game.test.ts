@@ -5657,4 +5657,224 @@ describe("QA Red-Team Regression Guards", () => {
     expect(relationsTabRaw.includes('fr: "Ajouter en ami", en: "Add friend"')).toBe(true);
     expect(relationsTabRaw.includes('fr: "Cooldown (mois)", en: "Cooldown (mo)"')).toBe(true);
   });
+
+  it("Lots IY-JC (r87): 5v5 live scoreboard, CT/T tactical matrix, FACEIT Elo breakdown & ESEA Top 4 playoffs", async () => {
+    const {
+      buildFaceitEloBreakdown,
+      computeCumulativeCtTProfile,
+      computeFaceitStreak,
+      computeSideRatings,
+      createInitialScoreboard5v5,
+      getPlayerMvp,
+      getTiltAlertStatus,
+      initEseaPlayoffsIfQualified,
+      resolveEseaPlayoffResult,
+      resolveTacticalCallOutcome,
+      TACTICAL_CALLS_BY_SIDE,
+      tickScoreboardRound
+    } = await import("./matchRoomV4Engine");
+
+    // 1. Live 5v5 scoreboard invariants & role weighting
+    const allies = [
+      { name: "You", flag: "🇫🇷", elo: 1800, isYou: true },
+      { name: "A1", flag: "🇫🇷", elo: 1750 },
+      { name: "A2", flag: "🇸🇪", elo: 1760 },
+      { name: "A3", flag: "🇩🇰", elo: 1740 },
+      { name: "A4", flag: "🇵🇱", elo: 1790 }
+    ];
+    const opps = [
+      { name: "O1", flag: "🇩🇪", elo: 1750 },
+      { name: "O2", flag: "🇧🇷", elo: 1750 },
+      { name: "O3", flag: "🇺🇦", elo: 1750 },
+      { name: "O4", flag: "🇫🇮", elo: 1750 },
+      { name: "O5", flag: "🇬🇧", elo: 1750 }
+    ];
+    let board = createInitialScoreboard5v5(allies, opps, "Entry");
+    expect(board).toHaveLength(10);
+    expect(board.filter((p) => p.isAlly)).toHaveLength(5);
+    expect(board.find((p) => p.isYou)?.role).toBe("Entry");
+
+    let seed = 42;
+    const rng = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 20; i++) {
+      board = tickScoreboardRound(board, i % 3 !== 0, rng);
+    }
+    const allyKills = board.filter((p) => p.isAlly).reduce((a, p) => a + p.kills, 0);
+    const oppDeaths = board.filter((p) => !p.isAlly).reduce((a, p) => a + p.deaths, 0);
+    const oppKills = board.filter((p) => !p.isAlly).reduce((a, p) => a + p.kills, 0);
+    const allyDeaths = board.filter((p) => p.isAlly).reduce((a, p) => a + p.deaths, 0);
+    expect(allyKills).toBe(oppDeaths);
+    expect(oppKills).toBe(allyDeaths);
+    for (const p of board) {
+      expect(Number.isFinite(p.rating)).toBe(true);
+      expect(p.rating).toBeGreaterThanOrEqual(0.35);
+      expect(p.rating).toBeLessThanOrEqual(2.5);
+    }
+    const mvp = getPlayerMvp(board, true);
+    expect(mvp?.isAlly).toBe(true);
+
+    // 2. Side ratings CT vs T & cumulative profile
+    const sideStats = computeSideRatings([
+      { side: "CT", won: true }, { side: "CT", won: true }, { side: "CT", won: true },
+      { side: "T", won: false }, { side: "T", won: false }, { side: "T", won: false }
+    ], 1.1);
+    expect(sideStats.ctRating).toBeGreaterThan(sideStats.tRating);
+    const profile = computeCumulativeCtTProfile([
+      { date: "1/01/2027", enemy: "Mix", map: "Mirage", score: "13-9", won: true, rating: 1.2, eloDelta: 25, side: "CT", ctRating: 1.35, tRating: 0.95 }
+    ]);
+    expect(profile.ctAvg).toBe(1.35);
+    expect(profile.tAvg).toBe(0.95);
+
+    // 3. CT/T Tactical Call Matrix (READ / COUNTERED / neutral + IGL edge)
+    expect(TACTICAL_CALLS_BY_SIDE.T).toHaveLength(5);
+    expect(TACTICAL_CALLS_BY_SIDE.CT).toHaveLength(5);
+    const tRead = resolveTacticalCallOutcome("T", "rush_b", "IGL", () => 0, "aggro_mid");
+    expect(tRead.outcome).toBe("read");
+    expect(tRead.bonusPct).toBe(10);
+    const tCountered = resolveTacticalCallOutcome("T", "rush_b", "Entry", () => 0, "stack_b");
+    expect(tCountered.outcome).toBe("countered");
+    expect(tCountered.bonusPct).toBe(-5);
+    const ctRead = resolveTacticalCallOutcome("CT", "stack_b", "Support", () => 0, "rush_b");
+    expect(ctRead.outcome).toBe("read");
+    expect(ctRead.bonusPct).toBe(8);
+
+    // 4. FACEIT Elo breakdown, streak & tilt warning + 5000 cap
+    const streak3W = computeFaceitStreak([
+      { date: "3", enemy: "A", map: "Mirage", score: "13-8", won: true, rating: 1.3, eloDelta: 25, side: "CT" },
+      { date: "2", enemy: "B", map: "Mirage", score: "13-9", won: true, rating: 1.1, eloDelta: 25, side: "T" },
+      { date: "1", enemy: "C", map: "Mirage", score: "13-7", won: true, rating: 1.2, eloDelta: 25, side: "CT" }
+    ]);
+    expect(streak3W).toEqual({ kind: "win", count: 3 });
+    const bd = buildFaceitEloBreakdown(2000, 2000, true, { streak: streak3W, isFiveStack: true, isMvp: true, rating: 1.3 });
+    expect(bd.streakBonus).toBe(4);
+    expect(bd.lobbyBonus).toBe(3);
+    expect(bd.mvpBonus).toBe(4);
+    expect(bd.total).toBe(bd.base + 11);
+    const capped = buildFaceitEloBreakdown(4995, 4900, true, { streak: streak3W, isFiveStack: true, isMvp: true });
+    expect(4995 + capped.total).toBe(5000);
+    expect(capped.cappedAt5000).toBe(true);
+    expect(getTiltAlertStatus({ kind: "loss", count: 3 }, 70).level).toBe("warn");
+
+    // 5. ESEA Top 4 Playoffs qualification, single promotion, reward & F5 persistence
+    const makeStandings = (playerWins: number, otherWins: number[]) => [
+      { id: "player_team", name: "Me", tag: "ME", flag: "🇫🇷", region: "EU" as const, rating: 55, wins: playerWins, losses: 14 - playerWins, rd: 20, isPlayer: true },
+      ...otherWins.map((w, i) => ({ id: `o${i}`, name: `Opp${i}`, tag: `O${i}`, flag: "🇩🇪", region: "EU" as const, rating: 50 + i, wins: w, losses: 14 - w, rd: i, isPlayer: false }))
+    ];
+    const baseCareer = createNewCareer({ name: "PoQa", originId: "FR", role: "IGL", startYear: 2027, birthYear: 2010, difficulty: "normal" });
+    const fifthPlace = {
+      ...baseCareer,
+      eseaRankIdx: 3,
+      eseaState: { passPlan: "season" as const, passMonthsLeft: 3, rankProgress: 50, seasonNumber: 2, standings: makeStandings(6, [12, 11, 10, 9, 5, 4, 3]) }
+    };
+    expect(initEseaPlayoffsIfQualified(fifthPlace).ok).toBe(false);
+
+    const fourthPlace = {
+      ...baseCareer,
+      eseaRankIdx: 3,
+      money: 1000,
+      eseaState: { passPlan: "season" as const, passMonthsLeft: 3, rankProgress: 50, seasonNumber: 2, standings: makeStandings(9, [12, 11, 10, 8, 5, 4, 3]) }
+    };
+    const poInit = initEseaPlayoffsIfQualified(fourthPlace);
+    expect(poInit.ok).toBe(true);
+    expect(poInit.next.eseaState?.playoffs?.stage).toBe("semi");
+    expect(poInit.next.eseaState?.playoffs?.semiOpponent.id).toBe("o0"); // #4 faces #1
+
+    const sfWin = resolveEseaPlayoffResult(poInit.next, { won: true, score: "13-9", stage: "semi" });
+    expect(sfWin.ok).toBe(true);
+    expect(sfWin.next.eseaState?.playoffs?.stage).toBe("final");
+
+    const fWin = resolveEseaPlayoffResult(sfWin.next, { won: true, score: "13-11", stage: "final" });
+    expect(fWin.ok).toBe(true);
+    expect(fWin.champion).toBe(true);
+    expect(fWin.promoted).toBe(true);
+    expect(fWin.next.eseaRankIdx).toBe(4);
+    expect(fWin.next.money).toBeGreaterThan(1000);
+    expect(fWin.next.eseaState?.divisionTrophies).toContain("ESEA S2 Champion");
+
+    // Re-running final cannot double-promote or double-reward
+    const dup = resolveEseaPlayoffResult(fWin.next, { won: true, score: "13-11", stage: "final" });
+    expect(dup.ok).toBe(false);
+    expect(dup.next.eseaRankIdx).toBe(4);
+
+    // F5 save normalization preserves playoffs, division trophies, scoreboard & sanitizes corrupt recentMatches
+    const withSbAndCorrupt = {
+      ...fWin.next,
+      recentMatches: [
+        null,
+        { date: "1/01/2027", enemy: "Bad", map: "Mirage", score: "13-9", won: true, rating: Number.NaN, eloDelta: 999, side: "CT", eloBreakdown: { base: 20, streakBonus: 4, lobbyBonus: 0, mvpBonus: 4 } }
+      ],
+      lastMatchTrace: {
+        map: "Mirage",
+        side: "CT",
+        finalScore: "13-9",
+        won: true,
+        eloDelta: 28,
+        rating: 1.25,
+        ctRating: 1.3,
+        tRating: 1.1,
+        adr: 88,
+        hsPct: 52,
+        mvpName: "PoQa",
+        rounds: [],
+        scoreboard: [{ name: "PoQa", flag: "🇫🇷", role: "IGL", isYou: true, isAlly: true, kills: 20, deaths: 12, assists: 5, adr: 88, hsPct: 52, openingWon: 3, openingLost: 1, clutches: 1, rating: 1.25 }]
+      }
+    };
+    const saved = normalizeLegacySave(withSbAndCorrupt as unknown as Record<string, unknown>);
+    expect(saved?.eseaState?.playoffs?.stage).toBe("champion");
+    expect(saved?.eseaState?.playoffs?.promotedApplied).toBe(true);
+    expect(saved?.eseaState?.divisionTrophies).toContain("ESEA S2 Champion");
+    expect(saved?.recentMatches).toHaveLength(1);
+    expect(Number.isFinite(saved?.recentMatches[0]?.rating)).toBe(true);
+    expect(saved?.recentMatches[0]?.eloDelta).toBe(200);
+    expect(saved?.lastMatchTrace?.scoreboard).toHaveLength(1);
+
+    // 6. R2 regression guards: symmetric 5-cycle tactical matrix, no double-count CT/T, seasonNumber mismatch, applyEseaLeagueResult trophy preservation
+    for (const tCall of TACTICAL_CALLS_BY_SIDE.T) {
+      const outcomes = TACTICAL_CALLS_BY_SIDE.CT.map((c) => resolveTacticalCallOutcome("T", tCall.id, "Entry", () => 0, c.id).outcome);
+      expect(outcomes.filter((o) => o === "read")).toHaveLength(1);
+      expect(outcomes.filter((o) => o === "countered")).toHaveLength(1);
+    }
+    for (const ctCall of TACTICAL_CALLS_BY_SIDE.CT) {
+      const outcomes = TACTICAL_CALLS_BY_SIDE.T.map((t) => resolveTacticalCallOutcome("CT", ctCall.id, "Entry", () => 0, t.id).outcome);
+      expect(outcomes.filter((o) => o === "read")).toHaveLength(1);
+      expect(outcomes.filter((o) => o === "countered")).toHaveLength(1);
+    }
+    const noDupProfile = computeCumulativeCtTProfile(
+      [{ date: "1/01/2027", enemy: "X", map: "Mirage", score: "13-9", won: true, rating: 1.2, eloDelta: 25, side: "CT", ctRating: 1.4, tRating: 0.9 }],
+      { map: "Mirage", side: "CT", finalScore: "13-9", won: true, eloDelta: 25, rating: 1.2, ctRating: 1.4, tRating: 0.9, rounds: [] }
+    );
+    expect(noDupProfile.sampleSize).toBe(1);
+    expect(resolveEseaPlayoffResult({ ...sfWin.next, eseaState: { ...sfWin.next.eseaState!, seasonNumber: 99 } }, { won: true, score: "13-5", stage: "final" }).ok).toBe(false);
+
+    const { applyEseaLeagueResult } = await import("./matchRoomEngine");
+    const nextSeasonWithTrophy = {
+      ...fWin.next,
+      eseaState: {
+        ...fWin.next.eseaState!,
+        seasonNumber: 3,
+        standings: fWin.next.eseaState!.standings.map((s) => ({ ...s, wins: 0, losses: 0, rd: 0 })),
+        playoffs: undefined
+      }
+    };
+    const leagueAfterTrophy = applyEseaLeagueResult(nextSeasonWithTrophy, {
+      oppId: "o0", oppName: "Opp0", oppFlag: "🇩🇪", map: "Mirage",
+      myRounds: 13, oppRounds: 8, rating: 1.2, eloDelta: 0, side: "CT", simulated: true
+    });
+    expect(leagueAfterTrophy.next.eseaState?.divisionTrophies).toContain("ESEA S2 Champion");
+
+    // Death assignment is no longer fixed index 0 on every lost round
+    const deathCounts = new Map<string, number>();
+    let seedD = 777;
+    const rngD = () => { seedD = (seedD * 1664525 + 1013904223) >>> 0; return seedD / 4294967296; };
+    for (let t = 0; t < 20; t++) {
+      let b = createInitialScoreboard5v5(allies, opps, "Entry");
+      b = tickScoreboardRound(b, false, rngD);
+      for (const p of b.filter((x) => x.isAlly)) deathCounts.set(p.name, (deathCounts.get(p.name) ?? 0) + p.deaths);
+    }
+    const distinctDeaths = new Set(Array.from(deathCounts.values()));
+    expect(distinctDeaths.size).toBeGreaterThan(1);
+  });
 });

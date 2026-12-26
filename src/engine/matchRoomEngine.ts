@@ -951,7 +951,9 @@ export function applyEseaLeagueResult(
       passMonthsLeft,
       rankProgress,
       seasonNumber,
-      standings: nextStandings
+      standings: nextStandings,
+      ...(esea?.playoffs ? { playoffs: esea.playoffs } : {}),
+      ...(esea?.divisionTrophies && esea.divisionTrophies.length > 0 ? { divisionTrophies: esea.divisionTrophies } : {})
     }
   };
   return {

@@ -7,6 +7,11 @@ import { reviewOverwatchCase } from "../../engine/overwatchAndUpgradesEngine";
 import { getTrustFactorStatus } from "../../engine/prestigePerksEngine";
 import { analyzeLastMatchReplay } from "../../engine/replayAnalysisEngine";
 import { findActiveNemesisRivalry } from "../../engine/captainAndTryoutEngine";
+import {
+  computeCumulativeCtTProfile,
+  computeFaceitStreak,
+  getTiltAlertStatus
+} from "../../engine/matchRoomV4Engine";
 import type { PlayerState } from "../../types/game";
 
 interface Props {
@@ -41,7 +46,7 @@ interface LevelBound {
   max: number;
 }
 
-const MAX_FACEIT_ELO = 4100;
+const MAX_FACEIT_ELO = 5000;
 
 const LEVEL_BOUNDS: ReadonlyArray<LevelBound> = [
   { lvl: 1, min: 100, max: 500 },
@@ -350,6 +355,68 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
           </div>
         </div>
 
+        {/* LOT JA — Streak / Tilt Alert + CT vs T Profile */}
+        {(() => {
+          const streak = computeFaceitStreak(state.recentMatches);
+          const tiltAlert = getTiltAlertStatus(streak, state.stats.mental);
+          const sideProfile = computeCumulativeCtTProfile(state.recentMatches, state.lastMatchTrace);
+          const lastRec = state.recentMatches[0];
+          const breakdown = lastRec?.eloBreakdown ?? null;
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                {streak.count >= 2 && (
+                  <span className={`tag ${streak.kind === "win" ? "tag-ok" : "tag-ko"}`} style={{ fontSize: 11 }}>
+                    {streak.kind === "win"
+                      ? pickLang(lang, { fr: `🔥 Série : ${streak.count}V`, en: `🔥 Streak: ${streak.count}W`, es: `🔥 Racha: ${streak.count}V`, pt: `🔥 Série: ${streak.count}V`, ru: `🔥 Серия: ${streak.count}В`, de: `🔥 Serie: ${streak.count}S` })
+                      : pickLang(lang, { fr: `🧊 Série : ${streak.count}D`, en: `🧊 Slump: ${streak.count}L`, es: `🧊 Racha: ${streak.count}D`, pt: `🧊 Queda: ${streak.count}D`, ru: `🧊 Спад: ${streak.count}П`, de: `🧊 Serie: ${streak.count}N` })}
+                  </span>
+                )}
+                <span className="tag" style={{ fontSize: 11, fontFamily: "var(--mono)" }}>
+                  🛡️ CT {sideProfile.ctAvg.toFixed(2)} R • 💣 T {sideProfile.tAvg.toFixed(2)} R
+                </span>
+                {breakdown && lastRec && (
+                  <span
+                    className="tag"
+                    style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}
+                    title={pickLang(lang, {
+                      fr: "Détail Elo réel du dernier match (Base ± Série ± Stack ± MVP)",
+                      en: "Actual last-match Elo breakdown (Base ± Streak ± Stack ± MVP)",
+                      es: "Detalle Elo real del último partido (Base ± Racha ± Stack ± MVP)",
+                      pt: "Detalhe Elo real do último jogo (Base ± Série ± Stack ± MVP)",
+                      ru: "Реальные детали Elo (База ± Серия ± Стак ± MVP)",
+                      de: "Echte Elo-Aufschlüsselung (Basis ± Serie ± Stack ± MVP)"
+                    })}
+                  >
+                    Δ Elo: {breakdown.base >= 0 ? `+${breakdown.base}` : breakdown.base}
+                    {breakdown.streakBonus > 0 ? ` +${breakdown.streakBonus}🔥` : breakdown.streakBonus < 0 ? ` ${breakdown.streakBonus}🧊` : ""}
+                    {breakdown.lobbyBonus !== 0 ? ` ${breakdown.lobbyBonus > 0 ? `+${breakdown.lobbyBonus}` : breakdown.lobbyBonus}👥` : ""}
+                    {breakdown.mvpBonus > 0 ? ` +${breakdown.mvpBonus}⭐` : ""}
+                  </span>
+                )}
+              </div>
+              {tiltAlert.show && tiltAlert.level === "warn" && (
+                <div
+                  className="row"
+                  style={{ padding: "5px 10px", fontSize: 11.5, borderColor: "rgba(239, 68, 68, 0.55)", background: "rgba(239, 68, 68, 0.08)" }}
+                  role="status"
+                >
+                  <span>
+                    🧘 {pickLang(lang, {
+                      fr: "Alerte Tilt : série difficile ou mental bas — pense à une pause / psy esport avant de relancer !",
+                      en: "Tilt Warning: rough slump or low mental — consider a quick reset / sports psych before queuing!",
+                      es: "Alerta Tilt: mala racha o mental bajo — ¡haz una pausa antes de volver a jugar!",
+                      pt: "Alerta Tilt: sequência ruim ou mental baixo — faça uma pausa antes de jogar!",
+                      ru: "Осторожно, тильт: серия поражений или низкий ментал — сделай паузу!",
+                      de: "Tilt-Warnung: Pechsträhne oder tiefes Mental — mach kurz Pause!"
+                    })}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Ladder step strip */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
           {LADDER_STEPS.map((step) => {
@@ -591,6 +658,21 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
               {state.lastMatchTrace.overtimePlayed && (
                 <span className="tag tag-gold" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
                   🔥 OT
+                </span>
+              )}
+              {(typeof state.lastMatchTrace.ctRating === "number" || typeof state.lastMatchTrace.tRating === "number") && (
+                <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                  CT {(state.lastMatchTrace.ctRating ?? state.lastMatchTrace.rating).toFixed(2)} • T {(state.lastMatchTrace.tRating ?? state.lastMatchTrace.rating).toFixed(2)}
+                </span>
+              )}
+              {typeof state.lastMatchTrace.adr === "number" && (
+                <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
+                  {state.lastMatchTrace.adr} ADR • {state.lastMatchTrace.hsPct ?? 45}% HS
+                </span>
+              )}
+              {state.lastMatchTrace.mvpName && (
+                <span className="tag tag-gold" style={{ fontSize: 10.5 }}>
+                  ⭐ {state.lastMatchTrace.mvpName}
                 </span>
               )}
               <span className={`tag ${state.lastMatchTrace.won ? "tag-ok" : "tag-ko"}`}>

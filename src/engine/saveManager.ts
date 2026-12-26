@@ -314,7 +314,43 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
     contract: (raw.contract && typeof raw.contract === "object" && !Array.isArray(raw.contract)) ? (raw.contract as PlayerState["contract"]) : null,
     academy: (raw.academy && typeof raw.academy === "object" && !Array.isArray(raw.academy)) ? (raw.academy as PlayerState["academy"]) : null,
     rivalDMs: Array.isArray(raw.rivalDMs) ? (raw.rivalDMs as PlayerState["rivalDMs"]).slice(0, 50) : [],
-    recentMatches: Array.isArray(raw.recentMatches) ? (raw.recentMatches as PlayerState["recentMatches"]).slice(0, 60) : [],
+    recentMatches: Array.isArray(raw.recentMatches)
+      ? (raw.recentMatches as unknown[])
+          .slice(0, 60)
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+          .map((m) => {
+            const rawBd = m.eloBreakdown && typeof m.eloBreakdown === "object" && !Array.isArray(m.eloBreakdown)
+              ? (m.eloBreakdown as Record<string, unknown>)
+              : null;
+            return {
+              date: safeStr(m.date, "01/01/2027", 16),
+              enemy: safeStr(m.enemy, "Mix", 48),
+              map: safeStr(m.map, "Mirage", 24),
+              score: safeStr(m.score, "13-10", 16),
+              won: Boolean(m.won),
+              rating: safeNum(m.rating, 1.0, 0.1, 4.0),
+              eloDelta: safeInt(m.eloDelta, 0, -200, 200),
+              side: (m.side === "T" ? "T" : "CT") as "CT" | "T",
+              ...(typeof m.ctRating === "number" ? { ctRating: safeNum(m.ctRating, 1.0, 0.35, 2.5) } : {}),
+              ...(typeof m.tRating === "number" ? { tRating: safeNum(m.tRating, 1.0, 0.35, 2.5) } : {}),
+              ...(typeof m.adr === "number" ? { adr: safeInt(m.adr, 75, 0, 200) } : {}),
+              ...(typeof m.hsPct === "number" ? { hsPct: safeInt(m.hsPct, 45, 0, 100) } : {}),
+              ...(typeof m.mvpName === "string" ? { mvpName: safeStr(m.mvpName, "MVP", 32) } : {}),
+              ...(typeof m.openingWon === "number" ? { openingWon: safeInt(m.openingWon, 0, 0, 60) } : {}),
+              ...(typeof m.openingLost === "number" ? { openingLost: safeInt(m.openingLost, 0, 0, 60) } : {}),
+              ...(rawBd
+                ? {
+                    eloBreakdown: {
+                      base: safeInt(rawBd.base, 0, -200, 200),
+                      streakBonus: safeInt(rawBd.streakBonus, 0, -50, 50),
+                      lobbyBonus: safeInt(rawBd.lobbyBonus, 0, -20, 20),
+                      mvpBonus: safeInt(rawBd.mvpBonus, 0, 0, 20)
+                    }
+                  }
+                : {})
+            };
+          })
+      : [],
     logs: Array.isArray(raw.logs) ? (raw.logs as PlayerState["logs"]).slice(0, 60) : [],
     drinks: safeInt(raw.drinks, 2, 0, 20),
     internetTier: safeInt(raw.internetTier, 0, 0, 10),
@@ -403,12 +439,46 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
               };
             });
           const standings = cleanStandings.some((row) => row.isPlayer) ? cleanStandings : [];
+          const cleanOpp = (o: unknown, fbId: string) => {
+            if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+            const r = o as Record<string, unknown>;
+            return {
+              id: safeStr(r.id, fbId, 32),
+              name: safeStr(r.name, "Team", 40),
+              flag: safeStr(r.flag, "🇪🇺", 8),
+              rating: safeNum(r.rating, 52, 1, 100)
+            };
+          };
+          const rawPo = es.playoffs && typeof es.playoffs === "object" && !Array.isArray(es.playoffs)
+            ? (es.playoffs as Record<string, unknown>)
+            : null;
+          const semiOpp = rawPo ? cleanOpp(rawPo.semiOpponent, "semi_opp") : null;
+          const finalOpp = rawPo ? cleanOpp(rawPo.finalOpponent, "final_opp") : null;
+          const scoreRe = /^(?:[0-9]|1[0-9]|2[0-9])-(?:[0-9]|1[0-9]|2[0-9])$/;
+          const playoffs =
+            rawPo && semiOpp && finalOpp
+              ? {
+                  seasonNumber: safeInt(rawPo.seasonNumber, 1, 1, 500),
+                  stage: (rawPo.stage === "final" || rawPo.stage === "champion" || rawPo.stage === "eliminated" ? rawPo.stage : "semi") as "semi" | "final" | "champion" | "eliminated",
+                  semiOpponent: semiOpp,
+                  finalOpponent: finalOpp,
+                  ...(typeof rawPo.semiScore === "string" && scoreRe.test(rawPo.semiScore.trim()) ? { semiScore: rawPo.semiScore.trim() } : {}),
+                  ...(typeof rawPo.finalScore === "string" && scoreRe.test(rawPo.finalScore.trim()) ? { finalScore: rawPo.finalScore.trim() } : {}),
+                  ...(typeof rawPo.championReward === "number" ? { championReward: safeInt(rawPo.championReward, 0, 0, 100_000) } : {}),
+                  promotedApplied: Boolean(rawPo.promotedApplied)
+                }
+              : undefined;
+          const divisionTrophies = Array.isArray(es.divisionTrophies)
+            ? es.divisionTrophies.filter((x): x is string => typeof x === "string").map((x) => safeStr(x, "ESEA Champion", 48)).slice(-20)
+            : undefined;
           return {
             passPlan,
             passMonthsLeft: safeInt(es.passMonthsLeft, 0, 0, 36),
             rankProgress: safeInt(es.rankProgress, 0, 0, 100),
             seasonNumber: safeInt(es.seasonNumber, 1, 1, 500),
-            standings
+            standings,
+            ...(playoffs ? { playoffs } : {}),
+            ...(divisionTrophies && divisionTrophies.length > 0 ? { divisionTrophies } : {})
           };
         })()
       : undefined,
@@ -1298,6 +1368,36 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
               won: Boolean(tr.won),
               eloDelta: safeInt(tr.eloDelta, 0, -200, 200),
               rating: safeNum(tr.rating, 1.0, 0.1, 4.0),
+              ...(typeof tr.ctRating === "number" ? { ctRating: safeNum(tr.ctRating, 1.0, 0.35, 2.5) } : {}),
+              ...(typeof tr.tRating === "number" ? { tRating: safeNum(tr.tRating, 1.0, 0.35, 2.5) } : {}),
+              ...(typeof tr.adr === "number" ? { adr: safeInt(tr.adr, 75, 0, 200) } : {}),
+              ...(typeof tr.hsPct === "number" ? { hsPct: safeInt(tr.hsPct, 45, 0, 100) } : {}),
+              ...(typeof tr.mvpName === "string" ? { mvpName: safeStr(tr.mvpName, "MVP", 32) } : {}),
+              ...(typeof tr.openingWon === "number" ? { openingWon: safeInt(tr.openingWon, 0, 0, 60) } : {}),
+              ...(typeof tr.openingLost === "number" ? { openingLost: safeInt(tr.openingLost, 0, 0, 60) } : {}),
+              ...(Array.isArray(tr.scoreboard)
+                ? {
+                    scoreboard: (tr.scoreboard as unknown[])
+                      .slice(0, 10)
+                      .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)))
+                      .map((sb) => ({
+                        name: safeStr(sb.name, "Player", 32),
+                        flag: safeStr(sb.flag, "🇪🇺", 8),
+                        role: (sb.role === "AWPer" || sb.role === "Entry" || sb.role === "IGL" || sb.role === "Lurker" ? sb.role : "Support") as RoleId,
+                        isYou: Boolean(sb.isYou),
+                        isAlly: Boolean(sb.isAlly),
+                        kills: safeInt(sb.kills, 0, 0, 80),
+                        deaths: safeInt(sb.deaths, 0, 0, 80),
+                        assists: safeInt(sb.assists, 0, 0, 60),
+                        adr: safeInt(sb.adr, 0, 0, 200),
+                        hsPct: safeInt(sb.hsPct, 0, 0, 100),
+                        openingWon: safeInt(sb.openingWon, 0, 0, 60),
+                        openingLost: safeInt(sb.openingLost, 0, 0, 60),
+                        clutches: safeInt(sb.clutches, 0, 0, 30),
+                        rating: safeNum(sb.rating, 1.0, 0.35, 2.5)
+                      }))
+                  }
+                : {}),
               ...(Array.isArray(tr.highlights)
                 ? {
                     highlights: (tr.highlights as Array<Record<string, unknown>>)

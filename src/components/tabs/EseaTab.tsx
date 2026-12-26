@@ -4,6 +4,7 @@ import { pickLang, tr } from "../../i18n/uiText";
 import { ESEA_OFFICIAL_RANKS } from "../../data/gameData";
 import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import { applyEseaLeagueResult } from "../../engine/matchRoomEngine";
+import { initEseaPlayoffsIfQualified, resolveEseaPlayoffResult } from "../../engine/matchRoomV4Engine";
 import { isPlayerRosterIncomplete } from "../../engine/mercatoEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
 import type { PlayerState } from "../../types/game";
@@ -11,7 +12,7 @@ import type { PlayerState } from "../../types/game";
 interface Props {
   state: PlayerState;
   onUpdate: (next: PlayerState, log?: string) => void;
-  onPlayMatchRoom?: (opp: { id: string; name: string; flag: string }) => void;
+  onPlayMatchRoom?: (opp: { id: string; name: string; flag: string; playoffStage?: "semi" | "final" }) => void;
   notify: (msg: string) => void;
   lang?: LangCode;
 }
@@ -128,6 +129,10 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
   const playerMatchesPlayed = playerStanding ? playerStanding.wins + playerStanding.losses : 0;
   const seasonFinished = playerMatchesPlayed >= SEASON_MATCHES_MAX;
   const playerPlace = sortedStandings.findIndex((t) => t.isPlayer) + 1;
+  const playoffs = state.eseaState?.playoffs && state.eseaState.playoffs.seasonNumber === seasonNumber ? state.eseaState.playoffs : null;
+  const divisionTrophies = state.eseaState?.divisionTrophies ?? [];
+  const playoffPending = Boolean(playoffs && (playoffs.stage === "semi" || playoffs.stage === "final"));
+  const canEnterPlayoffs = seasonFinished && playerPlace >= 1 && playerPlace <= 4 && !playoffs;
 
   const subscribePass = (offer: typeof PASS_OFFERS[number]) => {
     if (state.money < offer.price) {
@@ -141,6 +146,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
         ...state,
         money: Math.round((state.money - offer.price) * 100) / 100,
         eseaState: {
+          ...(state.eseaState ?? {}),
           passPlan: offer.id,
           passMonthsLeft: nextMonths,
           rankProgress,
@@ -154,6 +160,10 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
   };
 
   const resetSeason = () => {
+    if (playoffPending) {
+      notify(pickLang(lang, { fr: "Termine d'abord les Playoffs Top 4 !", en: "Finish Top 4 Playoffs first!", es: "¡Termina los Playoffs Top 4 primero!", pt: "Termine os Playoffs Top 4 primeiro!", ru: "Сначала завершите плей-офф Топ-4!", de: "Beende zuerst die Top-4-Playoffs!" }));
+      return;
+    }
     const nextSeason = seasonNumber + 1;
     const nextStandings = buildInitialStandings(playerTeamName, state.originFlag);
     onUpdate(
@@ -164,7 +174,9 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
           passMonthsLeft,
           rankProgress,
           seasonNumber: nextSeason,
-          standings: nextStandings
+          standings: nextStandings,
+          playoffs: undefined,
+          ...(divisionTrophies.length > 0 ? { divisionTrophies } : {})
         }
       },
       `🔄 Nouvelle saison ESEA #${nextSeason} lancée`
@@ -476,11 +488,111 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
             >
               ⚡ {pickLang(lang, { fr: "Simuler match", en: "Sim match", es: "Simular partido", pt: "Simular partida", ru: "Симулировать", de: "Match simulieren" })}
             </button>
-            <button className="btn btn-sm" disabled={!passActive || !seasonFinished} onClick={resetSeason}>
+            <button className="btn btn-sm" disabled={!passActive || !seasonFinished || playoffPending || canEnterPlayoffs} onClick={resetSeason}>
               🔄 {pickLang(lang, { fr: "Nouvelle saison", en: "New season", es: "Nueva temporada", pt: "Nova temporada", ru: "Новый сезон", de: "Neue Saison" })}
             </button>
           </div>
         </div>
+
+        {/* LOT JB — Playoffs ESEA Top 4 */}
+        {(canEnterPlayoffs || playoffs || divisionTrophies.length > 0) && (
+          <div className="schedule-box" style={{ marginBottom: 12, borderLeftColor: "var(--gold)", background: "rgba(250, 204, 21, 0.06)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <div>
+                <strong style={{ fontSize: 13 }}>
+                  🏆 {pickLang(lang, { fr: `Playoffs ESEA Top 4 — Saison #${seasonNumber}`, en: `ESEA Top 4 Playoffs — Season #${seasonNumber}`, es: `Playoffs ESEA Top 4 — Temporada #${seasonNumber}`, pt: `Playoffs ESEA Top 4 — Temporada #${seasonNumber}`, ru: `Плей-офф ESEA Топ-4 — Сезон #${seasonNumber}`, de: `ESEA Top-4-Playoffs — Saison #${seasonNumber}` })}
+                </strong>
+                <div className="muted" style={{ fontSize: 11.5 }}>
+                  {canEnterPlayoffs
+                    ? pickLang(lang, { fr: `Qualifié #${playerPlace}/8 ! Lance le bracket (Demi-Finale + Finale, 1 map).`, en: `Qualified #${playerPlace}/8! Launch the bracket (single-map Semi + Final).`, es: `¡Clasificado #${playerPlace}/8! Inicia el bracket (Semi + Final, 1 mapa).`, pt: `Classificado #${playerPlace}/8! Inicie o bracket (Semi + Final, 1 mapa).`, ru: `Квалификация #${playerPlace}/8! Плей-офф (1 карта: ПФ + Финал).`, de: `Qualifiziert #${playerPlace}/8! Starte die Playoffs (HF + Finale, 1 Map).` })
+                    : playoffs?.stage === "semi"
+                      ? `${pickLang(lang, { fr: "Demi-Finale", en: "Semi-Final", es: "Semifinal", pt: "Semifinal", ru: "Полуфинал", de: "Halbfinale" })} vs ${playoffs.semiOpponent.flag} ${playoffs.semiOpponent.name}`
+                      : playoffs?.stage === "final"
+                        ? `${pickLang(lang, { fr: "Finale Division", en: "Division Final", es: "Final División", pt: "Final Divisão", ru: "Финал дивизиона", de: "Divisionsfinale" })} vs ${playoffs.finalOpponent.flag} ${playoffs.finalOpponent.name} (SF ${playoffs.semiScore ?? ""})`
+                        : playoffs?.stage === "champion"
+                          ? `🥇 ${pickLang(lang, { fr: "CHAMPION !", en: "CHAMPION!", es: "¡CAMPEÓN!", pt: "CAMPEÃO!", ru: "ЧЕМПИОН!", de: "CHAMPION!" })} (${playoffs.finalScore ?? ""}) • +${formatMoney(playoffs.championReward ?? 0)}`
+                          : playoffs?.stage === "eliminated"
+                            ? `❌ ${pickLang(lang, { fr: "Éliminé des Playoffs", en: "Eliminated from Playoffs", es: "Eliminado", pt: "Eliminado", ru: "Вылетел", de: "Ausgeschieden" })}`
+                            : `${pickLang(lang, { fr: "Titres Division :", en: "Division Titles:", es: "Títulos:", pt: "Títulos:", ru: "Титулы:", de: "Titel:" })} ${divisionTrophies.length}`}
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {canEnterPlayoffs && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      const res = initEseaPlayoffsIfQualified(state);
+                      if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                      onUpdate(res.next, `🏆 Playoffs ESEA Top 4 Saison #${seasonNumber} débloqués !`);
+                      notify("Playoffs ESEA Top 4 lancés !");
+                    }}
+                  >
+                    🏆 {pickLang(lang, { fr: "Lancer Playoffs", en: "Start Playoffs", es: "Iniciar Playoffs", pt: "Iniciar Playoffs", ru: "Начать плей-офф", de: "Playoffs starten" })}
+                  </button>
+                )}
+                {playoffs && (playoffs.stage === "semi" || playoffs.stage === "final") && (() => {
+                  const stage = playoffs.stage;
+                  const opp = stage === "semi" ? playoffs.semiOpponent : playoffs.finalOpponent;
+                  return (
+                    <>
+                      {onPlayMatchRoom && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={state.ap <= 0 || state.stats.energy < 16 || isPlayerRosterIncomplete(state)}
+                          onClick={() => onPlayMatchRoom({ id: opp.id, name: opp.name, flag: opp.flag, playoffStage: stage })}
+                        >
+                          🎮 MatchRoom ({stage === "semi" ? "SF" : "F"}) (-1 AP)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={state.ap <= 0 || isPlayerRosterIncomplete(state)}
+                        onClick={() => {
+                          const winProb = clamp(0.5 + (55 - opp.rating) * 0.012 + (state.elo - 1600) * 0.0002, 0.25, 0.8);
+                          const won = Math.random() < winProb;
+                          const score = won ? `13-${rand(6, 11)}` : `${rand(6, 11)}-13`;
+                          const res = resolveEseaPlayoffResult(state, { won, score, stage });
+                          if (!res.ok) return;
+                          const pool = getActiveMapPoolForDate(state.year, state.month);
+                          const pickedMap = pool[rand(0, pool.length - 1)] ?? "Mirage";
+                          const rec = {
+                            date: formatDate(state),
+                            enemy: `${opp.name} (${stage === "semi" ? "SF" : "F"})`,
+                            map: pickedMap,
+                            score,
+                            won,
+                            rating: Number((won ? 1.12 : 0.88).toFixed(2)),
+                            eloDelta: 0,
+                            side: "CT" as const
+                          };
+                          const msg = res.champion
+                            ? `🏆 CHAMPION ESEA S${seasonNumber} (${score}) ! +${formatMoney(res.reward)}${res.promoted ? " • PROMOTION !" : ""}`
+                            : won
+                              ? `✅ Victoire Demi-Finale ESEA (${score}) — en Finale !`
+                              : `❌ Défaite Playoffs ESEA (${score}).`;
+                          onUpdate({ ...res.next, ap: Math.max(0, res.next.ap - 1), recentMatches: [rec, ...res.next.recentMatches].slice(0, 60) }, msg);
+                          notify(msg);
+                        }}
+                      >
+                        ⚡ {pickLang(lang, { fr: "Simuler", en: "Sim", es: "Simular", pt: "Simular", ru: "Сим", de: "Sim" })} ({stage === "semi" ? "SF" : "F"}) (-1 AP)
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+            {divisionTrophies.length > 0 && (
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
+                {divisionTrophies.map((t, i) => (
+                  <span key={`${t}-${i}`} className="tag tag-gold" style={{ fontSize: 10 }}>🏆 {t}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {!passActive && (
           <div className="row" style={{ marginBottom: 10, borderColor: "rgba(239, 83, 80, 0.45)", background: "rgba(239, 83, 80, 0.08)" }}>

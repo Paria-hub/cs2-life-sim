@@ -110,6 +110,14 @@ export interface MatchRecord {
   rating: number;
   eloDelta: number;
   side: "CT" | "T";
+  ctRating?: number;
+  tRating?: number;
+  adr?: number;
+  hsPct?: number;
+  mvpName?: string;
+  openingWon?: number;
+  openingLost?: number;
+  eloBreakdown?: { base: number; streakBonus: number; lobbyBonus: number; mvpBonus: number };
 }
 
 export interface LogEntry {
@@ -248,6 +256,17 @@ export interface PlayerState {
       rd: number;
       isPlayer: boolean;
     }>;
+    playoffs?: {
+      seasonNumber: number;
+      stage: "semi" | "final" | "champion" | "eliminated";
+      semiOpponent: { id: string; name: string; flag: string; rating: number };
+      finalOpponent: { id: string; name: string; flag: string; rating: number };
+      semiScore?: string;
+      finalScore?: string;
+      championReward?: number;
+      promotedApplied?: boolean;
+    } | null;
+    divisionTrophies?: string[];
   };
   _savedAt?: number;
   agentTier?: 0 | 1 | 2 | 3;
@@ -517,6 +536,29 @@ export interface PlayerState {
     won: boolean;
     eloDelta: number;
     rating: number;
+    ctRating?: number;
+    tRating?: number;
+    adr?: number;
+    hsPct?: number;
+    mvpName?: string;
+    openingWon?: number;
+    openingLost?: number;
+    scoreboard?: Array<{
+      name: string;
+      flag: string;
+      role: RoleId;
+      isYou: boolean;
+      isAlly: boolean;
+      kills: number;
+      deaths: number;
+      assists: number;
+      adr: number;
+      hsPct: number;
+      openingWon: number;
+      openingLost: number;
+      clutches: number;
+      rating: number;
+    }>;
     highlights?: Array<{ kind: "Clutch 1v3" | "Clutch 1v4" | "Ace" | "Ninja Defuse" | "Eco Win"; label: string }>;
     rounds: Array<{
       roundIdx: number;

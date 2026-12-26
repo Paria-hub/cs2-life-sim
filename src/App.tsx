@@ -22,6 +22,7 @@ const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) =>
 const SocialFeedTab = lazy(() => import("./components/tabs/SocialFeedTab").then((m) => ({ default: m.SocialFeedTab })));
 import { getHackusationStage, getPovCleanupDelta, recordBannedCareerInShame } from "./engine/integrityEngine";
 import { applyEseaLeagueResult } from "./engine/matchRoomEngine";
+import { resolveEseaPlayoffResult } from "./engine/matchRoomV4Engine";
 import { isPlayerRosterIncomplete } from "./engine/mercatoEngine";
 import { appendSocialPosts, generateSocialPulse } from "./engine/socialFeedEngine";
 import { AdminModal } from "./components/modals/AdminModal";
@@ -300,7 +301,7 @@ export function App() {
 
   // Active Match Room & Modals
   const [matchOpen, setMatchOpen] = useState(false);
-  const [pendingEseaOpp, setPendingEseaOpp] = useState<{ id: string; name: string; flag: string } | null>(null);
+  const [pendingEseaOpp, setPendingEseaOpp] = useState<{ id: string; name: string; flag: string; playoffStage?: "semi" | "final" } | null>(null);
   const cancelMatchSubmitRef = useRef(false);
   const [showPickem, setShowPickem] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -1120,7 +1121,7 @@ export function App() {
                 }}
                 onComplete={({ record, eloDelta, won, rating, replayTrace, highlights = [], derbyLabel, cheatSuspicionDelta = 0, cheatHackDelta = 0, cheatMentalDelta = 0, scenarioRepDelta = 0, scenarioFanDelta = 0, nemesisSocialPost, pressOutcome, interviewFx }) => {
                   if (cancelMatchSubmitRef.current) return;
-                  const nextElo = Math.max(500, Math.min(5000, state.elo + eloDelta));
+                  const nextElo = Math.max(100, Math.min(5000, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = newLvl > state.lastFaceitLvlForSkipAp;
                   const enc = rollPostMatchEncounter({ ...state, elo: nextElo }, "faceit");
@@ -1255,27 +1256,50 @@ export function App() {
                   if (pendingEseaOpp) {
                     const eseaSt = finalState.eseaState;
                     const eseaPassOk = Boolean(eseaSt && eseaSt.passPlan !== "none" && eseaSt.passMonthsLeft > 0);
-                    const eseaPlayerRow = eseaSt?.standings?.find((r) => r.isPlayer);
-                    const eseaPlayed = eseaPlayerRow ? eseaPlayerRow.wins + eseaPlayerRow.losses : 0;
-                    if (eseaPassOk && eseaPlayed < 14) {
-                      const parts = record.score.split("-").map((x) => parseInt(x, 10));
-                      const myR = Number.isFinite(parts[0]) ? parts[0]! : won ? 13 : 9;
-                      const oppR = Number.isFinite(parts[1]) ? parts[1]! : won ? 9 : 13;
-                      const eseaRes = applyEseaLeagueResult(finalState, {
-                        oppId: pendingEseaOpp.id,
-                        oppName: pendingEseaOpp.name,
-                        oppFlag: pendingEseaOpp.flag,
-                        map: record.map,
-                        myRounds: myR,
-                        oppRounds: oppR,
-                        rating,
-                        eloDelta,
-                        side: record.side,
-                        skipCoreStats: true,
-                        lang
-                      });
-                      finalState = eseaRes.next;
-                      eseaSuffix = ` • ESEA${eseaRes.promotedText}${eseaRes.demotedText}`;
+                    if (pendingEseaOpp.playoffStage) {
+                      const validPo = Boolean(
+                        eseaSt?.playoffs &&
+                          eseaSt.playoffs.seasonNumber === eseaSt.seasonNumber &&
+                          eseaSt.playoffs.stage === pendingEseaOpp.playoffStage
+                      );
+                      const poRes = validPo
+                        ? resolveEseaPlayoffResult(finalState, {
+                            won,
+                            score: record.score,
+                            stage: pendingEseaOpp.playoffStage
+                          })
+                        : null;
+                      if (poRes?.ok) {
+                        finalState = poRes.next;
+                        eseaSuffix = poRes.champion
+                          ? ` • 🏆 ESEA CHAMPION (+$${poRes.reward}${poRes.promoted ? ", PROMO" : ""})`
+                          : won
+                            ? " • ESEA SF WIN → FINAL"
+                            : " • ESEA PLAYOFFS OUT";
+                      }
+                    } else {
+                      const eseaPlayerRow = eseaSt?.standings?.find((r) => r.isPlayer);
+                      const eseaPlayed = eseaPlayerRow ? eseaPlayerRow.wins + eseaPlayerRow.losses : 0;
+                      if (eseaPassOk && eseaPlayed < 14) {
+                        const parts = record.score.split("-").map((x) => parseInt(x, 10));
+                        const myR = Number.isFinite(parts[0]) ? parts[0]! : won ? 13 : 9;
+                        const oppR = Number.isFinite(parts[1]) ? parts[1]! : won ? 9 : 13;
+                        const eseaRes = applyEseaLeagueResult(finalState, {
+                          oppId: pendingEseaOpp.id,
+                          oppName: pendingEseaOpp.name,
+                          oppFlag: pendingEseaOpp.flag,
+                          map: record.map,
+                          myRounds: myR,
+                          oppRounds: oppR,
+                          rating,
+                          eloDelta,
+                          side: record.side,
+                          skipCoreStats: true,
+                          lang
+                        });
+                        finalState = eseaRes.next;
+                        eseaSuffix = ` • ESEA${eseaRes.promotedText}${eseaRes.demotedText}`;
+                      }
                     }
                     setPendingEseaOpp(null);
                   }
@@ -1749,7 +1773,13 @@ export function App() {
             const eseaSt = state.eseaState;
             const passOk = Boolean(eseaSt && eseaSt.passPlan !== "none" && eseaSt.passMonthsLeft > 0);
             const playerRow = eseaSt?.standings?.find((r) => r.isPlayer);
-            if (!passOk || (playerRow && playerRow.wins + playerRow.losses >= 14)) {
+            const playoffOk = Boolean(
+              opp.playoffStage &&
+                eseaSt?.playoffs &&
+                eseaSt.playoffs.seasonNumber === eseaSt.seasonNumber &&
+                eseaSt.playoffs.stage === opp.playoffStage
+            );
+            if (!playoffOk && (!passOk || (playerRow && playerRow.wins + playerRow.losses >= 14))) {
               notify(pickLang(lang, {
                 fr: "Pass ESEA actif et saison non terminée requis.",
                 en: "Active ESEA Pass and unfinished season required.",

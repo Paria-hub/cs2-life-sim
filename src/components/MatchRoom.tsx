@@ -16,7 +16,6 @@ import {
   isPistolWindowAvailable,
   resolveHeadlessMatchRound,
   resolveHeadlessPistolRound,
-  resolveIglCallBonus,
   simulateHeadlessMatchToEnd,
   type HeadlessMatchState,
   type PistolStrategy,
@@ -24,6 +23,19 @@ import {
   type PreMatchStance,
   type RoundHighlight
 } from "../engine/matchRoomEngine";
+import {
+  buildFaceitEloBreakdown,
+  computeFaceitStreak,
+  computeSideRatings,
+  createInitialScoreboard5v5,
+  getPlayerMvp,
+  resolveTacticalCallOutcome,
+  TACTICAL_CALLS_BY_SIDE,
+  tickScoreboardRound,
+  type LiveScoreboardRow,
+  type TacticalCallDef,
+  type TacticalOutcomeKind
+} from "../engine/matchRoomV4Engine";
 import { stepSeededRng } from "../engine/seedRngEngine";
 import type { LangCode, MatchRecord, PlayerState, SocialPost } from "../types/game";
 
@@ -98,6 +110,14 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const [pressStance, setPressStance] = useState<PreMatchStance | null>(null);
   const pressStanceRef = useRef<PreMatchStance | null>(null);
   const pressLockedRef = useRef(false);
+  const [showLiveBoard, setShowLiveBoard] = useState(false);
+  const [lastCallInfo, setLastCallInfo] = useState<{ text: string; outcome: TacticalOutcomeKind } | null>(null);
+  const liveBoardRef = useRef<LiveScoreboardRow[] | null>(null);
+  if (liveBoardRef.current === null) {
+    liveBoardRef.current = createInitialScoreboard5v5(hm.allies, hm.opps, state.role);
+  }
+  const [liveBoard, setLiveBoard] = useState<LiveScoreboardRow[]>(() => liveBoardRef.current!);
+  const roundSidesRef = useRef<Array<{ side: "CT" | "T"; won: boolean }>>([]);
   const [log, setLog] = useState<string[]>([]);
   const activeRivalry = findActiveNemesisRivalry(state, hm.oppTeamName);
   const mapStats = new Map(computeMapPoolWinrates(state).map((m) => [m.map, m]));
@@ -137,9 +157,64 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     return () => window.clearInterval(id);
   }, [hm.phase]);
 
+  const enrichOutcome = (
+    record: MatchRecord,
+    trace: PlayerState["lastMatchTrace"],
+    fallbackRating: number,
+    won: boolean
+  ) => {
+    const board = liveBoardRef.current!;
+    const me = board.find((r) => r.isYou);
+    const finalRating = Number(((me && me._rounds > 0 ? me.rating : fallbackRating)).toFixed(2));
+    const sideStats = computeSideRatings(roundSidesRef.current, finalRating);
+    const mvp = getPlayerMvp(board, won);
+    const isMvp = Boolean(mvp?.isYou);
+    const prevStreak = computeFaceitStreak(state.recentMatches);
+    const eloBd = buildFaceitEloBreakdown(state.elo, hm.oppElo, won, {
+      streak: prevStreak,
+      isFiveStack: false,
+      isMvp,
+      rating: finalRating
+    });
+    const nextRecord: MatchRecord = {
+      ...record,
+      rating: finalRating,
+      eloDelta: eloBd.total,
+      ctRating: sideStats.ctRating,
+      tRating: sideStats.tRating,
+      adr: me?.adr ?? Math.round(58 + finalRating * 22),
+      hsPct: me?.hsPct ?? 0,
+      mvpName: mvp?.name ?? state.name,
+      openingWon: me?.openingWon ?? 0,
+      openingLost: me?.openingLost ?? 0,
+      eloBreakdown: {
+        base: eloBd.base,
+        streakBonus: eloBd.streakBonus,
+        lobbyBonus: eloBd.lobbyBonus,
+        mvpBonus: eloBd.mvpBonus
+      }
+    };
+    const nextTrace: PlayerState["lastMatchTrace"] = trace
+      ? {
+          ...trace,
+          rating: finalRating,
+          eloDelta: eloBd.total,
+          ctRating: sideStats.ctRating,
+          tRating: sideStats.tRating,
+          adr: nextRecord.adr,
+          hsPct: nextRecord.hsPct,
+          mvpName: nextRecord.mvpName,
+          openingWon: nextRecord.openingWon,
+          openingLost: nextRecord.openingLost,
+          scoreboard: board.map(({ _dmg: _d, _hsKills: _h, _rounds: _r, ...pub }) => pub)
+        }
+      : undefined;
+    return { nextRecord, nextTrace, finalRating, finalEloDelta: eloBd.total };
+  };
+
   const queuePendingCompletion = (
     record: MatchRecord,
-    eloDelta: number,
+    _eloDelta: number,
     won: boolean,
     rating: number,
     trace: PlayerState["lastMatchTrace"],
@@ -149,6 +224,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     derbyLabel = hm.derbyLabel,
     highlights = trace?.highlights ?? hm.highlights
   ) => {
+    const { nextRecord, nextTrace, finalRating, finalEloDelta } = enrichOutcome(record, trace, rating, won);
     const nemOutcome = activeRivalry
       ? applyNemesisRivalryOutcome(state, activeRivalry.rivalName, won)
       : null;
@@ -159,13 +235,13 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       setLog((prev) => [nemOutcome.taunt, ...prev].slice(0, 6));
     }
     const pressOutcome = pressStanceRef.current
-      ? buildPreMatchPressOutcome(state, pressStanceRef.current, hm.oppTeamName ?? "Rival", won, record.map, record.score, lang)
+      ? buildPreMatchPressOutcome(state, pressStanceRef.current, hm.oppTeamName ?? "Rival", won, nextRecord.map, nextRecord.score, lang)
       : undefined;
     pendingResultRef.current = {
       won,
-      eloDelta,
-      rating,
-      replayTrace: trace,
+      eloDelta: finalEloDelta,
+      rating: finalRating,
+      replayTrace: nextTrace,
       highlights,
       derbyLabel,
       cheatSuspicionDelta: onCheatTick ? 0 : suspDelta,
@@ -176,7 +252,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       nemesisSocialPost: nemOutcome?.next.socialFeed?.[0],
       pressOutcome,
       interviewFx: {},
-      record
+      record: nextRecord
     };
   };
 
@@ -279,6 +355,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           })
         : null;
     if (otMsg) setOvertimeBanner(otMsg);
+    roundSidesRef.current.push({ side: hm.side, won: res.wonRound });
+    liveBoardRef.current = tickScoreboardRound(liveBoardRef.current!, res.wonRound, getRng());
+    setLiveBoard(liveBoardRef.current);
     setHm(res.next);
     setLog((prev) => [
       ...(otMsg ? [otMsg] : []),
@@ -381,6 +460,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
         })
       : null;
     if (otMsg) setOvertimeBanner(otMsg);
+    const pistolWon = res.next.us > hm.us;
+    roundSidesRef.current.push({ side: hm.side, won: pistolWon });
+    liveBoardRef.current = tickScoreboardRound(liveBoardRef.current!, pistolWon, getRng());
+    setLiveBoard(liveBoardRef.current);
     setHm(res.next);
     setLog((prev) => [...(otMsg ? [otMsg] : []), ...(swapMsg ? [swapMsg] : []), res.log, ...prev].slice(0, 6));
     if (res.finished) {
@@ -391,7 +474,40 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
 
   const quickSim = () => {
     if (cheatActive || accumSusp > 0) return;
-    const fin = simulateHeadlessMatchToEnd(hm, state, getRng());
+    const prevUs = hm.us;
+    const prevThem = hm.them;
+    const rng = getRng();
+    const fin = simulateHeadlessMatchToEnd(hm, state, rng);
+    const remWins = Math.max(0, fin.next.us - prevUs);
+    const remLosses = Math.max(0, fin.next.them - prevThem);
+    const halfSwap = hm.eraRules.otStart;
+    const otStartTotal = hm.eraRules.otStart * 2;
+    let totalPlayed = prevUs + prevThem;
+    let curSide: "CT" | "T" = hm.side;
+    let swappedHalf = Boolean(hm.halftimeSwapped);
+    const seq: boolean[] = [
+      ...Array.from({ length: remWins }, () => true),
+      ...Array.from({ length: remLosses }, () => false)
+    ];
+    for (let i = seq.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = seq[i]!;
+      seq[i] = seq[j]!;
+      seq[j] = tmp;
+    }
+    for (let i = 0; i < seq.length; i++) {
+      if (!swappedHalf && totalPlayed >= halfSwap) {
+        curSide = curSide === "CT" ? "T" : "CT";
+        swappedHalf = true;
+      } else if (totalPlayed > otStartTotal && (totalPlayed - otStartTotal) % 3 === 0) {
+        curSide = curSide === "CT" ? "T" : "CT";
+      }
+      const rw = seq[i]!;
+      roundSidesRef.current.push({ side: curSide, won: rw });
+      liveBoardRef.current = tickScoreboardRound(liveBoardRef.current!, rw, rng);
+      totalPlayed += 1;
+    }
+    setLiveBoard(liveBoardRef.current!);
     setHm(fin.next);
     queuePendingCompletion(fin.record, fin.eloDelta, fin.record.won, fin.rating, fin.trace, accumSusp, accumHack, accumMental, fin.derbyLabel, fin.highlights ?? fin.trace.highlights ?? fin.next.highlights);
   };
@@ -428,12 +544,13 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     const pressOutcome = pressStanceRef.current
       ? buildPreMatchPressOutcome(state, pressStanceRef.current, hm.oppTeamName ?? "Rival", fin.record.won, fin.record.map, fin.record.score, lang)
       : undefined;
+    const { nextRecord, nextTrace, finalRating, finalEloDelta } = enrichOutcome(fin.record, fin.trace, fin.rating, fin.record.won);
     onComplete({
-      won: fin.record.won,
-      eloDelta: fin.eloDelta,
-      rating: fin.rating,
-      replayTrace: fin.trace,
-      highlights: fin.highlights ?? fin.trace.highlights ?? hm.highlights,
+      won: nextRecord.won,
+      eloDelta: finalEloDelta,
+      rating: finalRating,
+      replayTrace: nextTrace,
+      highlights: fin.highlights ?? nextTrace?.highlights ?? hm.highlights,
       derbyLabel: fin.derbyLabel,
       cheatSuspicionDelta: onCheatTick ? 0 : accumSusp,
       cheatHackDelta: onCheatTick ? 0 : accumHack,
@@ -443,7 +560,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       nemesisSocialPost: nemOutcome?.next.socialFeed?.[0],
       pressOutcome,
       interviewFx: fx,
-      record: fin.record
+      record: nextRecord
     });
   };
 
@@ -816,16 +933,83 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           <div className="muted" style={{ fontSize: 10.5, marginBottom: 8, textAlign: "right", opacity: 0.78 }}>
             [1-4] Buy • [Espace] Tir
           </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
             <button className="btn btn-primary btn-sm" onClick={shootTiming}>{isFr ? "🎯 TIRER !" : "🎯 SHOOT!"}</button>
             <button className="btn btn-sm" onClick={() => playRound(6, isFr ? "Clutch sécurisé" : "Safe clutch")}>{isFr ? "Jouer safe" : "Play Safe"}</button>
             <button className="btn btn-sm" onClick={() => playRound(10, isFr ? "Entry agressif" : "Aggressive entry")}>{isFr ? "Push agressif" : "Aggressive Push"}</button>
-            <button className="btn btn-sm" onClick={() => playRound(resolveIglCallBonus(state.role, "a_split", getRng()), isFr ? "IGL Call : A-Split Execute" : "IGL Call: A-Split Execute")}>{isFr ? "🧠 Call A-Split" : "🧠 Call A-Split"}</button>
-            <button className="btn btn-sm" onClick={() => playRound(resolveIglCallBonus(state.role, "force_eco", getRng()), isFr ? "IGL Eco/Force-Buy" : "IGL Eco/Force-Buy")}>{isFr ? "💰 Force / Eco" : "💰 Force / Eco"}</button>
             <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
               {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : (isFr ? "⏸ Timeout utilisé" : "⏸ Timeout used")) : "⏸ Timeout"}
             </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${showLiveBoard ? "btn-primary" : ""}`}
+              onClick={() => setShowLiveBoard((v) => !v)}
+            >
+              📊 {pickLang(lang, { fr: "Scoreboard", en: "Scoreboard", es: "Marcador", pt: "Placar", ru: "Таблица", de: "Scoreboard" })}
+            </button>
           </div>
+          {/* LOT IZ — Side-Specific Tactical Playbook (CT <-> T Mindgames) */}
+          <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
+            <span className="tag" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>{side === "CT" ? "🛡️ CT" : "💣 T"} CALLS</span>
+            {TACTICAL_CALLS_BY_SIDE[side].map((call: TacticalCallDef) => {
+              const awpLocked = call.id === "double_awp" && (isPistolWindowAvailable(hm) !== null || hm.teamCash < 3800);
+              return (
+                <button
+                  key={call.id}
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={awpLocked}
+                  title={awpLocked ? pickLang(lang, { fr: "Double AWP indisponible en pistol/éco ($3,800+)", en: "Double AWP unavailable on pistol/eco ($3,800+)", es: "Doble AWP no disponible en pistol/eco", pt: "Dupla AWP indisponível no pistol/eco", ru: "Дабл AWP недоступен в пистол/эко", de: "Doppel-AWP nicht in Pistol/Eco" }) : undefined}
+                  style={{ fontSize: 11.5, padding: "4px 8px" }}
+                  onClick={() => {
+                    const res = resolveTacticalCallOutcome(side, call.id, state.role, getRng(), undefined, lang);
+                    const detail = `${call.label[lang]} vs ${res.enemyCallLabel}${res.badge ? ` → ${res.badge}` : ` (${res.bonusPct >= 0 ? `+${res.bonusPct}` : res.bonusPct}%)`}`;
+                    setLastCallInfo({ text: detail, outcome: res.outcome });
+                    playRound(res.bonusPct, `${call.icon} ${detail}`);
+                  }}
+                >
+                  {call.icon} {call.label[lang]}
+                </button>
+              );
+            })}
+            {lastCallInfo && (
+              <span className={`tag ${lastCallInfo.outcome === "read" ? "tag-ok" : lastCallInfo.outcome === "countered" ? "tag-ko" : ""}`} style={{ fontSize: 10.5 }}>
+                {lastCallInfo.text}
+              </span>
+            )}
+          </div>
+          {showLiveBoard && (
+            <div style={{ overflowX: "auto", marginBottom: 8, border: "1px solid var(--border)", borderRadius: 6, padding: 6 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, fontFamily: "var(--mono)" }}>
+                <thead>
+                  <tr style={{ color: "var(--muted)", borderBottom: "1px solid var(--border)", textAlign: "left" }}>
+                    <th style={{ padding: "3px 4px", whiteSpace: "nowrap" }}>5v5</th>
+                    <th style={{ padding: "3px 4px", textAlign: "right", whiteSpace: "nowrap" }}>K/D/A</th>
+                    <th style={{ padding: "3px 4px", textAlign: "right", whiteSpace: "nowrap" }}>ADR</th>
+                    <th style={{ padding: "3px 4px", textAlign: "right", whiteSpace: "nowrap" }}>HS%</th>
+                    <th style={{ padding: "3px 4px", textAlign: "right", whiteSpace: "nowrap" }}>OP</th>
+                    <th style={{ padding: "3px 4px", textAlign: "right", whiteSpace: "nowrap" }}>Cl</th>
+                    <th style={{ padding: "3px 4px", textAlign: "right", whiteSpace: "nowrap" }}>R</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...liveBoard]
+                    .sort((a, b) => Number(b.isAlly) - Number(a.isAlly) || b.rating - a.rating)
+                    .map((p) => (
+                      <tr key={`${p.isAlly ? "a" : "o"}-${p.name}`} style={{ color: p.isYou ? "var(--gold)" : p.isAlly ? "var(--text)" : "var(--muted)" }}>
+                        <td style={{ padding: "2px 4px", whiteSpace: "nowrap" }}>{p.flag} {p.name} <span style={{ fontSize: 9.5, opacity: 0.7 }}>({p.role})</span></td>
+                        <td style={{ padding: "2px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{p.kills}/{p.deaths}/{p.assists}</td>
+                        <td style={{ padding: "2px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{p.adr}</td>
+                        <td style={{ padding: "2px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{p.hsPct}%</td>
+                        <td style={{ padding: "2px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{p.openingWon}/{p.openingLost}</td>
+                        <td style={{ padding: "2px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{p.clutches}</td>
+                        <td style={{ padding: "2px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{p.rating.toFixed(2)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           <div className="log-list" style={{ maxHeight: 100 }}>
             {log.map((l, i) => <div key={i} className="log-item">{l}</div>)}
           </div>
@@ -875,13 +1059,35 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               ))}
             </div>
           )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 4, margin: "8px 0" }}>
-            {finalScoreboard.map((p) => (
-              <div key={p.name} className="row" style={{ padding: "4px 8px", fontSize: 12 }}>
-                <span style={{ color: p.isYou ? "var(--gold)" : undefined }}>{p.flag} <strong>{p.name}</strong></span>
-                <span className="tag">{p.k}/{p.d} • {p.rating} R</span>
+          {(() => {
+            const mvp = getPlayerMvp(liveBoard, us > them);
+            const me = liveBoard.find((r) => r.isYou);
+            const sides = computeSideRatings(roundSidesRef.current, me?.rating ?? 1.0);
+            return (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                {mvp && <span className="tag tag-gold" style={{ fontSize: 10.5 }}>⭐ MVP: {mvp.name} ({mvp.rating.toFixed(2)} R)</span>}
+                <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>CT {sides.ctRating.toFixed(2)} R • T {sides.tRating.toFixed(2)} R</span>
+                {me && <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>{me.adr} ADR • {me.hsPct}% HS • {me.openingWon}W/{me.openingLost}L OP</span>}
               </div>
-            ))}
+            );
+          })()}
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, margin: "8px 0" }}>
+            {liveBoard.filter((p) => p.isAlly).length === 5
+              ? [...liveBoard]
+                  .filter((p) => p.isAlly)
+                  .sort((a, b) => b.rating - a.rating)
+                  .map((p) => (
+                    <div key={p.name} className="row" style={{ padding: "4px 8px", fontSize: 11.5, flexWrap: "wrap", gap: 4 }}>
+                      <span style={{ color: p.isYou ? "var(--gold)" : undefined }}>{p.flag} <strong>{p.name}</strong> <span className="muted">({p.role})</span></span>
+                      <span className="tag" style={{ fontFamily: "var(--mono)" }}>{p.kills}/{p.deaths}/{p.assists} • {p.adr} ADR • {p.rating.toFixed(2)} R</span>
+                    </div>
+                  ))
+              : finalScoreboard.map((p) => (
+                  <div key={p.name} className="row" style={{ padding: "4px 8px", fontSize: 12 }}>
+                    <span style={{ color: p.isYou ? "var(--gold)" : undefined }}>{p.flag} <strong>{p.name}</strong></span>
+                    <span className="tag">{p.k}/{p.d} • {p.rating} R</span>
+                  </div>
+                ))}
           </div>
           <div className="muted" style={{ marginBottom: 6 }}>{isFr ? "Interview d'après-match :" : "Post-match interview:"}</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
