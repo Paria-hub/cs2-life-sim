@@ -1489,21 +1489,34 @@ export function deleteSlot(slot: number): Promise<void> {
   return Promise.resolve();
 }
 
+const CLOUD_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_CLOUD_PAYLOAD_BYTES = 150_000;
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
 /**
  * Optional Supabase Cloud Save sync (PC <-> Mobile PWA) for authenticated users.
- * Every pulled slot passes through `normalizeLegacySave` to prevent tampering.
+ * Every pulled slot passes through `normalizeLegacySave` to validate shape and bounds.
  */
 export async function syncSlotsToCloud(
   accessToken: string,
   userId: string
 ): Promise<{ ok: boolean; synced: number; message: string }> {
+  if (!accessToken || !CLOUD_UUID_RE.test(userId)) {
+    return { ok: false, synced: 0, message: "Session Cloud invalide." };
+  }
   try {
     let synced = 0;
+    let attempted = 0;
     const now = Date.now();
     for (let slot = 1; slot <= MAX_SAVE_SLOTS; slot++) {
       const local = loadFromSlot(slot);
       if (!local) continue;
+      attempted += 1;
       const payload = wrapCloudSaveEnvelope({ ...local, cloudSyncedAt: now });
+      if (JSON.stringify(payload).length > MAX_CLOUD_PAYLOAD_BYTES) continue;
       const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/cloud_saves`, {
         method: "POST",
         headers: {
@@ -1521,10 +1534,16 @@ export async function syncSlotsToCloud(
       });
       if (res.ok) synced += 1;
     }
+    if (attempted === 0) {
+      return { ok: false, synced: 0, message: "Aucun slot local à synchroniser." };
+    }
+    if (synced === 0) {
+      return { ok: false, synced: 0, message: "Synchronisation Cloud refusée par le serveur." };
+    }
     return {
-      ok: synced > 0,
+      ok: true,
       synced,
-      message: synced > 0 ? `☁️ ${synced} slot(s) synchronisé(s) sur le Cloud.` : "Aucun slot local à synchroniser (ou table cloud_saves non configurée)."
+      message: `☁️ ${synced} slot(s) synchronisé(s) sur le Cloud.`
     };
   } catch {
     return { ok: false, synced: 0, message: "Erreur réseau lors de la sync Cloud." };
@@ -1535,6 +1554,9 @@ export async function pullSlotsFromCloud(
   accessToken: string,
   userId: string
 ): Promise<{ ok: boolean; pulled: number; message: string }> {
+  if (!accessToken || !CLOUD_UUID_RE.test(userId)) {
+    return { ok: false, pulled: 0, message: "Session Cloud invalide." };
+  }
   try {
     const res = await fetch(
       `${SUPABASE_CONFIG.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(userId)}&select=slot,payload`,
@@ -1546,18 +1568,22 @@ export async function pullSlotsFromCloud(
       }
     );
     if (!res.ok) return { ok: false, pulled: 0, message: "Cloud Save indisponible." };
-    const rows = (await res.json()) as Array<{ slot?: number; payload?: Record<string, unknown> }>;
+    const rows = (await res.json()) as unknown;
+    if (!Array.isArray(rows)) return { ok: false, pulled: 0, message: "Réponse Cloud invalide." };
     let pulled = 0;
-    for (const row of rows) {
-      if (typeof row.slot !== "number" || row.slot < 1 || row.slot > MAX_SAVE_SLOTS || !row.payload) continue;
-      const isEnveloped = row.payload.v === 1 && typeof row.payload.checksum === "string";
-      const unwrapped = isEnveloped ? unwrapCloudSaveEnvelope(row.payload) : null;
+    for (const rawRow of rows) {
+      if (!isPlainObject(rawRow)) continue;
+      const slot = rawRow.slot;
+      const payload = rawRow.payload;
+      if (typeof slot !== "number" || slot < 1 || slot > MAX_SAVE_SLOTS || !isPlainObject(payload)) continue;
+      const isEnveloped = payload.v === 1 && typeof payload.checksum === "string";
+      const unwrapped = isEnveloped ? unwrapCloudSaveEnvelope(payload) : null;
       if (isEnveloped && !unwrapped) continue;
-      const sanitized = normalizeLegacySave((unwrapped ?? row.payload) as Record<string, unknown>);
+      const sanitized = normalizeLegacySave((unwrapped ?? payload) as Record<string, unknown>);
       const rawTs = typeof sanitized._savedAt === "number" && Number.isFinite(sanitized._savedAt) ? sanitized._savedAt : 0;
-      const local = loadFromSlot(row.slot);
+      const local = loadFromSlot(slot);
       if (!local || rawTs >= (local._savedAt ?? 0)) {
-        saveToSlot(row.slot, sanitized);
+        saveToSlot(slot, sanitized);
         pulled += 1;
       }
     }
@@ -1572,10 +1598,13 @@ export async function syncSingleSlotToCloud(
   userId: string,
   slot: number
 ): Promise<boolean> {
+  if (!accessToken || !CLOUD_UUID_RE.test(userId)) return false;
   if (slot < 1 || slot > MAX_SAVE_SLOTS) return false;
   const local = loadFromSlot(slot);
   if (!local) return false;
   const now = Date.now();
+  const payload = wrapCloudSaveEnvelope({ ...local, cloudSyncedAt: now });
+  if (JSON.stringify(payload).length > MAX_CLOUD_PAYLOAD_BYTES) return false;
   try {
     const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/cloud_saves`, {
       method: "POST",
@@ -1588,7 +1617,7 @@ export async function syncSingleSlotToCloud(
       body: JSON.stringify({
         user_id: userId,
         slot,
-        payload: wrapCloudSaveEnvelope({ ...local, cloudSyncedAt: now }),
+        payload,
         updated_at: new Date(now).toISOString()
       })
     });
@@ -1608,23 +1637,28 @@ export async function previewCloudSaves(
   accessToken: string,
   userId: string
 ): Promise<CloudSlotComparison[]> {
+  if (!accessToken || !CLOUD_UUID_RE.test(userId)) return [];
   try {
     const res = await fetch(
       `${SUPABASE_CONFIG.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(userId)}&select=slot,payload`,
       { headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${accessToken}` } }
     );
     if (!res.ok) return [];
-    const rows = (await res.json()) as Array<{ slot?: number; payload?: Record<string, unknown> }>;
+    const rows = (await res.json()) as unknown;
+    if (!Array.isArray(rows)) return [];
     const out: CloudSlotComparison[] = [];
-    for (const row of rows) {
-      if (typeof row.slot !== "number" || row.slot < 1 || row.slot > MAX_SAVE_SLOTS || !row.payload) continue;
-      const isEnveloped = row.payload.v === 1 && typeof row.payload.checksum === "string";
-      const unwrapped = isEnveloped ? unwrapCloudSaveEnvelope(row.payload) : null;
+    for (const rawRow of rows) {
+      if (!isPlainObject(rawRow)) continue;
+      const slot = rawRow.slot;
+      const payload = rawRow.payload;
+      if (typeof slot !== "number" || slot < 1 || slot > MAX_SAVE_SLOTS || !isPlainObject(payload)) continue;
+      const isEnveloped = payload.v === 1 && typeof payload.checksum === "string";
+      const unwrapped = isEnveloped ? unwrapCloudSaveEnvelope(payload) : null;
       if (isEnveloped && !unwrapped) continue;
-      const cloud = normalizeLegacySave((unwrapped ?? row.payload) as Record<string, unknown>);
-      const local = loadFromSlot(row.slot);
+      const cloud = normalizeLegacySave((unwrapped ?? payload) as Record<string, unknown>);
+      const local = loadFromSlot(slot);
       out.push({
-        slot: row.slot,
+        slot,
         localSummary: local ? `${local.name} (${local.year}, ${local.elo} Elo)` : null,
         cloudSummary: `${cloud.name} (${cloud.year}, ${cloud.elo} Elo)`
       });

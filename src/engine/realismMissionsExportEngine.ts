@@ -166,10 +166,25 @@ export function buildCareerStatsJson(state: PlayerState): string {
   return JSON.stringify(payload, null, 2);
 }
 
+function csvCell(raw: string | number): string {
+  const normalized = String(raw ?? "").replace(/\r\n|\r|\n/g, " ");
+  const neutralized = /^[=+\-@\t]|^\s+[=+\-@\t]/.test(normalized) ? `'${normalized}` : normalized;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
 export function buildCareerStatsCsv(state: PlayerState): string {
   const header = "Date,Enemy,Map,Won,Score,Rating,EloDelta,Side";
   const rows = state.recentMatches.map((m) =>
-    [m.date, m.enemy, m.map, m.won ? "W" : "L", m.score, m.rating, m.eloDelta, m.side].join(",")
+    [
+      csvCell(m.date),
+      csvCell(m.enemy),
+      csvCell(m.map),
+      csvCell(m.won ? "W" : "L"),
+      csvCell(m.score),
+      String(Number.isFinite(m.rating) ? m.rating : 0),
+      String(Number.isFinite(m.eloDelta) ? m.eloDelta : 0),
+      csvCell(m.side)
+    ].join(",")
   );
   return [header, ...rows].join("\n");
 }

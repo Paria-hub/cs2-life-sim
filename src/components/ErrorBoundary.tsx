@@ -13,7 +13,10 @@ export class ErrorBoundary extends Component<Props, State> {
   public override state: State = { hasError: false, message: "" };
 
   public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, message: error.message || "Erreur inattendue." };
+    return {
+      hasError: true,
+      message: import.meta.env.DEV ? (error.message || "Erreur inattendue.") : "Une erreur interne est survenue."
+    };
   }
 
   public override componentDidCatch(error: Error, info: ErrorInfo): void {

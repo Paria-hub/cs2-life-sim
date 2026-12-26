@@ -14,13 +14,18 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 -- 2. Activer Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
+REVOKE ALL ON public.profiles FROM PUBLIC, anon;
+GRANT SELECT ON public.profiles TO authenticated;
+GRANT UPDATE (username) ON public.profiles TO authenticated;
+REVOKE UPDATE (is_admin) ON public.profiles FROM anon, authenticated;
+
 -- Lecture de son propre profil uniquement
 DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
 CREATE POLICY "profiles_select_own"
   ON public.profiles FOR SELECT
   USING (auth.uid() = id);
 
--- Mise à jour de son pseudo uniquement (INTERDICTION de modifier is_admin côté client)
+-- Mise à jour de son pseudo uniquement
 DROP POLICY IF EXISTS "profiles_update_own_username" ON public.profiles;
 CREATE POLICY "profiles_update_own_username"
   ON public.profiles FOR UPDATE
@@ -30,12 +35,31 @@ CREATE POLICY "profiles_update_own_username"
     AND is_admin = (SELECT p.is_admin FROM public.profiles p WHERE p.id = auth.uid())
   );
 
+CREATE OR REPLACE FUNCTION public.guard_profile_admin_flag()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF auth.uid() IS NOT NULL AND NEW.is_admin IS DISTINCT FROM OLD.is_admin THEN
+    RAISE EXCEPTION 'Forbidden: role flag cannot be modified';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guard_profile_admin_flag ON public.profiles;
+CREATE TRIGGER trg_guard_profile_admin_flag
+  BEFORE UPDATE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.guard_profile_admin_flag();
+
 -- 3. Trigger auto-création de profil lors de l'inscription Supabase Auth
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   raw_name text;
@@ -73,22 +97,22 @@ CREATE OR REPLACE FUNCTION public.decrement_total_careers()
 RETURNS void
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
   UPDATE public.game_stats
   SET total_careers = GREATEST(0, total_careers - 1)
   WHERE id = 1;
 $$;
 
--- 5. RPC Admin sécurisée (vérifie is_admin côté serveur avant tout reset)
+-- 5. RPC Admin (vérifie le rôle côté serveur)
 CREATE OR REPLACE FUNCTION public.admin_reset_stats()
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF NOT EXISTS (
+  IF auth.uid() IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.profiles
     WHERE id = auth.uid() AND is_admin = true
   ) THEN
@@ -103,10 +127,11 @@ BEGIN
 END;
 $$;
 
--- 6. Reset immédiat des anciennes stats de test (QA / localhost)
-UPDATE public.game_stats
-SET total_players = 0, total_careers = 0
-WHERE id = 1;
+REVOKE EXECUTE ON FUNCTION public.admin_reset_stats() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_reset_stats() TO authenticated;
+
+-- 6. Reset manuel commenté pour éviter toute remise à zéro accidentelle :
+-- UPDATE public.game_stats SET total_players = 0, total_careers = 0 WHERE id = 1;
 
 -- ============================================================================
 -- 7. POUR TE PASSER ADMIN APRÈS AVOIR CRÉÉ TON COMPTE DANS LE JEU :

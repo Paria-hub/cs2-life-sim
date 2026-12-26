@@ -8,31 +8,36 @@ CREATE TABLE IF NOT EXISTS public.online_presence (
 
 ALTER TABLE public.online_presence ENABLE ROW LEVEL SECURITY;
 
--- RPC sécurisée : enregistre le heartbeat de l'appareil (1 device_id = 1 joueur, même sur 5 onglets),
--- purge les sessions inactives (> 2 min), et renvoie le nombre EXACT de joueurs en ligne maintenant.
+REVOKE ALL ON public.online_presence FROM PUBLIC, anon, authenticated;
+
+-- RPC de présence : 1 device_id = 1 joueur, purge > 2 min, plafond de capacité.
 CREATE OR REPLACE FUNCTION public.ping_online_presence(p_device_id text)
 RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
+  clean_id text;
   active_count integer;
 BEGIN
-  IF p_device_id IS NULL OR LENGTH(TRIM(p_device_id)) < 8 THEN
-    SELECT COUNT(*)::integer INTO active_count
-    FROM public.online_presence
-    WHERE last_seen >= NOW() - INTERVAL '2 minutes';
+  DELETE FROM public.online_presence
+  WHERE last_seen < NOW() - INTERVAL '2 minutes';
+
+  SELECT COUNT(*)::integer INTO active_count
+  FROM public.online_presence;
+
+  clean_id := LEFT(TRIM(COALESCE(p_device_id, '')), 80);
+  IF clean_id !~ '^[a-zA-Z0-9_-]{8,80}$' THEN
     RETURN active_count;
   END IF;
 
-  INSERT INTO public.online_presence (device_id, last_seen)
-  VALUES (LEFT(TRIM(p_device_id), 80), NOW())
-  ON CONFLICT (device_id)
-  DO UPDATE SET last_seen = NOW();
-
-  DELETE FROM public.online_presence
-  WHERE last_seen < NOW() - INTERVAL '2 minutes';
+  IF active_count < 5000 OR EXISTS (SELECT 1 FROM public.online_presence WHERE device_id = clean_id) THEN
+    INSERT INTO public.online_presence (device_id, last_seen)
+    VALUES (clean_id, NOW())
+    ON CONFLICT (device_id)
+    DO UPDATE SET last_seen = NOW();
+  END IF;
 
   SELECT COUNT(*)::integer INTO active_count
   FROM public.online_presence;
@@ -41,4 +46,5 @@ BEGIN
 END;
 $$;
 
+REVOKE EXECUTE ON FUNCTION public.ping_online_presence(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.ping_online_presence(text) TO anon, authenticated;

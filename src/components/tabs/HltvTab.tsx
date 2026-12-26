@@ -603,7 +603,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               const url = URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = url;
-              a.download = `${state.name}_cs2_stats.csv`;
+              const safeName = state.name.replace(/[^a-zA-Z0-9_-]+/g, "") || "player";
+              a.download = `${safeName}_cs2_stats.csv`;
               a.click();
               URL.revokeObjectURL(url);
               notify("Stats exportées en CSV !");

@@ -209,20 +209,38 @@ export function buildCareerCompareCode(state: PlayerState): string {
 }
 
 export function parseCareerCompareCode(raw: string): CareerCompareSnapshot | null {
+  if (typeof raw !== "string" || raw.length > 8192) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
   try {
-    const p = JSON.parse(raw.trim()) as Partial<CareerCompareSnapshot>;
-    if (!p || typeof p.name !== "string" || typeof p.elo !== "number" || typeof p.rating !== "number") {
+    const p = JSON.parse(trimmed) as Partial<CareerCompareSnapshot>;
+    if (
+      !p ||
+      typeof p !== "object" ||
+      Array.isArray(p) ||
+      typeof p.name !== "string" ||
+      typeof p.elo !== "number" ||
+      !Number.isFinite(p.elo) ||
+      typeof p.rating !== "number" ||
+      !Number.isFinite(p.rating)
+    ) {
       return null;
     }
+    const cleanText = (v: unknown, fallback: string) =>
+      typeof v === "string"
+        ? v.replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").trim().slice(0, 24) || fallback
+        : fallback;
+    const clampNum = (v: unknown, fallback: number, min: number, max: number) =>
+      typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
     return {
-      name: p.name,
-      year: typeof p.year === "number" ? p.year : 2027,
-      elo: p.elo,
-      rating: p.rating,
-      majors: typeof p.majors === "number" ? p.majors : 0,
-      mvps: typeof p.mvps === "number" ? p.mvps : 0,
+      name: cleanText(p.name, "Player"),
+      year: Math.floor(clampNum(p.year, 2027, 1999, 2100)),
+      elo: Math.round(clampNum(p.elo, 1000, 100, 5000)),
+      rating: Number(clampNum(p.rating, 1.0, 0.35, 2.5).toFixed(2)),
+      majors: Math.floor(clampNum(p.majors, 0, 0, 50)),
+      mvps: Math.floor(clampNum(p.mvps, 0, 0, 100)),
       difficulty: p.difficulty === "hard" ? "hard" : "normal",
-      seed: typeof p.seed === "string" ? p.seed : "CS2-STD"
+      seed: cleanText(p.seed, "CS2-STD")
     };
   } catch {
     return null;

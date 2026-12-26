@@ -1,6 +1,8 @@
 import { SUPABASE_CONFIG } from "../data/gameData";
 
 const SESSION_KEY = "cs2_life_sim_auth_session_v1";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const USERNAME_RE = /^[a-zA-Z0-9_-]{2,24}$/;
 
 export interface AuthSession {
   accessToken: string;
@@ -38,18 +40,18 @@ export function getStoredSession(): AuthSession | null {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<AuthSession>;
-    if (!parsed.accessToken || !parsed.userId || !parsed.email) return null;
-    if (typeof parsed.expiresAt === "number" && Date.now() > parsed.expiresAt) {
+    if (!parsed.accessToken || typeof parsed.userId !== "string" || !parsed.userId.trim() || !parsed.email) return null;
+    if (typeof parsed.expiresAt !== "number" || !Number.isFinite(parsed.expiresAt) || Date.now() > parsed.expiresAt) {
       localStorage.removeItem(SESSION_KEY);
       return null;
     }
     return {
       accessToken: parsed.accessToken,
-      refreshToken: parsed.refreshToken ?? "",
+      refreshToken: typeof parsed.refreshToken === "string" ? parsed.refreshToken : "",
       userId: parsed.userId,
       email: parsed.email,
-      username: typeof parsed.username === "string" ? parsed.username : undefined,
-      expiresAt: parsed.expiresAt ?? Date.now() + 3600_000
+      username: typeof parsed.username === "string" ? parsed.username.slice(0, 24) : undefined,
+      expiresAt: parsed.expiresAt
     };
   } catch {
     return null;
@@ -70,10 +72,11 @@ export function parseAuthError(rawMsg?: string): string {
   if (msg.includes("password") && msg.includes("6")) return "Le mot de passe doit contenir au moins 6 caractères.";
   if (msg.includes("email not confirmed")) return "Confirme d'abord ton adresse email avant de te connecter.";
   if (msg.includes("rate limit")) return "Trop de tentatives. Réessaie dans quelques instants.";
-  return rawMsg && rawMsg.trim() ? rawMsg : "Impossible de contacter le serveur d'authentification.";
+  return "Impossible de traiter la demande d'authentification.";
 }
 
 export async function fetchMyProfile(accessToken: string, userId: string): Promise<UserProfile | null> {
+  if (!accessToken || !UUID_RE.test(userId)) return null;
   try {
     const res = await fetch(
       `${SUPABASE_CONFIG.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,username,is_admin`,
@@ -81,11 +84,12 @@ export async function fetchMyProfile(accessToken: string, userId: string): Promi
     );
     if (!res.ok) return null;
     const rows = (await res.json()) as Array<{ id?: string; username?: string; is_admin?: boolean }>;
+    if (!Array.isArray(rows)) return null;
     const row = rows[0];
-    if (!row || !row.id) return null;
+    if (!row || typeof row.id !== "string") return null;
     return {
       id: row.id,
-      username: row.username ?? "Joueur",
+      username: typeof row.username === "string" ? row.username.slice(0, 24) : "Joueur",
       isAdmin: row.is_admin === true
     };
   } catch {
@@ -98,7 +102,7 @@ export async function signUpAccount(email: string, password: string, username: s
   const cleanUser = username.trim().slice(0, 24);
   if (!cleanEmail.includes("@")) return { ok: false, error: "Adresse email invalide." };
   if (password.length < 6) return { ok: false, error: "Le mot de passe doit contenir au moins 6 caractères." };
-  if (cleanUser.length < 2) return { ok: false, error: "Le pseudo doit contenir au moins 2 caractères." };
+  if (!USERNAME_RE.test(cleanUser)) return { ok: false, error: "Le pseudo doit contenir 2 à 24 caractères (lettres, chiffres, _ ou -)." };
 
   try {
     const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/signup`, {
@@ -209,8 +213,7 @@ export async function adminResetGlobalStats(accessToken: string): Promise<{ ok: 
       headers: getHeaders(accessToken)
     });
     if (!res.ok) {
-      const txt = await res.text();
-      return { ok: false, error: txt || "Accès refusé (rôle Admin requis côté serveur)." };
+      return { ok: false, error: "Accès refusé (rôle Admin requis côté serveur)." };
     }
     return { ok: true };
   } catch {

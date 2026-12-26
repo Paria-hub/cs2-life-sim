@@ -8,8 +8,19 @@ import { getTeamPalette } from "../data/teamHistory";
  */
 const PLAYER_PHOTO_FILES: Record<string, string> = {};
 
+function isSafePhotoUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("/cs2-life-sim/") && !trimmed.includes("..")) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 function getPhotoSrc(name: string, photoUrl?: string): string | null {
-  if (photoUrl) return photoUrl;
+  if (photoUrl) return isSafePhotoUrl(photoUrl) ? photoUrl.trim() : null;
   const key = name.trim().toLowerCase();
   const file = PLAYER_PHOTO_FILES[key];
   return file ? `/cs2-life-sim/players/${file}` : null;
