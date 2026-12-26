@@ -27,7 +27,7 @@ import { isProNicknameTaken } from "./nicknameGuard";
 import { getActiveMapPoolForDate, getMatchRulesForDate } from "../data/mapPoolsByEra";
 import { getCareerObjectives } from "../data/objectivesData";
 import { getTranslations } from "../i18n";
-import { SUPPORTED_LANGS, UI_PHRASES } from "../i18n/uiText";
+import { getRuPluralForm, SUPPORTED_LANGS, UI_PHRASES } from "../i18n/uiText";
 import { APP_VERSION, getPatchItemText, getPatchSummary, PATCH_NOTES, PATCH_REVISION } from "../data/patchNotes";
 import versionManifest from "../../public/version.json";
 import pwaManifestRaw from "../../public/manifest.webmanifest?raw";
@@ -5615,5 +5615,46 @@ describe("QA Red-Team Regression Guards", () => {
     expect(casesTabRaw.includes("[...filtered].sort(")).toBe(true);
     expect(casesTabRaw.includes("title={`${bestSkin.name}")).toBe(true);
     expect(casesTabRaw.includes("getSkinMarketSellPrice(bestSkin.value")).toBe(true);
+  });
+
+  it("Lots IU-IX (r86): Escape calendar reset, BLAST Pro 2017+, real RU plural test, sticker picker & hardened confirms", () => {
+    // True unit test of Russian pluralization across edge cases (1, 2, 5, 11-14, 21, 22, 102, 111)
+    expect(getRuPluralForm(1, "Автограф", "Автографа", "Автографов")).toBe("Автограф");
+    expect(getRuPluralForm(2, "Автограф", "Автографа", "Автографов")).toBe("Автографа");
+    expect(getRuPluralForm(4, "Автограф", "Автографа", "Автографов")).toBe("Автографа");
+    expect(getRuPluralForm(5, "Автограф", "Автографа", "Автографов")).toBe("Автографов");
+    expect(getRuPluralForm(11, "Автограф", "Автографа", "Автографов")).toBe("Автографов");
+    expect(getRuPluralForm(12, "Автограф", "Автографа", "Автографов")).toBe("Автографов");
+    expect(getRuPluralForm(21, "Автограф", "Автографа", "Автографов")).toBe("Автограф");
+    expect(getRuPluralForm(22, "Автограф", "Автографа", "Автографов")).toBe("Автографа");
+    expect(getRuPluralForm(102, "Автограф", "Автографа", "Автографов")).toBe("Автографа");
+    expect(getRuPluralForm(111, "Автограф", "Автографа", "Автографов")).toBe("Автографов");
+
+    // HltvTab: Escape resets calendarYear, Event calendar resets to state.year, 2016 excludes BLAST Pro Series, no "MAJ " leak
+    expect(hltvTabRaw.includes("else if (showFullCalendar) { setShowFullCalendar(false); setCalendarYear(null); }")).toBe(true);
+    expect(hltvTabRaw.includes("onClick={() => { setCalendarYear(state.year); setShowFullCalendar(true); }}")).toBe(true);
+    expect(hltvTabRaw.includes('if (year === 2016) return ["IEM Katowice", "ESL One Cologne", "MLG Columbus", "ESL Pro League"];')).toBe(true);
+    expect(hltvTabRaw.includes("getRuPluralForm(ac,")).toBe(true);
+    expect(hltvTabRaw.includes("MAJ {state.day}")).toBe(false);
+    expect(hltvTabRaw.includes("ev.year !== state.year")).toBe(true);
+    expect(hltvTabRaw.includes('fr: "Calendrier", en: "Event calendar"')).toBe(true);
+
+    // CasesTab: sticker target selector (16px anti-zoom, visible sticker rarity), 350ms double-tap guard, auto-disarm, equipped warning, hard invRarity & stickerTargetId resets
+    expect(casesTabRaw.includes("stickerTargetId")).toBe(true);
+    expect(casesTabRaw.includes("fontSize: 16")).toBe(true);
+    expect(casesTabRaw.includes("st.team} ({st.rarity.toUpperCase()})")).toBe(true);
+    expect(casesTabRaw.includes("confirmArmedAtRef")).toBe(true);
+    expect(casesTabRaw.includes("Date.now() - confirmArmedAtRef.current < 350")).toBe(true);
+    expect(casesTabRaw.includes("tradeUpConsumesEquipped")).toBe(true);
+    expect(casesTabRaw.includes("if (stickerTargetId && consumedIds.has(stickerTargetId)) setStickerTargetId")).toBe(true);
+    expect(casesTabRaw.includes("if (stickerTargetId === id) setStickerTargetId")).toBe(true);
+    expect(casesTabRaw.includes("Number(equippedIds.has(a.id)) - Number(equippedIds.has(b.id))")).toBe(true);
+    expect(casesTabRaw.includes('if (invRarity !== "all" && !nextSkins.some((sk) => sk.rarity === invRarity)) setInvRarity("all");')).toBe(true);
+    expect(casesTabRaw.includes("ruGenRarity(tradeUpRarity)")).toBe(true);
+    expect(casesTabRaw.includes("rarityLabel(NEXT_RARITY[tradeUpRarity])")).toBe(true);
+
+    // RelationsTab: friendPool labels localized across 6 langs
+    expect(relationsTabRaw.includes('fr: "Ajouter en ami", en: "Add friend"')).toBe(true);
+    expect(relationsTabRaw.includes('fr: "Cooldown (mois)", en: "Cooldown (mo)"')).toBe(true);
   });
 });

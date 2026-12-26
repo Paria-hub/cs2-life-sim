@@ -145,6 +145,15 @@ export const UI_PHRASES: Record<string, Omit<MultiLangPack, "fr">> = {
   "⏳ Utilisé ce mois": { en: "⏳ Used this month", es: "⏳ Usado este mes", pt: "⏳ Usado este mês", ru: "⏳ Исп. в этом мес.", de: "⏳ Diesen Monat genutzt" }
 };
 
+export function getRuPluralForm(n: number, one: string, few: string, many: string): string {
+  const abs = Math.abs(Math.floor(n));
+  const mod100 = abs % 100;
+  const mod10 = abs % 10;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
 /**
  * Translates a known French UI string into the active language (FR/EN/ES/PT/RU).
  * Falls back cleanly to English if a language pack is missing, or the original string.

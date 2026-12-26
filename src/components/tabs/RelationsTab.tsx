@@ -390,15 +390,15 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <span className="tag">{f.source.toUpperCase()} • {f.elo} Elo</span>
                   </div>
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>
-                    {f.role} • Affinité : <strong>{f.affinity}</strong>/100
+                    {f.role} • {pickLang(lang, { fr: "Affinité", en: "Affinity", es: "Afinidad", pt: "Afinidade", ru: "Симпатия", de: "Bindung" })}: <strong>{f.affinity}</strong>/100
                   </div>
-                  <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
+                  <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
                     {!f.added ? (
                       <button className="btn btn-primary btn-sm" onClick={() => handleAddFriend(f.id)}>
-                        + Ajouter en ami
+                        + {pickLang(lang, { fr: "Ajouter en ami", en: "Add friend", es: "Añadir amigo", pt: "Adicionar amigo", ru: "Добавить в друзья", de: "Freund hinzufügen" })}
                       </button>
                     ) : onCooldown ? (
-                      <span className="tag tag-gold">⏳ Cooldown (mois)</span>
+                      <span className="tag tag-gold">⏳ {pickLang(lang, { fr: "Cooldown (mois)", en: "Cooldown (mo)", es: "Espera (mes)", pt: "Espera (mês)", ru: "Кулдаун (мес.)", de: "Abklingzeit (M)" })}</span>
                     ) : (
                       <>
                         <button

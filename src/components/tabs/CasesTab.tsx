@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
@@ -311,6 +311,26 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mode, setMode] = useState<CaseMode>("official");
   const [invRarity, setInvRarity] = useState<"all" | Rarity>("all");
   const [invSort, setInvSort] = useState<"recent" | "value">("recent");
+  const [stickerTargetId, setStickerTargetId] = useState<string>("");
+  const [confirmSellId, setConfirmSellId] = useState<string | null>(null);
+  const [confirmTradeUp, setConfirmTradeUp] = useState(false);
+  const confirmArmedAtRef = useRef<number>(0);
+
+  const ruGenRarity = (r: Rarity) =>
+    r === "gold" ? "золотых" : r === "red" ? "красных" : r === "purple" ? "фиолетовых" : "синих";
+
+  const rarityLabel = (r: string) =>
+    r === "all"
+      ? pickLang(lang, { fr: "Tous", en: "All", es: "Todos", pt: "Todos", ru: "Все", de: "Alle" })
+      : r === "gold"
+        ? pickLang(lang, { fr: "Or", en: "Gold", es: "Oro", pt: "Ouro", ru: "Золото", de: "Gold" })
+        : r === "red"
+          ? pickLang(lang, { fr: "Rouge", en: "Red", es: "Rojo", pt: "Vermelho", ru: "Красное", de: "Rot" })
+          : r === "purple"
+            ? pickLang(lang, { fr: "Violet", en: "Purple", es: "Morado", pt: "Roxo", ru: "Фиолет.", de: "Lila" })
+            : r === "blue"
+              ? pickLang(lang, { fr: "Bleu", en: "Blue", es: "Azul", pt: "Azul", ru: "Синее", de: "Blau" })
+              : r.toUpperCase();
 
   const openCase = (c: RichCaseDef) => {
     if (state.money < c.price) { notify("Solde insuffisant !"); return; }
@@ -386,16 +406,32 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   };
 
   const tradeUpRarity = getTradeUpCandidate();
+  const equippedIds = new Set(Object.values(state.equippedLoadout ?? {}).filter(Boolean));
+  const tradeUpCandidates = tradeUpRarity
+    ? state.skins
+        .filter((s) => s.rarity === tradeUpRarity)
+        .sort((a, b) => Number(equippedIds.has(a.id)) - Number(equippedIds.has(b.id)) || a.value - b.value)
+        .slice(0, 10)
+    : [];
+  const tradeUpConsumesEquipped = tradeUpCandidates.some((s) => equippedIds.has(s.id));
+
+  useEffect(() => { setConfirmTradeUp(false); }, [tradeUpRarity, invRarity, mode]);
+  useEffect(() => { setConfirmSellId(null); }, [invRarity, mode, state.skins.length]);
+  useEffect(() => {
+    if (!confirmTradeUp && !confirmSellId) return;
+    const timer = window.setTimeout(() => {
+      setConfirmTradeUp(false);
+      setConfirmSellId(null);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmTradeUp, confirmSellId]);
 
   const doTradeUp = () => {
     if (!tradeUpRarity) {
       notify("Il faut 10 skins de la même rareté (blue, purple ou red) !");
       return;
     }
-    const consumedSkins = state.skins
-      .filter((s) => s.rarity === tradeUpRarity)
-      .sort((a, b) => a.value - b.value)
-      .slice(0, 10);
+    const consumedSkins = tradeUpCandidates;
     const consumedIds = new Set(consumedSkins.map((s) => s.id));
     const inputTotal = consumedSkins.reduce((acc, s) => acc + s.value, 0);
     const upgradedRarity = NEXT_RARITY[tradeUpRarity];
@@ -420,9 +456,13 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           awpId: state.equippedLoadout.awpId && consumedIds.has(state.equippedLoadout.awpId) ? undefined : state.equippedLoadout.awpId
         }
       : undefined;
+    const nextSkins = [item, ...state.skins.filter((s) => !consumedIds.has(s.id))];
+    if (invRarity !== "all" && !nextSkins.some((sk) => sk.rarity === invRarity)) setInvRarity("all");
+    if (stickerTargetId && consumedIds.has(stickerTargetId)) setStickerTargetId("");
+    setConfirmTradeUp(false);
     onUpdate({
       ...state,
-      skins: [item, ...state.skins.filter((s) => !consumedIds.has(s.id))],
+      skins: nextSkins,
       equippedLoadout: nextLoadout
     }, `🔁 Trade-Up (10 ${tradeUpRarity} → ${upgradedRarity}) : ${item.name} (${formatMoney(item.value)})`);
     notify(`Trade-Up réussi : ${item.name} (${upgradedRarity.toUpperCase()}) !`);
@@ -440,11 +480,15 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           awpId: state.equippedLoadout.awpId === id ? undefined : state.equippedLoadout.awpId
         }
       : undefined;
+    const nextSkins = state.skins.filter((x) => x.id !== id);
+    if (invRarity !== "all" && !nextSkins.some((sk) => sk.rarity === invRarity)) setInvRarity("all");
+    if (stickerTargetId === id) setStickerTargetId("");
+    setConfirmSellId(null);
     onUpdate({
       ...state,
       money: Math.round((state.money + sellPrice) * 100) / 100,
       totalEarned: Math.round((state.totalEarned + sellPrice) * 100) / 100,
-      skins: state.skins.filter((x) => x.id !== id),
+      skins: nextSkins,
       equippedLoadout: nextLoadout
     });
   };
@@ -674,29 +718,68 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </button>
           {(state.teamStickersOwned ?? []).length > 0 && state.skins.length > 0 && (() => {
             const st = state.teamStickersOwned![0]!;
-            const sk = state.skins[0]!;
+            const sk = state.skins.find((s) => s.id === stickerTargetId) ?? state.skins[0]!;
             const skShort = sk.name.length > 14 ? `${sk.name.slice(0, 13)}…` : sk.name;
             return (
-              <button
-                className="btn btn-sm"
-                style={{ whiteSpace: "normal", textAlign: "center" }}
-                title={`${st.team} (${st.rarity}) → ${sk.name}`}
-                onClick={() => {
-                  const res = applyStickerToSkin(state, st.id, sk.id);
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  const msg = `✨ Sticker ${st.team} → ${sk.name} !`;
-                  onUpdate(res.next, msg);
-                  notify(msg);
-                }}
-              >
-                ✨ {pickLang(lang, { fr: "Coller Sticker sur", en: "Apply Sticker to", es: "Pegar Sticker en", pt: "Colar Sticker em", ru: "Наклеить на", de: "Sticker auf" })} {skShort}
-              </button>
+              <div style={{ display: "inline-flex", gap: 4, alignItems: "center", flexWrap: "wrap", maxWidth: "100%" }}>
+                <select
+                  className="select"
+                  aria-label={pickLang(lang, { fr: "Choisir le skin pour le sticker", en: "Choose target skin for sticker", es: "Elegir skin para sticker", pt: "Escolher skin para sticker", ru: "Выбрать скин для стикера", de: "Ziel-Skin für Sticker wählen" })}
+                  value={sk.id}
+                  onChange={(e) => setStickerTargetId(e.target.value)}
+                  style={{ maxWidth: 185, fontSize: 16, padding: "4px 6px", borderRadius: 6, background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)" }}
+                >
+                  {state.skins.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({rarityLabel(s.rarity)})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="btn btn-sm"
+                  style={{ whiteSpace: "normal", textAlign: "center" }}
+                  title={`${st.team} (${st.rarity}) → ${sk.name}`}
+                  onClick={() => {
+                    const res = applyStickerToSkin(state, st.id, sk.id);
+                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    const msg = `✨ Sticker ${st.team} → ${sk.name} !`;
+                    onUpdate(res.next, msg);
+                    notify(msg);
+                  }}
+                >
+                  ✨ {st.team} ({st.rarity.toUpperCase()}) → {skShort}
+                </button>
+              </div>
             );
           })()}
-          <button className="btn btn-sm" style={{ whiteSpace: "normal", textAlign: "center" }} disabled={!tradeUpRarity} onClick={doTradeUp}>
-          {tradeUpRarity
-            ? `🔁 Trade-Up (10 ${tradeUpRarity} → ${NEXT_RARITY[tradeUpRarity]})`
-            : pickLang(lang, { fr: "🔁 Trade-Up (10 skins → rareté +1)", en: "🔁 Trade-Up (10 skins → +1 rarity)", es: "🔁 Trade-Up (10 skins → +1 rareza)", pt: "🔁 Trade-Up (10 skins → +1 raridade)", ru: "🔁 Trade-Up (10 скинов → +1 редкость)", de: "🔁 Trade-Up (10 Skins → +1 Seltenheit)" })}
+          <button
+            className={`btn btn-sm ${confirmTradeUp ? "btn-danger" : ""}`}
+            style={{ whiteSpace: "normal", textAlign: "center" }}
+            disabled={!tradeUpRarity}
+            onClick={() => {
+              if (!tradeUpRarity) return;
+              if (!confirmTradeUp) {
+                confirmArmedAtRef.current = Date.now();
+                setConfirmTradeUp(true);
+                return;
+              }
+              if (Date.now() - confirmArmedAtRef.current < 350) return;
+              doTradeUp();
+            }}
+            onBlur={() => setConfirmTradeUp(false)}
+          >
+            {tradeUpRarity
+              ? confirmTradeUp
+                ? pickLang(lang, {
+                    fr: `⚠️ Confirmer (10 ${rarityLabel(tradeUpRarity)}${tradeUpConsumesEquipped ? " + équipé" : ""}) ?`,
+                    en: `⚠️ Confirm (10 ${rarityLabel(tradeUpRarity)}${tradeUpConsumesEquipped ? " + equipped" : ""})?`,
+                    es: `⚠️ ¿Confirmar (10 ${rarityLabel(tradeUpRarity)}${tradeUpConsumesEquipped ? " + equipado" : ""})?`,
+                    pt: `⚠️ Confirmar (10 ${rarityLabel(tradeUpRarity)}${tradeUpConsumesEquipped ? " + equipado" : ""})?`,
+                    ru: `⚠️ Подтвердить (10 ${ruGenRarity(tradeUpRarity)}${tradeUpConsumesEquipped ? " + надет." : ""})?`,
+                    de: `⚠️ Bestätigen (10 ${rarityLabel(tradeUpRarity)}${tradeUpConsumesEquipped ? " + ausger." : ""})?`
+                  })
+                : `🔁 Trade-Up (10 ${lang === "ru" ? ruGenRarity(tradeUpRarity) : rarityLabel(tradeUpRarity)} → ${rarityLabel(NEXT_RARITY[tradeUpRarity])})`
+              : pickLang(lang, { fr: "🔁 Trade-Up (10 skins → rareté +1)", en: "🔁 Trade-Up (10 skins → +1 rarity)", es: "🔁 Trade-Up (10 skins → +1 rareza)", pt: "🔁 Trade-Up (10 skins → +1 raridade)", ru: "🔁 Trade-Up (10 скинов → +1 редкость)", de: "🔁 Trade-Up (10 Skins → +1 Seltenheit)" })}
           </button>
         </div>
       </div>
@@ -705,16 +788,6 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         const bestSkin = state.skins.reduce((best, s) => (s.value > best.value ? s : best), state.skins[0]!);
         const bestLabel = bestSkin.name.length > 18 ? `${bestSkin.name.slice(0, 17)}…` : bestSkin.name;
         const bestMarketVal = getSkinMarketSellPrice(bestSkin.value, state.skinMarketIndex ?? 1.0);
-        const rarityLabel = (r: "all" | Rarity) =>
-          r === "all"
-            ? pickLang(lang, { fr: "Tous", en: "All", es: "Todos", pt: "Todos", ru: "Все", de: "Alle" })
-            : r === "gold"
-              ? pickLang(lang, { fr: "Or", en: "Gold", es: "Oro", pt: "Ouro", ru: "Золото", de: "Gold" })
-              : r === "red"
-                ? pickLang(lang, { fr: "Rouge", en: "Red", es: "Rojo", pt: "Vermelho", ru: "Красное", de: "Rot" })
-                : r === "purple"
-                  ? pickLang(lang, { fr: "Violet", en: "Purple", es: "Morado", pt: "Roxo", ru: "Фиолет.", de: "Lila" })
-                  : pickLang(lang, { fr: "Bleu", en: "Blue", es: "Azul", pt: "Azul", ru: "Синее", de: "Blau" });
         return (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -769,17 +842,35 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div key={s.id} className="row" style={{ flexWrap: "wrap", gap: 6 }}>
                 <span>
                   <strong>{s.name}</strong>{" "}
-                  <span className={`tag ${s.rarity === "gold" ? "tag-gold" : ""}`}>{s.rarity.toUpperCase()}</span>
+                  <span className={`tag ${s.rarity === "gold" ? "tag-gold" : ""}`}>{rarityLabel(s.rarity)}</span>
                   {s.wear && <span className="tag" style={{ marginLeft: 4 }}>{s.wear} ({s.float?.toFixed(3)})</span>}
                 </span>
-                <div style={{ display: "flex", gap: 6 }}>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <button
                     className={`btn btn-sm ${isEquipped ? "btn-primary" : ""}`}
                     onClick={() => onUpdate(equipLoadoutSkin(state, slot, s.id))}
                   >
                     {isEquipped ? pickLang(lang, { fr: "✓ Équipé", en: "✓ Equipped", es: "✓ Equipado", pt: "✓ Equipado", ru: "✓ Экипировано", de: "✓ Ausgerüstet" }) : pickLang(lang, { fr: "Équiper", en: "Equip", es: "Equipar", pt: "Equipar", ru: "Надеть", de: "Ausrüsten" })}
                   </button>
-                  <button className="btn btn-sm" onClick={() => sellSkin(s.id)}>{pickLang(lang, { fr: "Vendre", en: "Sell", es: "Vender", pt: "Vender", ru: "Продать", de: "Verkaufen" })} {formatMoney(getSkinMarketSellPrice(s.value, state.skinMarketIndex ?? 1.0))}</button>
+                  <button
+                    className={`btn btn-sm ${confirmSellId === s.id ? "btn-danger" : ""}`}
+                    style={{ whiteSpace: "normal", textAlign: "center" }}
+                    onBlur={() => { if (confirmSellId === s.id) setConfirmSellId(null); }}
+                    onClick={() => {
+                      const needsConfirm = isEquipped || s.rarity === "gold" || s.rarity === "red";
+                      if (needsConfirm && confirmSellId !== s.id) {
+                        confirmArmedAtRef.current = Date.now();
+                        setConfirmSellId(s.id);
+                        return;
+                      }
+                      if (needsConfirm && Date.now() - confirmArmedAtRef.current < 350) return;
+                      sellSkin(s.id);
+                    }}
+                  >
+                    {confirmSellId === s.id
+                      ? pickLang(lang, { fr: "⚠️ Confirmer ?", en: "⚠️ Confirm?", es: "⚠️ ¿Confirmar?", pt: "⚠️ Confirmar?", ru: "⚠️ Точно?", de: "⚠️ Sicher?" })
+                      : `${pickLang(lang, { fr: "Vendre", en: "Sell", es: "Vender", pt: "Vender", ru: "Продать", de: "Verkaufen" })} ${formatMoney(getSkinMarketSellPrice(s.value, state.skinMarketIndex ?? 1.0))}`}
+                  </button>
                 </div>
               </div>
             );

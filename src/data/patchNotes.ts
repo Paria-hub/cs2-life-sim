@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r85";
+export const PATCH_REVISION = "2026-12-26-r86";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "ui",
+        "Finitions UX Skins & Calendrier HLTV : sélecteur de skin cible (16px anti-zoom iOS, raretés localisées & nom/rareté du sticker visibles), confirmation 2 clics protégée contre le double-tap (350ms, auto-désarmement 4s, alerte si un skin équipé part dans le Trade-Up) et reset réel de invRarity / stickerTargetId (CasesTab) ; fermeture Escape réinitialisant l'année du calendrier HLTV, bloc Événements 6 langues (MàJ/UPD, mois localisés, année affichée si différente), BLAST Pro Series ajusté à 2017+ et pluriels russes exacts (Autographes & Trade-Up) ; labels amis traduits en 6 langues (RelationsTab).",
+        "Skins UX & HLTV Calendar Polish: target skin selector (16px iOS zoom-safe, localized rarities & visible sticker name/rarity), double-tap-safe 2-click confirmations (350ms arm delay, 4s auto-disarm, equipped warning in Trade-Up) and hard reset of invRarity / stickerTargetId (CasesTab); Escape resets HLTV calendar year, 6-lang Events card (UPD badge, localized months, event year when cross-year), BLAST Pro Series shifted to 2017+ and exact Russian plurals (Autographs & Trade-Up); 6-lang friend card labels (RelationsTab).",
+        "Pulido UX Skins y Calendario HLTV: selector de skin antes de pegar sticker, confirmación de 2 clics en Trade-Up (prioriza no equipados) y venta de skins raras/equipadas, rarezas traducidas y reset real de invRarity; Escape reinicia el año del calendario HLTV, bloque Eventos en 6 idiomas, BLAST Pro Series desde 2017 y etiquetas de amigos en 6 idiomas.",
+        "Polimento UX Skins e Calendário HLTV: seletor de skin antes de colar sticker, confirmação em 2 cliques no Trade-Up (prioriza não equipadas) e venda de skins raras/equipadas, raridades traduzidas e reset real de invRarity; Escape reinicia o ano do calendário HLTV, bloco Eventos em 6 idiomas, BLAST Pro Series a partir de 2017 e rótulos de amigos em 6 idiomas.",
+        "Полировка UX скинов и календаря HLTV: выбор скина перед наклейкой стикера, подтверждение в 2 клика для Trade-Up (сначала неэкипированные) и продажи редких/надетых скинов, локализация редкостей и полный сброс invRarity; Escape сбрасывает год календаря HLTV, блок событий на 6 языках, BLAST Pro Series с 2017, точные русские склонения автографов и перевод карточек друзей.",
+        "Skins-UX & HLTV-Kalender-Feinschliff: Ziel-Skin-Auswahl für Sticker, 2-Klick-Bestätigung für Trade-Up (bevorzugt nicht ausgerüstete Skins) & Verkauf seltener/ausgerüsteter Skins, lokalisierte Seltenheiten und echter invRarity-Reset; Escape setzt das HLTV-Kalenderjahr zurück, 6-Sprachen-Events-Block, BLAST Pro Series ab 2017 & 6-Sprachen-Freundeslabels."
+      ),
       item(
         "new",
         "Finitions Cosmétiques, Tournois HLTV Historiques 2013–2027+, MR15/MR12, Compteur Prochain Major & Filtres Inventaire Skins : correction grammaire Académie (Accueil, 6 langues), retrait du mot technique « Supabase » des titres HoF, tournois HLTV alignés par ère (DreamHack Winter / SLTV / ESL One Cologne / BLAST Pro Series / IEM Katowice / IEM Kraków 2026+) et scores simulés/paris MR15 (<= 2023) vs MR12 (2024+), badge compte à rebours du prochain Major ouvrant le calendrier de la bonne année (modale localisée), traduction 6 langues des descriptions sponsors/streamers (YT/Twitch & Relations), Watch Party, Mentors, boutons staff Pro Team & badges/infobulles HLTV ; filtres rareté auto-réinitialisables, tri par valeur, meilleur drop au prix marché Steam et boutons mobiles adaptés (CasesTab).",

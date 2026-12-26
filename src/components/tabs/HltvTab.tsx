@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { pickLang } from "../../i18n/uiText";
+import { getRuPluralForm, pickLang } from "../../i18n/uiText";
 import { getEraTeams, isRealHltvPro, PRO_PLAYERS } from "../../data/gameData";
 import { getActiveMapPoolForDate } from "../../data/mapPoolsByEra";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
@@ -76,7 +76,8 @@ function getIemFlagshipEvent(year: number): string {
 function getEventsPoolForYear(year: number): readonly string[] {
   if (year <= 2013) return ["DreamHack Winter", "SLTV StarSeries", "ESEA Invite", "RaidCall EMS"];
   if (year === 2014) return ["DreamHack Winter", "EMS One Katowice", "ESL One Cologne", "SLTV StarSeries"];
-  if (year === 2015) return ["ESL One Katowice", "ESL One Cologne", "DreamHack Cluj-Napoca", "FACEIT League"];
+  if (year <= 2015) return ["ESL One Katowice", "ESL One Cologne", "DreamHack Cluj-Napoca", "FACEIT League"];
+  if (year === 2016) return ["IEM Katowice", "ESL One Cologne", "MLG Columbus", "ESL Pro League"];
   if (year <= 2019) return ["IEM Katowice", "ESL One Cologne", "BLAST Pro Series", "ESL Pro League"];
   if (year === 2020) return ["IEM Katowice", "ESL One Cologne", "BLAST Premier", "ESL Pro League"];
   if (year <= 2024) return ["IEM Katowice", "IEM Cologne", "BLAST Premier", "ESL Pro League"];
@@ -311,7 +312,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       if (e.key !== "Escape") return;
       if (selectedPlayer) setSelectedPlayer(null);
       else if (selectedTeam) setSelectedTeam(null);
-      else if (showFullCalendar) setShowFullCalendar(false);
+      else if (showFullCalendar) { setShowFullCalendar(false); setCalendarYear(null); }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -377,9 +378,19 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
   );
   const activeCalendarYear = calendarYear ?? state.year;
   const fullYearEvents = useMemo(() => getFullYearEvents(activeCalendarYear), [activeCalendarYear]);
-  const MONTH_SHORT = lang === "fr"
-    ? (["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."] as const)
-    : (["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const);
+  const MONTH_SHORT = (
+    lang === "fr"
+      ? ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."]
+      : lang === "es"
+        ? ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+        : lang === "pt"
+          ? ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+          : lang === "ru"
+            ? ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"]
+            : lang === "de"
+              ? ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+              : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  ) as readonly string[];
 
   const liveWorld = useMemo(
     () => ensureWorldState(state.worldState, state.year, state.month),
@@ -685,11 +696,15 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                 >
                   🤝 {pickLang(lang, { fr: "Attitude", en: "Attitude", es: "Actitud", pt: "Atitude", ru: "Настрой", de: "Einstellung" })} {state.attitudeScore ?? 78}%
                 </span>
-                {(state.playerAutographs?.length ?? 0) > 0 && (
-                  <span className="tag tag-gold" title={pickLang(lang, { fr: "Autographes Joueur gravés en Major", en: "Player autographs engraved at Majors", es: "Autógrafos grabados en Major", pt: "Autógrafos gravados em Major", ru: "Автографы игрока с Мейджора", de: "Major-Autogramme des Spielers" })}>
-                    ✍️ {state.playerAutographs!.length} {pickLang(lang, { fr: `Autographe${(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}`, en: `Autograph${(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}`, es: `Autógrafo${(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}`, pt: `Autógrafo${(state.playerAutographs!.length ?? 0) > 1 ? "s" : ""}`, ru: (state.playerAutographs!.length ?? 0) > 1 ? "Автографы" : "Автограф", de: (state.playerAutographs!.length ?? 0) > 1 ? "Autogramme" : "Autogramm" })}
-                  </span>
-                )}
+                {(state.playerAutographs?.length ?? 0) > 0 && (() => {
+                  const ac = state.playerAutographs!.length;
+                  const ruAuto = getRuPluralForm(ac, "Автограф", "Автографа", "Автографов");
+                  return (
+                    <span className="tag tag-gold" title={pickLang(lang, { fr: "Autographes Joueur gravés en Major", en: "Player autographs engraved at Majors", es: "Autógrafos grabados en Major", pt: "Autógrafos gravados em Major", ru: "Автографы игрока с Мейджора", de: "Major-Autogramme des Spielers" })}>
+                      ✍️ {ac} {pickLang(lang, { fr: `Autographe${ac > 1 ? "s" : ""}`, en: `Autograph${ac > 1 ? "s" : ""}`, es: `Autógrafo${ac > 1 ? "s" : ""}`, pt: `Autógrafo${ac > 1 ? "s" : ""}`, ru: ruAuto, de: ac > 1 ? "Autogramme" : "Autogramm" })}
+                    </span>
+                  );
+                })()}
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
@@ -982,10 +997,10 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           <div className="card" style={{ padding: "12px 14px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, fontWeight: 800, letterSpacing: "0.08em", color: "var(--muted)" }}>
-                EVENTS • {state.year}
+                {pickLang(lang, { fr: "ÉVÉNEMENTS", en: "EVENTS", es: "EVENTOS", pt: "EVENTOS", ru: "СОБЫТИЯ", de: "EVENTS" })} • {state.year}
               </span>
               <span className="muted" style={{ fontSize: 10.5 }}>
-                MAJ {state.day} {MONTH_SHORT[state.month]}
+                {pickLang(lang, { fr: "MàJ", en: "UPD", es: "ACT", pt: "ATZ", ru: "ОБН", de: "AKT" })} {state.day} {MONTH_SHORT[state.month]}
               </span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 1, borderRadius: 6, overflow: "hidden", border: "1px solid var(--border)" }}>
@@ -1024,17 +1039,17 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     </span>
                     <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
                       <div style={{ fontWeight: 800, fontSize: 12.5, display: "flex", alignItems: "center", gap: 5, color: "var(--text)" }}>
-                        <span>{ev.name}</span>
+                        <span>{ev.name}{ev.year !== state.year ? ` (${ev.year})` : ""}</span>
                         {ev.category === "major" && <span className="tag tag-gold" style={{ fontSize: 9 }}>MAJOR</span>}
                       </div>
                       <div className="muted" style={{ fontSize: 11.5 }}>
                         {ev.isOngoing
-                          ? "EN COURS"
+                          ? pickLang(lang, { fr: "EN COURS", en: "LIVE", es: "EN VIVO", pt: "AO VIVO", ru: "ИДЁТ", de: "LIVE" })
                           : ev.daysUntil === 0
-                            ? "Aujourd'hui"
+                            ? pickLang(lang, { fr: "Aujourd'hui", en: "Today", es: "Hoy", pt: "Hoje", ru: "Сегодня", de: "Heute" })
                             : ev.daysUntil === 1
-                              ? "1 jour"
-                              : `${ev.daysUntil} jours`}
+                              ? pickLang(lang, { fr: "1 jour", en: "1 day", es: "1 día", pt: "1 dia", ru: "1 день", de: "1 Tag" })
+                              : pickLang(lang, { fr: `${ev.daysUntil} jours`, en: `${ev.daysUntil} days`, es: `${ev.daysUntil} días`, pt: `${ev.daysUntil} dias`, ru: `${ev.daysUntil} дн.`, de: `${ev.daysUntil} Tage` })}
                       </div>
                     </div>
                   </div>
@@ -1045,9 +1060,9 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               type="button"
               className="btn btn-sm"
               style={{ width: "100%", marginTop: 8, justifyContent: "center" }}
-              onClick={() => setShowFullCalendar(true)}
+              onClick={() => { setCalendarYear(state.year); setShowFullCalendar(true); }}
             >
-              Event calendar ({state.year})
+              {pickLang(lang, { fr: "Calendrier", en: "Event calendar", es: "Calendario", pt: "Calendário", ru: "Календарь", de: "Kalender" })} ({state.year})
             </button>
           </div>
 
