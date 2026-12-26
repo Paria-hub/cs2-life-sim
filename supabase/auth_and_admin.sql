@@ -14,10 +14,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 -- 2. Activer Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.profiles FROM PUBLIC, anon;
-GRANT SELECT ON public.profiles TO authenticated;
-GRANT UPDATE (username) ON public.profiles TO authenticated;
-REVOKE UPDATE (is_admin) ON public.profiles FROM anon, authenticated;
+REVOKE ALL ON public.profiles FROM PUBLIC, anon, authenticated;
+GRANT SELECT, UPDATE (username) ON public.profiles TO authenticated;
 
 -- Lecture de son propre profil uniquement
 DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
@@ -91,17 +89,9 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 4. Sécurisation decrement_total_careers (jamais négatif + search_path verrouillé)
-CREATE OR REPLACE FUNCTION public.decrement_total_careers()
-RETURNS void
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-  UPDATE public.game_stats
-  SET total_careers = GREATEST(0, total_careers - 1)
-  WHERE id = 1;
-$$;
+-- 4. decrement_total_careers protégée (voir supabase/game_stats.sql pour la définition complète)
+REVOKE EXECUTE ON FUNCTION public.decrement_total_careers() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.decrement_total_careers() TO authenticated;
 
 -- 5. RPC Admin (vérifie le rôle côté serveur)
 CREATE OR REPLACE FUNCTION public.admin_reset_stats()

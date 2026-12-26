@@ -9,6 +9,7 @@ import authSql from "../../supabase/auth_and_admin.sql?raw";
 import presenceSql from "../../supabase/online_presence.sql?raw";
 import cloudSql from "../../supabase/cloud_saves.sql?raw";
 import resetSql from "../../supabase/reset_stats.sql?raw";
+import gameStatsSql from "../../supabase/game_stats.sql?raw";
 import swRaw from "../../public/sw.js?raw";
 import indexHtmlRaw from "../../index.html?raw";
 import deployYmlRaw from "../../.github/workflows/deploy.yml?raw";
@@ -49,13 +50,17 @@ describe("Database policy contracts", () => {
     expect(hofSql).toMatch(/10\s+minutes/i);
   });
 
-  it("hardens profiles, admin RPC, and stats reset scripts", () => {
-    expect(authSql).toMatch(/REVOKE\s+UPDATE\s*\(\s*is_admin\s*\)/i);
+  it("hardens profiles, admin RPC, and stats scripts", () => {
+    expect(authSql).toMatch(/REVOKE\s+ALL\s+ON\s+public\.profiles\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i);
+    expect(authSql).toMatch(/GRANT\s+SELECT,\s*UPDATE\s*\(\s*username\s*\)\s+ON\s+public\.profiles\s+TO\s+authenticated/i);
     expect(authSql).toMatch(/BEFORE\s+UPDATE\s+ON\s+public\.profiles/i);
     expect(authSql).toMatch(/REVOKE\s+EXECUTE\s+ON\s+FUNCTION\s+public\.admin_reset_stats\(\)\s+FROM\s+PUBLIC,\s*anon/i);
     expect(authSql).toMatch(/SET\s+search_path\s*=\s*public,\s*pg_temp/i);
-    expect(resetSql).toMatch(/SET\s+search_path\s*=\s*public,\s*pg_temp/i);
+    expect(gameStatsSql).toMatch(/ENABLE\s+ROW\s+LEVEL\s+SECURITY/i);
+    expect(gameStatsSql).toMatch(/REVOKE\s+EXECUTE\s+ON\s+FUNCTION\s+public\.decrement_total_careers\(\)\s+FROM\s+PUBLIC,\s*anon/i);
+    expect(gameStatsSql).toMatch(/5\s+seconds/i);
     expect(resetSql).not.toMatch(/^UPDATE\s+public\.game_stats/im);
+    expect(resetSql).not.toMatch(/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.decrement_total_careers/i);
   });
 
   it("hardens online presence and cloud saves tables", () => {
