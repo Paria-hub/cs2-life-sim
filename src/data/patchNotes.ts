@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r106";
+export const PATCH_REVISION = "2026-12-27-r107";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r106) : Broadcast Desk pré-match dans MatchRoom (cotes décimales, % Match/Map, barres Physique/Moral/Cohésion et répliques casters dynamiques en 6 langues).",
-      en: "v0.0.1+ Update (r91–r106): Pre-match Broadcast Desk inside MatchRoom (decimal odds, Match/Map win chances, Physical/Morale/Cohesion bars & dynamic caster quotes in 6 languages).",
-      es: "Actualización v0.0.1+ (r91–r106): Broadcast Desk previo en MatchRoom (cuotas decimales, % Partido/Mapa, barras Físico/Moral/Cohesión y frases de casters en 6 idiomas).",
-      pt: "Atualização v0.0.1+ (r91–r106): Broadcast Desk pré-jogo na MatchRoom (odds decimais, % Partida/Mapa, barras Físico/Moral/Coesão e falas de casters em 6 idiomas).",
-      ru: "Обновление v0.0.1+ (r91–r106): Предматчевая студия Broadcast Desk в MatchRoom (коэффициенты, % на матч/карту, шкалы Физика/Мораль/Сыгранность и цитаты кастеров на 6 языках).",
-      de: "Update v0.0.1+ (r91–r106): Pre-Match Broadcast Desk im MatchRoom (Dezimalquoten, Match-/Map-Chancen, Physis-/Moral-/Abstimmungsbalken & dynamische Caster-Zitate in 6 Sprachen)."
+      fr: "Mise à jour v0.0.1+ (r91–r107) : Boîte de réception unifiée (InboxDrawer lazy avec pastille non-lus, filtres Mercato/Tournois/Analyste/Média, Tout lire et liens directs) en 6 langues.",
+      en: "v0.0.1+ Update (r91–r107): Unified Inbox drawer (lazy InboxDrawer with unread badge, Transfers/Events/Analyst/Media filters, Mark all read & quick navigation) in 6 languages.",
+      es: "Actualización v0.0.1+ (r91–r107): Bandeja de entrada unificada (InboxDrawer lazy con insignia de no leídos, filtros Mercado/Torneos/Analista/Prensa, Leer todo y accesos directos) en 6 idiomas.",
+      pt: "Atualização v0.0.1+ (r91–r107): Caixa de entrada unificada (InboxDrawer lazy com selo de não lidos, filtros Mercado/Torneios/Analista/Mídia, Ler tudo e atalhos) em 6 idiomas.",
+      ru: "Обновление v0.0.1+ (r91–r107): Единая папка Входящие (lazy InboxDrawer со счётчиком непрочитанных, фильтрами Трансферы/Турниры/Аналитик/СМИ и быстрыми переходами) на 6 языках.",
+      de: "Update v0.0.1+ (r91–r107): Zentraler Posteingang (lazy InboxDrawer mit Ungelesen-Badge, Filtern Transfers/Turniere/Analyst/Medien, Alle lesen & Direktlinks) in 6 Sprachen."
     },
     items: [
+      item(
+        "new",
+        "Boîte de réception unifiée (r107) : nouveau moteur src/engine/inboxEngine.ts et modale lazy src/components/modals/InboxDrawer.tsx accessibles depuis la topbar (pastille de non-lus, filtres Tout/Mercato/Tournois/Analyste/Média, Tout lire persistant en localStorage, navigation directe vers l'onglet concerné) en 6 langues.",
+        "Unified Inbox (r107): new src/engine/inboxEngine.ts and lazy src/components/modals/InboxDrawer.tsx accessible from the topbar (unread count badge, All/Transfers/Events/Analyst/Media filters, persistent Mark all read in localStorage, direct tab navigation) in 6 languages.",
+        "Bandeja unificada (r107): nuevo motor src/engine/inboxEngine.ts y modal lazy src/components/modals/InboxDrawer.tsx desde la barra superior (contador, filtros, Leer todo persistente y navegación directa) en 6 idiomas.",
+        "Caixa de entrada unificada (r107): novo motor src/engine/inboxEngine.ts e modal lazy src/components/modals/InboxDrawer.tsx pela barra superior (contador, filtros, Ler tudo persistente e navegação direta) em 6 idiomas.",
+        "Единые Входящие (r107): новый модуль src/engine/inboxEngine.ts и lazy-окно src/components/modals/InboxDrawer.tsx из верхней панели (счётчик, фильтры, Прочитать все в localStorage и переходы) на 6 языках.",
+        "Zentraler Posteingang (r107): neue Engine src/engine/inboxEngine.ts & lazy Modal src/components/modals/InboxDrawer.tsx in der Topbar (Zähler, Filter, Alle lesen in localStorage & Direktlinks) in 6 Sprachen."
+      ),
       item(
         "new",
         "Broadcast Desk pré-match (r106) : nouveau moteur déterministe src/engine/broadcastDeskEngine.ts et composant src/components/match/BroadcastDeskCard.tsx affichant cotes décimales, % Match/Map, comparaison 3 axes (Physique/Moral/Cohésion) et répliques casters contextuelles (Major/Derby/Rivalité/Favori/Outsider) en 6 langues dans MatchRoom.",

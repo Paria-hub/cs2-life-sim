@@ -37,6 +37,8 @@ import { isPlayerRosterIncomplete } from "./engine/mercatoEngine";
 import { appendSocialPosts, generateSocialPulse } from "./engine/socialFeedEngine";
 const AdminModal = lazy(() => import("./components/modals/AdminModal").then((m) => ({ default: m.AdminModal })));
 const AuthModal = lazy(() => import("./components/modals/AuthModal").then((m) => ({ default: m.AuthModal })));
+const InboxDrawer = lazy(() => import("./components/modals/InboxDrawer").then((m) => ({ default: m.InboxDrawer })));
+import { buildUnifiedInbox, countUnreadInbox } from "./engine/inboxEngine";
 import { fetchMyProfile, getStoredSession, submitHofScoreToSupabase, type AuthSession, type UserProfile } from "./engine/auth";
 const AwardsModal = lazy(() => import("./components/modals/AwardsModal").then((m) => ({ default: m.AwardsModal })));
 const EventModal = lazy(() => import("./components/modals/EventModal").then((m) => ({ default: m.EventModal })));
@@ -269,6 +271,23 @@ export function App() {
   const [statsRefreshKey, setStatsRefreshKey] = useState(0);
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredSession());
   const [authProfile, setAuthProfile] = useState<UserProfile | null>(null);
+  const [showInbox, setShowInbox] = useState(false);
+  const [inboxReadIds, setInboxReadIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("cs2_life_sim_inbox_read_v1");
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string").slice(-120) : [];
+    } catch {
+      return [];
+    }
+  });
+  const markInboxRead = (ids: string[]) => {
+    setInboxReadIds((prev) => {
+      const next = Array.from(new Set([...prev, ...ids])).slice(-120);
+      try { localStorage.setItem("cs2_life_sim_inbox_read_v1", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
   const [activeEvent, setActiveEvent] = useState<NarrativeEventDef | null>(null);
   const [endInfo, setEndInfo] = useState<{ badge: string; summary: string } | null>(null);
   const [caffeine, setCaffeine] = useState(0);
@@ -1030,6 +1049,43 @@ export function App() {
             <button className={`btn btn-sm ${authProfile?.isAdmin ? "btn-primary" : ""}`} onClick={() => setShowAuth(true)} title="Compte" aria-label="Compte">
               {authProfile?.isAdmin ? "🛡️" : "👤"}
             </button>
+            {(() => {
+              const items = buildUnifiedInbox(state, lang);
+              const unread = countUnreadInbox(items, new Set(inboxReadIds));
+              return (
+                <button
+                  className="btn btn-sm"
+                  style={{ position: "relative" }}
+                  onClick={() => setShowInbox(true)}
+                  title={pickLang(lang, { fr: "Boîte de réception", en: "Inbox", es: "Bandeja", pt: "Caixa de entrada", ru: "Входящие", de: "Posteingang" })}
+                  aria-label={pickLang(lang, { fr: "Boîte de réception", en: "Inbox", es: "Bandeja", pt: "Caixa de entrada", ru: "Входящие", de: "Posteingang" })}
+                >
+                  📬
+                  {unread > 0 && (
+                    <span
+                      style={{
+                        position: "absolute",
+                        top: -4,
+                        right: -4,
+                        minWidth: 15,
+                        height: 15,
+                        borderRadius: 99,
+                        background: "var(--gold)",
+                        color: "#111",
+                        fontSize: 9.5,
+                        fontWeight: 900,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "0 3px"
+                      }}
+                    >
+                      {unread > 9 ? "9+" : unread}
+                    </span>
+                  )}
+                </button>
+              );
+            })()}
             <button className="btn btn-sm" onClick={() => setShowPatchNotes(true)} title="Patch Notes" aria-label="Patch Notes">📝</button>
             <button className="btn btn-sm" onClick={() => setShowFeedback(true)} title="Feedback" aria-label="Feedback">💬</button>
             {canOpenAdmin && <button className="btn btn-sm" onClick={() => setShowAdmin(true)} title="Admin Panel" aria-label="Admin Panel">🛠️</button>}
@@ -2200,6 +2256,20 @@ export function App() {
           onClose={() => setShowAdmin(false)}
         />
       )}
+      {showInbox && (() => {
+        const items = buildUnifiedInbox(state, lang);
+        return (
+          <InboxDrawer
+            items={items}
+            readIds={new Set(inboxReadIds)}
+            lang={lang}
+            onMarkRead={(id) => markInboxRead([id])}
+            onMarkAllRead={() => markInboxRead(items.map((i) => i.id))}
+            onNavigate={(dest) => setTab(dest)}
+            onClose={() => setShowInbox(false)}
+          />
+        );
+      })()}
       {showFeedback && (
         <FeedbackModal
           lang={lang}
