@@ -8,6 +8,7 @@ import {
   type ContractLeverId
 } from "../../../engine/contractNegotiationEngine";
 import { formatMoney } from "../../../engine/utils";
+import { computeNegotiationScoutHint } from "../../../engine/em26InsightsEngine";
 import { pickLang } from "../../../i18n/uiText";
 import type { Contract, LangCode, PlayerState } from "../../../types/game";
 
@@ -128,6 +129,9 @@ export function ContractsNegotiationCard({ state, contract, lang, onUpdate, noti
             {lv.label} <span className="muted" style={{ fontSize: 10.5 }}>({lv.hint})</span>
           </button>
         ))}
+      </div>
+      <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>
+        🕵️ {computeNegotiationScoutHint(state, contract, lang).text}
       </div>
     </div>
   );

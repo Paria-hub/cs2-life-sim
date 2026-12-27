@@ -22,6 +22,7 @@ import { getRegionLabel, inferRegionFromOrigin, playRegionalEvent, REGIONAL_EVEN
 import { playAllStarShowmatch } from "../../engine/mentorsAndCraftEngine";
 import { adjustSeasonFatigue, skipMinorEventForRecovery } from "../../engine/grandSlamAndCareerProEngine";
 import { getMajorCoinProgress, getMajorCoinTierLabel, mintPlayerAutograph, triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
+import { computeDynastyTracker } from "../../engine/em26InsightsEngine";
 import { playCsfx } from "../../engine/sound";
 import type { PlayerState } from "../../types/game";
 
@@ -52,6 +53,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const currentTeam = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
   const slamCount = (state.grandSlamProgress ?? []).filter((g) => g.won && g.teamName === currentTeam).length;
   const coinProgress = getMajorCoinProgress(state, lang);
+  const dynasty = computeDynastyTracker(state, lang);
 
   const visibleOnline = ONLINE_CUPS.filter((c) => (levelFilter === "ALL" || c.level === levelFilter) && (!c.minYear || state.year >= c.minYear));
   const visibleLans = localLans.filter((l) => levelFilter === "ALL" || l.level === levelFilter);
@@ -643,6 +645,18 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 </span>
               ))}
             </div>
+          </div>
+          <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 11.5, marginBottom: 4 }}>
+              <strong>👑 {dynasty.badge}</strong>
+              <span className={`tag ${dynasty.majorsWon >= dynasty.target ? "tag-gold" : ""}`} style={{ fontSize: 10 }}>
+                {dynasty.majorsWon}/{dynasty.target} Majors
+              </span>
+            </div>
+            <div className="stat-bar" style={{ height: 6, marginTop: 0, marginBottom: 4 }}>
+              <div className="stat-fill" style={{ width: `${dynasty.pct}%`, background: "var(--gold)" }} />
+            </div>
+            <div className="muted" style={{ fontSize: 10.5 }}>{dynasty.hint}</div>
           </div>
         </div>
         {state.activeMajorBracket && (

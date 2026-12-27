@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r104";
+export const PATCH_REVISION = "2026-12-27-r105";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r104) : Panel Admin 2.0 (onglets Spins & Skins, Ressources & Stats, Carrière, Serveur & QA) avec bouton direct dans la modale Compte Admin, spins/jetons personnalisables, free spins garantis (Aléatoire/Rouge/Or) et créateur de skins avec presets + équipement direct.",
-      en: "v0.0.1+ Update (r91–r104): Admin Panel 2.0 (Spins & Skins, Resources & Stats, Career, Server & QA tabs) with direct Account modal shortcut, custom spins/tokens, guaranteed free spins (Random/Red/Gold), and custom skin builder with presets & direct loadout equip.",
-      es: "Actualización v0.0.1+ (r91–r104): Panel Admin 2.0 (pestañas Spins y Skins, Recursos y Stats, Carrera, Servidor y QA) con acceso directo en Cuenta Admin, spins/fichas configurables, spins gratis garantizados (Aleatorio/Rojo/Oro) y creador de skins con presets y equipamiento.",
-      pt: "Atualização v0.0.1+ (r91–r104): Painel Admin 2.0 (abas Spins e Skins, Recursos e Stats, Carreira, Servidor e QA) com atalho direto na Conta Admin, spins/tokens ajustáveis, spins grátis garantidos (Aleatório/Vermelho/Ouro) e criador de skins com presets e equipamento.",
-      ru: "Обновление v0.0.1+ (r91–r104): Админ-панель 2.0 (вкладки Спины и Скины, Ресурсы и Статы, Карьера, Сервер и QA) с быстрой кнопкой в окне аккаунта, настраиваемыми спинами/жетонами, гарант-спинами (случ./красный/золото) и конструктором скинов с пресетами.",
-      de: "Update v0.0.1+ (r91–r104): Admin-Panel 2.0 (Tabs Spins & Skins, Ressourcen & Stats, Karriere, Server & QA) mit Direktbutton im Admin-Konto, anpassbaren Spins/Tokens, garantierten Gratis-Spins (Zufall/Rot/Gold) & Skin-Builder mit Vorlagen und Direkt-Ausrüstung."
+      fr: "Mise à jour v0.0.1+ (r91–r105) : pack UX Esports Manager 2026 (checklist pré-mois cliquable sur l'Accueil, radar 5 axes SVG sur profil & HLTV, aperçu budget après achat en boutique, indice Scout/Agent en négo, et compteur Dynastie Majors) en 6 langues.",
+      en: "v0.0.1+ Update (r91–r105): Esports Manager 2026 UX pack (clickable pre-month checklist on Home, pure SVG 5-axis radar on profile & HLTV modals, after-purchase budget preview in Shop, Scout/Agent hint in contract negotiation, and Dynasty Majors tracker) in 6 languages.",
+      es: "Actualización v0.0.1+ (r91–r105): pack UX Esports Manager 2026 (checklist pre-mes en Inicio, radar SVG de 5 ejes en perfil y HLTV, vista previa de saldo en Tienda, pista Scout/Agente en negociación y contador Dinastía Majors) en 6 idiomas.",
+      pt: "Atualização v0.0.1+ (r91–r105): pacote UX Esports Manager 2026 (checklist pré-mês no Início, radar SVG de 5 eixos no perfil e HLTV, prévia de saldo na Loja, dica Scout/Agente na negociação e contador Dinastia Majors) em 6 idiomas.",
+      ru: "Обновление v0.0.1+ (r91–r105): UX-пакет в стиле Esports Manager 2026 (чек-лист месяца на Главной, SVG-радар 5 осей в профиле и HLTV, превью остатка в Магазине, подсказка Скаута/Агента и трекер Династии Major) на 6 языках.",
+      de: "Update v0.0.1+ (r91–r105): Esports-Manager-2026-UX-Paket (klickbare Monats-Checkliste auf Start, SVG-5-Achsen-Radar in Profil & HLTV, Budget-Vorschau im Shop, Scout-/Agenten-Hinweis & Dynastie-Major-Tracker) in 6 Sprachen."
     },
     items: [
+      item(
+        "new",
+        "Pack UX Esports Manager 2026 (r105) : nouveau moteur src/engine/em26InsightsEngine.ts, RadarChartSvg.tsx (SVG pur 0 kB sur Accueil & HltvDetailModals), PreMonthChecklistCard.tsx (alertes cliquables effectif < 5/5, roster lock, décisions en attente, AP restants, moral), aperçu budget après achat dans ShopTab, indice Scout/Agent dans ContractsNegotiationCard et jauge Dynastie (Majors/3) dans CompsTab.",
+        "Esports Manager 2026 UX pack (r105): new src/engine/em26InsightsEngine.ts, pure SVG RadarChartSvg.tsx (0 kB lib on Home & HltvDetailModals), PreMonthChecklistCard.tsx (clickable roster < 5/5, lock, pending decisions, AP left & morale alerts), after-buy budget preview in ShopTab, Scout/Agent hint in ContractsNegotiationCard, and Dynasty tracker (Majors/3) in CompsTab.",
+        "Pack UX Esports Manager 2026 (r105): nuevo motor src/engine/em26InsightsEngine.ts, RadarChartSvg.tsx (SVG puro en Inicio y HltvDetailModals), PreMonthChecklistCard.tsx (alertas clicables de plantilla < 5/5, lock, decisiones pendientes, AP y moral), vista previa de saldo en ShopTab, pista Scout/Agente en ContractsNegotiationCard y barra Dinastía (Majors/3) en CompsTab.",
+        "Pacote UX Esports Manager 2026 (r105): novo motor src/engine/em26InsightsEngine.ts, RadarChartSvg.tsx (SVG puro no Início e HltvDetailModals), PreMonthChecklistCard.tsx (alertas clicáveis elenco < 5/5, lock, decisões pendentes, AP e moral), prévia de saldo em ShopTab, dica Scout/Agente em ContractsNegotiationCard e barra Dinastia (Majors/3) em CompsTab.",
+        "UX-пакет Esports Manager 2026 (r105): новый модуль src/engine/em26InsightsEngine.ts, RadarChartSvg.tsx (чистый SVG на Главной и в HltvDetailModals), PreMonthChecklistCard.tsx (кликабельные проверки состава < 5/5, лока, решений, AP и морали), превью остатка в ShopTab, подсказка Скаута/Агента в ContractsNegotiationCard и шкала Династии (Major/3) в CompsTab.",
+        "Esports-Manager-2026-UX-Paket (r105): neue Engine src/engine/em26InsightsEngine.ts, RadarChartSvg.tsx (reines SVG auf Start & HltvDetailModals), PreMonthChecklistCard.tsx (klickbare Prüfungen Kader < 5/5, Lock, Entscheidungen, AP & Moral), Budget-Vorschau in ShopTab, Scout-/Agenten-Hinweis in ContractsNegotiationCard & Dynastie-Balken (Majors/3) in CompsTab."
+      ),
       item(
         "new",
         "Panel Admin 2.0 (r104) : nouveau moteur src/engine/adminPanelEngine.ts + 4 onglets (Spins & Skins, Ressources & Stats, Carrière, Serveur & QA) en 6 langues, ajout/définition de spins/jetons Souvenir (0–999), free spins garantis (aléatoire/rouge/or), créateur de skins exacts (presets iconiques, rareté, wear/float, StatTrak™, valeur, équipement direct, suppression/vidage), sliders stats 0–100, setters Cash/Org/Elo/Fans/Âge/Date/Major/MVP/Captain, et bouton « Ouvrir Admin Panel » dans AuthModal pour les comptes is_admin.",

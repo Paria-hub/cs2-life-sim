@@ -14,6 +14,8 @@ import type { LangCode, PlayerState, ProPlayerDef, TeamDef } from "../../../type
 import { ProPortrait } from "../../ProPortrait";
 import { TeamLogo } from "../../TeamLogo";
 import { TrophySprite } from "../../TrophySprite";
+import { RadarChartSvg } from "../../RadarChartSvg";
+import { computeProRadarAxes } from "../../../engine/em26InsightsEngine";
 
 export interface HltvDetailedPlayer {
   id: string;
@@ -374,7 +376,22 @@ export function HltvDetailModals({
                 </div>
               </div>
 
-              <div className="grid-2" style={{ marginTop: 12 }}>
+              <div style={{ marginTop: 10, display: "flex", justifyContent: "center" }}>
+                <RadarChartSvg
+                  axes={computeProRadarAxes(player.rating, player.role, lang)}
+                  size={180}
+                  title={pickLang(lang, {
+                    fr: "Radar 5 axes",
+                    en: "5-axis radar",
+                    es: "Radar 5 ejes",
+                    pt: "Radar 5 eixos",
+                    ru: "Радар (5 осей)",
+                    de: "5-Achsen-Radar"
+                  })}
+                />
+              </div>
+
+              <div className="grid-2" style={{ marginTop: 10 }}>
                 <div className="schedule-box" style={{ marginBottom: 0 }}>
                   <div className="muted" style={{ fontSize: 11 }}>Rating 2.1</div>
                   <div style={{ fontFamily: "var(--mono)", fontSize: 22, fontWeight: 900, color: player.rating >= 1.2 ? "var(--gold)" : "var(--green)" }}>

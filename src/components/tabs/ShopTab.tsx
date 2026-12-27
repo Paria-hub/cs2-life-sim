@@ -2,6 +2,7 @@ import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
 import { INTERNET_TIERS, PC_SLOTS } from "../../data/extraData";
 import { clamp, formatMoney } from "../../engine/utils";
+import { computeBudgetPreview } from "../../engine/em26InsightsEngine";
 import { buyProGear, PRO_GEAR_ITEMS, updateProSettings } from "../../engine/coachLiveAndGearEngine";
 import { getTotalGearBonusSummary } from "../../engine/replayAnalysisEngine";
 import { launchSignatureDrop } from "../../engine/signatureAndAwardsEngine";
@@ -158,34 +159,43 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <strong>{slotLabel}</strong>
               <div className="muted">{pickLang(lang, { fr: "Actuel :", en: "Current:", es: "Actual:", pt: "Atual:", ru: "Текущее:", de: "Aktuell:" })} {tr(lang, cur.name)}</div>
               {next ? (
-                <button
-                  className="btn btn-primary btn-sm"
-                  style={{ marginTop: 8 }}
-                  disabled={lockedYear || state.money < next.price}
-                  onClick={() => {
-                    const nextPcBuild = { ...state.pcBuild, [slot.slot]: curIdx + 1 };
-                    const monHzMap = [60, 144, 240, 360, 540] as const;
-                    const nextHz = slot.slot === "monitor"
-                      ? (monHzMap[curIdx + 1] ?? currentCfg.hz)
-                      : currentCfg.hz;
-                    onUpdate({
-                      ...state,
-                      money: Math.round((state.money - next.price) * 100) / 100,
-                      pcBuild: nextPcBuild,
-                      proConfig: slot.slot === "monitor" ? { ...currentCfg, hz: nextHz as 60 | 144 | 240 | 360 | 540 } : state.proConfig,
-                      stats: {
-                        ...state.stats,
-                        aim: clamp(state.stats.aim + (next.fx.aim ?? 0)),
-                        sense: clamp(state.stats.sense + (next.fx.sense ?? 0)),
-                        mental: clamp(state.stats.mental + (next.fx.mental ?? 0)),
-                        energy: clamp(state.stats.energy + (next.fx.energy ?? 0))
-                      }
-                    }, `🖥️ Upgrade ${next.name}`);
-                    notify(`${next.name} ${pickLang(lang, { fr: "équipé !", en: "equipped!", es: "¡equipado!", pt: "equipado!", ru: "экипировано!", de: "ausgerüstet!" })}`);
-                  }}
-                >
-                  {lockedYear ? `${pickLang(lang, { fr: "Dispo", en: "Available", es: "Disp.", pt: "Disp.", ru: "С", de: "Ab" })} ${next.year}` : `${next.name} ($${next.price})`}
-                </button>
+                <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    disabled={lockedYear || state.money < next.price}
+                    onClick={() => {
+                      const nextPcBuild = { ...state.pcBuild, [slot.slot]: curIdx + 1 };
+                      const monHzMap = [60, 144, 240, 360, 540] as const;
+                      const nextHz = slot.slot === "monitor"
+                        ? (monHzMap[curIdx + 1] ?? currentCfg.hz)
+                        : currentCfg.hz;
+                      onUpdate({
+                        ...state,
+                        money: Math.round((state.money - next.price) * 100) / 100,
+                        pcBuild: nextPcBuild,
+                        proConfig: slot.slot === "monitor" ? { ...currentCfg, hz: nextHz as 60 | 144 | 240 | 360 | 540 } : state.proConfig,
+                        stats: {
+                          ...state.stats,
+                          aim: clamp(state.stats.aim + (next.fx.aim ?? 0)),
+                          sense: clamp(state.stats.sense + (next.fx.sense ?? 0)),
+                          mental: clamp(state.stats.mental + (next.fx.mental ?? 0)),
+                          energy: clamp(state.stats.energy + (next.fx.energy ?? 0))
+                        }
+                      }, `🖥️ Upgrade ${next.name}`);
+                      notify(`${next.name} ${pickLang(lang, { fr: "équipé !", en: "equipped!", es: "¡equipado!", pt: "equipado!", ru: "экипировано!", de: "ausgerüstet!" })}`);
+                    }}
+                  >
+                    {lockedYear ? `${pickLang(lang, { fr: "Dispo", en: "Available", es: "Disp.", pt: "Disp.", ru: "С", de: "Ab" })} ${next.year}` : `${next.name} (${formatMoney(next.price, lang)})`}
+                  </button>
+                  {!lockedYear && (() => {
+                    const prev = computeBudgetPreview(state.money, next.price, lang);
+                    return (
+                      <span className="muted" style={{ fontSize: 10.5, color: prev.affordable ? "var(--text-secondary)" : "var(--red)" }}>
+                        {pickLang(lang, { fr: "Après achat", en: "After buy", es: "Tras compra", pt: "Após compra", ru: "После покупки", de: "Danach" })} {prev.text}
+                      </span>
+                    );
+                  })()}
+                </div>
               ) : <span className="tag tag-ok" style={{ display: "inline-block", marginTop: 8 }}>MAX</span>}
             </div>
           );

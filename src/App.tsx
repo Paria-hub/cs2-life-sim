@@ -10,6 +10,9 @@ import { pickLang, tr } from "./i18n/uiText";
 import { TeamLogo } from "./components/TeamLogo";
 import { TrophySprite } from "./components/TrophySprite";
 import { StartScreen } from "./components/StartScreen";
+import { RadarChartSvg } from "./components/RadarChartSvg";
+import { PreMonthChecklistCard } from "./components/PreMonthChecklistCard";
+import { computePlayerRadarAxes } from "./engine/em26InsightsEngine";
 const MatchRoom = lazy(() => import("./components/MatchRoom").then((m) => ({ default: m.MatchRoom })));
 const FaceitTab = lazy(() => import("./components/tabs/FaceitTab").then((m) => ({ default: m.FaceitTab })));
 const RelationsTab = lazy(() => import("./components/tabs/RelationsTab").then((m) => ({ default: m.RelationsTab })));
@@ -1693,6 +1696,26 @@ export function App() {
                   />
                 </div>
               </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))", gap: 10, alignItems: "center", marginBottom: 10 }}>
+              <RadarChartSvg
+                axes={computePlayerRadarAxes(state.stats, state.pracLevel, lang)}
+                size={190}
+                title={pickLang(lang, {
+                  fr: "Profil 5 axes",
+                  en: "5-axis profile",
+                  es: "Perfil 5 ejes",
+                  pt: "Perfil 5 eixos",
+                  ru: "Профиль (5 осей)",
+                  de: "5-Achsen-Profil"
+                })}
+              />
+              <PreMonthChecklistCard
+                state={state}
+                lang={lang}
+                onNavigate={(dest) => setTab(dest)}
+              />
             </div>
 
             <div
