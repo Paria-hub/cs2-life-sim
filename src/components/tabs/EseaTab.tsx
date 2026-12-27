@@ -136,7 +136,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
 
   const subscribePass = (offer: typeof PASS_OFFERS[number]) => {
     if (state.money < offer.price) {
-      notify(`Budget insuffisant (${formatMoney(offer.price)}) pour ${offer.label}.`);
+      notify(`Budget insuffisant (${formatMoney(offer.price, lang)}) pour ${offer.label}.`);
       return;
     }
     const monthsAdded = offer.id === "season" ? 3 : 1;
@@ -154,7 +154,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
           standings
         }
       },
-      `🎟️ Abonnement activé : ${offer.label} (-${formatMoney(offer.price)})`
+      `🎟️ Abonnement activé : ${offer.label} (-${formatMoney(offer.price, lang)})`
     );
     notify(`Pass ESEA activé : ${offer.duration} !`);
   };
@@ -438,8 +438,8 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                   onClick={() => subscribePass(offer)}
                 >
                   {isSelected
-                    ? `${pickLang(lang, { fr: "Prolonger", en: "Extend", es: "Extender", pt: "Estender", ru: "Продлить", de: "Verlängern" })} (+${offer.duration} — ${formatMoney(offer.price)})`
-                    : `${pickLang(lang, { fr: "Activer", en: "Activate", es: "Activar", pt: "Ativar", ru: "Активировать", de: "Aktivieren" })} (${formatMoney(offer.price)})`}
+                    ? `${pickLang(lang, { fr: "Prolonger", en: "Extend", es: "Extender", pt: "Estender", ru: "Продлить", de: "Verlängern" })} (+${offer.duration} — ${formatMoney(offer.price, lang)})`
+                    : `${pickLang(lang, { fr: "Activer", en: "Activate", es: "Activar", pt: "Ativar", ru: "Активировать", de: "Aktivieren" })} (${formatMoney(offer.price, lang)})`}
                 </button>
               </div>
             );
@@ -515,7 +515,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                       : playoffs?.stage === "final"
                         ? `${pickLang(lang, { fr: "Finale Division", en: "Division Final", es: "Final División", pt: "Final Divisão", ru: "Финал дивизиона", de: "Divisionsfinale" })} vs ${playoffs.finalOpponent.flag} ${playoffs.finalOpponent.name} (SF ${playoffs.semiScore ?? ""})`
                         : playoffs?.stage === "champion"
-                          ? `🥇 ${pickLang(lang, { fr: "CHAMPION !", en: "CHAMPION!", es: "¡CAMPEÓN!", pt: "CAMPEÃO!", ru: "ЧЕМПИОН!", de: "CHAMPION!" })} (${playoffs.finalScore ?? ""}) • +${formatMoney(playoffs.championReward ?? 0)}`
+                          ? `🥇 ${pickLang(lang, { fr: "CHAMPION !", en: "CHAMPION!", es: "¡CAMPEÓN!", pt: "CAMPEÃO!", ru: "ЧЕМПИОН!", de: "CHAMPION!" })} (${playoffs.finalScore ?? ""}) • +${formatMoney(playoffs.championReward ?? 0, lang)}`
                           : playoffs?.stage === "eliminated"
                             ? `❌ ${pickLang(lang, { fr: "Éliminé des Playoffs", en: "Eliminated from Playoffs", es: "Eliminado", pt: "Eliminado", ru: "Вылетел", de: "Ausgeschieden" })}`
                             : `${pickLang(lang, { fr: "Titres Division :", en: "Division Titles:", es: "Títulos:", pt: "Títulos:", ru: "Титулы:", de: "Titel:" })} ${divisionTrophies.length}`}
@@ -575,7 +575,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                             competition: "esea_playoff" as const
                           };
                           const msg = res.champion
-                            ? `🏆 CHAMPION ESEA S${seasonNumber} (${score}) ! +${formatMoney(res.reward)}${res.promoted ? " • PROMOTION !" : ""}`
+                            ? `🏆 CHAMPION ESEA S${seasonNumber} (${score}) ! +${formatMoney(res.reward, lang)}${res.promoted ? " • PROMOTION !" : ""}`
                             : won
                               ? `✅ Victoire Demi-Finale ESEA (${score}) — en Finale !`
                               : `❌ Défaite Playoffs ESEA (${score}).`;

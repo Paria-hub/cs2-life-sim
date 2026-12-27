@@ -102,10 +102,10 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         }
       },
       won
-        ? `🏆 ${opp.lanName} (amateurs) : Victoire vs ${opp.name} (+${formatMoney(prize)}, +180 fans) !`
+        ? `🏆 ${opp.lanName} (amateurs) : Victoire vs ${opp.name} (+${formatMoney(prize, lang)}, +180 fans) !`
         : `🎮 ${opp.lanName} (amateurs) : Défaite serrée contre ${opp.name} (+40 fans).`
     );
-    notify(won ? `Victoire à la ${opp.lanName} (+${formatMoney(prize)}) !` : `Défaite à la ${opp.lanName}.`);
+    notify(won ? `Victoire à la ${opp.lanName} (+${formatMoney(prize, lang)}) !` : `Défaite à la ${opp.lanName}.`);
   };
 
   const handleHireCoach = () => {
@@ -183,10 +183,10 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         }
       },
       won
-        ? `🏆 ESEA ${ownTeam.eseaDiv} : Victoire (+${formatMoney(playerCut)} perso, +${formatMoney(orgCut)} structure)${promoted ? ` — PROMOTION : ${promo.nextDiv}${promo.nextTier > 0 ? ` / Tier ${promo.nextTier}` : ""} !` : ""}`
+        ? `🏆 ESEA ${ownTeam.eseaDiv} : Victoire (+${formatMoney(playerCut, lang)} perso, +${formatMoney(orgCut, lang)} structure)${promoted ? ` — PROMOTION : ${promo.nextDiv}${promo.nextTier > 0 ? ` / Tier ${promo.nextTier}` : ""} !` : ""}`
         : `🎮 ESEA ${ownTeam.eseaDiv} : Défaite.`
     );
-    notify(promoted ? `PROMOTION : ESEA ${promo.nextDiv} !` : won ? `Victoire ESEA (+${formatMoney(playerCut)}) !` : "Défaite ESEA.");
+    notify(promoted ? `PROMOTION : ESEA ${promo.nextDiv} !` : won ? `Victoire ESEA (+${formatMoney(playerCut, lang)}) !` : "Défaite ESEA.");
   };
 
   return (
@@ -291,7 +291,7 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {ownTeam.coach && <span className="tag tag-ok">Coach : {ownTeam.coach.name}</span>}
-                {ownTeam.org && <span className="tag tag-gold">Trésorerie Org : {formatMoney(ownTeam.org.treasury)}</span>}
+                {ownTeam.org && <span className="tag tag-gold">Trésorerie Org : {formatMoney(ownTeam.org.treasury, lang)}</span>}
               </div>
             </div>
 
@@ -408,11 +408,11 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         energy: clamp(state.stats.energy + (fx.energy ?? 0)),
                         health: clamp(state.stats.health + (fx.health ?? 0))
                       }
-                    }, `🏥 Staff Pro : ${a.name} (-${formatMoney(a.price)}, -1 AP)`);
+                    }, `🏥 Staff Pro : ${a.name} (-${formatMoney(a.price, lang)}, -1 AP)`);
                     notify(`${a.name} effectué !`);
                   }}
                 >
-                  {!unlocked ? `🔒 Tier ${a.minTier}` : state.proStaffMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? tr(lang, "⏳ Utilisé ce mois") : `${pickLang(lang, { fr: "Utiliser", en: "Use", es: "Usar", pt: "Usar", ru: "Использовать", de: "Nutzen" })} (${formatMoney(a.price)})`}
+                  {!unlocked ? `🔒 Tier ${a.minTier}` : state.proStaffMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? tr(lang, "⏳ Utilisé ce mois") : `${pickLang(lang, { fr: "Utiliser", en: "Use", es: "Usar", pt: "Usar", ru: "Использовать", de: "Nutzen" })} (${formatMoney(a.price, lang)})`}
                 </button>
               </div>
             );

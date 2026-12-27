@@ -1573,6 +1573,78 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                   openingWon={me?.openingWon ?? 0}
                   openingLost={me?.openingLost ?? 0}
                   tacticalStats={tacticalStats}
+                  highlightLabel={
+                    highlights[0]
+                      ? (() => {
+                          const h = highlights[0];
+                          if (h.kind === "Eco Win") {
+                            const isForce = /Force-Buy/i.test(h.label);
+                            return pickLang(lang, isForce ? {
+                              fr: "💸 Force-Buy Win décisif",
+                              en: "💸 Clutch Force-Buy Win",
+                              es: "💸 Victoria decisiva en Force-Buy",
+                              pt: "💸 Vitória decisiva em Force-Buy",
+                              ru: "💸 Решающая победа на форс-бае",
+                              de: "💸 Entscheidender Force-Buy-Sieg"
+                            } : {
+                              fr: "💸 Eco Win héroïque (Deagle/P250)",
+                              en: "💸 Heroic Eco Win (Deagle/P250)",
+                              es: "💸 Eco Win heroica (Deagle/P250)",
+                              pt: "💸 Eco Win heroica (Deagle/P250)",
+                              ru: "💸 Героический эко-раунд (Deagle/P250)",
+                              de: "💸 Heldenhafter Eco-Sieg (Deagle/P250)"
+                            });
+                          }
+                          if (h.kind === "Clutch 1v3") {
+                            return pickLang(lang, {
+                              fr: "⚡ Clutch 1v3 sous haute pression",
+                              en: "⚡ High-pressure 1v3 Clutch",
+                              es: "⚡ Clutch 1v3 bajo presión",
+                              pt: "⚡ Clutch 1v3 sob pressão",
+                              ru: "⚡ Клатч 1v3 под давлением",
+                              de: "⚡ 1v3-Clutch unter Hochdruck"
+                            });
+                          }
+                          if (h.kind === "Clutch 1v4") {
+                            return pickLang(lang, {
+                              fr: "🔥 Clutch 1v4 monumental",
+                              en: "🔥 Monster 1v4 Clutch",
+                              es: "🔥 Clutch 1v4 monumental",
+                              pt: "🔥 Clutch 1v4 monumental",
+                              ru: "🔥 Невероятный клатч 1v4",
+                              de: "🔥 Überragender 1v4-Clutch"
+                            });
+                          }
+                          if (h.kind === "Ace") {
+                            return pickLang(lang, {
+                              fr: "💥 ACE (5K) dévastateur !",
+                              en: "💥 Devastating ACE (5K)!",
+                              es: "💥 ¡ACE (5K) devastador!",
+                              pt: "💥 ACE (5K) devastador!",
+                              ru: "💥 Сокрушительный ЭЙС (5K)!",
+                              de: "💥 Vernichtendes ACE (5K)!"
+                            });
+                          }
+                          return pickLang(lang, {
+                            fr: "🥷 Ninja Defuse dans la smoke !",
+                            en: "🥷 Ninja Defuse in the smoke!",
+                            es: "🥷 ¡Ninja Defuse en el humo!",
+                            pt: "🥷 Ninja Defuse na smoke!",
+                            ru: "🥷 Ниндзя-дефуз в дыму!",
+                            de: "🥷 Ninja-Defuse im Smoke!"
+                          });
+                        })()
+                      : me && me.kills >= 20
+                        ? pickLang(lang, {
+                            fr: `Top Fragger (${me.kills}K)`,
+                            en: `Top Fragger (${me.kills}K)`,
+                            es: `Top Fragger (${me.kills}K)`,
+                            pt: `Top Fragger (${me.kills}K)`,
+                            ru: `Топ-фрагер (${me.kills}K)`,
+                            de: `Top-Fragger (${me.kills}K)`
+                          })
+                        : undefined
+                  }
                   lang={lang}
                 />
               </>

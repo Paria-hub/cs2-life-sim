@@ -84,7 +84,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
               >
                 {owned
                   ? `✓ ${agName} (${ag.cutPct}% ${commLabel} · +${ag.negBonusPct}% ${pickLang(lang, { fr: "cont.", en: "sign", es: "cont.", pt: "cont.", ru: "контр.", de: "Vertr." })} / +${pk.salaryBonusPct}% ${negLabel})`
-                  : `${agName} (${ag.cutPct}% ${commLabel} · +${ag.negBonusPct}% ${pickLang(lang, { fr: "cont.", en: "sign", es: "cont.", pt: "cont.", ru: "контр.", de: "Vertr." })} / +${pk.salaryBonusPct}% ${negLabel} · ${formatMoney(ag.signCost)}, ${ag.minElo}+ Elo)`}
+                  : `${agName} (${ag.cutPct}% ${commLabel} · +${ag.negBonusPct}% ${pickLang(lang, { fr: "cont.", en: "sign", es: "cont.", pt: "cont.", ru: "контр.", de: "Vertr." })} / +${pk.salaryBonusPct}% ${negLabel} · ${formatMoney(ag.signCost, lang)}, ${ag.minElo}+ Elo)`}
               </button>
             );
           })}
@@ -102,7 +102,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
             <div className="schedule-box" style={{ marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12 }}>
               <span>
                 🎯 {pickLang(lang, { fr: "Objectif annuel agent :", en: "Agent annual goal:", es: "Meta anual agente:", pt: "Meta anual agente:", ru: "Цель агента:", de: "Agent-Jahresziel:" })}{" "}
-                <strong>{goalText}</strong> (+{formatMoney(agGoal.bonusCash)} / -3% {pickLang(lang, { fr: "comm.", en: "cut", es: "com.", pt: "com.", ru: "ком.", de: "Prov." })})
+                <strong>{goalText}</strong> (+{formatMoney(agGoal.bonusCash, lang)} / -3% {pickLang(lang, { fr: "comm.", en: "cut", es: "com.", pt: "com.", ru: "ком.", de: "Prov." })})
               </span>
               {agGoal.claimed ? (
                 <span className="tag tag-ok">✓ {pickLang(lang, { fr: "Validé", en: "Claimed", es: "Cobrado", pt: "Resgatado", ru: "Получено", de: "Eingelöst" })}</span>
@@ -127,7 +127,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
               <div key={sp.id} className="schedule-box" style={{ marginBottom: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
                   <strong>{sp.name}</strong>
-                  <span className={`tag ${sp.isRisky ? "tag-ko" : "tag-ok"}`}>{formatMoney(sp.monthlyCash)}/m</span>
+                  <span className={`tag ${sp.isRisky ? "tag-ko" : "tag-ok"}`}>{formatMoney(sp.monthlyCash, lang)}/m</span>
                 </div>
                 <div className="muted" style={{ fontSize: "0.82rem", margin: "4px 0" }}>
                   Min {sp.minFans.toLocaleString()} fans • {sp.minStreams} {pickLang(lang, { fr: "stream(s)/mois", en: "stream(s)/mo", es: "stream(s)/mes", pt: "stream(s)/mês", ru: "стрим(ов)/мес", de: "Stream(s)/Mon." })} • {sp.months} {pickLang(lang, { fr: "mois", en: "mo", es: "meses", pt: "meses", ru: "мес.", de: "Mon." })}
@@ -138,7 +138,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
                   onClick={() => {
                     const res = signBrandSponsor(state, sp.id);
                     if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht möglich" })); return; }
-                    onUpdate(res.next, `💼 ${pickLang(lang, { fr: "Sponsor signé", en: "Sponsor signed", es: "Patrocinio firmado", pt: "Patrocínio assinado", ru: "Спонсор подписан", de: "Sponsor unterschrieben" })}: ${sp.name} (${formatMoney(sp.monthlyCash)}/m).`);
+                    onUpdate(res.next, `💼 ${pickLang(lang, { fr: "Sponsor signé", en: "Sponsor signed", es: "Patrocinio firmado", pt: "Patrocínio assinado", ru: "Спонсор подписан", de: "Sponsor unterschrieben" })}: ${sp.name} (${formatMoney(sp.monthlyCash, lang)}/m).`);
                     notify(`${sp.name}!`);
                   }}
                 >
@@ -157,7 +157,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
               {(state.majorStickers ?? []).slice(0, 6).map((st, idx) => (
                 <span key={`${st.year}-${idx}`} className="tag tag-gold">
-                  {st.rarity} • {st.majorName} ({st.team}) — {formatMoney(st.passiveIncome)}/m ({st.monthsLeft}m)
+                  {st.rarity} • {st.majorName} ({st.team}) — {formatMoney(st.passiveIncome, lang)}/m ({st.monthsLeft}m)
                 </span>
               ))}
             </div>
@@ -171,7 +171,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
             <div>
               <strong>📩 {pickLang(lang, { fr: "Offre Entrante", en: "Incoming Offer", es: "Oferta Entrante", pt: "Oferta Recebida", ru: "Входящее предложение", de: "Eingehendes Angebot" })}: {state.incomingOffer.country} {state.incomingOffer.teamName} (Tier {state.incomingOffer.tier})</strong>
               <div className="muted" style={{ fontSize: 12 }}>
-                {formatMoney(state.incomingOffer.salary)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес.", de: "Mon." })} • {state.incomingOffer.months} {pickLang(lang, { fr: "mois", en: "mo", es: "meses", pt: "meses", ru: "мес.", de: "Mon." })}
+                {formatMoney(state.incomingOffer.salary, lang)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес.", de: "Mon." })} • {state.incomingOffer.months} {pickLang(lang, { fr: "mois", en: "mo", es: "meses", pt: "meses", ru: "мес.", de: "Mon." })}
               </div>
             </div>
             <div style={{ display: "flex", gap: 6 }}>

@@ -365,8 +365,8 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ...state,
       money: Math.round((state.money - c.price) * 100) / 100,
       skins: [item, ...state.skins]
-    }, `🎁 ${c.name} → ${item.name} (${formatMoney(item.value)})`);
-    notify(`${item.name} (${formatMoney(item.value)}) !`);
+    }, `🎁 ${c.name} → ${item.name} (${formatMoney(item.value, lang)})`);
+    notify(`${item.name} (${formatMoney(item.value, lang)}) !`);
   };
 
   const openSouvenir = (pkg: SouvenirPackageDef) => {
@@ -394,8 +394,8 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ...state,
       money: Math.round((state.money - pkg.price) * 100) / 100,
       skins: [item, ...state.skins]
-    }, `🏆 ${pkg.name} → ${item.name} (${formatMoney(item.value)})`);
-    notify(`${item.name} (${formatMoney(item.value)}) !`);
+    }, `🏆 ${pkg.name} → ${item.name} (${formatMoney(item.value, lang)})`);
+    notify(`${item.name} (${formatMoney(item.value, lang)}) !`);
   };
 
   const getTradeUpCandidate = (): Exclude<Rarity, "gold"> | null => {
@@ -464,7 +464,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ...state,
       skins: nextSkins,
       equippedLoadout: nextLoadout
-    }, `🔁 Trade-Up (10 ${tradeUpRarity} → ${upgradedRarity}) : ${item.name} (${formatMoney(item.value)})`);
+    }, `🔁 Trade-Up (10 ${tradeUpRarity} → ${upgradedRarity}) : ${item.name} (${formatMoney(item.value, lang)})`);
     notify(`Trade-Up réussi : ${item.name} (${upgradedRarity.toUpperCase()}) !`);
   };
 
@@ -507,7 +507,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             const pf = computeSkinPortfolioValue(state);
             return (
               <div className="muted" style={{ fontSize: 11.5 }}>
-                Portfolio : <strong>{formatMoney(pf.totalValue)}</strong> ({pf.count} skins, {pf.goldCount} Gold)
+                Portfolio : <strong>{formatMoney(pf.totalValue, lang)}</strong> ({pf.count} skins, {pf.goldCount} Gold)
               </div>
             );
           })()}
@@ -529,7 +529,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <strong>{pkg.name}</strong>
                 <div className="muted">{pkg.desc}</div>
                 <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={state.money < pkg.price} onClick={() => openSouvenir(pkg)}>
-                  {tr(lang, "Ouvrir")} ({formatMoney(pkg.price)})
+                  {tr(lang, "Ouvrir")} ({formatMoney(pkg.price, lang)})
                 </button>
               </div>
             ))}
@@ -551,7 +551,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <strong>{c.name}</strong>
               <div className="muted">{pickLang(lang, { fr: "Or", en: "Gold", es: "Oro", pt: "Ouro", ru: "Золото", de: "Gold" })} {c.goldChance}% • {pickLang(lang, { fr: "Rouge", en: "Red", es: "Rojo", pt: "Vermelho", ru: "Красное", de: "Rot" })} {c.redChance}% • {pickLang(lang, { fr: "Violet", en: "Purple", es: "Morado", pt: "Roxo", ru: "Фиол.", de: "Lila" })} {c.purpleChance}%</div>
               <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} disabled={state.money < c.price} onClick={() => openCase(c)}>
-                {tr(lang, "Ouvrir")} ({formatMoney(c.price)})
+                {tr(lang, "Ouvrir")} ({formatMoney(c.price, lang)})
               </button>
             </div>
           ))}
@@ -605,7 +605,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
           {playerAutographs.length > 0 && (
             <span className="tag tag-gold">
-              Valeur totale : {formatMoney(playerAutographs.reduce((acc, a) => acc + a.value, 0))}
+              Valeur totale : {formatMoney(playerAutographs.reduce((acc, a) => acc + a.value, 0), lang)}
             </span>
           )}
         </div>
@@ -632,7 +632,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       {auto.rarity}
                     </span>
                     <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>
-                      {formatMoney(auto.value)}
+                      {formatMoney(auto.value, lang)}
                     </span>
                   </div>
                 </div>
@@ -697,7 +697,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
         <strong>
-          {pickLang(lang, { fr: "Inventaire", en: "Inventory", es: "Inventario", pt: "Inventário", ru: "Инвентарь", de: "Inventar" })} ({state.skins.length} skins • {formatMoney(totalInv)}) • {pickLang(lang, { fr: "Marché Steam", en: "Steam Market", es: "Mercado Steam", pt: "Mercado Steam", ru: "Рынок Steam", de: "Steam-Markt" })} :{" "}
+          {pickLang(lang, { fr: "Inventaire", en: "Inventory", es: "Inventario", pt: "Inventário", ru: "Инвентарь", de: "Inventar" })} ({state.skins.length} skins • {formatMoney(totalInv, lang)}) • {pickLang(lang, { fr: "Marché Steam", en: "Steam Market", es: "Mercado Steam", pt: "Mercado Steam", ru: "Рынок Steam", de: "Steam-Markt" })} :{" "}
           <span className={(state.skinMarketIndex ?? 1) >= 1 ? "tag tag-ok" : "tag tag-ko"}>
             {(state.skinMarketIndex ?? 1) >= 1 ? "📈" : "📉"} {Math.round((state.skinMarketIndex ?? 1) * 100)}%
           </span>
@@ -714,7 +714,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify(`${res.sticker.team} (${res.sticker.rarity}) !`);
             }}
           >
-            🏷️ {pickLang(lang, { fr: "Capsule Sticker", en: "Sticker Capsule", es: "Cápsula Sticker", pt: "Cápsula Sticker", ru: "Капсула стикера", de: "Sticker-Kapsel" })} ({formatMoney(2)})
+            🏷️ {pickLang(lang, { fr: "Capsule Sticker", en: "Sticker Capsule", es: "Cápsula Sticker", pt: "Cápsula Sticker", ru: "Капсула стикера", de: "Sticker-Kapsel" })} ({formatMoney(2, lang)})
           </button>
           {(state.teamStickersOwned ?? []).length > 0 && state.skins.length > 0 && (() => {
             const st = state.teamStickersOwned![0]!;
@@ -807,8 +807,8 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               })}
             </div>
             <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-              <span className="tag tag-gold" style={{ fontSize: 11 }} title={`${bestSkin.name} (${formatMoney(bestMarketVal)})`}>
-                💎 {bestLabel} ({formatMoney(bestMarketVal)})
+              <span className="tag tag-gold" style={{ fontSize: 11 }} title={`${bestSkin.name} (${formatMoney(bestMarketVal, lang)})`}>
+                💎 {bestLabel} ({formatMoney(bestMarketVal, lang)})
               </span>
               <button
                 type="button"
@@ -869,7 +869,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   >
                     {confirmSellId === s.id
                       ? pickLang(lang, { fr: "⚠️ Confirmer ?", en: "⚠️ Confirm?", es: "⚠️ ¿Confirmar?", pt: "⚠️ Confirmar?", ru: "⚠️ Точно?", de: "⚠️ Sicher?" })
-                      : `${pickLang(lang, { fr: "Vendre", en: "Sell", es: "Vender", pt: "Vender", ru: "Продать", de: "Verkaufen" })} ${formatMoney(getSkinMarketSellPrice(s.value, state.skinMarketIndex ?? 1.0))}`}
+                      : `${pickLang(lang, { fr: "Vendre", en: "Sell", es: "Vender", pt: "Vender", ru: "Продать", de: "Verkaufen" })} ${formatMoney(getSkinMarketSellPrice(s.value, state.skinMarketIndex ?? 1.0), lang)}`}
                   </button>
                 </div>
               </div>

@@ -51,7 +51,7 @@ export function DarkMarketTab({ state, onUpdate, onBanned, notify, lang = "fr" }
                   notify(bannedNow ? "🚨 Ban AC immédiat (100% suspicion) !" : `Suspicion : ${nextSusp}%`);
                 }}
               >
-                {owned ? tr(lang, "Possédé") : `${tr(lang, "Acheter")} (${formatMoney(item.price)})`}
+                {owned ? tr(lang, "Possédé") : `${tr(lang, "Acheter")} (${formatMoney(item.price, lang)})`}
               </button>
             </div>
           );

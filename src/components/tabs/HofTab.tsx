@@ -138,7 +138,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   });
 
   const shareCareer = async () => {
-    const txt = `🏆 CS2 Life Sim — ${state.name} (${state.year})\nLegacy: ${legacyScore} pts | Rating: ${rating.toFixed(2)} | Elo: ${state.elo} | Majors: ${state.majorsWon} | MVPs: ${state.mvps} | ${pickLang(lang, { fr: "Gains", en: "Earnings", es: "Ganancias", pt: "Ganhos", ru: "Заработано", de: "Einnahmen" })}: ${formatMoney(state.totalEarned)}`;
+    const txt = `🏆 CS2 Life Sim — ${state.name} (${state.year})\nLegacy: ${legacyScore} pts | Rating: ${rating.toFixed(2)} | Elo: ${state.elo} | Majors: ${state.majorsWon} | MVPs: ${state.mvps} | ${pickLang(lang, { fr: "Gains", en: "Earnings", es: "Ganancias", pt: "Ganhos", ru: "Заработано", de: "Einnahmen" })}: ${formatMoney(state.totalEarned, lang)}`;
     try {
       await navigator.clipboard.writeText(txt);
       setRetiredMsg(pickLang(lang, {
@@ -500,7 +500,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         <div className="row"><span>Majors</span><strong>{state.majorsWon}</strong></div>
         <div className="row"><span>MVPs</span><strong>{state.mvps}</strong></div>
         <div className="row"><span>Elo</span><strong>{state.elo}</strong></div>
-        <div className="row"><span>{pickLang(lang, { fr: "Gains totaux", en: "Total Earned", es: "Ganancias", pt: "Ganhos totais", ru: "Заработано", de: "Gesamtverdienst" })}</span><strong>{formatMoney(state.totalEarned)}</strong></div>
+        <div className="row"><span>{pickLang(lang, { fr: "Gains totaux", en: "Total Earned", es: "Ganancias", pt: "Ganhos totais", ru: "Заработано", de: "Gesamtverdienst" })}</span><strong>{formatMoney(state.totalEarned, lang)}</strong></div>
       </div>
 
       <div style={{ marginBottom: 14 }}>
@@ -678,32 +678,32 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12 }}>
               <span className="tag" style={{ fontFamily: "var(--mono)" }}>
-                {pickLang(lang, { fr: "Salaire actuel", en: "Current salary", es: "Salario actual", pt: "Salário atual", ru: "Текущая ЗП", de: "Akt. Gehalt" })}: {formatMoney(econ.currentSalary)}
+                {pickLang(lang, { fr: "Salaire actuel", en: "Current salary", es: "Salario actual", pt: "Salário atual", ru: "Текущая ЗП", de: "Akt. Gehalt" })}: {formatMoney(econ.currentSalary, lang)}
               </span>
               {econ.careerPeakSalary > econ.currentSalary && (
                 <span className="tag" style={{ fontFamily: "var(--mono)" }}>
-                  {pickLang(lang, { fr: "Record salarial", en: "Peak salary", es: "Récord salarial", pt: "Recorde salarial", ru: "Пик ЗП", de: "Rekordgehalt" })}: {formatMoney(econ.careerPeakSalary)}
+                  {pickLang(lang, { fr: "Record salarial", en: "Peak salary", es: "Récord salarial", pt: "Recorde salarial", ru: "Пик ЗП", de: "Rekordgehalt" })}: {formatMoney(econ.careerPeakSalary, lang)}
                 </span>
               )}
               {econ.biggestBuyoutPaid > 0 && (
                 <span className="tag tag-gold" style={{ fontFamily: "var(--mono)" }}>
-                  {pickLang(lang, { fr: "Plus gros buyout", en: "Biggest buyout", es: "Mayor buyout", pt: "Maior buyout", ru: "Макс. выкуп", de: "Größter Buyout" })}: {formatMoney(econ.biggestBuyoutPaid)}
+                  {pickLang(lang, { fr: "Plus gros buyout", en: "Biggest buyout", es: "Mayor buyout", pt: "Maior buyout", ru: "Макс. выкуп", de: "Größter Buyout" })}: {formatMoney(econ.biggestBuyoutPaid, lang)}
                 </span>
               )}
               <span className="tag" style={{ fontFamily: "var(--mono)" }}>
                 {pickLang(lang, { fr: "Moves mercato", en: "Market moves", es: "Movimientos", pt: "Movimentos", ru: "Сделки", de: "Transfers" })}: {econ.movesCount}
               </span>
               <span className={`tag ${econ.netMercatoBalance >= 0 ? "tag-ok" : "tag-ko"}`} style={{ fontFamily: "var(--mono)" }}>
-                {pickLang(lang, { fr: "Balance", en: "Balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" })}: {econ.netMercatoBalance >= 0 ? `+${formatMoney(econ.netMercatoBalance)}` : formatMoney(econ.netMercatoBalance)}
+                {pickLang(lang, { fr: "Balance", en: "Balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" })}: {econ.netMercatoBalance >= 0 ? `+${formatMoney(econ.netMercatoBalance, lang)}` : formatMoney(econ.netMercatoBalance, lang)}
               </span>
               {econ.totalOrgPrizeMoney > 0 && (
                 <span className="tag tag-ok" style={{ fontFamily: "var(--mono)" }}>
-                  {pickLang(lang, { fr: "Dotations org", en: "Org prizes", es: "Premios club", pt: "Prêmios org", ru: "Призовые клуба", de: "Vereins-Preisgeld" })}: +{formatMoney(econ.totalOrgPrizeMoney)}
+                  {pickLang(lang, { fr: "Dotations org", en: "Org prizes", es: "Premios club", pt: "Prêmios org", ru: "Призовые клуба", de: "Vereins-Preisgeld" })}: +{formatMoney(econ.totalOrgPrizeMoney, lang)}
                 </span>
               )}
               {econ.sellOnEarnedTotal > 0 && (
                 <span className="tag tag-ok" style={{ fontFamily: "var(--mono)" }}>
-                  {pickLang(lang, { fr: "Sell-on encaissés", en: "Sell-on earned", es: "Sell-on cobrado", pt: "Sell-on ganho", ru: "Доход sell-on", de: "Sell-on Erlös" })}: +{formatMoney(econ.sellOnEarnedTotal)}
+                  {pickLang(lang, { fr: "Sell-on encaissés", en: "Sell-on earned", es: "Sell-on cobrado", pt: "Sell-on ganho", ru: "Доход sell-on", de: "Sell-on Erlös" })}: +{formatMoney(econ.sellOnEarnedTotal, lang)}
                 </span>
               )}
               {econ.deadlineDealsCount > 0 && (
@@ -750,14 +750,14 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         const balDiff = safeMyBal - comparedJson.netMercatoBalance;
         const gDiff = myEcon.captainGoalsCompleted - comparedJson.captainGoalsCompleted;
         const fmtIntDelta = (d: number) => `${d >= 0 ? "+" : ""}${d}`;
-        const fmtMoneyDelta = (d: number) => `${d >= 0 ? "+" : ""}${formatMoney(d)}`;
+        const fmtMoneyDelta = (d: number) => `${d >= 0 ? "+" : ""}${formatMoney(d, lang)}`;
         const rows: Array<{ label: string; mine: string; other: string; diff: number; deltaStr: string }> = [
           { label: "Elo", mine: String(safeElo), other: String(comparedJson.elo), diff: eloDiff, deltaStr: fmtIntDelta(eloDiff) },
           { label: pickLang(lang, { fr: "Rating", en: "Rating", es: "Rating", pt: "Rating", ru: "Рейтинг", de: "Rating" }), mine: rating.toFixed(2), other: comparedJson.rating.toFixed(2), diff: rDiff, deltaStr: `${rDiff >= 0 ? "+" : ""}${rDiff.toFixed(2)}` },
           { label: "Majors", mine: String(safeMajors), other: String(comparedJson.majorsWon), diff: mDiff, deltaStr: fmtIntDelta(mDiff) },
-          { label: pickLang(lang, { fr: "Pic Salaire", en: "Peak salary", es: "Récord sal.", pt: "Pico sal.", ru: "Пик ЗП", de: "Rekordgehalt" }), mine: formatMoney(safeMyPeak), other: formatMoney(comparedJson.careerPeakSalary), diff: pDiff, deltaStr: fmtMoneyDelta(pDiff) },
-          { label: pickLang(lang, { fr: "Plus gros buyout", en: "Biggest buyout", es: "Mayor buyout", pt: "Maior buyout", ru: "Макс. выкуп", de: "Größter Buyout" }), mine: formatMoney(safeMyBuyout), other: formatMoney(comparedJson.biggestBuyoutPaid), diff: bDiff, deltaStr: fmtMoneyDelta(bDiff) },
-          { label: pickLang(lang, { fr: "Balance Mercato", en: "Market balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" }), mine: formatMoney(safeMyBal), other: formatMoney(comparedJson.netMercatoBalance), diff: balDiff, deltaStr: fmtMoneyDelta(balDiff) },
+          { label: pickLang(lang, { fr: "Pic Salaire", en: "Peak salary", es: "Récord sal.", pt: "Pico sal.", ru: "Пик ЗП", de: "Rekordgehalt" }), mine: formatMoney(safeMyPeak, lang), other: formatMoney(comparedJson.careerPeakSalary, lang), diff: pDiff, deltaStr: fmtMoneyDelta(pDiff) },
+          { label: pickLang(lang, { fr: "Plus gros buyout", en: "Biggest buyout", es: "Mayor buyout", pt: "Maior buyout", ru: "Макс. выкуп", de: "Größter Buyout" }), mine: formatMoney(safeMyBuyout, lang), other: formatMoney(comparedJson.biggestBuyoutPaid, lang), diff: bDiff, deltaStr: fmtMoneyDelta(bDiff) },
+          { label: pickLang(lang, { fr: "Balance Mercato", en: "Market balance", es: "Balance", pt: "Balanço", ru: "Баланс", de: "Bilanz" }), mine: formatMoney(safeMyBal, lang), other: formatMoney(comparedJson.netMercatoBalance, lang), diff: balDiff, deltaStr: fmtMoneyDelta(balDiff) },
           { label: pickLang(lang, { fr: "Obj. Capitaine", en: "Captain goals", es: "Obj. Capitán", pt: "Obj. Capitão", ru: "Цели кап.", de: "Kapitänsziele" }), mine: String(myEcon.captainGoalsCompleted), other: String(comparedJson.captainGoalsCompleted), diff: gDiff, deltaStr: fmtIntDelta(gDiff) }
         ];
         const myWins = rows.filter((r) => r.diff > 0).length;
@@ -1130,7 +1130,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, fontSize: 12 }}>
           <span className="tag">🎯 Best Rating: {(state.careerRecords?.bestMatchRating ?? 0).toFixed(2)}</span>
           <span className="tag">🔥 Best Streak: {state.careerRecords?.bestWinStreak ?? 0}</span>
-          <span className="tag">💰 Biggest Prize: {formatMoney(state.careerRecords?.biggestPrize ?? 0)}</span>
+          <span className="tag">💰 Biggest Prize: {formatMoney(state.careerRecords?.biggestPrize ?? 0, lang)}</span>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {PRESTIGE_PERKS.map((pk) => {

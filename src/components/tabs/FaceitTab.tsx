@@ -644,7 +644,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
               onUpdate(
                 res.next,
                 res.won
-                  ? `⚡ Victoire FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash)})`
+                  ? `⚡ Victoire FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`
                   : `⚡ Défaite FPL/Rank S (${res.pointsDelta} pts)`
               );
               notify(res.won ? `🏆 Win FPL ! +${res.pointsDelta} pts` : `Défaite FPL (${res.pointsDelta} pts)`);

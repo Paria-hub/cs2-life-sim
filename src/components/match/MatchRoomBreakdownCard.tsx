@@ -1,3 +1,4 @@
+import { Award } from "lucide-react";
 import type { TacticalCallStats } from "../../engine/historyFilterEngine";
 import { pickLang } from "../../i18n/uiText";
 import type { LangCode } from "../../types/game";
@@ -8,6 +9,7 @@ interface Props {
   openingWon: number;
   openingLost: number;
   tacticalStats: TacticalCallStats;
+  highlightLabel?: string;
   lang: LangCode;
 }
 
@@ -27,6 +29,7 @@ export function MatchRoomBreakdownCard({
   openingWon,
   openingLost,
   tacticalStats,
+  highlightLabel,
   lang
 }: Props) {
   const safeCt = Number.isFinite(ctRating) ? Math.max(0, ctRating) : 1.0;
@@ -87,15 +90,23 @@ export function MatchRoomBreakdownCard({
         de: "Match-Analyse"
       })}
     >
-      <div style={{ fontSize: 10.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--accent)" }}>
-        {pickLang(lang, {
-          fr: "Breakdown Post-Match",
-          en: "Post-Match Breakdown",
-          es: "Desglose Postpartido",
-          pt: "Análise Pós-Jogo",
-          ru: "Разбор после матча",
-          de: "Post-Match-Analyse"
-        })}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+        <div style={{ fontSize: 10.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--accent)" }}>
+          {pickLang(lang, {
+            fr: "Breakdown Post-Match",
+            en: "Post-Match Breakdown",
+            es: "Desglose Postpartido",
+            pt: "Análise Pós-Jogo",
+            ru: "Разбор после матча",
+            de: "Post-Match-Analyse"
+          })}
+        </div>
+        {highlightLabel && (
+          <span className="tag tag-gold" style={{ fontSize: 10, display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <Award size={11} aria-hidden="true" />
+            {highlightLabel}
+          </span>
+        )}
       </div>
       {rows.map((r) => (
         <div key={r.label} style={{ display: "grid", gridTemplateColumns: "minmax(96px, 128px) 1fr auto", alignItems: "center", gap: 8, fontSize: 11 }}>

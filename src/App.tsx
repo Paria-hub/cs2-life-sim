@@ -994,7 +994,7 @@ export function App() {
         <div className="topbar-actions">
           <span className="pill">{state.day} {t.months[state.month]} {state.year}</span>
           <span className="pill" style={{ color: "var(--ct)" }}>LVL {getFaceitLvl(state.elo)} • {state.elo} Elo</span>
-          <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
+          <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money, lang)}</span>
           <button
             className={`btn btn-sm ${state.ap === 0 && (state.workedToday >= 1 || state.contract) ? "btn-primary btn-ready" : ""}`}
             disabled={state.ap > 0 || (state.workedToday < 1 && !state.contract)}

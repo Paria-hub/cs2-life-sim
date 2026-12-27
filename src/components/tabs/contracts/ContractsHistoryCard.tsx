@@ -79,7 +79,7 @@ export function ContractsHistoryCard({ history, lang }: Props) {
             })}
           >
             {pickLang(lang, { fr: "Net", en: "Net", es: "Neto", pt: "Líq.", ru: "Итого", de: "Netto" })}:{" "}
-            {filteredNet > 0 ? `+${formatMoney(filteredNet)}` : formatMoney(filteredNet)}
+            {filteredNet > 0 ? `+${formatMoney(filteredNet, lang)}` : formatMoney(filteredNet, lang)}
           </span>
         </div>
         <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>

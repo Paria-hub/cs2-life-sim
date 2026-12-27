@@ -477,7 +477,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       return;
     }
     if (betStake > maxBetStake || state.money < betStake) {
-      notify(`Mise invalide (max autorisé selon bankroll : ${formatMoney(maxBetStake)}).`);
+      notify(`Mise invalide (max autorisé selon bankroll : ${formatMoney(maxBetStake, lang)}).`);
       return;
     }
     const tA = teamByName.get(fixture.teamA);
@@ -530,8 +530,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     setFixtureSeq((s) => s + 1);
 
     const logMsg = won
-      ? `🎰 Pari gagné (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : +${formatMoney(profit)}`
-      : `🎰 Pari perdu (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : -${formatMoney(betStake)}`;
+      ? `🎰 Pari gagné (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : +${formatMoney(profit, lang)}`
+      : `🎰 Pari perdu (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : -${formatMoney(betStake, lang)}`;
 
     const nextWorld = applyMatchResultToWorld(liveWorld, tA.name, tB.name, winner, "lan");
     onUpdate(
@@ -545,7 +545,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       },
       logMsg
     );
-    notify(won ? `✅ Pari gagné ! ${tA.short} ${scoreStr} ${tB.short} (+${formatMoney(profit)})` : `❌ Pari perdu : ${tA.short} ${scoreStr} ${tB.short} (-${formatMoney(betStake)})`);
+    notify(won ? `✅ Pari gagné ! ${tA.short} ${scoreStr} ${tB.short} (+${formatMoney(profit, lang)})` : `❌ Pari perdu : ${tA.short} ${scoreStr} ${tB.short} (-${formatMoney(betStake, lang)})`);
   };
 
   return (
@@ -561,7 +561,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           <div className="muted">{pickLang(lang, { fr: "Cliquez sur une équipe ou un joueur pour ouvrir la fiche détaillée.", en: "Click any team or player to open their detailed profile.", es: "Haz clic en un equipo o jugador para abrir su ficha.", pt: "Clica numa equipa ou jogador para abrir a ficha.", ru: "Нажми на команду или игрока, чтобы открыть профиль.", de: "Klicke auf ein Team oder einen Spieler für Details." })}</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <span className="pill">💰 {formatMoney(state.money)}</span>
+          <span className="pill">💰 {formatMoney(state.money, lang)}</span>
           {nextMajorEvent && (
             <button
               type="button"
@@ -1038,7 +1038,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     className={`btn btn-sm ${betStake === st ? "btn-primary" : ""}`}
                     style={{ padding: "2px 7px", fontSize: 11 }}
                     onClick={() => setBetStake(st)}
-                    title={st > maxBetStake ? `Plafond bankroll : ${formatMoney(maxBetStake)}` : `Miser ${st} $`}
+                    title={st > maxBetStake ? `Plafond bankroll : ${formatMoney(maxBetStake, lang)}` : `Miser ${st} $`}
                   >
                     {st} $
                   </button>
@@ -1099,7 +1099,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 5 }}>
                 {resolvedBets.slice(0, 6).map((b) => (
                   <span key={b.id} className={`tag ${b.won ? "tag-ok" : "tag-ko"}`} style={{ fontSize: 10.5 }}>
-                    {b.pick} ({b.score}) x{b.odds.toFixed(2)} {b.won ? `+${formatMoney(b.delta)}` : formatMoney(b.delta)}
+                    {b.pick} ({b.score}) x{b.odds.toFixed(2)} {b.won ? `+${formatMoney(b.delta, lang)}` : formatMoney(b.delta, lang)}
                   </span>
                 ))}
               </div>
@@ -1255,7 +1255,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     })()}
                   </span>
                   <span style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--green)" }}>
-                    {formatMoney(p.marketValue)}
+                    {formatMoney(p.marketValue, lang)}
                   </span>
                 </div>
               </div>
@@ -1487,7 +1487,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                         {(() => {
                           const sp = splitStars(rp.stars);
                           return (<><span style={{ color: "var(--gold)" }}>{sp.filled}</span><span style={{ color: "rgba(148,163,184,0.52)" }}>{sp.empty}</span></>);
-                        })()} • <span className="muted">{formatMoney(rp.marketValue)}</span>
+                        })()} • <span className="muted">{formatMoney(rp.marketValue, lang)}</span>
                       </div>
                     </div>
                   </div>
@@ -1562,17 +1562,17 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     {outLoans.map((l) => (
                       <div key={`out-${l.playerName}`} style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>
-                        📤 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft}m{l.buyOptionPrice ? ` • Option ${formatMoney(l.buyOptionPrice)}` : ""})
+                        📤 <strong>{l.playerName}</strong> → {l.toTeam} ({l.monthsLeft}m{l.buyOptionPrice ? ` • Option ${formatMoney(l.buyOptionPrice, lang)}` : ""})
                       </div>
                     ))}
                     {inLoans.map((l) => (
                       <div key={`in-${l.playerName}`} style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>
-                        📥 <strong>{l.playerName}</strong> ← {l.fromTeam} ({l.monthsLeft}m{l.buyOptionPrice ? ` • Option ${formatMoney(l.buyOptionPrice)}` : ""})
+                        📥 <strong>{l.playerName}</strong> ← {l.fromTeam} ({l.monthsLeft}m{l.buyOptionPrice ? ` • Option ${formatMoney(l.buyOptionPrice, lang)}` : ""})
                       </div>
                     ))}
                     {pendingOpt && (
                       <div style={{ fontSize: 11.5, color: "var(--gold)", overflowWrap: "anywhere" }}>
-                        💰 <strong>{pendingOpt.playerName}</strong> ({pendingOpt.fromTeam} → {pendingOpt.toTeam}, {formatMoney(pendingOpt.price)})
+                        💰 <strong>{pendingOpt.playerName}</strong> ({pendingOpt.fromTeam} → {pendingOpt.toTeam}, {formatMoney(pendingOpt.price, lang)})
                       </div>
                     )}
                   </div>
@@ -1671,7 +1671,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               <div style={{ textAlign: "right" }}>
                 <div className="muted" style={{ fontSize: 11 }}>Valeur marchande</div>
                 <div style={{ fontFamily: "var(--mono)", fontWeight: 900, fontSize: 16, color: "var(--green)" }}>
-                  {formatMoney(player.marketValue)}
+                  {formatMoney(player.marketValue, lang)}
                 </div>
               </div>
             </div>
@@ -1859,8 +1859,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               onClick={() => {
                 const res = resolveFantasyLeague(state);
                 if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, `🏅 HLTV Fantasy : ${res.score} pts (+${formatMoney(res.prize)})`);
-                notify(`Score Fantasy : ${res.score} pts (+${formatMoney(res.prize)}) !`);
+                onUpdate(res.next, `🏅 HLTV Fantasy : ${res.score} pts (+${formatMoney(res.prize, lang)})`);
+                notify(`Score Fantasy : ${res.score} pts (+${formatMoney(res.prize, lang)}) !`);
               }}
             >
               ▶ Simuler Score Fantasy
@@ -1922,8 +1922,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               onClick={() => {
                 const res = broadcastDeskMatch(state);
                 if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, `🎙️ Broadcast ${state.casterDesk?.role} (+${formatMoney(res.cash)}) !`);
-                notify(`+${formatMoney(res.cash)} (Desk ${state.casterDesk?.role}) !`);
+                onUpdate(res.next, `🎙️ Broadcast ${state.casterDesk?.role} (+${formatMoney(res.cash, lang)}) !`);
+                notify(`+${formatMoney(res.cash, lang)} (Desk ${state.casterDesk?.role}) !`);
               }}
             >
               🎙️ Commenter Match (-1 AP) ({state.casterDesk.monthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? state.casterDesk.broadcastsMonth : 0}/3)

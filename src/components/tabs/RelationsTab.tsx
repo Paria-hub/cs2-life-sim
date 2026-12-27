@@ -262,7 +262,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     ) : (
                       <>
                         <div className="muted" style={{ fontSize: 11.5 }}>
-                          {eraState.displayTeam} • {p.role} • {formatMoney(getMarketValueByStars(ps))} • {pickLang(lang, { fr: "Affinité", en: "Affinity", es: "Afinidad", pt: "Afinidade", ru: "Симпатия", de: "Bindung" })} : <strong>{affinities[p.id] ?? 0}</strong>
+                          {eraState.displayTeam} • {p.role} • {formatMoney(getMarketValueByStars(ps), lang)} • {pickLang(lang, { fr: "Affinité", en: "Affinity", es: "Afinidad", pt: "Afinidade", ru: "Симпатия", de: "Bindung" })} : <strong>{affinities[p.id] ?? 0}</strong>
                         </div>
                         <div className="muted" style={{ fontSize: 10.5 }}>
                           {pickLang(lang, { fr: "Rencontré via", en: "Met via", es: "Conocido en", pt: "Conhecido em", ru: "Знакомство:", de: "Getroffen via" })} {met.source.toUpperCase()} ({met.metAt})
@@ -472,7 +472,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         ? "✓ Perk"
                         : !mentorElig.ok
                           ? `🔒 ${pickLang(lang, { fr: "Verrouillé", en: "Locked", es: "Bloqueado", pt: "Bloqueado", ru: "Закрыто", de: "Gesperrt" })}`
-                          : `Session (${formatMoney(m.cost)}, -1 AP)`}
+                          : `Session (${formatMoney(m.cost, lang)}, -1 AP)`}
                     </button>
                   </div>
                 );
