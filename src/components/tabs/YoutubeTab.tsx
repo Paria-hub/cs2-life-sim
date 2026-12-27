@@ -307,7 +307,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
           <div>
             <h2>{tr(lang, "YouTube & Twitch Studio")}</h2>
-            <div className="muted">{pickLang(lang, { fr: "Développe ta communauté, signe les 5 sponsors CS et débloque les collabs majeures", en: "Grow your community, sign all 5 CS sponsors and unlock major collabs", es: "Haz crecer tu comunidad, firma los 5 patrocinios CS y desbloquea collabs", pt: "Cresce a tua comunidade, assina os 5 patrocinadores CS e desbloqueia collabs", ru: "Развивай аудиторию, подпиши 5 спонсоров CS и открой коллабы" })}</div>
+            <div className="muted">{pickLang(lang, { fr: "Développe ta communauté, signe les 5 sponsors CS et débloque les collabs majeures", en: "Grow your community, sign all 5 CS sponsors and unlock major collabs", es: "Haz crecer tu comunidad, firma los 5 patrocinios CS y desbloquea collabs", pt: "Cresce a tua comunidade, assina os 5 patrocinadores CS e desbloqueia collabs", ru: "Развивай аудиторию, подпиши 5 спонсоров CS и открой коллабы", de: "Vergrößere deine Community, unterschreibe bei allen 5 CS-Sponsoren und schalte Top-Collabs frei" })}</div>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             <button
@@ -375,8 +375,8 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             onClick={launchTwitchLive}
           >
             {streamsLeft <= 0
-              ? `⏳ ${pickLang(lang, { fr: "Quota lives", en: "Stream quota", es: "Cuota streams", pt: "Cota lives", ru: "Лимит стримов" })} (0/${MAX_STREAMS_PER_MONTH})`
-              : `🟣 ${pickLang(lang, { fr: "Lancer un Live Twitch", en: "Start Twitch Stream", es: "Iniciar Directo Twitch", pt: "Iniciar Live Twitch", ru: "Запустить стрим Twitch" })} (${streamsLeft}/${MAX_STREAMS_PER_MONTH})`}
+              ? `⏳ ${pickLang(lang, { fr: "Quota lives", en: "Stream quota", es: "Cuota streams", pt: "Cota lives", ru: "Лимит стримов", de: "Stream-Limit" })} (0/${MAX_STREAMS_PER_MONTH})`
+              : `🟣 ${pickLang(lang, { fr: "Lancer un Live Twitch", en: "Start Twitch Stream", es: "Iniciar Directo Twitch", pt: "Iniciar Live Twitch", ru: "Запустить стрим Twitch", de: "Twitch-Stream starten" })} (${streamsLeft}/${MAX_STREAMS_PER_MONTH})`}
           </button>
         </div>
 

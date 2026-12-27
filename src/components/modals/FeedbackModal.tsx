@@ -34,7 +34,7 @@ export function FeedbackModal({ defaultName, onClose, onSent, lang = "fr" }: Pro
     <div className="modal-bg" onClick={onClose}>
       <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <h2>💬 {pickLang(lang, { fr: "Envoyer un Feedback", en: "Send Feedback", es: "Enviar Comentarios", pt: "Enviar Feedback", ru: "Отправить отзыв" })}</h2>
+          <h2>💬 {pickLang(lang, { fr: "Envoyer un Feedback", en: "Send Feedback", es: "Enviar Comentarios", pt: "Enviar Feedback", ru: "Отправить отзыв", de: "Feedback senden" })}</h2>
           <button className="btn btn-sm" onClick={onClose}>✕</button>
         </div>
         <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
@@ -48,9 +48,9 @@ export function FeedbackModal({ defaultName, onClose, onSent, lang = "fr" }: Pro
           maxLength={500}
           value={msg}
           onChange={(e) => setMsg(e.target.value)}
-          placeholder={pickLang(lang, { fr: "Un bug, une idée ou un avis ?", en: "A bug, an idea or feedback?", es: "¿Un bug, una idea o una opinión?", pt: "Um bug, uma ideia ou opinião?", ru: "Баг, идея или отзыв?" })}
+          placeholder={pickLang(lang, { fr: "Un bug, une idée ou un avis ?", en: "A bug, an idea or feedback?", es: "¿Un bug, una idea o una opinión?", pt: "Um bug, uma ideia ou opinião?", ru: "Баг, идея или отзыв?", de: "Ein Bug, eine Idee oder Feedback?" })}
         />
-        <button className="btn btn-primary" disabled={!msg.trim()} onClick={send}>{pickLang(lang, { fr: "Envoyer", en: "Send", es: "Enviar", pt: "Enviar", ru: "Отправить" })}</button>
+        <button className="btn btn-primary" disabled={!msg.trim()} onClick={send}>{pickLang(lang, { fr: "Envoyer", en: "Send", es: "Enviar", pt: "Enviar", ru: "Отправить", de: "Senden" })}</button>
       </div>
     </div>
   );

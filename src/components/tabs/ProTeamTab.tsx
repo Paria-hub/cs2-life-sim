@@ -264,16 +264,17 @@ export function ProTeamTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 en: "Build your stack with FACEIT/ESEA friends, win local LANs (amateurs only), hire a coach, found your org, and climb ESEA → T3 → T2 → T1.",
                 es: "Crea tu stack con amigos de FACEIT/ESEA, gana LANs locales, ficha a un coach, funda tu club y sube ESEA → T3 → T2 → T1.",
                 pt: "Cria a tua stack com amigos FACEIT/ESEA, vence LANs locais, contrata um coach, funda a tua org e sobe ESEA → T3 → T2 → T1.",
-                ru: "Собери стак с друзьями FACEIT/ESEA, выигрывай локальные LAN, найми тренера, создай организацию и поднимись ESEA → T3 → T2 → T1."
+                ru: "Собери стак с друзьями FACEIT/ESEA, выигрывай локальные LAN, найми тренера, создай организацию и поднимись ESEA → T3 → T2 → T1.",
+                de: "Baue deinen Stack mit FACEIT/ESEA-Freunden auf, gewinne lokale LANs, stelle einen Coach ein, gründe deine Org und steige ESEA → T3 → T2 → T1 auf."
               })}
             </div>
           </div>
-          <span className={`tag ${loyalty >= 70 ? "tag-ok" : "tag-ko"}`}>{pickLang(lang, { fr: "Loyauté :", en: "Loyalty:", es: "Lealtad:", pt: "Lealdade:", ru: "Лояльность:" })} {loyalty}/100</span>
+          <span className={`tag ${loyalty >= 70 ? "tag-ok" : "tag-ko"}`}>{pickLang(lang, { fr: "Loyauté :", en: "Loyalty:", es: "Lealtad:", pt: "Lealdade:", ru: "Лояльность:", de: "Loyalität:" })} {loyalty}/100</span>
         </div>
 
         {!ownTeam ? (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <input className="input" style={{ maxWidth: 220 }} value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder={pickLang(lang, { fr: "Nom de l'équipe", en: "Team name", es: "Nombre del equipo", pt: "Nome da equipa", ru: "Название команды" })} />
+            <input className="input" style={{ maxWidth: 220 }} value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder={pickLang(lang, { fr: "Nom de l'équipe", en: "Team name", es: "Nombre del equipo", pt: "Nome da equipa", ru: "Название команды", de: "Teamname" })} />
             <input className="input" style={{ maxWidth: 80 }} value={teamTag} onChange={(e) => setTeamTag(e.target.value.toUpperCase())} placeholder="TAG" maxLength={4} />
             <button className="btn btn-primary" disabled={Boolean(state.contract)} title={state.contract ? "Contrat pro actif" : undefined} onClick={handleCreateOwnTeam}>
               {state.contract ? "🔒 " : ""}{pickLang(lang, { fr: "Créer mon équipe", en: "Create my team", es: "Crear mi equipo", pt: "Criar minha equipa", ru: "Создать команду", de: "Mein Team erstellen" })}

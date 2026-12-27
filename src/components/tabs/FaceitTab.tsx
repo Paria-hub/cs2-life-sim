@@ -291,7 +291,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
           <div>
             <h2>{tr(lang, "FACEIT — Matchmaking CS2")}</h2>
             <div className="muted" style={{ marginTop: 2 }}>
-              Pugs Faceit → FPL-C → FPL • {pickLang(lang, { fr: "Rang actuel :", en: "Current rank:", es: "Rango actual:", pt: "Rank atual:", ru: "Текущий ранг:" })} <strong>{currentLadder}</strong>
+              Pugs Faceit → FPL-C → FPL • {pickLang(lang, { fr: "Rang actuel :", en: "Current rank:", es: "Rango actual:", pt: "Rank atual:", ru: "Текущий ранг:", de: "Aktueller Rang:" })} <strong>{currentLadder}</strong>
             </div>
           </div>
 

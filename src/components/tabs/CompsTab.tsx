@@ -186,7 +186,8 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               en: "Amateur & Semi-Pro tournaments — Major & S-Tier Qualifiers are managed by your Coach in the Structure tab.",
               es: "Torneos Amateur y Semi-Pro — los Qualifiers Major y S-Tier los gestiona tu Coach en la pestaña Estructura.",
               pt: "Torneios Amador e Semi-Pro — os Qualifiers Major e S-Tier são geridos pelo teu Coach na aba Estrutura.",
-              ru: "Любительские и Semi-Pro турниры — Major и S-Tier квалификации управляются тренером во вкладке Структура."
+              ru: "Любительские и Semi-Pro турниры — Major и S-Tier квалификации управляются тренером во вкладке Структура.",
+              de: "Amateur- & Semi-Pro-Turniere — Major- & S-Tier-Qualifiers verwaltet dein Coach im Tab Struktur."
             })}
           </div>
         </div>
@@ -219,8 +220,8 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </button>
           {activeCoach && <span className="tag tag-gold">🧠 {activeCoach.name} (+{activeCoach.winBonus}% win)</span>}
           <select className="select" value={travel} onChange={(e) => setTravel(e.target.value as "eco" | "comfort")}>
-            <option value="eco">{pickLang(lang, { fr: "Voyage LAN : Éco", en: "LAN Travel: Eco", es: "Viaje LAN: Eco", pt: "Viagem LAN: Eco", ru: "Поездка LAN: Эко" })}</option>
-            <option value="comfort">{pickLang(lang, { fr: "Voyage LAN : Confort (+180 $, +Forme)", en: "LAN Travel: Comfort (+$180, +Form)", es: "Viaje LAN: Confort (+180 $, +Forma)", pt: "Viagem LAN: Conforto (+180 $, +Forma)", ru: "Поездка LAN: Комфорт (+180 $, +Форма)" })}</option>
+            <option value="eco">{pickLang(lang, { fr: "Voyage LAN : Éco", en: "LAN Travel: Eco", es: "Viaje LAN: Eco", pt: "Viagem LAN: Eco", ru: "Поездка LAN: Эко", de: "LAN-Reise: Eco" })}</option>
+            <option value="comfort">{pickLang(lang, { fr: "Voyage LAN : Confort (+180 $, +Forme)", en: "LAN Travel: Comfort (+$180, +Form)", es: "Viaje LAN: Confort (+180 $, +Forma)", pt: "Viagem LAN: Conforto (+180 $, +Forma)", ru: "Поездка LAN: Комфорт (+180 $, +Форма)", de: "LAN-Reise: Komfort (+$180, +Form)" })}</option>
           </select>
           <button className="btn btn-primary btn-sm" disabled={state.ap <= 0 || state.stats.energy < 14} onClick={runPrac}>🎯 PRAC (-1 AP)</button>
           <button

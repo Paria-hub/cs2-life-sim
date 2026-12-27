@@ -62,12 +62,12 @@ export function DropsModal({ onClose, lang = "fr" }: Props) {
     <div className="modal-bg" onClick={onClose}>
       <div ref={dialogRef} className="card modal-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <h2>📊 {pickLang(lang, { fr: "Table des probabilités (Drops %)", en: "Drop Rates Table (%)", es: "Tabla de probabilidades (%)", pt: "Tabela de probabilidades (%)", ru: "Таблица шансов (%)" })}</h2>
+          <h2>📊 {pickLang(lang, { fr: "Table des probabilités (Drops %)", en: "Drop Rates Table (%)", es: "Tabla de probabilidades (%)", pt: "Tabela de probabilidades (%)", ru: "Таблица шансов (%)", de: "Drop-Raten-Tabelle (%)" })}</h2>
           <button ref={closeBtnRef} className="btn btn-sm" onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
-          {pickLang(lang, { fr: "Origines Familiales (10 spins)", en: "Family Origins (10 spins)", es: "Orígenes Familiares (10 giros)", pt: "Origens Familiares (10 giros)", ru: "Происхождение семьи (10 спинов)" })}
+          {pickLang(lang, { fr: "Origines Familiales (10 spins)", en: "Family Origins (10 spins)", es: "Orígenes Familiares (10 giros)", pt: "Origens Familiares (10 giros)", ru: "Происхождение семьи (10 спинов)", de: "Familien-Herkunft (10 Spins)" })}
         </strong>
         <div style={{ display: "flex", flexDirection: "column", gap: 6, margin: "8px 0 14px" }}>
           {(() => {
@@ -90,7 +90,7 @@ export function DropsModal({ onClose, lang = "fr" }: Props) {
         </div>
 
         <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
-          {pickLang(lang, { fr: "Traits de départ (5 spins indépendants)", en: "Starting Traits (5 independent spins)", es: "Rasgos iniciales (5 giros)", pt: "Traços iniciais (5 giros)", ru: "Стартовые черты (5 спинов)" })}
+          {pickLang(lang, { fr: "Traits de départ (5 spins indépendants)", en: "Starting Traits (5 independent spins)", es: "Rasgos iniciales (5 giros)", pt: "Traços iniciais (5 giros)", ru: "Стартовые черты (5 спинов)", de: "Startmerkmale (5 unabhängige Spins)" })}
         </strong>
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
           {(() => {

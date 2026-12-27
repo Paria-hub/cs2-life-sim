@@ -264,21 +264,21 @@ export function StartScreen({
       <header className="aaa-start-topbar">
         <div className="aaa-status-line">
           <span className="aaa-live-dot" />
-          <span>{pickLang(lang, { fr: "EN LIGNE", en: "ONLINE", es: "EN LÍNEA", pt: "ONLINE", ru: "ОНЛАЙН" })}</span>
+          <span>{pickLang(lang, { fr: "EN LIGNE", en: "ONLINE", es: "EN LÍNEA", pt: "ONLINE", ru: "ОНЛАЙН", de: "ONLINE" })}</span>
           {globalStats && (
             <>
               {typeof globalStats.onlineNow === "number" && (
                 <>
                   <span className="aaa-sep">•</span>
                   <span style={{ color: "var(--green)", fontWeight: 700 }}>
-                    {globalStats.onlineNow.toLocaleString("fr-FR")} {pickLang(lang, { fr: "en ligne", en: "online", es: "en línea", pt: "online", ru: "в сети" })}
+                    {globalStats.onlineNow.toLocaleString("fr-FR")} {pickLang(lang, { fr: "en ligne", en: "online", es: "en línea", pt: "online", ru: "в сети", de: "online" })}
                   </span>
                 </>
               )}
               <span className="aaa-sep">•</span>
-              <span>{globalStats.totalPlayers.toLocaleString("fr-FR")} {pickLang(lang, { fr: "appareils uniques", en: "unique devices", es: "dispositivos", pt: "dispositivos", ru: "игроков" })}</span>
+              <span>{globalStats.totalPlayers.toLocaleString("fr-FR")} {pickLang(lang, { fr: "appareils uniques", en: "unique devices", es: "dispositivos", pt: "dispositivos", ru: "игроков", de: "Geräte" })}</span>
               <span className="aaa-sep">•</span>
-              <span>{globalStats.totalCareers.toLocaleString("fr-FR")} {pickLang(lang, { fr: "carrières", en: "careers", es: "carreras", pt: "carreiras", ru: "карьер" })}</span>
+              <span>{globalStats.totalCareers.toLocaleString("fr-FR")} {pickLang(lang, { fr: "carrières", en: "careers", es: "carreras", pt: "carreiras", ru: "карьер", de: "Karrieren" })}</span>
             </>
           )}
         </div>
@@ -289,7 +289,7 @@ export function StartScreen({
               className={`btn btn-sm ${isAdmin ? "btn-primary" : ""}`}
               onClick={onOpenAuth}
             >
-              {isAdmin ? "🛡️ " : "👤 "}{authLabel || pickLang(lang, { fr: "Compte", en: "Account", es: "Cuenta", pt: "Conta", ru: "Аккаунт" })}
+              {isAdmin ? "🛡️ " : "👤 "}{authLabel || pickLang(lang, { fr: "Compte", en: "Account", es: "Cuenta", pt: "Conta", ru: "Аккаунт", de: "Konto" })}
             </button>
           )}
           <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => onChangeLang(e.target.value as LangCode)} aria-label="Langue">
@@ -310,10 +310,10 @@ export function StartScreen({
           </button>
           {!isStandalone && (
             <button type="button" className="btn btn-sm" onClick={() => void handleInstallClick()}>
-              📲 {pickLang(lang, { fr: "Installer", en: "Install", es: "Instalar", pt: "Instalar", ru: "Установить" })}
+              📲 {pickLang(lang, { fr: "Installer", en: "Install", es: "Instalar", pt: "Instalar", ru: "Установить", de: "Installieren" })}
             </button>
           )}
-          <button className="btn btn-sm" onClick={() => setShowDrops(true)}>{pickLang(lang, { fr: "Probabilités", en: "Drop rates", es: "Probabilidades", pt: "Probabilidades", ru: "Шансы" })}</button>
+          <button className="btn btn-sm" onClick={() => setShowDrops(true)}>{pickLang(lang, { fr: "Probabilités", en: "Drop rates", es: "Probabilidades", pt: "Probabilidades", ru: "Шансы", de: "Drop-Raten" })}</button>
           <button className="btn btn-sm" onClick={onShowPatchNotes}>{t.patchNotes}</button>
         </div>
       </header>
@@ -376,7 +376,7 @@ export function StartScreen({
           </div>
 
           <div className="hero-saves-head">
-            <strong>{pickLang(lang, { fr: "Mes carrières", en: "My careers", es: "Mis carreras", pt: "Minhas carreiras", ru: "Мои карьеры" })}</strong>
+            <strong>{pickLang(lang, { fr: "Mes carrières", en: "My careers", es: "Mis carreras", pt: "Minhas carreiras", ru: "Мои карьеры", de: "Meine Karrieren" })}</strong>
             <span>{usedSlotsCount} / 4</span>
           </div>
 
@@ -400,27 +400,27 @@ export function StartScreen({
                         </span>
                       </>
                     ) : (
-                      <span className="aaa-slot-empty">{pickLang(lang, { fr: "Emplacement vide", en: "Empty Slot", es: "Ranura vacía", pt: "Slot vazio", ru: "Пустой слот" })}</span>
+                      <span className="aaa-slot-empty">{pickLang(lang, { fr: "Emplacement vide", en: "Empty Slot", es: "Ranura vacía", pt: "Slot vazio", ru: "Пустой слот", de: "Leerer Slot" })}</span>
                     )}
                   </div>
                   <div style={{ display: "flex", gap: 6, alignItems: "center" }} onClick={(e) => e.stopPropagation()}>
                     {s ? (
                       <>
                         <button type="button" className="btn btn-sm" onClick={() => onLoadSlot(n)}>
-                          {pickLang(lang, { fr: "CHARGER", en: "LOAD", es: "CARGAR", pt: "CARREGAR", ru: "ЗАГРУЗИТЬ" })}
+                          {pickLang(lang, { fr: "CHARGER", en: "LOAD", es: "CARGAR", pt: "CARREGAR", ru: "ЗАГРУЗИТЬ", de: "LADEN" })}
                         </button>
                         <button
                           type="button"
                           className="btn btn-danger btn-sm"
                           style={{ padding: "4px 8px" }}
                           onClick={() => onDeleteSlot(n)}
-                          aria-label={pickLang(lang, { fr: "Supprimer", en: "Delete", es: "Eliminar", pt: "Apagar", ru: "Удалить" })}
+                          aria-label={pickLang(lang, { fr: "Supprimer", en: "Delete", es: "Eliminar", pt: "Apagar", ru: "Удалить", de: "Löschen" })}
                         >
                           ×
                         </button>
                       </>
                     ) : (
-                      <span className="aaa-slot-pick">{isSelected ? pickLang(lang, { fr: "ACTIF", en: "ACTIVE", es: "ACTIVO", pt: "ATIVO", ru: "АКТИВЕН" }) : pickLang(lang, { fr: "CHOISIR", en: "SELECT", es: "ELEGIR", pt: "ESCOLHER", ru: "ВЫБРАТЬ" })}</span>
+                      <span className="aaa-slot-pick">{isSelected ? pickLang(lang, { fr: "ACTIF", en: "ACTIVE", es: "ACTIVO", pt: "ATIVO", ru: "АКТИВЕН", de: "AKTIV" }) : pickLang(lang, { fr: "CHOISIR", en: "SELECT", es: "ELEGIR", pt: "ESCOLHER", ru: "ВЫБРАТЬ", de: "WÄHLEN" })}</span>
                     )}
                   </div>
                 </div>
@@ -432,11 +432,11 @@ export function StartScreen({
         {/* RIGHT: Borderless underline Career Creator */}
         <section className="aaa-creator-col">
           <div className="aaa-eyebrow">
-            <span className="dot" /> {pickLang(lang, { fr: "NOUVELLE CARRIÈRE", en: "NEW CAREER", es: "NUEVA CARRERA", pt: "NOVA CARREIRA", ru: "НОВАЯ КАРЬЕРА" })} &nbsp;•&nbsp; SLOT 0{slot}
+            <span className="dot" /> {pickLang(lang, { fr: "NOUVELLE CARRIÈRE", en: "NEW CAREER", es: "NUEVA CARRERA", pt: "NOVA CARREIRA", ru: "НОВАЯ КАРЬЕРА", de: "NEUE KARRIERE" })} &nbsp;•&nbsp; SLOT 0{slot}
           </div>
 
           <div className="aaa-field-group">
-            <label className="aaa-field-label" htmlFor="cs2-nickname">{pickLang(lang, { fr: "PSEUDO", en: "NICKNAME", es: "APODO", pt: "APELIDO", ru: "НИКНЕЙМ" })}</label>
+            <label className="aaa-field-label" htmlFor="cs2-nickname">{pickLang(lang, { fr: "PSEUDO", en: "NICKNAME", es: "APODO", pt: "APELIDO", ru: "НИКНЕЙМ", de: "SPITZNAME" })}</label>
             <input
               id="cs2-nickname"
               className="aaa-underline-input"
@@ -452,7 +452,8 @@ export function StartScreen({
               en: "⛔ Nickname reserved for a pro player (all eras). Pick another nickname.",
               es: "⛔ Apodo reservado a un jugador pro. Elige otro.",
               pt: "⛔ Apelido reservado a um jogador pro. Escolhe outro.",
-              ru: "⛔ Никнейм зарезервирован за про-игроком. Выбери другой."
+              ru: "⛔ Никнейм зарезервирован за про-игроком. Выбери другой.",
+              de: "⛔ Spitzname ist für einen Pro-Spieler reserviert (alle Ären). Wähle einen anderen."
             })}
               </div>
             )}
@@ -460,7 +461,7 @@ export function StartScreen({
 
           <div className="aaa-two-fields">
             <div className="aaa-field-group">
-              <label className="aaa-field-label" htmlFor="cs2-era">{pickLang(lang, { fr: "ÈRE DE DÉPART", en: "STARTING ERA", es: "ERA INICIAL", pt: "ERA INICIAL", ru: "ЭРА СТАРТА" })}</label>
+              <label className="aaa-field-label" htmlFor="cs2-era">{pickLang(lang, { fr: "ÈRE DE DÉPART", en: "STARTING ERA", es: "ERA INICIAL", pt: "ERA INICIAL", ru: "ЭРА СТАРТА", de: "START-ÄRA" })}</label>
               <select
                 id="cs2-era"
                 className="aaa-underline-select"
@@ -473,7 +474,7 @@ export function StartScreen({
               </select>
             </div>
             <div className="aaa-field-group">
-              <label className="aaa-field-label" htmlFor="cs2-diff">{pickLang(lang, { fr: "DIFFICULTÉ", en: "DIFFICULTY", es: "DIFICULTAD", pt: "DIFICULDADE", ru: "СЛОЖНОСТЬ" })}</label>
+              <label className="aaa-field-label" htmlFor="cs2-diff">{pickLang(lang, { fr: "DIFFICULTÉ", en: "DIFFICULTY", es: "DIFICULTAD", pt: "DIFICULDADE", ru: "СЛОЖНОСТЬ", de: "SCHWIERIGKEIT" })}</label>
               <select
                 id="cs2-diff"
                 className="aaa-underline-select"
@@ -499,7 +500,7 @@ export function StartScreen({
           </div>
 
           <div className="aaa-field-group">
-            <span className="aaa-field-label">{pickLang(lang, { fr: "DATE D'ANNIVERSAIRE", en: "BIRTHDAY", es: "CUMPLEAÑOS", pt: "ANIVERSÁRIO", ru: "ДАТА РОЖДЕНИЯ" })}</span>
+            <span className="aaa-field-label">{pickLang(lang, { fr: "DATE D'ANNIVERSAIRE", en: "BIRTHDAY", es: "CUMPLEAÑOS", pt: "ANIVERSÁRIO", ru: "ДАТА РОЖДЕНИЯ", de: "GEBURTSTAG" })}</span>
             <div style={{ display: "flex", gap: 10 }}>
               <input className="aaa-underline-input" style={{ width: 64 }} type="number" min={1} max={30} value={birthDay} onChange={(e) => setBirthDay(Number(e.target.value))} aria-label="Jour" />
               <select className="aaa-underline-select" style={{ flex: 1 }} value={birthMonth} onChange={(e) => setBirthMonth(Number(e.target.value))} aria-label="Mois">
@@ -537,8 +538,8 @@ export function StartScreen({
                 <div style={{ marginTop: 6, fontSize: 11.2, lineHeight: 1.35, color: "var(--gold)" }}>
                   <span className="tag tag-gold" style={{ marginRight: 6, fontSize: 9.5 }}>
                     {isMinor
-                      ? `🎓 ${pickLang(lang, { fr: `Mineur (${startAge} ans)`, en: `Minor (${startAge} y/o)`, es: `Menor (${startAge} años)`, pt: `Menor (${startAge} anos)`, ru: `Юниор (${startAge} лет)` })}`
-                      : `💼 ${pickLang(lang, { fr: `Majeur (${startAge} ans)`, en: `Adult (${startAge} y/o)`, es: `Adulto (${startAge} años)`, pt: `Adulto (${startAge} anos)`, ru: `Взрослый (${startAge} лет)` })}`}
+                      ? `🎓 ${pickLang(lang, { fr: `Mineur (${startAge} ans)`, en: `Minor (${startAge} y/o)`, es: `Menor (${startAge} años)`, pt: `Menor (${startAge} anos)`, ru: `Юниор (${startAge} лет)`, de: `Minderjährig (${startAge} J.)` })}`
+                      : `💼 ${pickLang(lang, { fr: `Majeur (${startAge} ans)`, en: `Adult (${startAge} y/o)`, es: `Adulto (${startAge} años)`, pt: `Adulto (${startAge} anos)`, ru: `Взрослый (${startAge} лет)`, de: `Erwachsen (${startAge} J.)` })}`}
                   </span>
                   {isMinor
                     ? pickLang(lang, {
@@ -546,14 +547,16 @@ export function StartScreen({
                         en: "Start as a youth talent: joining an Academy is the easiest path (fast growth + stipend, minor jobs only).",
                         es: "Empieza como joven talento: entrar en una Academia es el camino más fácil (progreso rápido + beca, trabajos menores).",
                         pt: "Começa como jovem talento: entrar numa Academia é o caminho mais fácil (evolução rápida + bolsa, empregos menores).",
-                        ru: "Старт как юниор: Академия — самый простой путь (быстрый рост + стипендия, подработки для несовершеннолетних)."
+                        ru: "Старт как юниор: Академия — самый простой путь (быстрый рост + стипендия, подработки для несовершеннолетних).",
+                        de: "Starte als Nachwuchstalent: Eine Academy ist der einfachste Weg (schnelles Wachstum + Stipendium, nur Nebenjobs)."
                       })
                     : pickLang(lang, {
                         fr: "Accès direct aux jobs Part-Time / Full-Time et aux contrats pro sans contrainte d'âge.",
                         en: "Direct access to Part-Time / Full-Time jobs and pro contracts.",
                         es: "Acceso directo a trabajos Part-Time / Full-Time y contratos pro.",
                         pt: "Acesso direto a empregos Part-Time / Full-Time e contratos pro.",
-                        ru: "Прямой доступ к Part-Time / Full-Time работе и про-контрактам."
+                        ru: "Прямой доступ к Part-Time / Full-Time работе и про-контрактам.",
+                        de: "Direkter Zugang zu Teilzeit-/Vollzeitjobs und Pro-Verträgen ohne Altersbeschränkung."
                       })}
                 </div>
               );
@@ -561,7 +564,7 @@ export function StartScreen({
           </div>
 
           <div className="aaa-field-group">
-            <span className="aaa-field-label">{pickLang(lang, { fr: "RÉGION", en: "REGION", es: "REGIÓN", pt: "REGIÃO", ru: "РЕГИОН" })}</span>
+            <span className="aaa-field-label">{pickLang(lang, { fr: "RÉGION", en: "REGION", es: "REGIÓN", pt: "REGIÃO", ru: "РЕГИОН", de: "REGION" })}</span>
             <div className="aaa-region-pills">
               {ORIGINS.map((o) => (
                 <button
@@ -580,13 +583,14 @@ export function StartScreen({
                 en: "🌍 Your player's nationality (not the game language — use the top-right selector to change UI language).",
                 es: "🌍 Nacionalidad de tu jugador (no el idioma del juego — usa el menú arriba a la derecha para cambiar el idioma).",
                 pt: "🌍 Nacionalidade do teu jogador (não o idioma do jogo — usa o menu no canto superior direito para mudar o idioma).",
-                ru: "🌍 Национальность твоего игрока (не язык интерфейса — язык игры меняется в меню вверху справа)."
+                ru: "🌍 Национальность твоего игрока (не язык интерфейса — язык игры меняется в меню вверху справа).",
+                de: "🌍 Nationalität deines Spielers (nicht die Spielsprache — nutze das Menü oben rechts für die UI-Sprache)."
               })}
             </div>
           </div>
 
           <div className="aaa-field-group">
-            <span className="aaa-field-label">{pickLang(lang, { fr: "RÔLE PRINCIPAL", en: "ROLE", es: "ROL PRINCIPAL", pt: "FUNÇÃO PRINCIPAL", ru: "ОСНОВНАЯ РОЛЬ" })}</span>
+            <span className="aaa-field-label">{pickLang(lang, { fr: "RÔLE PRINCIPAL", en: "ROLE", es: "ROL PRINCIPAL", pt: "FUNÇÃO PRINCIPAL", ru: "ОСНОВНАЯ РОЛЬ", de: "HAUPTROLLE" })}</span>
             <div className="aaa-role-segment">
               {CREATOR_ROLES.map((r) => {
                 const isCoachRole = r.id === "Coach";
@@ -623,7 +627,7 @@ export function StartScreen({
 
           <div className="aaa-field-group">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span className="aaa-field-label">{pickLang(lang, { fr: "ORIGINE & TRAITS", en: "ORIGIN & TRAITS", es: "ORIGEN Y RASGOS", pt: "ORIGEM E TRAÇOS", ru: "ПРОИСХОЖДЕНИЕ И ЧЕРТЫ" })}</span>
+              <span className="aaa-field-label">{pickLang(lang, { fr: "ORIGINE & TRAITS", en: "ORIGIN & TRAITS", es: "ORIGEN Y RASGOS", pt: "ORIGEM E TRAÇOS", ru: "ПРОИСХОЖДЕНИЕ И ЧЕРТЫ", de: "HERKUNFT & MERKMALE" })}</span>
               <button
                 type="button"
                 className="aaa-inline-link"
@@ -636,7 +640,7 @@ export function StartScreen({
             <div className="reroll-list">
               <div className="reroll-row">
                 <div className="reroll-info">
-                  <span className="reroll-kind">{pickLang(lang, { fr: "ORIGINE", en: "ORIGIN", es: "ORIGEN", pt: "ORIGEM", ru: "СЕМЬЯ" })}</span>
+                  <span className="reroll-kind">{pickLang(lang, { fr: "ORIGINE", en: "ORIGIN", es: "ORIGEN", pt: "ORIGEM", ru: "СЕМЬЯ", de: "HERKUNFT" })}</span>
                   <span className="reroll-name" title={getFamilyText(family.id, lang, family).desc}>
                     <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[family.rarity], display: "inline-block" }} />
                     <strong>{getFamilyText(family.id, lang, family).name}</strong>
@@ -649,7 +653,7 @@ export function StartScreen({
                   disabled={familySpins <= 0}
                   onClick={handleRerollFamily}
                 >
-                  ↺ {pickLang(lang, { fr: "Relancer", en: "Reroll", es: "Relanzar", pt: "Rerolar", ru: "Реролл" })} ({familySpins})
+                  ↺ {pickLang(lang, { fr: "Relancer", en: "Reroll", es: "Relanzar", pt: "Rerolar", ru: "Реролл", de: "Neu würfeln" })} ({familySpins})
                 </button>
               </div>
               {([0, 1] as const).map((idx) => {
@@ -672,7 +676,7 @@ export function StartScreen({
                       disabled={traitSpins <= 0}
                       onClick={() => handleRerollSingleTrait(idx)}
                     >
-                      ↺ {pickLang(lang, { fr: "Relancer", en: "Reroll", es: "Relanzar", pt: "Rerolar", ru: "Реролл" })} ({traitSpins})
+                      ↺ {pickLang(lang, { fr: "Relancer", en: "Reroll", es: "Relanzar", pt: "Rerolar", ru: "Реролл", de: "Neu würfeln" })} ({traitSpins})
                     </button>
                   </div>
                 );
@@ -739,7 +743,7 @@ export function StartScreen({
               });
             }}
           >
-            {pickLang(lang, { fr: "LANCER LA CARRIÈRE →", en: "START CAREER →", es: "INICIAR CARRERA →", pt: "INICIAR CARREIRA →", ru: "НАЧАТЬ КАРЬЕРУ →" })}
+            {pickLang(lang, { fr: "LANCER LA CARRIÈRE →", en: "START CAREER →", es: "INICIAR CARRERA →", pt: "INICIAR CARREIRA →", ru: "НАЧАТЬ КАРЬЕРУ →", de: "KARRIERE STARTEN →" })}
           </button>
         </section>
       </main>
@@ -758,7 +762,8 @@ export function StartScreen({
           en: "Unofficial fan game — not affiliated with Valve, HLTV, FACEIT, ESEA, or any teams featured.",
           es: "Juego fan no oficial — sin afiliación con Valve, HLTV, FACEIT, ESEA ni equipos.",
           pt: "Jogo fan não oficial — sem afiliação com Valve, HLTV, FACEIT, ESEA ou equipas.",
-          ru: "Неофициальная фан-игра — не связана с Valve, HLTV, FACEIT, ESEA или командами."
+          ru: "Неофициальная фан-игра — не связана с Valve, HLTV, FACEIT, ESEA или командами.",
+          de: "Inoffizielles Fan-Spiel — nicht verbunden mit Valve, HLTV, FACEIT, ESEA oder genannten Teams."
         })}
       </footer>
 
@@ -767,7 +772,7 @@ export function StartScreen({
         <div className="modal-bg" onClick={() => setShowInstallModal(false)} role="dialog" aria-modal="true" aria-label="Install PWA">
           <div className="card modal-box" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <h2 style={{ margin: 0 }}>📲 {pickLang(lang, { fr: "Installer CS2 Life Sim", en: "Install CS2 Life Sim", es: "Instalar CS2 Life Sim", pt: "Instalar CS2 Life Sim", ru: "Установить CS2 Life Sim" })}</h2>
+              <h2 style={{ margin: 0 }}>📲 {pickLang(lang, { fr: "Installer CS2 Life Sim", en: "Install CS2 Life Sim", es: "Instalar CS2 Life Sim", pt: "Instalar CS2 Life Sim", ru: "Установить CS2 Life Sim", de: "CS2 Life Sim installieren" })}</h2>
               <button className="btn btn-sm" onClick={() => setShowInstallModal(false)}>✕</button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 13 }}>
@@ -779,7 +784,8 @@ export function StartScreen({
                     en: "1. Tap the Share button (square with upward arrow) in Safari.\n2. Tap 'Add to Home Screen' then 'Add'.",
                     es: "1. Pulsa Compartir en Safari.\n2. Elige 'Añadir a pantalla de inicio' y 'Añadir'.",
                     pt: "1. Toca em Partilhar no Safari.\n2. Escolhe 'Ecrã principal' e 'Adicionar'.",
-                    ru: "1. Нажми «Поделиться» в Safari.\n2. Выбери «На экран Домой» и «Добавить»."
+                    ru: "1. Нажми «Поделиться» в Safari.\n2. Выбери «На экран Домой» и «Добавить».",
+                    de: "1. Tippe in Safari auf Teilen (Quadrat mit Pfeil nach oben).\n2. Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“."
                   })}
                 </div>
               </div>
@@ -791,7 +797,8 @@ export function StartScreen({
                     en: "Open the browser ⋮ menu and tap 'Install app' (or the install icon in the address bar).",
                     es: "Abre el menú ⋮ del navegador y pulsa 'Instalar aplicación'.",
                     pt: "Abre o menu ⋮ do navegador e toca em 'Instalar aplicação'.",
-                    ru: "Открой меню ⋮ браузера и нажми «Установить приложение»."
+                    ru: "Открой меню ⋮ браузера и нажми «Установить приложение».",
+                    de: "Öffne das ⋮-Menü des Browsers und tippe auf „App installieren“ (oder das Symbol in der Adressleiste)."
                   })}
                 </div>
               </div>
@@ -801,7 +808,8 @@ export function StartScreen({
                   en: "Fullscreen standalone mode + offline playable with your 4 local saves.",
                   es: "Modo pantalla completa + jugable sin conexión.",
                   pt: "Modo ecrã inteiro + jogável offline.",
-                  ru: "Полноэкранный режим + игра оффлайн."
+                  ru: "Полноэкранный режим + игра оффлайн.",
+                  de: "Vollbildmodus ohne Adressleiste + offline spielbar mit deinen 4 Spielständen."
                 })}
               </div>
             </div>

@@ -231,12 +231,12 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <span className="tag">{state.contract ? "Sous contrat" : state.ownTeam ? "Ta structure" : "Indépendant"}</span>
             </div>
             <h2 style={{ marginTop: 4, marginBottom: 0 }}>{tr(lang, "Structure —")} {orgName}</h2>
-            <div className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Coach référent :", en: "Head Coach:", es: "Coach principal:", pt: "Coach principal:", ru: "Главный тренер:" })} <strong>{coachName}</strong> • HLTV {state.year}</div>
+            <div className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Coach référent :", en: "Head Coach:", es: "Coach principal:", pt: "Coach principal:", ru: "Главный тренер:", de: "Chefcoach:" })} <strong>{coachName}</strong> • HLTV {state.year}</div>
           </div>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <div className="schedule-box" style={{ marginBottom: 0, padding: "8px 14px", textAlign: "right" }}>
-            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>{pickLang(lang, { fr: "Trésorerie Structure", en: "Org Treasury", es: "Tesorería del Club", pt: "Tesouraria da Org", ru: "Казна клуба" })}</div>
+            <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>{pickLang(lang, { fr: "Trésorerie Structure", en: "Org Treasury", es: "Tesorería del Club", pt: "Tesouraria da Org", ru: "Казна клуба", de: "Org-Kasse" })}</div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 20, fontWeight: 900, color: treasury >= 0 ? "var(--green)" : "var(--red)" }}>
               {formatMoney(treasury)}
             </div>

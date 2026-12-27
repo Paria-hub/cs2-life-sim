@@ -55,7 +55,8 @@ flowchart LR
 | | `majorQualification.ts` | Era-aware Classic/RMR/VRS Major invites and Buchholz pairing. |
 | | `standInDerbyPinsEngine.ts` | T1 emergency stand-in, era derbies, pins, and role duels. |
 | | `replayAnalysisEngine.ts` | Daily post-match replay analysis drill. |
-| **Mercato & Career** | `mercatoEngine.ts` | Buyouts, 2/3-team trades, loans, cap crunch, AI swaps, exports. |
+| **Mercato & Career** | `mercatoEngine.ts` | Buyouts, 2/3-team trades, loans, cap crunch, and AI swaps. |
+| | `mercatoExports.ts` | Safe CSV/Markdown/JSON career exports and comparison parser. |
 | | `proCareerEngine.ts` | Sponsors, Roster Mania, fatigue, buyouts, PNG card export. |
 | | `grandSlamAndCareerProEngine.ts` | Grand Slam tracking, roster lock, franchise clause, scrims. |
 | | `captainAndTryoutEngine.ts` | Captain kick/trade/coach power, tryouts, rivalries, timeline. |
@@ -94,7 +95,7 @@ flowchart LR
 | | `supabaseStats.ts` | Global counters, `version.json` check, and presence ping. |
 | | `telemetry.ts` | Production-only anonymous device UUID deduplication. |
 | | `sound.ts` | Web Audio SFX and LAN arena cues. |
-| | `*.test.ts` | Vitest suites (`game.test.ts`, `security.test.ts`, `r90Features.test.ts`). |
+| | `*.test.ts` | Vitest suites (`game.test.ts`, `gameRegression.test.ts`, `security.test.ts`, `r90Features.test.ts`). |
 
 ## Invariants not to break
 
@@ -112,5 +113,5 @@ flowchart LR
 
 ## Known technical debt
 
-- Large files: `src/engine/mercatoEngine.ts` (`3,521` lines), `src/components/tabs/ContractsTab.tsx` (`2,555` lines), `src/App.tsx` (`2,159` lines).
-- Monolithic test suite: `src/engine/game.test.ts` (`5,995` lines) holds nearly all unit and regression tests alongside `src/engine/security.test.ts`.
+- Large files: `src/engine/mercatoEngine.ts` (`3,363` lines; exports split to `mercatoExports.ts`), `src/components/tabs/ContractsTab.tsx` (`2,457` lines; bottom cards split to `contracts/ContractsBottomCards.tsx`), `src/App.tsx` (`2,107` lines; update overlays split to `AppUpdateOverlays.tsx`).
+- Split test suites: `src/engine/game.test.ts` (`3,365` lines) and `src/engine/gameRegression.test.ts` (`2,712` lines) alongside `security.test.ts` and `r90Features.test.ts`.

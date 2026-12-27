@@ -138,7 +138,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div>
           <h2 style={{ margin: 0 }}>{tr(lang, "Relations & DMs")}</h2>
           <div className="muted" style={{ fontSize: 11.5 }}>
-            {pickLang(lang, { fr: "1 interaction/mois • -1 AP / -8 ⚡ • Synergie Duo :", en: "1 interaction/mo • -1 AP / -8 ⚡ • Duo Synergy:", es: "1 interacción/mes • -1 AP / -8 ⚡ • Sinergia Dúo:", pt: "1 interação/mês • -1 AP / -8 ⚡ • Sinergia Duo:", ru: "1 контакт/мес • -1 AP / -8 ⚡ • Синергия Дуо:" })}{" "}
+            {pickLang(lang, { fr: "1 interaction/mois • -1 AP / -8 ⚡ • Synergie Duo :", en: "1 interaction/mo • -1 AP / -8 ⚡ • Duo Synergy:", es: "1 interacción/mes • -1 AP / -8 ⚡ • Sinergia Dúo:", pt: "1 interação/mês • -1 AP / -8 ⚡ • Sinergia Duo:", ru: "1 контакт/мес • -1 AP / -8 ⚡ • Синергия Дуо:", de: "1 Interaktion/Mon. • -1 AP / -8 ⚡ • Duo-Synergie:" })}{" "}
             <strong style={{ color: duoBonus > 0 ? "var(--green)" : "var(--muted)" }}>
               {duoBonus > 0 ? `+${duoBonus}% winrate` : "0% (70+)"}
             </strong>
@@ -149,10 +149,10 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             👥 {pickLang(lang, { fr: "Amis", en: "Friends", es: "Amigos", pt: "Amigos", ru: "Друзья", de: "Freunde" })} ({friendPool.filter((f) => f.added).length + (metPros.duo_fr ? 1 : 0)})
           </button>
           <button className={`btn btn-sm ${sub === "pros" ? "btn-primary" : ""}`} onClick={() => setSub("pros")}>
-            🏆 {pickLang(lang, { fr: "Pros & Légendes", en: "Pros & Legends", es: "Pros & Leyendas", pt: "Pros & Lendas", ru: "Про и Легенды" })}
+            🏆 {pickLang(lang, { fr: "Pros & Légendes", en: "Pros & Legends", es: "Pros & Leyendas", pt: "Pros & Lendas", ru: "Про и Легенды", de: "Pros & Legenden" })}
           </button>
           <button className={`btn btn-sm ${sub === "influencers" ? "btn-primary" : ""}`} onClick={() => setSub("influencers")}>
-            🎬 {pickLang(lang, { fr: "Influenceurs", en: "Creators", es: "Creadores", pt: "Criadores", ru: "Стримеры" })}
+            🎬 {pickLang(lang, { fr: "Influenceurs", en: "Creators", es: "Creadores", pt: "Criadores", ru: "Стримеры", de: "Creator" })}
           </button>
         </div>
       </div>

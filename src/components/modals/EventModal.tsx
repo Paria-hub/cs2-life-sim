@@ -67,7 +67,7 @@ export function EventModal({ event, onChoice, lang = "fr" }: EventModalProps) {
             {event.category}
           </span>
           {event.requiresContract && (
-            <span className="tag" style={{ fontSize: 10 }}>{pickLang(lang, { fr: "CONTRAT ACTIF", en: "ACTIVE CONTRACT", es: "CONTRATO ACTIVO", pt: "CONTRATO ATIVO", ru: "АКТИВНЫЙ КОНТРАКТ" })}</span>
+            <span className="tag" style={{ fontSize: 10 }}>{pickLang(lang, { fr: "CONTRAT ACTIF", en: "ACTIVE CONTRACT", es: "CONTRATO ACTIVO", pt: "CONTRATO ATIVO", ru: "АКТИВНЫЙ КОНТРАКТ", de: "AKTIVER VERTRAG" })}</span>
           )}
         </div>
 
@@ -142,7 +142,7 @@ export function EventModal({ event, onChoice, lang = "fr" }: EventModalProps) {
                       whiteSpace: "nowrap"
                     }}
                   >
-                    {pickLang(lang, { fr: "RISQUE BAN", en: "BAN RISK", es: "RIESGO BAN", pt: "RISCO BAN", ru: "РИСК БАНА" })}
+                    {pickLang(lang, { fr: "RISQUE BAN", en: "BAN RISK", es: "RIESGO BAN", pt: "RISCO BAN", ru: "РИСК БАНА", de: "BAN-RISIKO" })}
                   </span>
                 ) : choice.check ? (
                   <span
@@ -157,7 +157,7 @@ export function EventModal({ event, onChoice, lang = "fr" }: EventModalProps) {
                   </span>
                 ) : (
                   <span className="tag" style={{ fontSize: 10, whiteSpace: "nowrap" }}>
-                    {pickLang(lang, { fr: "SÛR", en: "SAFE", es: "SEGURO", pt: "SEGURO", ru: "БЕЗОПАСНО" })}
+                    {pickLang(lang, { fr: "SÛR", en: "SAFE", es: "SEGURO", pt: "SEGURO", ru: "БЕЗОПАСНО", de: "SICHER" })}
                   </span>
                 )}
               </button>

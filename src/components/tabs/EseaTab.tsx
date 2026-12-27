@@ -274,10 +274,10 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
           <div>
             <h2>{tr(lang, "ESEA League & Ladder Officiel")}</h2>
-            <div className="muted">{pickLang(lang, { fr: "Progression officielle de D- jusqu'au Rank S", en: "Official progression from D- to Rank S", es: "Progresión oficial de D- a Rank S", pt: "Progressão oficial de D- ao Rank S", ru: "Официальный прогресс от D- до Rank S" })} • #{seasonNumber}</div>
+            <div className="muted">{pickLang(lang, { fr: "Progression officielle de D- jusqu'au Rank S", en: "Official progression from D- to Rank S", es: "Progresión oficial de D- a Rank S", pt: "Progressão oficial de D- ao Rank S", ru: "Официальный прогресс от D- до Rank S", de: "Offizieller Aufstieg von D- bis Rank S" })} • #{seasonNumber}</div>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <span className="tag tag-gold">{pickLang(lang, { fr: "Rang actuel :", en: "Current rank:", es: "Rango actual:", pt: "Rank atual:", ru: "Текущий ранг:" })} {currentRank}</span>
+            <span className="tag tag-gold">{pickLang(lang, { fr: "Rang actuel :", en: "Current rank:", es: "Rango actual:", pt: "Rank atual:", ru: "Текущий ранг:", de: "Aktueller Rang:" })} {currentRank}</span>
             <span className="tag">{rankIdx + 1} / {ESEA_OFFICIAL_RANKS.length}</span>
             <span className="tag">
               RWS : {(state.matchesPlayed > 0 ? clamp(8.5 + (state.ratingSum / state.matchesPlayed - 0.9) * 9, 6, 17.5) : 10.2).toFixed(2)}

@@ -117,13 +117,13 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div>
             <h2 style={{ margin: 0 }}>{tr(lang, "𝕏 Pulse Esport —")} {state.year}</h2>
             <div className="muted" style={{ fontSize: 12 }}>
-              {pickLang(lang, { fr: "Débats GOAT de l'ère :", en: "Era GOAT debates:", es: "Debates GOAT de la era:", pt: "Debates GOAT da era:", ru: "Споры о GOAT эпохи:" })} <strong>{goats.slice(0, 3).join(" • ")}</strong>
+              {pickLang(lang, { fr: "Débats GOAT de l'ère :", en: "Era GOAT debates:", es: "Debates GOAT de la era:", pt: "Debates GOAT da era:", ru: "Споры о GOAT эпохи:", de: "GOAT-Debatten der Ära:" })} <strong>{goats.slice(0, 3).join(" • ")}</strong>
             </div>
           </div>
           <button className="btn btn-primary btn-sm" disabled={alreadyRefreshed} onClick={refreshFeed}>
             {alreadyRefreshed
-              ? pickLang(lang, { fr: "✓ Actualisé ce mois", en: "✓ Refreshed this month", es: "✓ Actualizado este mes", pt: "✓ Atualizado este mês", ru: "✓ Обновлено в этом мес." })
-              : pickLang(lang, { fr: "↻ Actualiser le feed", en: "↻ Refresh feed", es: "↻ Actualizar feed", pt: "↻ Atualizar feed", ru: "↻ Обновить ленту" })}
+              ? pickLang(lang, { fr: "✓ Actualisé ce mois", en: "✓ Refreshed this month", es: "✓ Actualizado este mes", pt: "✓ Atualizado este mês", ru: "✓ Обновлено в этом мес.", de: "✓ Diesen Monat aktualisiert" })
+              : pickLang(lang, { fr: "↻ Actualiser le feed", en: "↻ Refresh feed", es: "↻ Actualizar feed", pt: "↻ Atualizar feed", ru: "↻ Обновить ленту", de: "↻ Feed aktualisieren" })}
           </button>
         </div>
 

@@ -558,10 +558,10 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span className="badge"><span className="dot" />HLTV.ORG</span>
-            <span className="tag">{pickLang(lang, { fr: "Saison", en: "Season", es: "Temporada", pt: "Temporada", ru: "Сезон" })} {state.year}</span>
+            <span className="tag">{pickLang(lang, { fr: "Saison", en: "Season", es: "Temporada", pt: "Temporada", ru: "Сезон", de: "Saison" })} {state.year}</span>
           </div>
-          <h2 style={{ marginTop: 6 }}>{pickLang(lang, { fr: "Classement Mondial, Pros & Paris", en: "World Ranking, Pros & Betting", es: "Ranking Mundial, Pros y Apuestas", pt: "Ranking Mundial, Pros e Apostas", ru: "Мировой рейтинг, Про и Ставки" })}</h2>
-          <div className="muted">{pickLang(lang, { fr: "Cliquez sur une équipe ou un joueur pour ouvrir la fiche détaillée.", en: "Click any team or player to open their detailed profile.", es: "Haz clic en un equipo o jugador para abrir su ficha.", pt: "Clica numa equipa ou jogador para abrir a ficha.", ru: "Нажми на команду или игрока, чтобы открыть профиль." })}</div>
+          <h2 style={{ marginTop: 6 }}>{pickLang(lang, { fr: "Classement Mondial, Pros & Paris", en: "World Ranking, Pros & Betting", es: "Ranking Mundial, Pros y Apuestas", pt: "Ranking Mundial, Pros e Apostas", ru: "Мировой рейтинг, Про и Ставки", de: "Weltrangliste, Pros & Wetten" })}</h2>
+          <div className="muted">{pickLang(lang, { fr: "Cliquez sur une équipe ou un joueur pour ouvrir la fiche détaillée.", en: "Click any team or player to open their detailed profile.", es: "Haz clic en un equipo o jugador para abrir su ficha.", pt: "Clica numa equipa ou jogador para abrir a ficha.", ru: "Нажми на команду или игрока, чтобы открыть профиль.", de: "Klicke auf ein Team oder einen Spieler für Details." })}</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <span className="pill">💰 {formatMoney(state.money)}</span>
@@ -782,7 +782,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               🪙 Coin {majorCoin.tier} ({majorCoin.pct}%)
             </span>
             {(state.pickemMedals ?? []).length === 0 ? (
-              <span className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Aucune médaille", en: "No medals", es: "Sin medallas", pt: "Sem medalhas", ru: "Нет медалей" })}</span>
+              <span className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Aucune médaille", en: "No medals", es: "Sin medallas", pt: "Sem medalhas", ru: "Нет медалей", de: "Keine Medaillen" })}</span>
             ) : (
               (state.pickemMedals ?? []).map((pm) => (
                 <span key={pm.year} style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Major ${pm.year} — ${pm.medal}`}>
@@ -874,7 +874,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <h3 style={{ margin: 0 }}>{pickLang(lang, { fr: "Top 32 Mondial", en: "Global Top 32", es: "Top 32 Mundial", pt: "Top 32 Mundial", ru: "Мировой Топ-32" })}</h3>
+              <h3 style={{ margin: 0 }}>{pickLang(lang, { fr: "Top 32 Mondial", en: "Global Top 32", es: "Top 32 Mundial", pt: "Top 32 Mundial", ru: "Мировой Топ-32", de: "Globale Top 32" })}</h3>
               <select
                 className="select"
                 style={{ padding: "3px 8px", fontSize: 11.5 }}
@@ -885,8 +885,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                 {Array.from({ length: Math.max(1, state.year - 2013 + 1) }, (_, idx) => state.year - idx).map((y) => (
                   <option key={y} value={y}>
                     {y === state.year
-                      ? `${y} (${pickLang(lang, { fr: "Live", en: "Live", es: "En vivo", pt: "Ao vivo", ru: "Текущий" })})`
-                      : `${y} (${pickLang(lang, { fr: "Déc. HLTV", en: "Dec. HLTV", es: "Dic. HLTV", pt: "Dez. HLTV", ru: "Дек. HLTV" })})`}
+                      ? `${y} (${pickLang(lang, { fr: "Live", en: "Live", es: "En vivo", pt: "Ao vivo", ru: "Текущий", de: "Live" })})`
+                      : `${y} (${pickLang(lang, { fr: "Déc. HLTV", en: "Dec. HLTV", es: "Dic. HLTV", pt: "Dez. HLTV", ru: "Дек. HLTV", de: "Dez. HLTV" })})`}
                   </option>
                 ))}
               </select>

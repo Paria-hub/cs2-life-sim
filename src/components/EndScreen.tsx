@@ -379,7 +379,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
             >
               <div>
                 <div style={{ fontSize: 11, fontWeight: 700, color: selectedReconversion.accent, textTransform: "uppercase", marginBottom: 2 }}>
-                  {pickLang(lang, { fr: "Épilogue", en: "Epilogue", es: "Epílogo", pt: "Epílogo", ru: "Эпилог" })} — {pickLang(lang, selectedReconversion.title)}
+                  {pickLang(lang, { fr: "Épilogue", en: "Epilogue", es: "Epílogo", pt: "Epílogo", ru: "Эпилог", de: "Epilog" })} — {pickLang(lang, selectedReconversion.title)}
                 </div>
                 <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
                   {selectedReconversion.epilogue(state, rating, lang)}
