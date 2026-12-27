@@ -15,6 +15,7 @@ import eseaTabRaw from "../components/tabs/EseaTab.tsx?raw";
 import contractsTabRaw from "../components/tabs/ContractsTab.tsx?raw";
 import contractsMercatoRaw from "../components/tabs/contracts/ContractsMercatoCard.tsx?raw";
 import contractsHistoryRaw from "../components/tabs/contracts/ContractsHistoryCard.tsx?raw";
+import appUpdateOverlaysRaw from "../components/AppUpdateOverlays.tsx?raw";
 
 const ALL_LANGS: LangCode[] = ["fr", "en", "es", "pt", "ru", "de"];
 
@@ -53,9 +54,11 @@ describe("r94: Zero binary isFr/lang==='fr' across UI screens, HLTV splits & rel
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r94");
+    expect(PATCH_REVISION).toBe("2026-12-27-r95");
     expect(versionJson.revision).toBe(PATCH_REVISION);
+    expect(appUpdateOverlaysRaw).not.toContain(".reverse()");
     for (const l of ALL_LANGS) {
+      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r95");
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });

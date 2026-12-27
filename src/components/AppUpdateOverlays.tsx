@@ -64,7 +64,7 @@ export function PatchNotesModal({ lang, onClose }: { lang: LangCode; onClose: ()
               </div>
               <div className="muted" style={{ marginBottom: 8 }}>{getPatchSummary(entry, lang)}</div>
               <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 6, fontSize: 12.2 }}>
-                {[...entry.items].reverse().map((it, i) => (
+                {entry.items.map((it, i) => (
                   <li key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
                     <span className={`tag ${it.type === "new" ? "tag-ok" : it.type === "fix" ? "tag-ko" : it.type === "ui" ? "tag-gold" : ""}`} style={{ fontSize: 9.5, flexShrink: 0 }}>
                       {it.type.toUpperCase()}

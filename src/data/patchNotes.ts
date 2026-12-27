@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r94";
+export const PATCH_REVISION = "2026-12-27-r95";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour majeure v0.0.1+ : Mercato FM / NBA 2K (Buyout, Besoins IA, Trades à 2 & 3 Équipes, IA↔IA autonome, Potentiel & Déclin), Pacte Duo, Export Bilan .md & Pouvoir du Capitaine.",
-      en: "Major v0.0.1+ update: FM / NBA 2K Mercato (Buyouts, AI Needs, 2 & 3-Team Trades, Autonomous AI↔AI, Potential & Decline), Duo Career Pact, .md Career Export & Captain Power.",
-      es: "Gran actualización v0.0.1+: Mercato FM / NBA 2K (Buyout, Necesidades IA, Trades de 2 y 3 Equipos, IA↔IA autónoma, Potencial y Declive), Pacto Dúo y Exportación .md.",
-      pt: "Grande atualização v0.0.1+: Mercato FM / NBA 2K (Buyout, Necessidades IA, Trades de 2 e 3 Times, IA↔IA autônoma, Potencial e Declínio), Pacto Duo e Exportação .md.",
-      ru: "Крупное обновление v0.0.1+: Меркато FM / NBA 2K (Выкуп, Потребности ИИ, Трейды 2 и 3 Команд, Автономный ИИ↔ИИ, Потенциал и Спад), Пакт Дуо и Экспорт .md.",
-      de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
+      fr: "Mise à jour v0.0.1+ (r91–r95) : Kit Utilitaire Match Room, Suivi des Calls CT/T, Filtres Frise & Mercato (Solde Net + CSV), Icônes Lucide, 6 langues complètes (0 isFr), CI Node 24 & Patch Notes remis à l'endroit.",
+      en: "v0.0.1+ Update (r91–r95): Match Room Utility Kit, CT/T Tactical Call Tracker, Career Timeline & Mercato Filters (Net Balance + CSV), Lucide Icons, Full 6-Language UI (zero isFr), Node 24 CI & Patch Notes order fixed.",
+      es: "Actualización v0.0.1+ (r91–r95): Kit de Utilidad Match Room, Eficacia táctica CT/T, Filtros de Línea Temporal y Mercato (Saldo Neto + CSV), Iconos Lucide, 6 idiomas completos (0 isFr), CI Node 24 y orden de Patch Notes corregido.",
+      pt: "Atualização v0.0.1+ (r91–r95): Kit de Utilitários Match Room, Eficácia tática CT/T, Filtros de Linha do Tempo e Mercato (Saldo Líquido + CSV), Ícones Lucide, 6 idiomas completos (0 isFr), CI Node 24 e ordem das Patch Notes corrigida.",
+      ru: "Обновление v0.0.1+ (r91–r95): Набор гранат Match Room, Статистика коллов CT/T, Фильтры хронологии и меркато (Баланс + CSV), Иконки Lucide, 6 языков (0 isFr), CI Node 24 и порядок Patch Notes исправлен.",
+      de: "Update v0.0.1+ (r91–r95): Match-Room-Utility-Kit, CT/T-Call-Bilanz, Zeitachsen- & Mercato-Filter (Nettosaldo + CSV), Lucide-Icons, 6 Sprachen komplett (0 isFr), Node-24-CI & Patch-Notes-Reihenfolge korrigiert."
     },
     items: [
+      item(
+        "fix",
+        "Modale Patch Notes remise dans le bon ordre (nouveautés vraiment en haut : r95, r94, r93, r92…) et résumé v0.0.1+ actualisé dans les 6 langues.",
+        "Fixed Patch Notes modal ordering (newest truly first: r95, r94, r93, r92…) and updated the v0.0.1+ summary across all 6 languages.",
+        "Corregido el orden del modal de Patch Notes (novedades arriba: r95, r94, r93, r92…) y actualizado el resumen v0.0.1+ en los 6 idiomas.",
+        "Ordem do modal Patch Notes corrigida (novidades no topo: r95, r94, r93, r92…) e resumo v0.0.1+ atualizado nos 6 idiomas.",
+        "Исправлен порядок в окне Patch Notes (свежие записи сверху: r95, r94, r93, r92…) и обновлено описание v0.0.1+ на 6 языках.",
+        "Reihenfolge im Patch-Notes-Modal korrigiert (Neueste oben: r95, r94, r93, r92…) und v0.0.1+-Zusammenfassung in allen 6 Sprachen aktualisiert."
+      ),
       item(
         "new",
         "Fin du balayage 6 langues (0 isFr / lang === \"fr\" dans tous les écrans), extraction modulaire HLTV, CI Node 24 & E2E Mercato/CSV : suppression des dernières bascules FR/EN dans HltvTab, YoutubeTab (formatage numérique natif des 6 locales), StartScreen et EseaTab ; extraction de HltvDefunctMuseumCard et HltvCalendarModal ; mise à jour des GitHub Actions vers checkout/setup-node v7, configure-pages v6 et upload/deploy-pages v5 (fin du warning Node 20 déprécié) ; et nouveau test E2E couvrant ContractsMercatoCard, filtres/solde net et export CSV réel.",
