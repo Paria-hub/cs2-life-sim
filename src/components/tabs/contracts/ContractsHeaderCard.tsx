@@ -430,15 +430,15 @@ export function ContractsHeaderCard({
           onClick={handleTradeRequest}
         >
           {contract.monthsPlayed < 12
-            ? `🔒 ${pickLang(lang, {
-                fr: `Transfert verrouillé (${contract.monthsPlayed}/12 mois)`,
-                en: `Transfer locked (${contract.monthsPlayed}/12 mo)`,
-                es: `Traspaso bloqueado (${contract.monthsPlayed}/12m)`,
-                pt: `Troca bloqueada (${contract.monthsPlayed}/12m)`,
-                ru: `Трансфер закрыт (${contract.monthsPlayed}/12м)`,
-                de: `Transfer gesperrt (${contract.monthsPlayed}/12M)`
-              })}`
-            : `🔄 ${pickLang(lang, { fr: "Demander un transfert", en: "Request Trade", es: "Pedir traspaso", pt: "Pedir troca", ru: "Запросить трейд", de: "Trade anfragen" })}`}
+            ? pickLang(lang, {
+                fr: `🔒 Transfert verrouillé (${contract.monthsPlayed}/12 mois)`,
+                en: `🔒 Transfer locked (${contract.monthsPlayed}/12 mo)`,
+                es: `🔒 Traspaso bloqueado (${contract.monthsPlayed}/12m)`,
+                pt: `🔒 Troca bloqueada (${contract.monthsPlayed}/12m)`,
+                ru: `🔒 Трансфер закрыт (${contract.monthsPlayed}/12м)`,
+                de: `🔒 Transfer gesperrt (${contract.monthsPlayed}/12M)`
+              })
+            : pickLang(lang, { fr: "🔄 Demander un transfert", en: "🔄 Request Trade", es: "🔄 Pedir traspaso", pt: "🔄 Pedir troca", ru: "🔄 Запросить трейд", de: "🔄 Trade anfragen" })}
         </button>
         {contract.monthsPlayed >= 12 && !contract.benched && (
           <button

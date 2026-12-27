@@ -98,7 +98,7 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
     await page.getByRole("tab", { name: /FACEIT/i }).first().click();
     await expect(page.getByText(/Timeline Match/i)).toBeVisible();
     await page.getByRole("tab", { name: /Cases|Caisses|Cajas|Caixas|Кейсы|Kisten/i }).first().click();
-    await page.getByRole("button", { name: /Capsule Genuine Pin/i }).first().click();
+    await page.getByRole("button", { name: /Capsule Genuine Pin|Genuine Pin Capsule|Cápsula Genuine Pin|капсулу Genuine Pin|Genuine-Pin-Kapsel/i }).first().click();
     await expect(page.getByText(/Playoffs Souvenir Packages/i)).toBeVisible();
     await page.getByRole("tab", { name: /HLTV/i }).first().click();
     await expect(page.getByText(/Duel de Poste|Role Duel/i)).toBeVisible();

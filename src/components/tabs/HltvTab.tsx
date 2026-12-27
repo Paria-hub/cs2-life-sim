@@ -353,7 +353,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         ? resolvedTeam
         : eraState.displayTeam !== built.team
           ? eraState.displayTeam
-          : (eraState.retired ? "Légende (Retraité)" : "Free Agent");
+          : (eraState.retired ? pickLang(lang, { fr: "Légende (Retraité)", en: "Legend (Retired)", es: "Leyenda (Retirado)", pt: "Lenda (Aposentado)", ru: "Легенда (на пенсии)", de: "Legende (Ruhestand)" }) : "Free Agent");
       return { ...built, team: safeTeam };
     });
     if (onlyCurrentEra) {
@@ -442,7 +442,14 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
 
   const handleSimulateMatch = () => {
     if (hltvQuota.sims >= MAX_MONTHLY_SIMS) {
-      notify(`Quota mensuel atteint (${MAX_MONTHLY_SIMS} simulations/mois). Passe au mois suivant !`);
+      notify(pickLang(lang, {
+        fr: `Quota mensuel atteint (${MAX_MONTHLY_SIMS} simulations/mois). Passe au mois suivant !`,
+        en: `Monthly limit reached (${MAX_MONTHLY_SIMS} sims/mo). Advance to next month!`,
+        es: `Límite mensual alcanzado (${MAX_MONTHLY_SIMS} sim./mes).`,
+        pt: `Limite mensal atingido (${MAX_MONTHLY_SIMS} sim./mês).`,
+        ru: `Месячный лимит (${MAX_MONTHLY_SIMS} симуляций/мес).`,
+        de: `Monatslimit erreicht (${MAX_MONTHLY_SIMS} Sim./Mon.).`
+      }));
       return;
     }
     const nextMatch = createSimulatedMatch(matches.length, eraTeams, state.year);
@@ -457,27 +464,62 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
         recentProMatches: nextMatches,
         hltvQuota: { ...hltvQuota, sims: hltvQuota.sims + 1 }
       },
-      `📊 Match HLTV : ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (classement mis à jour)`
+      pickLang(lang, {
+        fr: `📊 Match HLTV : ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (classement mis à jour)`,
+        en: `📊 HLTV Match: ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (ranking updated)`,
+        es: `📊 Partido HLTV: ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (ranking actualizado)`,
+        pt: `📊 Jogo HLTV: ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (ranking atualizado)`,
+        ru: `📊 Матч HLTV: ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (рейтинг обновлён)`,
+        de: `📊 HLTV-Match: ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB} (Ranking aktualisiert)`
+      })
     );
-    notify(`Match simulé : ${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB}`);
+    notify(`${nextMatch.teamA} ${nextMatch.scoreA}-${nextMatch.scoreB} ${nextMatch.teamB}`);
   };
 
   const handleFixtureBet = (fixture: UpcomingFixture, pick: string) => {
     if (hltvQuota.bets >= MAX_MONTHLY_BETS) {
-      notify(`Limite mensuelle atteinte (${MAX_MONTHLY_BETS} paris/mois).`);
+      notify(pickLang(lang, {
+        fr: `Limite mensuelle atteinte (${MAX_MONTHLY_BETS} paris/mois).`,
+        en: `Monthly limit reached (${MAX_MONTHLY_BETS} bets/mo).`,
+        es: `Límite mensual alcanzado (${MAX_MONTHLY_BETS} apuestas/mes).`,
+        pt: `Limite mensal atingido (${MAX_MONTHLY_BETS} apostas/mês).`,
+        ru: `Месячный лимит (${MAX_MONTHLY_BETS} ставок/мес).`,
+        de: `Monatslimit erreicht (${MAX_MONTHLY_BETS} Wetten/Mon.).`
+      }));
       return;
     }
     // ESIC Integrity Rule: strictly prohibit betting on your own team's match
     if (state.contract && (fixture.teamA === state.contract.teamName || fixture.teamB === state.contract.teamName)) {
-      notify(`🚫 Règle d'intégrité ESIC : interdit de parier sur un match de ${state.contract.teamName} !`);
+      notify(pickLang(lang, {
+        fr: `🚫 Règle d'intégrité ESIC : interdit de parier sur un match de ${state.contract.teamName} !`,
+        en: `🚫 ESIC Integrity Rule: betting on ${state.contract.teamName} matches is forbidden!`,
+        es: `🚫 Regla ESIC: ¡prohibido apostar en partidos de ${state.contract.teamName}!`,
+        pt: `🚫 Regra ESIC: proibido apostar em jogos da ${state.contract.teamName}!`,
+        ru: `🚫 Правило ESIC: нельзя ставить на матчи ${state.contract.teamName}!`,
+        de: `🚫 ESIC-Regel: Wetten auf ${state.contract.teamName}-Matches sind verboten!`
+      }));
       onUpdate(
         { ...state, suspicion: clamp(state.suspicion + 10) },
-        `⚠️ Alerte ESIC : tentative de pari sur son propre match (${fixture.teamA} vs ${fixture.teamB}) — +10% suspicion.`
+        pickLang(lang, {
+          fr: `⚠️ Alerte ESIC : tentative de pari sur son propre match (${fixture.teamA} vs ${fixture.teamB}) — +10% suspicion.`,
+          en: `⚠️ ESIC Alert: attempted bet on own match (${fixture.teamA} vs ${fixture.teamB}) — +10% suspicion.`,
+          es: `⚠️ Alerta ESIC: intento de apuesta en partido propio (${fixture.teamA} vs ${fixture.teamB}) — +10% sospecha.`,
+          pt: `⚠️ Alerta ESIC: tentativa de aposta no próprio jogo (${fixture.teamA} vs ${fixture.teamB}) — +10% suspeita.`,
+          ru: `⚠️ Тревога ESIC: попытка ставки на свой матч (${fixture.teamA} vs ${fixture.teamB}) — +10% подозр.`,
+          de: `⚠️ ESIC-Warnung: Wettversuch aufs eigene Match (${fixture.teamA} vs ${fixture.teamB}) — +10% Verdacht.`
+        })
       );
       return;
     }
     if (betStake > maxBetStake || state.money < betStake) {
-      notify(`Mise invalide (max autorisé selon bankroll : ${formatMoney(maxBetStake, lang)}).`);
+      notify(pickLang(lang, {
+        fr: `Mise invalide (max autorisé selon bankroll : ${formatMoney(maxBetStake, lang)}).`,
+        en: `Invalid stake (bankroll max: ${formatMoney(maxBetStake, lang)}).`,
+        es: `Apuesta inválida (máx.: ${formatMoney(maxBetStake, lang)}).`,
+        pt: `Aposta inválida (máx.: ${formatMoney(maxBetStake, lang)}).`,
+        ru: `Неверная ставка (макс.: ${formatMoney(maxBetStake, lang)}).`,
+        de: `Ungültiger Einsatz (Max.: ${formatMoney(maxBetStake, lang)}).`
+      }));
       return;
     }
     const tA = teamByName.get(fixture.teamA);
@@ -530,8 +572,22 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     setFixtureSeq((s) => s + 1);
 
     const logMsg = won
-      ? `🎰 Pari gagné (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : +${formatMoney(profit, lang)}`
-      : `🎰 Pari perdu (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : -${formatMoney(betStake, lang)}`;
+      ? pickLang(lang, {
+          fr: `🎰 Pari gagné (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : +${formatMoney(profit, lang)}`,
+          en: `🎰 Bet won (${tA.name} ${scoreStr} ${tB.name}) on ${pick} x${chosenOdds.toFixed(2)}: +${formatMoney(profit, lang)}`,
+          es: `🎰 Apuesta ganada (${tA.name} ${scoreStr} ${tB.name}) x${chosenOdds.toFixed(2)}: +${formatMoney(profit, lang)}`,
+          pt: `🎰 Aposta ganha (${tA.name} ${scoreStr} ${tB.name}) x${chosenOdds.toFixed(2)}: +${formatMoney(profit, lang)}`,
+          ru: `🎰 Ставка зашла (${tA.name} ${scoreStr} ${tB.name}) x${chosenOdds.toFixed(2)}: +${formatMoney(profit, lang)}`,
+          de: `🎰 Wette gewonnen (${tA.name} ${scoreStr} ${tB.name}) x${chosenOdds.toFixed(2)}: +${formatMoney(profit, lang)}`
+        })
+      : pickLang(lang, {
+          fr: `🎰 Pari perdu (${tA.name} ${scoreStr} ${tB.name}) sur ${pick} x${chosenOdds.toFixed(2)} : -${formatMoney(betStake, lang)}`,
+          en: `🎰 Bet lost (${tA.name} ${scoreStr} ${tB.name}) on ${pick} x${chosenOdds.toFixed(2)}: -${formatMoney(betStake, lang)}`,
+          es: `🎰 Apuesta perdida (${tA.name} ${scoreStr} ${tB.name}) x${chosenOdds.toFixed(2)}: -${formatMoney(betStake, lang)}`,
+          pt: `🎰 Aposta perdida (${tA.name} ${scoreStr} ${tB.name}) x${chosenOdds.toFixed(2)}: -${formatMoney(betStake, lang)}`,
+          ru: `🎰 Ставка проиграна (${tA.name} ${scoreStr} ${tB.name}) x${chosenOdds.toFixed(2)}: -${formatMoney(betStake, lang)}`,
+          de: `🎰 Wette verloren (${tA.name} ${scoreStr} ${tB.name}) x${chosenOdds.toFixed(2)}: -${formatMoney(betStake, lang)}`
+        });
 
     const nextWorld = applyMatchResultToWorld(liveWorld, tA.name, tB.name, winner, "lan");
     onUpdate(
@@ -545,7 +601,9 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       },
       logMsg
     );
-    notify(won ? `✅ Pari gagné ! ${tA.short} ${scoreStr} ${tB.short} (+${formatMoney(profit, lang)})` : `❌ Pari perdu : ${tA.short} ${scoreStr} ${tB.short} (-${formatMoney(betStake, lang)})`);
+    notify(won
+      ? `✅ ${tA.short} ${scoreStr} ${tB.short} (+${formatMoney(profit, lang)})`
+      : `❌ ${tA.short} ${scoreStr} ${tB.short} (-${formatMoney(betStake, lang)})`);
   };
 
   return (
@@ -604,7 +662,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               a.download = `${safeName}_cs2_stats.csv`;
               a.click();
               URL.revokeObjectURL(url);
-              notify("Stats exportées en CSV !");
+              notify(pickLang(lang, { fr: "Stats exportées en CSV !", en: "Stats exported as CSV!", es: "¡Stats exportadas en CSV!", pt: "Stats exportadas em CSV!", ru: "Статистика сохранена в CSV!", de: "Stats als CSV exportiert!" }));
             }}
           >
             📥 CSV
@@ -620,7 +678,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               a.download = `${state.name}_cs2_stats.json`;
               a.click();
               URL.revokeObjectURL(url);
-              notify("Stats exportées en JSON !");
+              notify(pickLang(lang, { fr: "Stats exportées en JSON !", en: "Stats exported as JSON!", es: "¡Stats exportadas en JSON!", pt: "Stats exportadas em JSON!", ru: "Статистика сохранена в JSON!", de: "Stats als JSON exportiert!" }));
             }}
           >
             📥 JSON
@@ -892,7 +950,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 13 }}>
                         {team.country} {team.name}{" "}
-                        {team.streak >= 4 && <span title={`Série de ${team.streak} victoires`}>🔥</span>}
+                        {team.streak >= 4 && <span title={pickLang(lang, { fr: `Série de ${team.streak} victoires`, en: `${team.streak}-win streak`, es: `Racha de ${team.streak} victorias`, pt: `Sequência de ${team.streak} vitórias`, ru: `Серия побед: ${team.streak}`, de: `${team.streak} Siege in Folge` })}>🔥</span>}
                       </div>
                       <div className="muted" style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
                         <span>{team.short} • <strong style={{ color: "var(--text)" }}>{team.hltvPoints ?? 0} pts</strong></span>
@@ -912,7 +970,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                                   borderRadius: 2,
                                   background: r === "W" ? "var(--green)" : "var(--red)"
                                 }}
-                                title={r === "W" ? "Victoire" : "Défaite"}
+                                title={r === "W" ? pickLang(lang, { fr: "Victoire", en: "Win", es: "Victoria", pt: "Vitória", ru: "Победа", de: "Sieg" }) : pickLang(lang, { fr: "Défaite", en: "Loss", es: "Derrota", pt: "Derrota", ru: "Поражение", de: "Niederlage" })}
                               />
                             ))}
                           </span>
@@ -1287,7 +1345,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             <div key={pool.id} className="schedule-box" style={{ marginBottom: 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                 <strong style={{ fontSize: 12.5 }}>{pool.label}</strong>
-                <span className="tag">{pool.teams.length} éq.</span>
+                <span className="tag">{pool.teams.length} {pickLang(lang, { fr: "éq.", en: "teams", es: "eq.", pt: "times", ru: "ком.", de: "Teams" })}</span>
               </div>
               <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>{pool.note}</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -1353,7 +1411,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                       <strong>{bp.flag} {bp.name}</strong>
                       <span className="tag tag-ko" style={{ fontSize: 9.5 }}>{getBanTypeLabel(bp.banType)}</span>
                       <span className={`tag ${isRehab ? "tag-ok" : "tag-gold"}`} style={{ fontSize: 9.5 }}>
-                        {status === "scandal_now" ? "BREAKING" : isRehab ? "ÉLIGIBLE" : "BANNI"}
+                        {status === "scandal_now" ? "BREAKING" : isRehab ? pickLang(lang, { fr: "ÉLIGIBLE", en: "ELIGIBLE", es: "ELEGIBLE", pt: "ELEGÍVEL", ru: "ДОПУЩЕН", de: "FREIGEGEBEN" }) : pickLang(lang, { fr: "BANNI", en: "BANNED", es: "BANEADO", pt: "BANIDO", ru: "БАН", de: "GESPERRT" })}
                       </span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 2, fontSize: 11.5 }}>
@@ -1390,7 +1448,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           onClick={() => setSelectedTeam(null)}
           role="dialog"
           aria-modal="true"
-          aria-label={`Détails ${selectedTeam.name}`}
+          aria-label={selectedTeam.name}
         >
           <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14 }}>
@@ -1424,7 +1482,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                       const hasNemesis = nemNames.some((n) => activeNames.includes(n));
                       return hasNemesis ? (
                         <span className="tag" style={{ background: "rgba(239,68,68,0.18)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.45)" }}>
-                          ⚔️ Rivalité Active
+                          ⚔️ {pickLang(lang, { fr: "Rivalité Active", en: "Active Rivalry", es: "Rivalidad Activa", pt: "Rivalidade Ativa", ru: "Активное соперничество", de: "Aktive Rivalität" })}
                         </span>
                       ) : null;
                     })()}
@@ -1437,7 +1495,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               <button className="btn btn-sm" onClick={() => setSelectedTeam(null)}>✕</button>
             </div>
 
-            <h3 style={{ marginBottom: 8 }}>Roster actif ({state.year})</h3>
+            <h3 style={{ marginBottom: 8 }}>{pickLang(lang, { fr: `Roster actif (${state.year})`, en: `Active Roster (${state.year})`, es: `Plantilla activa (${state.year})`, pt: `Elenco ativo (${state.year})`, ru: `Активный состав (${state.year})`, de: `Aktives Roster (${state.year})` })}</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {(() => {
                 const seedRoster = getTeamRosterForYear(selectedTeam.name, state.year) ?? [];
@@ -1506,11 +1564,11 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               return (
                 <div className="schedule-box" style={{ marginTop: 14, marginBottom: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                    <strong style={{ fontSize: 12.5 }}>🏆 Trophées de l&apos;équipe (≤ {state.year})</strong>
-                    <span className="tag tag-gold">{allTrophies.length} titre{allTrophies.length > 1 ? "s" : ""}</span>
+                    <strong style={{ fontSize: 12.5 }}>🏆 {pickLang(lang, { fr: `Trophées de l'équipe (≤ ${state.year})`, en: `Team Trophies (≤ ${state.year})`, es: `Trofeos del equipo (≤ ${state.year})`, pt: `Troféus do time (≤ ${state.year})`, ru: `Трофеи команды (≤ ${state.year})`, de: `Team-Trophäen (≤ ${state.year})` })}</strong>
+                    <span className="tag tag-gold">{allTrophies.length} 🏆</span>
                   </div>
                   {allTrophies.length === 0 ? (
-                    <div className="muted" style={{ fontSize: 12 }}>Aucun trophée majeur recensé jusqu&apos;à {state.year}.</div>
+                    <div className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: `Aucun trophée majeur recensé jusqu'à ${state.year}.`, en: `No major trophies recorded through ${state.year}.`, es: `Sin trofeos mayores hasta ${state.year}.`, pt: `Sem troféus principais até ${state.year}.`, ru: `Крупных трофеев до ${state.year} нет.`, de: `Keine großen Titel bis ${state.year}.` })}</div>
                   ) : (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                       {allTrophies.map((tr, ti) => (
@@ -1526,7 +1584,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                             background: "rgba(255,255,255,0.03)",
                             fontSize: 11
                           }}
-                          title={`${tr.year} • ${tr.event}${tr.sim ? " (Simulé)" : ""}`}
+                          title={`${tr.year} • ${tr.event}${tr.sim ? ` (${pickLang(lang, { fr: "Simulé", en: "Simulated", es: "Simulado", pt: "Simulado", ru: "Сим.", de: "Sim." })})` : ""}`}
                         >
                           <TrophySprite kind={tr.kind} size={20} label={tr.event} />
                           <span><strong>{tr.year}</strong> {tr.event}</span>
@@ -1602,7 +1660,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             })()}
 
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-              <button className="btn" onClick={() => setSelectedTeam(null)}>Fermer</button>
+              <button className="btn" onClick={() => setSelectedTeam(null)}>{pickLang(lang, { fr: "Fermer", en: "Close", es: "Cerrar", pt: "Fechar", ru: "Закрыть", de: "Schließen" })}</button>
             </div>
           </div>
         </div>
@@ -1645,9 +1703,9 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                     <span className="tag">{player.role}</span>
-                    {eraState.hasOfficialJersey && <span className="tag tag-ok">Maillot officiel</span>}
+                    {eraState.hasOfficialJersey && <span className="tag tag-ok">{pickLang(lang, { fr: "Maillot officiel", en: "Official jersey", es: "Camiseta oficial", pt: "Camisa oficial", ru: "Офиц. джерси", de: "Offiz. Trikot" })}</span>}
                     <span className={`tag ${eraState.retired ? "tag-ko" : "tag-ok"}`}>
-                      {eraState.retired ? "Retraité" : "Actif"}
+                      {eraState.retired ? pickLang(lang, { fr: "Retraité", en: "Retired", es: "Retirado", pt: "Aposentado", ru: "На пенсии", de: "Im Ruhestand" }) : pickLang(lang, { fr: "Actif", en: "Active", es: "Activo", pt: "Ativo", ru: "Активен", de: "Aktiv" })}
                     </span>
                     {player.eraStart && player.eraEnd && (
                       <span className="tag">{player.eraStart}–{player.eraEnd}</span>
@@ -1660,7 +1718,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
 
             <div className="row" style={{ marginTop: 14 }}>
               <div>
-                <div className="muted" style={{ fontSize: 11 }}>Étoiles HLTV</div>
+                <div className="muted" style={{ fontSize: 11 }}>{pickLang(lang, { fr: "Étoiles HLTV", en: "HLTV Stars", es: "Estrellas HLTV", pt: "Estrelas HLTV", ru: "Звёзды HLTV", de: "HLTV-Sterne" })}</div>
                 <div style={{ fontSize: 16, letterSpacing: 1.5 }}>
                   {(() => {
                     const sp = splitStars(player.stars);
@@ -1706,8 +1764,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             {/* Pixel Art HLTV Trophy Shelf (era-bounded, never spoils future years) */}
             <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
-                <strong style={{ fontSize: 12.5 }}>🏆 Trophies &amp; Medals — arrêtés à {state.year}</strong>
-                {isAltHistory && <span className="tag">Histoire alternative</span>}
+                <strong style={{ fontSize: 12.5 }}>🏆 {pickLang(lang, { fr: `Trophies & Medals — arrêtés à ${state.year}`, en: `Trophies & Medals — through ${state.year}`, es: `Trofeos y Medallas — hasta ${state.year}`, pt: `Troféus e Medalhas — até ${state.year}`, ru: `Трофеи и медали — до ${state.year}`, de: `Trophäen & Medaillen — bis ${state.year}` })}</strong>
+                {isAltHistory && <span className="tag">{pickLang(lang, { fr: "Histoire alternative", en: "Alt. History", es: "Historia alt.", pt: "História alt.", ru: "Альт. история", de: "Alt. Geschichte" })}</span>}
               </div>
 
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
@@ -1817,7 +1875,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-              <button className="btn btn-primary" onClick={() => setSelectedPlayer(null)}>Fermer</button>
+              <button className="btn btn-primary" onClick={() => setSelectedPlayer(null)}>{pickLang(lang, { fr: "Fermer", en: "Close", es: "Cerrar", pt: "Fechar", ru: "Закрыть", de: "Schließen" })}</button>
             </div>
           </div>
         </div>
@@ -1846,9 +1904,9 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   }
                 }
                 const res = submitFantasyRoster(state, pick, pick[0]?.name ?? "");
-                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, "🏅 Équipe HLTV Fantasy validée !");
-                notify("Roster Fantasy drafté !");
+                if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                onUpdate(res.next, pickLang(lang, { fr: "🏅 Équipe HLTV Fantasy validée !", en: "🏅 HLTV Fantasy roster locked!", es: "🏅 ¡Equipo HLTV Fantasy confirmado!", pt: "🏅 Time HLTV Fantasy confirmado!", ru: "🏅 Состав HLTV Fantasy сохранён!", de: "🏅 HLTV-Fantasy-Roster bestätigt!" }));
+                notify(pickLang(lang, { fr: "Roster Fantasy drafté !", en: "Fantasy roster drafted!", es: "¡Roster Fantasy drafteado!", pt: "Roster Fantasy montado!", ru: "Фэнтези-состав собран!", de: "Fantasy-Roster gedraftet!" }));
               }}
             >
               ⚡ Auto-Draft 5 Pros
@@ -1858,15 +1916,15 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               className="btn btn-primary btn-sm"
               onClick={() => {
                 const res = resolveFantasyLeague(state);
-                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, `🏅 HLTV Fantasy : ${res.score} pts (+${formatMoney(res.prize, lang)})`);
-                notify(`Score Fantasy : ${res.score} pts (+${formatMoney(res.prize, lang)}) !`);
+                if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                onUpdate(res.next, `🏅 HLTV Fantasy: ${res.score} pts (+${formatMoney(res.prize, lang)})`);
+                notify(`Fantasy: ${res.score} pts (+${formatMoney(res.prize, lang)})`);
               }}
             >
-              ▶ Simuler Score Fantasy
+              ▶ {pickLang(lang, { fr: "Simuler Score Fantasy", en: "Sim Fantasy Score", es: "Simular Fantasy", pt: "Simular Fantasy", ru: "Сим. Fantasy", de: "Fantasy simulieren" })}
             </button>
           ) : (
-            <span className="tag tag-gold">✓ {state.fantasyTeam.score ?? 0} pts ce mois</span>
+            <span className="tag tag-gold">✓ {state.fantasyTeam.score ?? 0} pts</span>
           )}
         </div>
         {state.fantasyTeam && (
@@ -1897,8 +1955,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   disabled={!deskOk}
                   onClick={() => {
                     const res = joinCasterDesk(state, "Analyst");
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant qu'Analyste !");
+                    if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                    onUpdate(res.next, pickLang(lang, { fr: "🎙️ Tu as rejoint le Desk HLTV en tant qu'Analyste !", en: "🎙️ Joined HLTV Desk as Analyst!", es: "🎙️ ¡Te uniste a HLTV Desk como Analista!", pt: "🎙️ Entrou na HLTV Desk como Analista!", ru: "🎙️ Ты стал аналитиком HLTV!", de: "🎙️ Als Analyst dem HLTV-Desk beigetreten!" }));
                   }}
                 >
                   {deskOk ? "" : "🔒 "}{pickLang(lang, { fr: "Rejoindre Analyste", en: "Join as Analyst", es: "Unirse Analista", pt: "Entrar Analista", ru: "Аналитик", de: "Als Analyst beitreten" })}
@@ -1908,8 +1966,8 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   disabled={!deskOk}
                   onClick={() => {
                     const res = joinCasterDesk(state, "Caster");
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, "🎙️ Tu as rejoint le Desk HLTV en tant que Caster !");
+                    if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                    onUpdate(res.next, pickLang(lang, { fr: "🎙️ Tu as rejoint le Desk HLTV en tant que Caster !", en: "🎙️ Joined HLTV Desk as Caster!", es: "🎙️ ¡Te uniste a HLTV Desk como Caster!", pt: "🎙️ Entrou na HLTV Desk como Caster!", ru: "🎙️ Ты стал кастером HLTV!", de: "🎙️ Als Caster dem HLTV-Desk beigetreten!" }));
                   }}
                 >
                   {deskOk ? "" : "🔒 "}{pickLang(lang, { fr: "Rejoindre Caster", en: "Join as Caster", es: "Unirse Caster", pt: "Entrar Caster", ru: "Кастер", de: "Als Caster beitreten" })}
@@ -1921,12 +1979,12 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               className="btn btn-primary btn-sm"
               onClick={() => {
                 const res = broadcastDeskMatch(state);
-                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, `🎙️ Broadcast ${state.casterDesk?.role} (+${formatMoney(res.cash, lang)}) !`);
-                notify(`+${formatMoney(res.cash, lang)} (Desk ${state.casterDesk?.role}) !`);
+                if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                onUpdate(res.next, `🎙️ Broadcast ${state.casterDesk?.role} (+${formatMoney(res.cash, lang)})`);
+                notify(`+${formatMoney(res.cash, lang)} (${state.casterDesk?.role})`);
               }}
             >
-              🎙️ Commenter Match (-1 AP) ({state.casterDesk.monthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? state.casterDesk.broadcastsMonth : 0}/3)
+              🎙️ {pickLang(lang, { fr: "Commenter Match (-1 AP)", en: "Cast Match (-1 AP)", es: "Comentar Partido (-1 AP)", pt: "Comentar Jogo (-1 AP)", ru: "Комментировать (-1 AP)", de: "Match casten (-1 AP)" })} ({state.casterDesk.monthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` ? state.casterDesk.broadcastsMonth : 0}/3)
             </button>
           )}
         </div>

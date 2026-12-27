@@ -28,26 +28,84 @@ const ALL_COMPONENT_RAWS = import.meta.glob<string>("../components/**/*.{ts,tsx}
 
 function findFormatMoneyMissingLang(src: string): string[] {
   const missing: string[] = [];
-  const callRe = /\bformatMoney\s*(?:\?\.)?\s*\(/g;
-  let match: RegExpExecArray | null;
-  while ((match = callRe.exec(src)) !== null) {
-    const openEnd = match.index + match[0].length;
-    let j = openEnd;
-    let depth = 1;
-    let commaIdx = -1;
-    while (j < src.length && depth > 0) {
-      const ch = src[j];
-      if (ch === "(") depth++;
-      else if (ch === ")") depth--;
-      else if (ch === "," && depth === 1 && commaIdx === -1) commaIdx = j;
-      j++;
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === "'" || ch === '"' || ch === "`") {
+      const q = ch;
+      i++;
+      while (i < src.length) {
+        if (src[i] === "\\") { i += 2; continue; }
+        if (src[i] === q) { i++; break; }
+        i++;
+      }
+      continue;
     }
-    if (depth === 0) {
-      const secondArg = commaIdx === -1 ? "" : src.slice(commaIdx + 1, j - 1).trim();
-      if (!secondArg) {
-        missing.push(src.slice(match.index, j));
+    if (ch === "/" && src[i + 1] === "/") {
+      while (i < src.length && src[i] !== "\n") i++;
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "*") {
+      i += 2;
+      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) i++;
+      i += 2;
+      continue;
+    }
+    if (src.slice(i, i + 11) === "formatMoney" && !/[a-zA-Z0-9_.]/.test(src[i - 1] ?? "")) {
+      const afterName = src.slice(i + 11);
+      const parenMatch = /^\s*(?:\?\.)?\s*\(/.exec(afterName);
+      if (parenMatch) {
+        let j = i + 11 + parenMatch[0].length;
+        let depth = 1;
+        let commaIdx = -1;
+        let str: string | null = null;
+        while (j < src.length && depth > 0) {
+          const c = src[j];
+          if (str) {
+            if (c === "\\") { j += 2; continue; }
+            if (c === str) str = null;
+            j++;
+            continue;
+          }
+          if (c === "/" && src[j + 1] === "/") {
+            while (j < src.length && src[j] !== "\n") j++;
+            continue;
+          }
+          if (c === "/" && src[j + 1] === "*") {
+            j += 2;
+            while (j < src.length && !(src[j] === "*" && src[j + 1] === "/")) j++;
+            j += 2;
+            continue;
+          }
+          if (c === "'" || c === '"' || c === "`") str = c;
+          else if (c === "(") depth++;
+          else if (c === ")") depth--;
+          else if (c === "," && depth === 1 && commaIdx === -1) commaIdx = j;
+          j++;
+        }
+        if (depth === 0) {
+          const rawSecond = commaIdx === -1 ? "" : src.slice(commaIdx + 1, j - 1);
+          const secondArg = rawSecond
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/\/\/.*$/gm, "")
+            .replace(/\bas\s+\w+/g, "")
+            .trim();
+          const strippedParens = secondArg.replace(/^\((.*)\)$/, "$1").trim();
+          const isBadSecond =
+            !strippedParens ||
+            strippedParens === "undefined" ||
+            /^void\s*\(?\s*0\s*\)?$/.test(strippedParens) ||
+            /\?\s*(?:undefined|void\s*\(?\s*0\s*\)?)\s*:/.test(strippedParens) ||
+            /:\s*(?:undefined|void\s*\(?\s*0\s*\)?)$/.test(strippedParens);
+          if (isBadSecond) {
+            missing.push(src.slice(i, j));
+          }
+        }
+        i = j;
+        continue;
       }
     }
+    i++;
   }
   return missing;
 }
@@ -55,7 +113,7 @@ function findFormatMoneyMissingLang(src: string): string[] {
 describe("r100: App-wide formatMoney(lang), ContractsHeaderCard, Match Highlight & mercatoTradesEngine (<2000 l.)", () => {
   it("enforces formatMoney(..., lang) across ALL src/components/**/*.{ts,tsx} files (permanent guard)", () => {
     const entries = Object.entries(ALL_COMPONENT_RAWS);
-    expect(entries.length).toBeGreaterThanOrEqual(26);
+    expect(entries.length).toBeGreaterThanOrEqual(53);
     for (const [rel, src] of entries) {
       expect(findFormatMoneyMissingLang(src), `${rel} has formatMoney without non-empty 2nd lang arg`).toEqual([]);
       expect(src.includes(">TOI<"), `${rel} still has hardcoded >TOI<`).toBe(false);
@@ -112,10 +170,10 @@ describe("r100: App-wide formatMoney(lang), ContractsHeaderCard, Match Highlight
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r100");
+    expect(PATCH_REVISION).toMatch(/^2026-12-27-r\d+$/);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r100");
+      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r\d+/);
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });

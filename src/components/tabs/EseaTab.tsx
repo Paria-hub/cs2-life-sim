@@ -51,17 +51,17 @@ const PASS_OFFERS: ReadonlyArray<{
 }> = [
   {
     id: "monthly",
-    label: "ESEA League Pass — 1 mois",
+    label: "ESEA League Pass — 1m",
     price: 12,
-    duration: "1 mois",
-    perks: ["Accès ladder officiel 14 rangs", "Matchs de ligue EU/NA classés", "Serveurs sub-tick officiels + anti-cheat ESEA"]
+    duration: "1m",
+    perks: ["Ladder 14 ranks", "EU/NA ranked league matches", "Sub-tick servers + ESEA anti-cheat"]
   },
   {
     id: "season",
-    label: "ESEA League Pass — Saison 3 mois",
+    label: "ESEA League Pass — 3m Season",
     price: 30,
-    duration: "3 mois",
-    perks: ["Tout le Pass 1 mois (-17% éco)", "Inscription saison complète garantie", "Bonus progression Rank G / Rank S"]
+    duration: "3m",
+    perks: ["All 1m Pass perks (-17%)", "Full season entry guaranteed", "Rank G / Rank S climb bonus"]
   }
 ];
 
@@ -136,7 +136,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
 
   const subscribePass = (offer: typeof PASS_OFFERS[number]) => {
     if (state.money < offer.price) {
-      notify(`Budget insuffisant (${formatMoney(offer.price, lang)}) pour ${offer.label}.`);
+      notify(pickLang(lang, { fr: `Budget insuffisant (${formatMoney(offer.price, lang)}) pour ${offer.label}.`, en: `Insufficient funds (${formatMoney(offer.price, lang)}) for ${offer.label}.`, es: `Saldo insuficiente (${formatMoney(offer.price, lang)}).`, pt: `Saldo insuficiente (${formatMoney(offer.price, lang)}).`, ru: `Недостаточно средств (${formatMoney(offer.price, lang)}).`, de: `Zu wenig Geld (${formatMoney(offer.price, lang)}).` }));
       return;
     }
     const monthsAdded = offer.id === "season" ? 3 : 1;
@@ -154,9 +154,9 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
           standings
         }
       },
-      `🎟️ Abonnement activé : ${offer.label} (-${formatMoney(offer.price, lang)})`
+      pickLang(lang, { fr: `🎟️ Abonnement activé : ${offer.label} (-${formatMoney(offer.price, lang)})`, en: `🎟️ Pass activated: ${offer.label} (-${formatMoney(offer.price, lang)})`, es: `🎟️ Pase activado: ${offer.label} (-${formatMoney(offer.price, lang)})`, pt: `🎟️ Passe ativado: ${offer.label} (-${formatMoney(offer.price, lang)})`, ru: `🎟️ Пропуск активирован: ${offer.label} (-${formatMoney(offer.price, lang)})`, de: `🎟️ Pass aktiviert: ${offer.label} (-${formatMoney(offer.price, lang)})` })
     );
-    notify(`Pass ESEA activé : ${offer.duration} !`);
+    notify(`ESEA Pass (${offer.duration}) ✓`);
   };
 
   const resetSeason = () => {
@@ -179,9 +179,9 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
           ...(divisionTrophies.length > 0 ? { divisionTrophies } : {})
         }
       },
-      `🔄 Nouvelle saison ESEA #${nextSeason} lancée`
+      pickLang(lang, { fr: `🔄 Nouvelle saison ESEA #${nextSeason} lancée`, en: `🔄 New ESEA Season #${nextSeason} started`, es: `🔄 Nueva temporada ESEA #${nextSeason}`, pt: `🔄 Nova temporada ESEA #${nextSeason}`, ru: `🔄 Новый сезон ESEA #${nextSeason}`, de: `🔄 Neue ESEA-Saison #${nextSeason}` })
     );
-    notify(`Saison #${nextSeason} ESEA lancée !`);
+    notify(pickLang(lang, { fr: `Saison #${nextSeason} ESEA lancée !`, en: `ESEA Season #${nextSeason} started!`, es: `¡Temporada ESEA #${nextSeason} iniciada!`, pt: `Temporada ESEA #${nextSeason} iniciada!`, ru: `Сезон ESEA #${nextSeason} начат!`, de: `ESEA-Saison #${nextSeason} gestartet!` }));
   };
 
   const runLeagueMatch = (simulated: boolean) => {
@@ -208,16 +208,16 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
       return;
     }
     if (seasonFinished) {
-      notify("Saison terminée ! Lance une nouvelle saison pour continuer.");
+      notify(pickLang(lang, { fr: "Saison terminée ! Lance une nouvelle saison pour continuer.", en: "Season finished! Start a new season to continue.", es: "¡Temporada terminada! Inicia una nueva.", pt: "Temporada encerrada! Inicie uma nova.", ru: "Сезон завершён! Начните новый.", de: "Saison beendet! Starte eine neue." }));
       return;
     }
     if (state.ap <= 0) {
-      notify("Plus d'AP aujourd'hui. Passe au jour/mois suivant pour rejouer en ligue.");
+      notify(pickLang(lang, { fr: "Plus d'AP aujourd'hui. Passe au jour/mois suivant pour rejouer en ligue.", en: "No AP left today. Advance to the next month.", es: "Sin AP hoy. Avanza al siguiente mes.", pt: "Sem AP hoje. Avance ao próximo mês.", ru: "Нет AP на сегодня. Перейдите к следующему месяцу.", de: "Keine AP mehr übrig. Nächsten Monat starten." }));
       return;
     }
     const minEnergy = simulated ? 6 : 12;
     if (state.stats.energy < minEnergy) {
-      notify(`Énergie insuffisante (${minEnergy}⚡ requis).`);
+      notify(pickLang(lang, { fr: `Énergie insuffisante (${minEnergy}⚡ requis).`, en: `Not enough energy (${minEnergy}⚡ required).`, es: `Energía insuficiente (${minEnergy}⚡).`, pt: `Energia insuficiente (${minEnergy}⚡).`, ru: `Мало энергии (${minEnergy}⚡).`, de: `Zu wenig Energie (${minEnergy}⚡).` }));
       return;
     }
 
@@ -297,18 +297,25 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                         money: Math.round((state.money - 8) * 100) / 100,
                         stats: { ...state.stats, rep: clamp(state.stats.rep + 1) }
                       },
-                      "⚡ FACEIT Premium activé (8 $/mois, +1 Rep, priorité files)"
+                      pickLang(lang, {
+                        fr: `⚡ FACEIT Premium activé (${formatMoney(8, lang)}/mois, +1 Rep, priorité files)`,
+                        en: `⚡ FACEIT Premium activated (${formatMoney(8, lang)}/mo, +1 Rep, queue priority)`,
+                        es: `⚡ FACEIT Premium activo (${formatMoney(8, lang)}/mes, +1 Rep)`,
+                        pt: `⚡ FACEIT Premium ativo (${formatMoney(8, lang)}/mês, +1 Rep)`,
+                        ru: `⚡ FACEIT Premium активен (${formatMoney(8, lang)}/мес, +1 реп.)`,
+                        de: `⚡ FACEIT Premium aktiv (${formatMoney(8, lang)}/Mon., +1 Rep)`
+                      })
                     );
-                    notify("FACEIT Premium activé (-8 $) !");
+                    notify(`FACEIT Premium (-${formatMoney(8, lang)}) ✓`);
                   }}
                 >
-                  {premiumActive ? "✅ Faceit Premium actif" : "⚡ Faceit Premium (8 $)"}
+                  {premiumActive ? pickLang(lang, { fr: "✅ Faceit Premium actif", en: "✅ Faceit Premium active", es: "✅ Faceit Premium activo", pt: "✅ Faceit Premium ativo", ru: "✅ Faceit Premium активен", de: "✅ Faceit Premium aktiv" }) : `⚡ Faceit Premium (${formatMoney(8, lang)})`}
                 </button>
               );
             })()}
             {passActive ? (
               <span className="tag tag-ok">
-                ✅ Pass actif ({passPlan === "season" ? "Saison 3 mois" : "1 mois"} • {passMonthsLeft}m restants)
+                ✅ {pickLang(lang, { fr: `Pass actif (${passMonthsLeft}m)`, en: `Pass active (${passMonthsLeft}m)`, es: `Pase activo (${passMonthsLeft}m)`, pt: `Passe ativo (${passMonthsLeft}m)`, ru: `Пропуск активен (${passMonthsLeft}м)`, de: `Pass aktiv (${passMonthsLeft}M)` })}
               </span>
             ) : (
               <span className="tag tag-ko">{pickLang(lang, { fr: "Pass ESEA inactif", en: "ESEA Pass inactive", es: "Pase ESEA inactivo", pt: "Passe ESEA inativo", ru: "Пропуск неактивен", de: "ESEA-Pass inaktiv" })}</span>
@@ -528,9 +535,9 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                     className="btn btn-primary btn-sm"
                     onClick={() => {
                       const res = initEseaPlayoffsIfQualified(state);
-                      if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                      onUpdate(res.next, `🏆 Playoffs ESEA Top 4 Saison #${seasonNumber} débloqués !`);
-                      notify("Playoffs ESEA Top 4 lancés !");
+                      if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                      onUpdate(res.next, pickLang(lang, { fr: `🏆 Playoffs ESEA Top 4 Saison #${seasonNumber} débloqués !`, en: `🏆 ESEA Season #${seasonNumber} Top 4 Playoffs unlocked!`, es: `🏆 ¡Playoffs ESEA Top 4 T#${seasonNumber} desbloqueados!`, pt: `🏆 Playoffs ESEA Top 4 T#${seasonNumber} liberados!`, ru: `🏆 Плей-офф ESEA Топ-4 С#${seasonNumber} открыт!`, de: `🏆 ESEA Saison #${seasonNumber} Top-4-Playoffs gestartet!` }));
+                      notify(pickLang(lang, { fr: "Playoffs ESEA Top 4 lancés !", en: "ESEA Top 4 Playoffs started!", es: "¡Playoffs ESEA Top 4 iniciados!", pt: "Playoffs ESEA Top 4 iniciados!", ru: "Плей-офф ESEA Топ-4 начат!", de: "ESEA Top-4-Playoffs gestartet!" }));
                     }}
                   >
                     🏆 {pickLang(lang, { fr: "Lancer Playoffs", en: "Start Playoffs", es: "Iniciar Playoffs", pt: "Iniciar Playoffs", ru: "Начать плей-офф", de: "Playoffs starten" })}
@@ -575,10 +582,10 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                             competition: "esea_playoff" as const
                           };
                           const msg = res.champion
-                            ? `🏆 CHAMPION ESEA S${seasonNumber} (${score}) ! +${formatMoney(res.reward, lang)}${res.promoted ? " • PROMOTION !" : ""}`
+                            ? pickLang(lang, { fr: `🏆 CHAMPION ESEA S${seasonNumber} (${score}) ! +${formatMoney(res.reward, lang)}${res.promoted ? " • PROMOTION !" : ""}`, en: `🏆 ESEA S${seasonNumber} CHAMPION (${score})! +${formatMoney(res.reward, lang)}${res.promoted ? " • PROMOTED!" : ""}`, es: `🏆 ¡CAMPEÓN ESEA T${seasonNumber} (${score})! +${formatMoney(res.reward, lang)}`, pt: `🏆 CAMPEÃO ESEA T${seasonNumber} (${score})! +${formatMoney(res.reward, lang)}`, ru: `🏆 ЧЕМПИОН ESEA S${seasonNumber} (${score})! +${formatMoney(res.reward, lang)}`, de: `🏆 ESEA S${seasonNumber} CHAMPION (${score})! +${formatMoney(res.reward, lang)}` })
                             : won
-                              ? `✅ Victoire Demi-Finale ESEA (${score}) — en Finale !`
-                              : `❌ Défaite Playoffs ESEA (${score}).`;
+                              ? pickLang(lang, { fr: `✅ Victoire Demi-Finale ESEA (${score}) — en Finale !`, en: `✅ ESEA Semifinal Win (${score}) — to the Final!`, es: `✅ Victoria Semifinal ESEA (${score}) — ¡a la Final!`, pt: `✅ Vitória Semifinal ESEA (${score}) — na Final!`, ru: `✅ Победа в полуфинале ESEA (${score}) — в Финал!`, de: `✅ ESEA-Halbfinalsieg (${score}) — ins Finale!` })
+                              : pickLang(lang, { fr: `❌ Défaite Playoffs ESEA (${score}).`, en: `❌ ESEA Playoffs Loss (${score}).`, es: `❌ Derrota Playoffs ESEA (${score}).`, pt: `❌ Derrota Playoffs ESEA (${score}).`, ru: `❌ Поражение в плей-офф ESEA (${score}).`, de: `❌ ESEA-Playoff-Niederlage (${score}).` });
                           onUpdate({
                             ...res.next,
                             ap: Math.max(0, res.next.ap - 1),

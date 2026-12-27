@@ -56,13 +56,20 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const refreshFeed = () => {
     if (alreadyRefreshed) {
-      notify("Feed déjà actualisé ce mois-ci — reviens le mois prochain.");
+      notify(pickLang(lang, {
+        fr: "Feed déjà actualisé ce mois-ci — reviens le mois prochain.",
+        en: "Feed already refreshed this month — come back next month.",
+        es: "Feed ya actualizado este mes — vuelve el próximo.",
+        pt: "Feed já atualizado neste mês — volte no próximo.",
+        ru: "Лента уже обновлена в этом месяце.",
+        de: "Feed diesen Monat bereits aktualisiert."
+      }));
       return;
     }
     const fresh = generateSocialPulse(state, `${monthKey}-${state.matchesPlayed}`);
     const merged = appendSocialPosts(posts, fresh);
     onUpdate({ ...state, socialFeed: merged, socialRefreshMonthKey: monthKey });
-    notify(`𝕏 ${fresh.length} nouveau(x) post(s) sur X / Pulse.`);
+    notify(`𝕏 +${fresh.length} Pulse`);
   };
 
   const toggleLike = (id: string) => {
@@ -84,7 +91,7 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       return { ...p, poll: { ...p.poll, votes, votedIdx: idx } };
     });
     onUpdate({ ...state, socialFeed: next });
-    notify("Vote enregistré !");
+    notify(pickLang(lang, { fr: "Vote enregistré !", en: "Vote recorded!", es: "¡Voto registrado!", pt: "Voto registrado!", ru: "Голос учтён!", de: "Stimme gezählt!" }));
   };
 
   const replyPost = (id: string, tone: "humble" | "pro" | "trash") => {
@@ -105,9 +112,16 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           mental: clamp(state.stats.mental + mentalDelta)
         }
       },
-      `𝕏 Réponse (${tone}) à ${target.handle} (+${fanDelta} fans, +${repDelta} Rép)`
+      pickLang(lang, {
+        fr: `𝕏 Réponse (${tone}) à ${target.handle} (+${fanDelta} fans, +${repDelta} Rép)`,
+        en: `𝕏 Replied (${tone}) to ${target.handle} (+${fanDelta} fans, +${repDelta} Rep)`,
+        es: `𝕏 Respuesta (${tone}) a ${target.handle} (+${fanDelta} fans, +${repDelta} Rep)`,
+        pt: `𝕏 Resposta (${tone}) a ${target.handle} (+${fanDelta} fãs, +${repDelta} Rep)`,
+        ru: `𝕏 Ответ (${tone}) ${target.handle} (+${fanDelta} фан., +${repDelta} реп.)`,
+        de: `𝕏 Antwort (${tone}) an ${target.handle} (+${fanDelta} Fans, +${repDelta} Rep)`
+      })
     );
-    notify(`Réponse postée (+${fanDelta} fans) !`);
+    notify(`+${fanDelta} fans ✓`);
   };
 
   return (
@@ -315,7 +329,7 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {visible.length === 0 ? (
-          <div className="card muted">Aucun post dans cette catégorie pour le moment.</div>
+          <div className="card muted">{pickLang(lang, { fr: "Aucun post dans cette catégorie pour le moment.", en: "No posts in this category yet.", es: "Aún no hay posts en esta categoría.", pt: "Ainda não há posts nesta categoria.", ru: "В этой категории пока нет постов.", de: "Noch keine Beiträge in dieser Kategorie." })}</div>
         ) : (
           visible.map((p) => {
             const meta = ROLE_META[p.role];
@@ -325,7 +339,7 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <strong style={{ color: "var(--text)" }}>{p.author}</strong>
-                    {p.verified && <span style={{ color: "#38bdf8", fontSize: 12 }} title="Compte vérifié">✔</span>}
+                    {p.verified && <span style={{ color: "#38bdf8", fontSize: 12 }} title={pickLang(lang, { fr: "Compte vérifié", en: "Verified account", es: "Cuenta verificada", pt: "Conta verificada", ru: "Подтверждённый аккаунт", de: "Verifiziertes Konto" })}>✔</span>}
                     <span className="muted" style={{ fontSize: 11.5 }}>{p.handle}</span>
                     <span className="tag" style={{ fontSize: 9.5, borderColor: meta.color, color: meta.color }}>{meta.label}</span>
                   </div>
@@ -366,7 +380,7 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   </div>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                     {p.replied ? (
-                      <span className="tag tag-ok">Répondu ({p.replied})</span>
+                      <span className="tag tag-ok">{pickLang(lang, { fr: `Répondu (${p.replied})`, en: `Replied (${p.replied})`, es: `Respondido (${p.replied})`, pt: `Respondido (${p.replied})`, ru: `Ответ (${p.replied})`, de: `Antwort (${p.replied})` })}</span>
                     ) : (
                       <>
                         <button type="button" className="btn btn-sm" onClick={() => replyPost(p.id, "humble")}>Humble</button>

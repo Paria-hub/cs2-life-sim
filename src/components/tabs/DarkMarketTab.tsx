@@ -37,7 +37,14 @@ export function DarkMarketTab({ state, onUpdate, onBanned, notify, lang = "fr" }
                   const nextSusp = clamp(state.suspicion + item.suspicion);
                   const bannedNow = nextSusp >= 100;
                   if (bannedNow && onBanned) {
-                    onBanned("VAC BAN", `L'anti-cheat a détecté l'achat clandestin (${item.name}). Fin de carrière définitive.`);
+                    onBanned("VAC BAN", pickLang(lang, {
+                      fr: `L'anti-cheat a détecté l'achat clandestin (${item.name}). Fin de carrière définitive.`,
+                      en: `Anti-cheat detected the illicit purchase (${item.name}). Career permanently ended.`,
+                      es: `El anti-cheat detectó la compra ilegal (${item.name}). Fin de carrera.`,
+                      pt: `O anti-cheat detectou a compra ilegal (${item.name}). Fim de carreira.`,
+                      ru: `Античит обнаружил запрещённую покупку (${item.name}). Конец карьеры.`,
+                      de: `Anti-Cheat erkannte den illegalen Kauf (${item.name}). Karriere beendet.`
+                    }));
                     return;
                   }
                   onUpdate({
@@ -47,8 +54,24 @@ export function DarkMarketTab({ state, onUpdate, onBanned, notify, lang = "fr" }
                     suspicion: nextSusp,
                     banType: bannedNow ? "VAC BAN" : state.banType,
                     ended: bannedNow ? true : state.ended
-                  }, bannedNow ? `⛔ Ban AC immédiat (100% suspicion) après achat de ${item.name} !` : `☠️ Achat clandestin : ${item.name} (suspicion ${nextSusp}%)`);
-                  notify(bannedNow ? "🚨 Ban AC immédiat (100% suspicion) !" : `Suspicion : ${nextSusp}%`);
+                  }, bannedNow
+                    ? pickLang(lang, {
+                        fr: `⛔ Ban AC immédiat (100% suspicion) après achat de ${item.name} !`,
+                        en: `⛔ Instant AC ban (100% suspicion) after buying ${item.name}!`,
+                        es: `⛔ Ban AC inmediato (100% sospecha) tras comprar ${item.name}!`,
+                        pt: `⛔ Ban AC imediato (100% suspeita) após comprar ${item.name}!`,
+                        ru: `⛔ Мгновенный бан AC (100%) после покупки ${item.name}!`,
+                        de: `⛔ Sofortiger AC-Bann (100%) nach Kauf von ${item.name}!`
+                      })
+                    : pickLang(lang, {
+                        fr: `☠️ Achat clandestin : ${item.name} (suspicion ${nextSusp}%)`,
+                        en: `☠️ Illicit purchase: ${item.name} (suspicion ${nextSusp}%)`,
+                        es: `☠️ Compra ilegal: ${item.name} (sospecha ${nextSusp}%)`,
+                        pt: `☠️ Compra ilegal: ${item.name} (suspeita ${nextSusp}%)`,
+                        ru: `☠️ Нелегальная покупка: ${item.name} (подозр. ${nextSusp}%)`,
+                        de: `☠️ Illegaler Kauf: ${item.name} (Verdacht ${nextSusp}%)`
+                      }));
+                  notify(bannedNow ? "🚨 VAC / AC BAN (100%)" : `${pickLang(lang, { fr: "Suspicion", en: "Suspicion", es: "Sospecha", pt: "Suspeita", ru: "Подозр.", de: "Verdacht" })}: ${nextSusp}%`);
                 }}
               >
                 {owned ? tr(lang, "Possédé") : `${tr(lang, "Acheter")} (${formatMoney(item.price, lang)})`}

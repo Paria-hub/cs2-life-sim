@@ -44,40 +44,40 @@ const VIDEO_TYPES: ReadonlyArray<VideoType> = [
     baseFans: [35, 90],
     baseCash: [10, 26],
     repGain: 1,
-    desc: "Montage fragmovie & clutches Faceit."
+    desc: "Fragmovie & Faceit clutches."
   },
   {
     id: "demo_analysis",
-    label: "Démo Analyse",
+    label: "Demo Analysis",
     icon: "🧠",
     energyCost: 14,
     baseSubs: [28, 70],
     baseFans: [45, 110],
     baseCash: [14, 34],
     repGain: 1,
-    desc: "Décryptage tactique de rounds pros."
+    desc: "Pro round tactical breakdown."
   },
   {
     id: "case_opening",
-    label: "Opening Caisses",
+    label: "Case Opening",
     icon: "📦",
     energyCost: 10,
     baseSubs: [35, 90],
     baseFans: [60, 150],
     baseCash: [18, 45],
     repGain: 1,
-    desc: "Gros buzz viral & réactions chat."
+    desc: "Viral buzz & chat reactions."
   },
   {
     id: "vlog_lan",
-    label: "Vlog LAN",
+    label: "LAN Vlog",
     icon: "🎥",
     energyCost: 16,
     baseSubs: [40, 105],
     baseFans: [70, 165],
     baseCash: [22, 52],
     repGain: 2,
-    desc: "Coulisses d'un événement CS2."
+    desc: "Behind the scenes of a CS2 event."
   }
 ];
 

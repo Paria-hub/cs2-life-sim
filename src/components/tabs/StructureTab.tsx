@@ -44,7 +44,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const [mercatoFilter, setMercatoFilter] = useState<"all" | "buyout" | "sell" | "3team" | "ai">("all");
   const tier = getEffectiveOrgTier(state);
   const treasury = getOrgTreasury(state);
-  const tierObj = getTierObjectives(state);
+  const tierObj = getTierObjectives(state, lang);
   const activeCoach = getActiveCoachDef(state.activeCoachId);
   const coachName = state.ownTeam?.coach?.name ?? activeCoach?.name ?? "Staff / Coach";
   const orgName = state.contract?.teamName ?? state.ownTeam?.org?.name ?? state.ownTeam?.name ?? `${state.name} Stack`;
@@ -59,21 +59,49 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const handleRefreshProposals = () => {
     if (proposalsRefreshedThisMonth) {
-      notify("Propositions déjà envoyées par le coach ce mois-ci (1×/mois).");
+      notify(pickLang(lang, {
+        fr: "Propositions déjà envoyées par le coach ce mois-ci (1×/mois).",
+        en: "Coach proposals already sent this month (1×/mo).",
+        es: "Propuestas del coach ya enviadas este mes (1×/mes).",
+        pt: "Propostas do coach já enviadas neste mês (1×/mês).",
+        ru: "Предложения тренера уже отправлены в этом месяце (1×/мес).",
+        de: "Coach-Vorschläge diesen Monat bereits gesendet (1×/Mon.)."
+      }));
       return;
     }
-    const fresh = generateCoachProposals(state);
+    const fresh = generateCoachProposals(state, lang);
     const nonPending = proposals.filter((p) => p.status !== "pending").slice(0, 6);
     onUpdate(
       { ...state, coachProposals: [...fresh, ...nonPending], coachProposalMonthKey: currentMonthKey },
-      `🧠 ${coachName} t'a envoyé ${fresh.length} proposition(s) de tournoi.`
+      pickLang(lang, {
+        fr: `🧠 ${coachName} t'a envoyé ${fresh.length} proposition(s) de tournoi.`,
+        en: `🧠 ${coachName} sent you ${fresh.length} tournament proposal(s).`,
+        es: `🧠 ${coachName} te envió ${fresh.length} propuesta(s) de torneo.`,
+        pt: `🧠 ${coachName} enviou ${fresh.length} proposta(s) de torneio.`,
+        ru: `🧠 ${coachName} отправил ${fresh.length} предлож. турниров.`,
+        de: `🧠 ${coachName} hat dir ${fresh.length} Turniervorschlag/-vorschläge gesendet.`
+      })
     );
-    notify(`${fresh.length} nouvelle(s) proposition(s) du coach !`);
+    notify(pickLang(lang, {
+      fr: `${fresh.length} nouvelle(s) proposition(s) du coach !`,
+      en: `${fresh.length} new coach proposal(s)!`,
+      es: `¡${fresh.length} nueva(s) propuesta(s) del coach!`,
+      pt: `${fresh.length} nova(s) proposta(s) do coach!`,
+      ru: `Новые предложения тренера: ${fresh.length}!`,
+      de: `${fresh.length} neue(r) Coach-Vorschlag/-Vorschläge!`
+    }));
   };
 
   const handleAcceptProposal = (prop: CoachProposal) => {
     if (state.ap <= 0) {
-      notify("Plus d'AP disponible aujourd'hui (1 AP requis).");
+      notify(pickLang(lang, {
+        fr: "Plus d'AP disponible aujourd'hui (1 AP requis).",
+        en: "No AP left today (1 AP required).",
+        es: "Sin AP hoy (se requiere 1 AP).",
+        pt: "Sem AP hoje (1 AP necessário).",
+        ru: "Нет AP на сегодня (нужен 1 AP).",
+        de: "Keine AP mehr übrig (1 AP benötigt)."
+      }));
       return;
     }
     const currentHalfYearKey = `${state.year}-H${state.month < 6 ? 1 : 2}`;
@@ -82,13 +110,27 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       state.openQualifierState.halfYearKey === currentHalfYearKey
     );
     if (prop.tier === "MAJOR" && state.majorRosterLockedUntil && !oqQualified) {
-      notify(`⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}) : gagne d'abord l'Open Qualifier / RMR dans Compétitions !`);
+      notify(pickLang(lang, {
+        fr: `⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}) : gagne d'abord l'Open Qualifier / RMR dans Compétitions !`,
+        en: `⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}): win the Open Qualifier / RMR in Comps first!`,
+        es: `⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}): ¡gana antes el Open Qualifier / RMR en Torneos!`,
+        pt: `⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}): vença antes o Open Qualifier / RMR em Torneios!`,
+        ru: `⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}): сначала выиграй Open Qualifier / RMR в турнирах!`,
+        de: `⚠️ Valve Roster Lock (${state.majorRosterLockedUntil}): gewinne zuerst den Open Qualifier / RMR!`
+      }));
       return;
     }
     const playerPays = !state.contract;
     const totalCost = playerPays ? prop.entryFee + prop.travelCost : 0;
     if (state.money < totalCost) {
-      notify(`Budget insuffisant (${formatMoney(totalCost, lang)} requis).`);
+      notify(pickLang(lang, {
+        fr: `Budget insuffisant (${formatMoney(totalCost, lang)} requis).`,
+        en: `Insufficient funds (${formatMoney(totalCost, lang)} required).`,
+        es: `Saldo insuficiente (${formatMoney(totalCost, lang)} requeridos).`,
+        pt: `Saldo insuficiente (${formatMoney(totalCost, lang)} necessários).`,
+        ru: `Недостаточно средств (нужно ${formatMoney(totalCost, lang)}).`,
+        de: `Nicht genug Geld (${formatMoney(totalCost, lang)} benötigt).`
+      }));
       return;
     }
 
@@ -112,10 +154,22 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
     const newLedger: OrgLedgerEntry[] = [...ledger];
     if (prop.entryFee > 0) {
-      newLedger.unshift({ id: `led-fee-${Date.now()}`, date: dateStr, label: `Inscription ${prop.eventName}`, amount: -prop.entryFee, kind: "entry" });
+      newLedger.unshift({
+        id: `led-fee-${Date.now()}`,
+        date: dateStr,
+        label: pickLang(lang, { fr: `Inscription ${prop.eventName}`, en: `Entry ${prop.eventName}`, es: `Inscripción ${prop.eventName}`, pt: `Inscrição ${prop.eventName}`, ru: `Взнос ${prop.eventName}`, de: `Startgeld ${prop.eventName}` }),
+        amount: -prop.entryFee,
+        kind: "entry"
+      });
     }
     if (prop.travelCost > 0) {
-      newLedger.unshift({ id: `led-trv-${Date.now()}`, date: dateStr, label: `Voyage ${prop.location}`, amount: -prop.travelCost, kind: "travel" });
+      newLedger.unshift({
+        id: `led-trv-${Date.now()}`,
+        date: dateStr,
+        label: pickLang(lang, { fr: `Voyage ${prop.location}`, en: `Travel ${prop.location}`, es: `Viaje ${prop.location}`, pt: `Viagem ${prop.location}`, ru: `Перелёт ${prop.location}`, de: `Reise ${prop.location}` }),
+        amount: -prop.travelCost,
+        kind: "travel"
+      });
     }
     if (prizeGain > 0) {
       newLedger.unshift({ id: `led-prz-${Date.now()}`, date: dateStr, label: `Cashprize ${prop.eventName}`, amount: orgCut, kind: "prize" });
@@ -191,18 +245,42 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     onUpdate(
       finalNext,
       won
-        ? `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut, lang)} perso, +${formatMoney(orgCut, lang)} structure)${extraTag}`
-        : `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut, lang)}).${extraTag}`
+        ? pickLang(lang, {
+            fr: `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut, lang)} perso, +${formatMoney(orgCut, lang)} structure)${extraTag}`,
+            en: `🏆 Coach [${prop.eventName}]: Victory! (+${formatMoney(playerCut, lang)} you, +${formatMoney(orgCut, lang)} org)${extraTag}`,
+            es: `🏆 Coach [${prop.eventName}]: ¡Victoria! (+${formatMoney(playerCut, lang)} tú, +${formatMoney(orgCut, lang)} club)${extraTag}`,
+            pt: `🏆 Coach [${prop.eventName}]: Vitória! (+${formatMoney(playerCut, lang)} vc, +${formatMoney(orgCut, lang)} org)${extraTag}`,
+            ru: `🏆 Тренер [${prop.eventName}]: Победа! (+${formatMoney(playerCut, lang)} тебе, +${formatMoney(orgCut, lang)} клуб)${extraTag}`,
+            de: `🏆 Coach [${prop.eventName}]: Sieg! (+${formatMoney(playerCut, lang)} du, +${formatMoney(orgCut, lang)} Org)${extraTag}`
+          })
+        : pickLang(lang, {
+            fr: `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut, lang)}).${extraTag}`,
+            en: `📉 Coach [${prop.eventName}]: Eliminated (+${formatMoney(playerCut, lang)}).${extraTag}`,
+            es: `📉 Coach [${prop.eventName}]: Eliminado (+${formatMoney(playerCut, lang)}).${extraTag}`,
+            pt: `📉 Coach [${prop.eventName}]: Eliminado (+${formatMoney(playerCut, lang)}).${extraTag}`,
+            ru: `📉 Тренер [${prop.eventName}]: Вылет (+${formatMoney(playerCut, lang)}).${extraTag}`,
+            de: `📉 Coach [${prop.eventName}]: Ausgeschieden (+${formatMoney(playerCut, lang)}).${extraTag}`
+          })
     );
-    notify(won ? `🏆 Victoire : ${prop.eventName} !` : `Éliminé de ${prop.eventName}.`);
+    notify(won
+      ? pickLang(lang, { fr: `🏆 Victoire : ${prop.eventName} !`, en: `🏆 Victory: ${prop.eventName}!`, es: `🏆 Victoria: ${prop.eventName}!`, pt: `🏆 Vitória: ${prop.eventName}!`, ru: `🏆 Победа: ${prop.eventName}!`, de: `🏆 Sieg: ${prop.eventName}!` })
+      : pickLang(lang, { fr: `Éliminé de ${prop.eventName}.`, en: `Eliminated from ${prop.eventName}.`, es: `Eliminado de ${prop.eventName}.`, pt: `Eliminado de ${prop.eventName}.`, ru: `Вылет из ${prop.eventName}.`, de: `Ausgeschieden aus ${prop.eventName}.` }));
   };
 
   const handleDeclineProposal = (prop: CoachProposal) => {
     const nextProposals = proposals.map((p) =>
       p.id === prop.id ? { ...p, status: "declined" as const } : p
     );
-    onUpdate({ ...state, coachProposals: nextProposals }, `🚫 Proposition refusée : ${prop.eventName}`);
-    notify(`Proposition refusée : ${prop.eventName}`);
+    const msg = pickLang(lang, {
+      fr: `Proposition refusée : ${prop.eventName}`,
+      en: `Proposal declined: ${prop.eventName}`,
+      es: `Propuesta rechazada: ${prop.eventName}`,
+      pt: `Proposta recusada: ${prop.eventName}`,
+      ru: `Предложение отклонено: ${prop.eventName}`,
+      de: `Vorschlag abgelehnt: ${prop.eventName}`
+    });
+    onUpdate({ ...state, coachProposals: nextProposals }, `🚫 ${msg}`);
+    notify(msg);
   };
 
   const handlePromoteOwnTeam = () => {
@@ -214,9 +292,16 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         ownTeam: { ...state.ownTeam, tier: nextTier as 0 | 3 | 2 | 1 },
         fans: state.fans + (nextTier === 1 ? 15000 : nextTier === 2 ? 4500 : 1200)
       },
-      `🚀 ${state.ownTeam.name} passe en ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]} !`
+      `🚀 ${state.ownTeam.name} → ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]} !`
     );
-    notify(`Promotion validée : ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]} !`);
+    notify(pickLang(lang, {
+      fr: `Promotion validée : ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]} !`,
+      en: `Promotion confirmed: ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]}!`,
+      es: `¡Ascenso confirmado: ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]}!`,
+      pt: `Promoção confirmada: ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]}!`,
+      ru: `Повышение: ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]}!`,
+      de: `Aufstieg bestätigt: ${TIER_LABEL[nextTier as 0 | 3 | 2 | 1]}!`
+    }));
   };
 
   return (
@@ -228,7 +313,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div>
             <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               <span className="tag tag-gold">{TIER_LABEL[tier]}</span>
-              <span className="tag">{state.contract ? "Sous contrat" : state.ownTeam ? "Ta structure" : "Indépendant"}</span>
+              <span className="tag">{state.contract ? pickLang(lang, { fr: "Sous contrat", en: "Signed", es: "Con contrato", pt: "Sob contrato", ru: "На контракте", de: "Unter Vertrag" }) : state.ownTeam ? pickLang(lang, { fr: "Ta structure", en: "Your org", es: "Tu club", pt: "Sua org", ru: "Твой клуб", de: "Deine Org" }) : pickLang(lang, { fr: "Indépendant", en: "Independent", es: "Independiente", pt: "Independente", ru: "Свободный", de: "Unabhängig" })}</span>
             </div>
             <h2 style={{ marginTop: 4, marginBottom: 0 }}>{tr(lang, "Structure —")} {orgName}</h2>
             <div className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Coach référent :", en: "Head Coach:", es: "Coach principal:", pt: "Coach principal:", ru: "Главный тренер:", de: "Chefcoach:" })} <strong>{coachName}</strong> • HLTV {state.year}</div>
@@ -538,17 +623,45 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <h3 style={{ margin: 0 }}>{pickLang(lang, { fr: `Propositions du Coach (${pendingProposals.length} en attente)`, en: `Coach Proposals (${pendingProposals.length} pending)`, es: `Propuestas del Coach (${pendingProposals.length})`, pt: `Propostas do Coach (${pendingProposals.length})`, ru: `Предложения тренера (${pendingProposals.length})`, de: `Coach-Vorschläge (${pendingProposals.length})` })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
               {tier === 0 || tier === 3
-                ? "Niveau Amateur/T3 : LANs locales & ESEA uniquement (zéro Open Qualifier Major)."
+                ? pickLang(lang, {
+                    fr: "Niveau Amateur/T3 : LANs locales & ESEA uniquement (zéro Open Qualifier Major).",
+                    en: "Amateur/T3 level: local LANs & ESEA only (no Major Open Qualifiers).",
+                    es: "Nivel Amateur/T3: solo LAN locales y ESEA (sin Open Qualifier Major).",
+                    pt: "Nível Amador/T3: apenas LANs locais e ESEA (sem Open Qualifier Major).",
+                    ru: "Уровень Аматор/T3: только локальные LAN и ESEA (без открытых квал на Major).",
+                    de: "Amateur-/T3-Level: nur lokale LANs & ESEA (keine Major-Open-Qualifiers)."
+                  })
                 : tier === 2
-                  ? "Niveau Tier 2 : accès aux Qualifiers Major (Minor / RMR / VRS selon l'ère)."
-                  : "Niveau Tier 1 : invitations S-Tier & Majors HLTV."}
+                  ? pickLang(lang, {
+                      fr: "Niveau Tier 2 : accès aux Qualifiers Major (Minor / RMR / VRS selon l'ère).",
+                      en: "Tier 2 level: access to Major Qualifiers (Minor / RMR / VRS by era).",
+                      es: "Nivel Tier 2: acceso a Qualifiers Major (Minor / RMR / VRS según era).",
+                      pt: "Nível Tier 2: acesso aos Qualifiers Major (Minor / RMR / VRS por era).",
+                      ru: "Уровень Tier 2: доступ к квалам Major (Minor / RMR / VRS по эпохе).",
+                      de: "Tier-2-Level: Zugang zu Major-Qualifiers (Minor / RMR / VRS je Ära)."
+                    })
+                  : pickLang(lang, {
+                      fr: "Niveau Tier 1 : invitations S-Tier & Majors HLTV.",
+                      en: "Tier 1 level: S-Tier & HLTV Major invitations.",
+                      es: "Nivel Tier 1: invitaciones S-Tier y Majors HLTV.",
+                      pt: "Nível Tier 1: convites S-Tier e Majors HLTV.",
+                      ru: "Уровень Tier 1: приглашения на S-Tier и HLTV Majors.",
+                      de: "Tier-1-Level: S-Tier- & HLTV-Major-Einladungen."
+                    })}
             </div>
           </div>
         </div>
 
         {pendingProposals.length === 0 ? (
           <div className="schedule-box muted" style={{ marginBottom: 0 }}>
-            Aucune proposition en attente. Clique sur « Demander des tournois au Coach » pour recevoir des invitations adaptées à ton Tier et à l&apos;ère {state.year}.
+            {pickLang(lang, {
+              fr: `Aucune proposition en attente. Clique sur « Demander des tournois au Coach » pour recevoir des invitations adaptées à ton Tier et à l'ère ${state.year}.`,
+              en: `No pending proposals. Click "Ask Coach for Tournaments" to receive invites tailored to your Tier and the ${state.year} era.`,
+              es: `Sin propuestas pendientes. Pulsa «Pedir torneos al Coach» para recibir invitaciones acordes a tu Tier y al año ${state.year}.`,
+              pt: `Sem propostas pendentes. Clique em «Pedir torneios ao Coach» para receber convites do seu Tier em ${state.year}.`,
+              ru: `Нет активных предложений. Нажми «Запросить турниры», чтобы получить приглашения для твоего тира в ${state.year} г.`,
+              de: `Keine offenen Vorschläge. Klicke auf „Coach nach Turnieren fragen“ für passende Einladungen (${state.year}).`
+            })}
           </div>
         ) : (
           <div className="grid-auto">
@@ -574,14 +687,14 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     </div>
                   )}
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
-                    Frais : <strong>{cost === 0 ? "Pris en charge / Gratuit" : formatMoney(cost, lang)}</strong> • Cashprize : <strong style={{ color: "var(--green)" }}>{formatMoney(p.prize, lang)}</strong>
+                    {pickLang(lang, { fr: "Frais", en: "Fees", es: "Coste", pt: "Custos", ru: "Взнос", de: "Kosten" })} : <strong>{cost === 0 ? pickLang(lang, { fr: "Pris en charge / Gratuit", en: "Covered / Free", es: "Cubierto / Gratis", pt: "Coberto / Grátis", ru: "Оплачено / Бесплатно", de: "Gedeckt / Gratis" }) : formatMoney(cost, lang)}</strong> • Cashprize : <strong style={{ color: "var(--green)" }}>{formatMoney(p.prize, lang)}</strong>
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
                     <button className="btn btn-primary btn-sm" disabled={!canAccept} onClick={() => handleAcceptProposal(p)}>
-                      Accepter (-1 AP)
+                      {pickLang(lang, { fr: "Accepter (-1 AP)", en: "Accept (-1 AP)", es: "Aceptar (-1 AP)", pt: "Aceitar (-1 AP)", ru: "Принять (-1 AP)", de: "Annehmen (-1 AP)" })}
                     </button>
                     <button className="btn btn-sm" onClick={() => handleDeclineProposal(p)}>
-                      Refuser
+                      {pickLang(lang, { fr: "Refuser", en: "Decline", es: "Rechazar", pt: "Recusar", ru: "Отклонить", de: "Ablehnen" })}
                     </button>
                   </div>
                 </div>
@@ -597,12 +710,16 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div>
             <h3 style={{ margin: 0 }}>{pickLang(lang, { fr: `Objectifs de Progression — ${tierObj.nextTierLabel}`, en: `Progression Goals — ${tierObj.nextTierLabel}`, es: `Objetivos — ${tierObj.nextTierLabel}`, pt: `Objetivos — ${tierObj.nextTierLabel}`, ru: `Цели прогресса — ${tierObj.nextTierLabel}`, de: `Aufstiegsziele — ${tierObj.nextTierLabel}` })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
-              {tierObj.isSignedOrg ? "Objectifs contractuels de ta structure actuelle." : "Valide ces objectifs pour faire monter ta propre équipe."}
+              {tierObj.isSignedOrg
+                ? pickLang(lang, { fr: "Objectifs contractuels de ta structure actuelle.", en: "Contractual goals for your current org.", es: "Objetivos contractuales de tu club actual.", pt: "Objetivos contratuais da sua org atual.", ru: "Контрактные цели твоего клуба.", de: "Vertragsziele deiner aktuellen Org." })
+                : pickLang(lang, { fr: "Valide ces objectifs pour faire monter ta propre équipe.", en: "Complete these goals to promote your own team.", es: "Completa estos objetivos para ascender tu equipo.", pt: "Conclua estas metas para promover seu time.", ru: "Выполни цели для повышения своей команды.", de: "Erfülle diese Ziele für den Aufstieg deines Teams." })}
             </div>
           </div>
           {!tierObj.isSignedOrg && state.ownTeam && tier !== 1 && (
             <button className="btn btn-primary btn-sm" disabled={!tierObj.allDone} onClick={handlePromoteOwnTeam}>
-              {tierObj.allDone ? "🚀 Valider la montée de Tier" : "Objectifs incomplets"}
+              {tierObj.allDone
+                ? pickLang(lang, { fr: "🚀 Valider la montée de Tier", en: "🚀 Confirm Tier Promotion", es: "🚀 Confirmar ascenso", pt: "🚀 Confirmar promoção", ru: "🚀 Повысить тир", de: "🚀 Tier-Aufstieg bestätigen" })
+                : pickLang(lang, { fr: "Objectifs incomplets", en: "Goals incomplete", es: "Objetivos incompletos", pt: "Metas incompletas", ru: "Цели не выполнены", de: "Ziele offen" })}
             </button>
           )}
         </div>
@@ -611,7 +728,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <div key={obj.id} className="row" style={{ borderColor: obj.done ? "rgba(56, 193, 114, 0.5)" : "var(--border)" }}>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 12.5 }}>{obj.done ? "✅" : "⏳"} {obj.label}</div>
-                <div className="muted" style={{ fontSize: 11 }}>Cible : {obj.target}</div>
+                <div className="muted" style={{ fontSize: 11 }}>{pickLang(lang, { fr: "Cible", en: "Target", es: "Meta", pt: "Meta", ru: "Цель", de: "Ziel" })}: {obj.target}</div>
               </div>
               <span className={`tag ${obj.done ? "tag-ok" : ""}`}>{obj.current}</span>
             </div>
@@ -625,31 +742,62 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div>
             <h3 style={{ margin: 0 }}>🏢 {pickLang(lang, { fr: "Mode Propriétaire de Structure (Endgame)", en: "Org Owner Mode (Endgame)", es: "Modo Dueño de Club (Endgame)", pt: "Modo Dono de Org (Endgame)", ru: "Режим владельца клуба (Endgame)", de: "Org-Eigentümer-Modus (Endgame)" })}</h3>
             <div className="muted" style={{ fontSize: 12 }}>
-              Fonde ta propre org (12 000 $), recrute un roster de 5 joueurs, gère la trésorerie et vise le Major !
+              {pickLang(lang, {
+                fr: `Fonde ta propre org (${formatMoney(12000, lang)}), recrute un roster de 5 joueurs, gère la trésorerie et vise le Major !`,
+                en: `Found your own org (${formatMoney(12000, lang)}), sign a 5-player roster, manage treasury and aim for the Major!`,
+                es: `Funda tu propio club (${formatMoney(12000, lang)}), ficha a 5 jugadores, gestiona la caja y ve a por el Major!`,
+                pt: `Funde sua própria org (${formatMoney(12000, lang)}), monte um elenco de 5, gerencie o caixa e mire o Major!`,
+                ru: `Основай свой клуб (${formatMoney(12000, lang)}), собери состав из 5 игроков, управляй бюджетом и бери Major!`,
+                de: `Gründe deine eigene Org (${formatMoney(12000, lang)}), stelle 5 Spieler auf, verwalte die Kasse und hol dir das Major!`
+              })}
             </div>
           </div>
           {state.ownTeam?.org && (
             <span className="tag tag-gold">
-              Prestige {state.ownTeam.org.prestige}/100 • Trésorerie {formatMoney(state.ownTeam.org.treasury, lang)}
+              {pickLang(lang, { fr: "Prestige", en: "Prestige", es: "Prestigio", pt: "Prestígio", ru: "Престиж", de: "Prestige" })} {state.ownTeam.org.prestige}/100 • {pickLang(lang, { fr: "Trésorerie", en: "Treasury", es: "Caja", pt: "Caixa", ru: "Казна", de: "Kasse" })} {formatMoney(state.ownTeam.org.treasury, lang)}
             </span>
           )}
         </div>
 
         {!state.ownTeam?.org ? (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <input className="input" value={newOrgName} onChange={(e) => setNewOrgName(e.target.value)} placeholder="Nom de l'org" maxLength={28} />
+            <input className="input" value={newOrgName} onChange={(e) => setNewOrgName(e.target.value)} placeholder={pickLang(lang, { fr: "Nom de l'org", en: "Org name", es: "Nombre del club", pt: "Nome da org", ru: "Название клуба", de: "Org-Name" })} maxLength={28} />
             <input className="input" style={{ width: 80 }} value={newOrgTag} onChange={(e) => setNewOrgTag(e.target.value)} placeholder="TAG" maxLength={4} />
             <button
               className="btn btn-primary btn-sm"
               disabled={!canFoundEndgameOrg(state).ok}
               onClick={() => {
                 const res = foundEndgameOrg(state, newOrgName, newOrgTag);
-                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, `🏢 Structure fondée : [${newOrgTag.toUpperCase()}] ${newOrgName} !`);
-                notify(`Structure ${newOrgName} fondée !`);
+                if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                const msg = pickLang(lang, {
+                  fr: `Structure fondée : [${newOrgTag.toUpperCase()}] ${newOrgName} !`,
+                  en: `Org founded: [${newOrgTag.toUpperCase()}] ${newOrgName}!`,
+                  es: `Club fundado: [${newOrgTag.toUpperCase()}] ${newOrgName}!`,
+                  pt: `Org fundada: [${newOrgTag.toUpperCase()}] ${newOrgName}!`,
+                  ru: `Клуб основан: [${newOrgTag.toUpperCase()}] ${newOrgName}!`,
+                  de: `Org gegründet: [${newOrgTag.toUpperCase()}] ${newOrgName}!`
+                });
+                onUpdate(res.next, `🏢 ${msg}`);
+                notify(msg);
               }}
             >
-              {canFoundEndgameOrg(state).ok ? pickLang(lang, { fr: "Fonder ma Structure (12 000 $)", en: "Found my Org ($12,000)", es: "Fundar Club ($12,000)", pt: "Fundar Org ($12,000)", ru: "Основать клуб ($12,000)", de: "Org gründen ($12,000)" }) : `🔒 ${lang === "fr" ? canFoundEndgameOrg(state).reason : pickLang(lang, { fr: "12 000 $ requis pour fonder ta structure.", en: "$12,000 required to found your org.", es: "$12,000 requeridos.", pt: "$12,000 necessários.", ru: "Нужно $12,000.", de: "$12,000 erforderlich." })}`}
+              {canFoundEndgameOrg(state).ok
+                ? pickLang(lang, {
+                    fr: `Fonder ma Structure (${formatMoney(12000, lang)})`,
+                    en: `Found my Org (${formatMoney(12000, lang)})`,
+                    es: `Fundar Club (${formatMoney(12000, lang)})`,
+                    pt: `Fundar Org (${formatMoney(12000, lang)})`,
+                    ru: `Основать клуб (${formatMoney(12000, lang)})`,
+                    de: `Org gründen (${formatMoney(12000, lang)})`
+                  })
+                : `🔒 ${pickLang(lang, {
+                    fr: `${formatMoney(12000, lang)} requis pour fonder ta structure.`,
+                    en: `${formatMoney(12000, lang)} required to found your org.`,
+                    es: `${formatMoney(12000, lang)} requeridos para fundar tu club.`,
+                    pt: `${formatMoney(12000, lang)} necessários para fundar sua org.`,
+                    ru: `Нужно ${formatMoney(12000, lang)} для создания клуба.`,
+                    de: `${formatMoney(12000, lang)} nötig, um deine Org zu gründen.`
+                  })}`}
             </button>
           </div>
         ) : (
@@ -660,24 +808,44 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 className="btn btn-primary btn-sm"
                 onClick={() => {
                   const res = playOrgTeamMatch(state, false);
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, res.won ? `🏆 Victoire Org (+${formatMoney(res.prize, lang)})` : `📉 Défaite Org (+${formatMoney(res.prize, lang)})`);
-                  notify(res.won ? `🏆 Victoire Org ! (+${formatMoney(res.prize, lang)})` : "Défaite en tournoi Org");
+                  if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                  onUpdate(
+                    res.next,
+                    res.won
+                      ? pickLang(lang, { fr: `🏆 Victoire Org (+${formatMoney(res.prize, lang)})`, en: `🏆 Org Victory (+${formatMoney(res.prize, lang)})`, es: `🏆 Victoria Club (+${formatMoney(res.prize, lang)})`, pt: `🏆 Vitória Org (+${formatMoney(res.prize, lang)})`, ru: `🏆 Победа клуба (+${formatMoney(res.prize, lang)})`, de: `🏆 Org-Sieg (+${formatMoney(res.prize, lang)})` })
+                      : pickLang(lang, { fr: `📉 Défaite Org (+${formatMoney(res.prize, lang)})`, en: `📉 Org Defeat (+${formatMoney(res.prize, lang)})`, es: `📉 Derrota Club (+${formatMoney(res.prize, lang)})`, pt: `📉 Derrota Org (+${formatMoney(res.prize, lang)})`, ru: `📉 Поражение клуба (+${formatMoney(res.prize, lang)})`, de: `📉 Org-Niederlage (+${formatMoney(res.prize, lang)})` })
+                  );
+                  notify(
+                    res.won
+                      ? pickLang(lang, { fr: `🏆 Victoire Org ! (+${formatMoney(res.prize, lang)})`, en: `🏆 Org Victory! (+${formatMoney(res.prize, lang)})`, es: `🏆 ¡Victoria Club! (+${formatMoney(res.prize, lang)})`, pt: `🏆 Vitória Org! (+${formatMoney(res.prize, lang)})`, ru: `🏆 Победа клуба! (+${formatMoney(res.prize, lang)})`, de: `🏆 Org-Sieg! (+${formatMoney(res.prize, lang)})` })
+                      : pickLang(lang, { fr: "Défaite en tournoi Org", en: "Org tournament defeat", es: "Derrota en torneo de club", pt: "Derrota em torneio da org", ru: "Поражение на турнире клуба", de: "Org-Turnier-Niederlage" })
+                  );
                 }}
               >
-                🎮 Match Tournoi Org (-1 AP)
+                {pickLang(lang, { fr: "🎮 Match Tournoi Org (-1 AP)", en: "🎮 Org Tournament Match (-1 AP)", es: "🎮 Partido Torneo Club (-1 AP)", pt: "🎮 Jogo Torneio Org (-1 AP)", ru: "🎮 Матч турнира клуба (-1 AP)", de: "🎮 Org-Turniermatch (-1 AP)" })}
               </button>
               <button
                 className="btn btn-sm"
                 disabled={state.ownTeam.org.prestige < 60}
                 onClick={() => {
                   const res = playOrgTeamMatch(state, true);
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, res.won ? `🏆 MAJOR ORG GAGNÉ ! (+${formatMoney(res.prize, lang)})` : `Circuit Major Org terminé`);
-                  notify(res.won ? "🏆 TON ORG EST CHAMPIONNE DU MAJOR !" : "Éliminé du Circuit Major");
+                  if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                  onUpdate(
+                    res.next,
+                    res.won
+                      ? pickLang(lang, { fr: `🏆 MAJOR ORG GAGNÉ ! (+${formatMoney(res.prize, lang)})`, en: `🏆 ORG MAJOR WON! (+${formatMoney(res.prize, lang)})`, es: `🏆 ¡MAJOR DEL CLUB GANADO! (+${formatMoney(res.prize, lang)})`, pt: `🏆 MAJOR DA ORG VENCIDO! (+${formatMoney(res.prize, lang)})`, ru: `🏆 MAJOR КЛУБА ВЫИГРАН! (+${formatMoney(res.prize, lang)})`, de: `🏆 ORG-MAJOR GEWONNEN! (+${formatMoney(res.prize, lang)})` })
+                      : pickLang(lang, { fr: "Circuit Major Org terminé", en: "Org Major Circuit ended", es: "Circuito Major finalizado", pt: "Circuito Major encerrado", ru: "Путь на Major завершён", de: "Org-Major-Run beendet" })
+                  );
+                  notify(
+                    res.won
+                      ? pickLang(lang, { fr: "🏆 TON ORG EST CHAMPIONNE DU MAJOR !", en: "🏆 YOUR ORG WON THE MAJOR!", es: "🏆 ¡TU CLUB ES CAMPEÓN DEL MAJOR!", pt: "🏆 SUA ORG É CAMPEÃ DO MAJOR!", ru: "🏆 ТВОЙ КЛУБ ВЫИГРАЛ MAJOR!", de: "🏆 DEINE ORG IST MAJOR-CHAMPION!" })
+                      : pickLang(lang, { fr: "Éliminé du Circuit Major", en: "Eliminated from Major Circuit", es: "Eliminado del Circuito Major", pt: "Eliminado do Circuito Major", ru: "Вылет с Major-турнира", de: "Aus dem Major ausgeschieden" })
+                  );
                 }}
               >
-                {state.ownTeam.org.prestige >= 60 ? "🏆 Circuit Major (-1 AP)" : "🔒 Circuit Major (60+ Prestige)"}
+                {state.ownTeam.org.prestige >= 60
+                  ? pickLang(lang, { fr: "🏆 Circuit Major (-1 AP)", en: "🏆 Major Circuit (-1 AP)", es: "🏆 Circuito Major (-1 AP)", pt: "🏆 Circuito Major (-1 AP)", ru: "🏆 Путь к Major (-1 AP)", de: "🏆 Major-Circuit (-1 AP)" })
+                  : pickLang(lang, { fr: "🔒 Circuit Major (60+ Prestige)", en: "🔒 Major Circuit (60+ Prestige)", es: "🔒 Circuito Major (60+ Prestigio)", pt: "🔒 Circuito Major (60+ Prestígio)", ru: "🔒 Путь к Major (60+ престижа)", de: "🔒 Major-Circuit (60+ Prestige)" })}
               </button>
             </div>
 
@@ -694,9 +862,9 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       onUpdate(res.next, res.msg);
                       notify(res.msg);
                     }}
-                    title="Transférer / Libérer (+$250 Trésorerie)"
+                    title={pickLang(lang, { fr: `Transférer / Libérer (+${formatMoney(250, lang)} Trésorerie)`, en: `Transfer / Release (+${formatMoney(250, lang)} Treasury)`, es: `Traspasar / Liberar (+${formatMoney(250, lang)} Caja)`, pt: `Transferir / Liberar (+${formatMoney(250, lang)} Caixa)`, ru: `Продать / отпустить (+${formatMoney(250, lang)} казна)`, de: `Verkaufen / Entlassen (+${formatMoney(250, lang)} Kasse)` })}
                   >
-                    💼 Vendre {m.name} (+$250)
+                    💼 {pickLang(lang, { fr: "Vendre", en: "Sell", es: "Vender", pt: "Vender", ru: "Продать", de: "Verkaufen" })} {m.name} (+{formatMoney(250, lang)})
                   </button>
                 ))}
               </div>
@@ -711,36 +879,80 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       <span className="tag">{cand.role} • {cand.elo}</span>
                     </div>
                     <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>
-                      Salaire demandé : {formatMoney(cand.askSalary, lang)}/mois
+                      {pickLang(lang, {
+                        fr: `Salaire demandé : ${formatMoney(cand.askSalary, lang)}/mois`,
+                        en: `Asking salary: ${formatMoney(cand.askSalary, lang)}/mo`,
+                        es: `Salario pedido: ${formatMoney(cand.askSalary, lang)}/mes`,
+                        pt: `Salário pedido: ${formatMoney(cand.askSalary, lang)}/mês`,
+                        ru: `Запрос ЗП: ${formatMoney(cand.askSalary, lang)}/мес`,
+                        de: `Gehaltswunsch: ${formatMoney(cand.askSalary, lang)}/Mon.`
+                      })}
                     </div>
                     <div style={{ display: "flex", gap: 6 }}>
                       <button
                         className="btn btn-sm"
                         onClick={() => {
                           const res = recruitOrgPlayer(state, cand, 100);
-                          if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                          onUpdate(res.next, `🤝 ${cand.name} recruté dans ${state.ownTeam?.name} !`);
-                          notify(`${cand.name} recruté !`);
+                          if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                          onUpdate(res.next, pickLang(lang, {
+                            fr: `🤝 ${cand.name} recruté dans ${state.ownTeam?.name} !`,
+                            en: `🤝 ${cand.name} signed for ${state.ownTeam?.name}!`,
+                            es: `🤝 ${cand.name} fichado por ${state.ownTeam?.name}!`,
+                            pt: `🤝 ${cand.name} contratado por ${state.ownTeam?.name}!`,
+                            ru: `🤝 ${cand.name} подписан в ${state.ownTeam?.name}!`,
+                            de: `🤝 ${cand.name} für ${state.ownTeam?.name} verpflichtet!`
+                          }));
+                          notify(pickLang(lang, {
+                            fr: `${cand.name} recruté !`,
+                            en: `${cand.name} signed!`,
+                            es: `¡${cand.name} fichado!`,
+                            pt: `${cand.name} contratado!`,
+                            ru: `${cand.name} подписан!`,
+                            de: `${cand.name} verpflichtet!`
+                          }));
                         }}
                       >
-                        Signer 100%
+                        {pickLang(lang, { fr: "Signer 100%", en: "Sign 100%", es: "Fichar 100%", pt: "Assinar 100%", ru: "Подписать 100%", de: "100% verpflichten" })}
                       </button>
                       <button
                         className="btn btn-sm"
                         disabled={state.negotiationResults?.[cand.id] === "lost"}
                         onClick={() => {
                           const res = recruitOrgPlayer(state, cand, 85);
-                          if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                          if (!res.ok) { notify(res.reason ?? "Error"); return; }
                           if (!res.accepted) {
-                            onUpdate(res.next, `❌ ${cand.name} a refusé -15% salaire.`);
-                            notify(res.reason ?? "Refusé");
+                            onUpdate(res.next, pickLang(lang, {
+                              fr: `❌ ${cand.name} a refusé -15% salaire.`,
+                              en: `❌ ${cand.name} declined -15% salary.`,
+                              es: `❌ ${cand.name} rechazó -15% de salario.`,
+                              pt: `❌ ${cand.name} recusou -15% de salário.`,
+                              ru: `❌ ${cand.name} отклонил -15% ЗП.`,
+                              de: `❌ ${cand.name} lehnte -15% Gehalt ab.`
+                            }));
+                            notify(res.reason ?? pickLang(lang, { fr: "Refusé", en: "Declined", es: "Rechazado", pt: "Recusado", ru: "Отказ", de: "Abgelehnt" }));
                             return;
                           }
-                          onUpdate(res.next, `🤝 ${cand.name} recruté à -15% salaire !`);
-                          notify(`${cand.name} a accepté -15% !`);
+                          onUpdate(res.next, pickLang(lang, {
+                            fr: `🤝 ${cand.name} recruté à -15% salaire !`,
+                            en: `🤝 ${cand.name} signed at -15% salary!`,
+                            es: `🤝 ¡${cand.name} fichado con -15%!`,
+                            pt: `🤝 ${cand.name} contratado com -15%!`,
+                            ru: `🤝 ${cand.name} подписан на -15% ЗП!`,
+                            de: `🤝 ${cand.name} mit -15% Gehalt verpflichtet!`
+                          }));
+                          notify(pickLang(lang, {
+                            fr: `${cand.name} a accepté -15% !`,
+                            en: `${cand.name} accepted -15%!`,
+                            es: `¡${cand.name} aceptó -15%!`,
+                            pt: `${cand.name} aceitou -15%!`,
+                            ru: `${cand.name} принял -15%!`,
+                            de: `${cand.name} hat -15% akzeptiert!`
+                          }));
                         }}
                       >
-                        {state.negotiationResults?.[cand.id] === "lost" ? "Négo refusée" : "Négo -15%"}
+                        {state.negotiationResults?.[cand.id] === "lost"
+                          ? pickLang(lang, { fr: "Négo refusée", en: "Offer rejected", es: "Rechazado", pt: "Recusado", ru: "Отказ", de: "Abgelehnt" })
+                          : pickLang(lang, { fr: "Négo -15%", en: "Offer -15%", es: "Negociar -15%", pt: "Negociar -15%", ru: "Торг -15%", de: "Verh. -15%" })}
                       </button>
                     </div>
                   </div>
@@ -749,7 +961,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             )}
             {state.year >= 2027 && state.ownTeam.members.length < 5 && (state.newgenPool ?? generateNewgensForYear(state.year, state.competitiveRegion ?? inferRegionFromOrigin(state.origin))).length > 0 && (
               <div style={{ marginTop: 8 }}>
-                <strong>🌟 Pépites Newgens & Draft Académie (2027+)</strong>
+                <strong>🌟 {pickLang(lang, { fr: "Pépites Newgens & Draft Académie (2027+)", en: "Newgen Prodigies & Academy Draft (2027+)", es: "Promesas Newgen y Draft (2027+)", pt: "Prodígios Newgen e Draft (2027+)", ru: "Ньюгены и драфт академии (2027+)", de: "Newgen-Talente & Draft (2027+)" })}</strong>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
                   {(state.newgenPool ?? generateNewgensForYear(state.year, state.competitiveRegion ?? inferRegionFromOrigin(state.origin))).map((ng) => (
                     <button
@@ -758,12 +970,26 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       onClick={() => {
                         const withPool = state.newgenPool ? state : { ...state, newgenPool: generateNewgensForYear(state.year, state.competitiveRegion ?? inferRegionFromOrigin(state.origin)) };
                         const res = draftNewgenIntoOrg(withPool, ng.id);
-                        if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                        onUpdate(res.next, `🌟 Pépite draftée : ${ng.flag} ${ng.name} (${ng.age} ans, Pot. ${ng.potential}) !`);
-                        notify(`${ng.name} rejoint ton Org !`);
+                        if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                        onUpdate(res.next, pickLang(lang, {
+                          fr: `🌟 Pépite draftée : ${ng.flag} ${ng.name} (${ng.age} ans, Pot. ${ng.potential}) !`,
+                          en: `🌟 Prodigy drafted: ${ng.flag} ${ng.name} (${ng.age} y/o, Pot. ${ng.potential})!`,
+                          es: `🌟 Promesa drafteada: ${ng.flag} ${ng.name} (${ng.age} años, Pot. ${ng.potential})!`,
+                          pt: `🌟 Prodígio draftado: ${ng.flag} ${ng.name} (${ng.age} anos, Pot. ${ng.potential})!`,
+                          ru: `🌟 Драфт: ${ng.flag} ${ng.name} (${ng.age} лет, Пот. ${ng.potential})!`,
+                          de: `🌟 Talent gedraftet: ${ng.flag} ${ng.name} (${ng.age} J., Pot. ${ng.potential})!`
+                        }));
+                        notify(pickLang(lang, {
+                          fr: `${ng.name} rejoint ton Org !`,
+                          en: `${ng.name} joined your Org!`,
+                          es: `¡${ng.name} se unió a tu club!`,
+                          pt: `${ng.name} entrou na sua org!`,
+                          ru: `${ng.name} присоединился к клубу!`,
+                          de: `${ng.name} trat deiner Org bei!`
+                        }));
                       }}
                     >
-                      {ng.flag} {ng.name} ({ng.age}a • {ng.role} • {ng.elo} Elo) — 600 $
+                      {ng.flag} {ng.name} ({ng.age} • {ng.role} • {ng.elo} Elo) — {formatMoney(600, lang)}
                     </button>
                   ))}
                 </div>
@@ -778,9 +1004,16 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
             <div>
-              <h3 style={{ margin: 0 }}>🎧 Mode Coach Live BO3</h3>
+              <h3 style={{ margin: 0 }}>🎧 {pickLang(lang, { fr: "Mode Coach Live BO3", en: "Live BO3 Coach Mode", es: "Modo Coach BO3 en vivo", pt: "Modo Coach BO3 ao vivo", ru: "Режим тренера BO3", de: "Live-BO3-Coach-Modus" })}</h3>
               <div className="muted" style={{ fontSize: 12 }}>
-                Gère le BO3 map par map, appelle des pauses tactiques et décroche le trophée Coach of the Year ({state.coachAwards ?? 0}🏆).
+                {pickLang(lang, {
+                  fr: `Gère le BO3 map par map, appelle des pauses tactiques et décroche le trophée Coach of the Year (${state.coachAwards ?? 0}🏆).`,
+                  en: `Manage the BO3 map by map, call tactical timeouts and chase Coach of the Year (${state.coachAwards ?? 0}🏆).`,
+                  es: `Gestiona el BO3 mapa a mapa, pide pausas tácticas y busca el premio Coach of the Year (${state.coachAwards ?? 0}🏆).`,
+                  pt: `Gerencie o BO3 mapa a mapa, peça pausas táticas e busque o prêmio Coach of the Year (${state.coachAwards ?? 0}🏆).`,
+                  ru: `Веди BO3 карта за картой, бери тактические паузы и борись за награду Coach of the Year (${state.coachAwards ?? 0}🏆).`,
+                  de: `Steuere das BO3 Map für Map, nimm Taktikpausen und jage Coach of the Year (${state.coachAwards ?? 0}🏆).`
+                })}
               </div>
             </div>
             {!state.liveCoachMatch || state.liveCoachMatch.finished ? (
@@ -788,11 +1021,18 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 className="btn btn-primary btn-sm"
                 onClick={() => {
                   const res = startLiveCoachBo3(state);
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, "🎧 Coaching Live BO3 démarré (-1 AP) !");
+                  if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                  onUpdate(res.next, pickLang(lang, {
+                    fr: "🎧 Coaching Live BO3 démarré (-1 AP) !",
+                    en: "🎧 Live BO3 coaching started (-1 AP)!",
+                    es: "🎧 Coaching BO3 en vivo iniciado (-1 AP)!",
+                    pt: "🎧 Coaching BO3 ao vivo iniciado (-1 AP)!",
+                    ru: "🎧 Коучинг BO3 начат (-1 AP)!",
+                    de: "🎧 Live-BO3-Coaching gestartet (-1 AP)!"
+                  }));
                 }}
               >
-                ▶ Lancer BO3 Coach (-1 AP)
+                {pickLang(lang, { fr: "▶ Lancer BO3 Coach (-1 AP)", en: "▶ Start Coach BO3 (-1 AP)", es: "▶ Iniciar BO3 Coach (-1 AP)", pt: "▶ Iniciar BO3 Coach (-1 AP)", ru: "▶ Начать BO3 тренера (-1 AP)", de: "▶ Coach-BO3 starten (-1 AP)" })}
               </button>
             ) : (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -800,19 +1040,33 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   className="btn btn-primary btn-sm"
                   onClick={() => {
                     const res = stepLiveCoachBo3(state, false);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, `🎧 Map ${res.mapWon ? "gagnée" : "perdue"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`);
+                    if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                    onUpdate(res.next, pickLang(lang, {
+                      fr: `🎧 Map ${res.mapWon ? "gagnée" : "perdue"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`,
+                      en: `🎧 Map ${res.mapWon ? "won" : "lost"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`,
+                      es: `🎧 Mapa ${res.mapWon ? "ganado" : "perdido"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`,
+                      pt: `🎧 Mapa ${res.mapWon ? "vencido" : "perdido"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`,
+                      ru: `🎧 Карта ${res.mapWon ? "выиграна" : "проиграна"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`,
+                      de: `🎧 Map ${res.mapWon ? "gewonnen" : "verloren"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`
+                    }));
                   }}
                 >
-                  ▶ Jouer Map ({state.liveCoachMatch.mapNames[state.liveCoachMatch.mapIndex] ?? "Decider"})
+                  ▶ {pickLang(lang, { fr: "Jouer Map", en: "Play Map", es: "Jugar Mapa", pt: "Jogar Mapa", ru: "Играть карту", de: "Map spielen" })} ({state.liveCoachMatch.mapNames[state.liveCoachMatch.mapIndex] ?? "Decider"})
                 </button>
                 <button
                   className="btn btn-sm"
                   disabled={state.liveCoachMatch.timeoutsLeft <= 0}
                   onClick={() => {
                     const res = stepLiveCoachBo3(state, true);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, `⏸ Timeout tactique + Map ${res.mapWon ? "gagnée" : "perdue"} !`);
+                    if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                    onUpdate(res.next, pickLang(lang, {
+                      fr: `⏸ Timeout tactique + Map ${res.mapWon ? "gagnée" : "perdue"} !`,
+                      en: `⏸ Tactical timeout + Map ${res.mapWon ? "won" : "lost"}!`,
+                      es: `⏸ Pausa táctica + Mapa ${res.mapWon ? "ganado" : "perdido"}!`,
+                      pt: `⏸ Pausa tática + Mapa ${res.mapWon ? "vencido" : "perdido"}!`,
+                      ru: `⏸ Тактический тайм-аут + карта ${res.mapWon ? "выиграна" : "проиграна"}!`,
+                      de: `⏸ Taktikpause + Map ${res.mapWon ? "gewonnen" : "verloren"}!`
+                    }));
                   }}
                 >
                   ⏸ Timeout ({state.liveCoachMatch.timeoutsLeft})
@@ -825,7 +1079,11 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <span>Maps : {state.liveCoachMatch.mapNames.join(" • ")}</span>
               <strong>
                 Score : {state.liveCoachMatch.scoreUs} - {state.liveCoachMatch.scoreThem} • Momentum {state.liveCoachMatch.momentum}%
-                {state.liveCoachMatch.finished ? (state.liveCoachMatch.won ? " • 🏆 VICTOIRE" : " • ❌ DÉFAITE") : ""}
+                {state.liveCoachMatch.finished
+                  ? state.liveCoachMatch.won
+                    ? pickLang(lang, { fr: " • 🏆 VICTOIRE", en: " • 🏆 VICTORY", es: " • 🏆 VICTORIA", pt: " • 🏆 VITÓRIA", ru: " • 🏆 ПОБЕДА", de: " • 🏆 SIEG" })
+                    : pickLang(lang, { fr: " • ❌ DÉFAITE", en: " • ❌ DEFEAT", es: " • ❌ DERROTA", pt: " • ❌ DERROTA", ru: " • ❌ ПОРАЖЕНИЕ", de: " • ❌ NIEDERLAGE" })
+                  : ""}
               </strong>
             </div>
           )}
@@ -853,9 +1111,23 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   disabled={owned || state.money < re.cost}
                   onClick={() => {
                     const res = buyRealEstate(state, re.id);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, `🏠 Achat : ${re.name} (${formatMoney(re.cost, lang)}) !`);
-                    notify(`${re.name} acheté !`);
+                    if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                    onUpdate(res.next, pickLang(lang, {
+                      fr: `🏠 Achat : ${re.name} (${formatMoney(re.cost, lang)}) !`,
+                      en: `🏠 Purchased: ${re.name} (${formatMoney(re.cost, lang)})!`,
+                      es: `🏠 Comprado: ${re.name} (${formatMoney(re.cost, lang)})!`,
+                      pt: `🏠 Comprado: ${re.name} (${formatMoney(re.cost, lang)})!`,
+                      ru: `🏠 Куплено: ${re.name} (${formatMoney(re.cost, lang)})!`,
+                      de: `🏠 Gekauft: ${re.name} (${formatMoney(re.cost, lang)})!`
+                    }));
+                    notify(pickLang(lang, {
+                      fr: `${re.name} acheté !`,
+                      en: `${re.name} purchased!`,
+                      es: `¡${re.name} comprado!`,
+                      pt: `${re.name} comprado!`,
+                      ru: `${re.name} куплено!`,
+                      de: `${re.name} gekauft!`
+                    }));
                   }}
                 >
                   {owned ? `✓ ${tr(lang, "Possédé")}` : tr(lang, "Acheter")}

@@ -163,10 +163,24 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     const ok = Math.random() * 100 < chance;
     const nextNeg: Record<string, "won" | "lost"> = { ...persNeg, [team.name]: ok ? "won" : "lost" };
     if (ok) {
-      notify(`💼 Négociation réussie avec ${team.name} ! (+15% salaire)`);
+      notify(pickLang(lang, {
+        fr: `💼 Négociation réussie avec ${team.name} ! (+15% salaire)`,
+        en: `💼 Negotiation won with ${team.name}! (+15% salary)`,
+        es: `💼 ¡Negociación exitosa con ${team.name}! (+15% salario)`,
+        pt: `💼 Negociação bem-sucedida com ${team.name}! (+15% salário)`,
+        ru: `💼 Переговоры с ${team.name} успешны! (+15% ЗП)`,
+        de: `💼 Verhandlung mit ${team.name} gewonnen! (+15% Gehalt)`
+      }));
       onUpdate({ ...state, negotiationResults: nextNeg });
     } else {
-      notify(`❌ ${team.name} refuse d'augmenter l'offre (-2 Rép).`);
+      notify(pickLang(lang, {
+        fr: `❌ ${team.name} refuse d'augmenter l'offre (-2 Rép).`,
+        en: `❌ ${team.name} refused to raise the offer (-2 Rep).`,
+        es: `❌ ${team.name} rechaza mejorar la oferta (-2 Rep).`,
+        pt: `❌ ${team.name} recusou melhorar a oferta (-2 Rep).`,
+        ru: `❌ ${team.name} отклонил повышение (-2 реп.).`,
+        de: `❌ ${team.name} lehnt ein höheres Angebot ab (-2 Rep).`
+      }));
       onUpdate({ ...state, negotiationResults: nextNeg, stats: { ...state.stats, rep: clamp(state.stats.rep - 2) } });
     }
   };
@@ -183,7 +197,14 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const handleTeamBuilding = () => {
     if (!contract) return;
     if (state.ap < 1) {
-      notify("AP insuffisant (-1 AP requis) !");
+      notify(pickLang(lang, {
+        fr: "AP insuffisant (-1 AP requis) !",
+        en: "Not enough AP (-1 AP required)!",
+        es: "¡AP insuficiente (-1 AP requerido)!",
+        pt: "AP insuficiente (-1 AP necessário)!",
+        ru: "Недостаточно AP (нужен 1 AP)!",
+        de: "Zu wenig AP (1 AP benötigt)!"
+      }));
       return;
     }
     const updatedMates = contract.teammates.map((m) => ({
@@ -207,15 +228,36 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     const newChem = computeTeamChemistryV2(nextState).score;
     onUpdate(
       nextState,
-      `🤝 Team building avec ${contract.teamName} : Chimie ${newChem}%, Tilt -12, Confiance +3%.`
+      pickLang(lang, {
+        fr: `🤝 Team building avec ${contract.teamName} : Chimie ${newChem}%, Tilt -12, Confiance +3%.`,
+        en: `🤝 Team building with ${contract.teamName}: Chemistry ${newChem}%, Tilt -12, Trust +3%.`,
+        es: `🤝 Team building con ${contract.teamName}: Química ${newChem}%, Tilt -12, Confianza +3%.`,
+        pt: `🤝 Team building com ${contract.teamName}: Química ${newChem}%, Tilt -12, Confiança +3%.`,
+        ru: `🤝 Тимбилдинг с ${contract.teamName}: химия ${newChem}%, тильт -12, доверие +3%.`,
+        de: `🤝 Teambuilding mit ${contract.teamName}: Chemie ${newChem}%, Tilt -12, Vertrauen +3%.`
+      })
     );
-    notify(`Team building réussi ! Chimie d'équipe : ${newChem}%`);
+    notify(pickLang(lang, {
+      fr: `Team building réussi ! Chimie d'équipe : ${newChem}%`,
+      en: `Team building done! Team chemistry: ${newChem}%`,
+      es: `¡Team building completado! Química: ${newChem}%`,
+      pt: `Team building concluído! Química: ${newChem}%`,
+      ru: `Тимбилдинг прошёл! Химия: ${newChem}%`,
+      de: `Teambuilding erfolgreich! Teamchemie: ${newChem}%`
+    }));
   };
 
   const handleTradeRequest = () => {
     if (!contract) return;
     if (contract.monthsPlayed < 12) {
-      notify("Transfert verrouillé pendant l'An 1 (12 mois minimum).");
+      notify(pickLang(lang, {
+        fr: "Transfert verrouillé pendant l'An 1 (12 mois minimum).",
+        en: "Transfer locked during Year 1 (12 months minimum).",
+        es: "Traspaso bloqueado durante el Año 1 (mínimo 12 meses).",
+        pt: "Troca bloqueada no Ano 1 (mínimo 12 meses).",
+        ru: "Трансфер закрыт в 1-й год (минимум 12 мес.).",
+        de: "Transfer in Jahr 1 gesperrt (mind. 12 Monate)."
+      }));
       return;
     }
     const leftTeam = contract.teamName;
@@ -228,9 +270,23 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep - 3, 0, 100)
         }
       },
-      `🔄 Demande de transfert acceptée : tu quittes ${leftTeam} pour l'Agence Libre (-3 Rep).`
+      pickLang(lang, {
+        fr: `🔄 Demande de transfert acceptée : tu quittes ${leftTeam} pour l'Agence Libre (-3 Rep).`,
+        en: `🔄 Trade request accepted: you leave ${leftTeam} for Free Agency (-3 Rep).`,
+        es: `🔄 Traspaso aceptado: dejas ${leftTeam} por Agencia Libre (-3 Rep).`,
+        pt: `🔄 Troca aceita: você sai de ${leftTeam} para Agência Livre (-3 Rep).`,
+        ru: `🔄 Трейд одобрен: ты покидаешь ${leftTeam} (-3 реп.).`,
+        de: `🔄 Trade angenommen: Du verlässt ${leftTeam} als Free Agent (-3 Rep).`
+      })
     );
-    notify(`Tu es désormais Agent Libre (-3 Rep).`);
+    notify(pickLang(lang, {
+      fr: "Tu es désormais Agent Libre (-3 Rep).",
+      en: "You are now a Free Agent (-3 Rep).",
+      es: "Ahora eres Agente Libre (-3 Rep).",
+      pt: "Agora você é Agente Livre (-3 Rep).",
+      ru: "Теперь ты свободный агент (-3 реп.).",
+      de: "Du bist jetzt Free Agent (-3 Rep)."
+    }));
   };
 
   const handleSign = (team: TeamDef) => {
@@ -302,8 +358,22 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     };
 
     const dmText = isReplacing5Star
-      ? `T'as vraiment cru pouvoir prendre ma place chez ${team.name} ? Les fans vont vite réclamer mon retour. On se revoit sur le serveur.`
-      : `Bien joué pour la signature chez ${team.name}... Profite bien tant que ça dure, je compte bien te fumer au prochain tournoi.`;
+      ? pickLang(lang, {
+          fr: `T'as vraiment cru pouvoir prendre ma place chez ${team.name} ? Les fans vont vite réclamer mon retour. On se revoit sur le serveur.`,
+          en: `Really thought you could take my spot on ${team.name}? Fans will want me back fast. See you on the server.`,
+          es: `¿De verdad creíste que ibas a quitarme el sitio en ${team.name}? Nos vemos en el servidor.`,
+          pt: `Achou mesmo que ia tomar meu lugar na ${team.name}? Nos vemos no servidor.`,
+          ru: `Реально думал занять моё место в ${team.name}? Увидимся на сервере.`,
+          de: `Glaubst du ernsthaft, du kannst meinen Platz bei ${team.name} nehmen? Wir sehen uns auf dem Server.`
+        })
+      : pickLang(lang, {
+          fr: `Bien joué pour la signature chez ${team.name}... Profite bien tant que ça dure, je compte bien te fumer au prochain tournoi.`,
+          en: `Congrats on signing with ${team.name}... Enjoy it while it lasts, I'm coming for you next tournament.`,
+          es: `Bien hecho por firmar con ${team.name}... Disfrútalo mientras dure, te veo en el próximo torneo.`,
+          pt: `Parabéns por assinar com ${team.name}... Aproveite enquanto dura, nos vemos no próximo torneio.`,
+          ru: `Поздравляю с контрактом в ${team.name}... Наслаждайся, на следующем турнире посмотрим.`,
+          de: `Glückwunsch zum Vertrag bei ${team.name}... Genieß es, beim nächsten Turnier bist du dran.`
+        });
 
     const nextMetPros = { ...(state.metPros ?? {}) };
     const realTeamForMet = getTeamRosterForYear(team.name, state.year) ?? [];
@@ -337,7 +407,14 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     }
 
     const isBetrayal = Boolean(state.ownTeam && state.ownTeam.name !== team.name);
-    if (isBetrayal && !window.confirm(`Trahir ton équipe [${state.ownTeam!.tag}] ${state.ownTeam!.name} pour signer chez ${team.name} ? (-20 Loyauté, rivalité Nemesis)`)) {
+    if (isBetrayal && !window.confirm(pickLang(lang, {
+      fr: `Trahir ton équipe [${state.ownTeam!.tag}] ${state.ownTeam!.name} pour signer chez ${team.name} ? (-20 Loyauté, rivalité Nemesis)`,
+      en: `Betray your team [${state.ownTeam!.tag}] ${state.ownTeam!.name} to sign with ${team.name}? (-20 Loyalty, Nemesis rivalry)`,
+      es: `¿Traicionar a [${state.ownTeam!.tag}] ${state.ownTeam!.name} por ${team.name}? (-20 Lealtad, rivalidad Némesis)`,
+      pt: `Trair seu time [${state.ownTeam!.tag}] ${state.ownTeam!.name} pela ${team.name}? (-20 Lealdade, rivalidade Nêmesis)`,
+      ru: `Предать команду [${state.ownTeam!.tag}] ${state.ownTeam!.name} ради ${team.name}? (-20 лояльность, вражда)`,
+      de: `Dein Team [${state.ownTeam!.tag}] ${state.ownTeam!.name} für ${team.name} verraten? (-20 Loyalität, Nemesis)`
+    }))) {
       return;
     }
     const nextBetrayedTeams = syncBetrayedTeamsProgression(
@@ -375,20 +452,41 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
     onUpdate(
       lockRes.next,
-      `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary, lang)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
-        isBetrayal ? ` — TRAHISON de ${state.ownTeam!.name} (-20 Loyauté, rivalité Nemesis activée !)` : ""
+      `${pickLang(lang, {
+        fr: `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary, lang)}/mois (${yearsTotal} an${yearsTotal > 1 ? "s" : ""})`,
+        en: `✍️ Signed with ${team.name} (Tier ${team.tier}): ${formatMoney(salary, lang)}/mo (${yearsTotal} yr${yearsTotal > 1 ? "s" : ""})`,
+        es: `✍️ Fichaje por ${team.name} (Tier ${team.tier}): ${formatMoney(salary, lang)}/mes (${yearsTotal} ${yearsTotal > 1 ? "años" : "año"})`,
+        pt: `✍️ Contrato com ${team.name} (Tier ${team.tier}): ${formatMoney(salary, lang)}/mês (${yearsTotal} ${yearsTotal > 1 ? "anos" : "ano"})`,
+        ru: `✍️ Контракт с ${team.name} (Tier ${team.tier}): ${formatMoney(salary, lang)}/мес (${yearsTotal} г.)`,
+        de: `✍️ Vertrag bei ${team.name} (Tier ${team.tier}): ${formatMoney(salary, lang)}/Mon. (${yearsTotal} J.)`
+      })}${
+        isBetrayal ? ` — ${pickLang(lang, { fr: `TRAHISON de ${state.ownTeam!.name} (-20 Loyauté)`, en: `BETRAYAL of ${state.ownTeam!.name} (-20 Loyalty)`, es: `TRAICIÓN a ${state.ownTeam!.name} (-20 Lealtad)`, pt: `TRAIÇÃO a ${state.ownTeam!.name} (-20 Lealdade)`, ru: `ПРЕДАТЕЛЬСТВО ${state.ownTeam!.name} (-20 лоял.)`, de: `VERRAT an ${state.ownTeam!.name} (-20 Loyalität)` })}` : ""
       }${
         replacedTeamPro && relocatedTo
-          ? ` — Effet papillon : ${replacedTeamPro.name} rejoint ${relocatedTo} !`
+          ? ` — ${replacedTeamPro.name} → ${relocatedTo}`
           : isReplacing5Star
-            ? ` — Tu remplaces la légende ${rivalName} (${formatStars(rivalStars)}) !`
+            ? ` — ${rivalName} (${formatStars(rivalStars)})`
             : ""
       }${lockRes.log ? ` • ${lockRes.log}` : ""}`
     );
     notify(
       isReplacing5Star
-        ? `Signé chez ${team.name} ! DM furieux de ${rivalName} (${formatStars(rivalStars)}) reçu.`
-        : `Signé chez ${team.name} ! DM de rivalité de ${rivalName} reçu.`
+        ? pickLang(lang, {
+            fr: `Signé chez ${team.name} ! DM furieux de ${rivalName} (${formatStars(rivalStars)}) reçu.`,
+            en: `Signed with ${team.name}! Angry DM from ${rivalName} (${formatStars(rivalStars)}) received.`,
+            es: `¡Fichado por ${team.name}! DM furioso de ${rivalName} (${formatStars(rivalStars)}).`,
+            pt: `Assinado com ${team.name}! DM furiosa de ${rivalName} (${formatStars(rivalStars)}).`,
+            ru: `Контракт с ${team.name}! Злой DM от ${rivalName} (${formatStars(rivalStars)}).`,
+            de: `Bei ${team.name} unterschrieben! Wütende DM von ${rivalName} (${formatStars(rivalStars)}).`
+          })
+        : pickLang(lang, {
+            fr: `Signé chez ${team.name} ! DM de rivalité de ${rivalName} reçu.`,
+            en: `Signed with ${team.name}! Rivalry DM from ${rivalName} received.`,
+            es: `¡Fichado por ${team.name}! DM de rivalidad de ${rivalName}.`,
+            pt: `Assinado com ${team.name}! DM de rivalidade de ${rivalName}.`,
+            ru: `Контракт с ${team.name}! DM от соперника ${rivalName}.`,
+            de: `Bei ${team.name} unterschrieben! Rivalen-DM von ${rivalName}.`
+          })
     );
   };
 
@@ -536,9 +634,16 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div className="card" style={{ borderLeft: "3px solid var(--gold, #f59e0b)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h3 style={{ margin: "0 0 4px" }}>🕊️ Voie de Rédemption</h3>
+              <h3 style={{ margin: "0 0 4px" }}>🕊️ {pickLang(lang, { fr: "Voie de Rédemption", en: "Path to Redemption", es: "Camino de Redención", pt: "Caminho da Redenção", ru: "Путь искупления", de: "Weg zur Wiedergutmachung" })}</h3>
               <div className="muted" style={{ overflowWrap: "anywhere" }}>
-                Un kick comportemental bloque ta réputation auprès des rosters pros. Publie des excuses publiques sincères pour rouvrir ton retour (-1 AP).
+                {pickLang(lang, {
+                  fr: "Un kick comportemental bloque ta réputation auprès des rosters pros. Publie des excuses publiques sincères pour rouvrir ton retour (-1 AP).",
+                  en: "A behavioral kick blocks your reputation with pro rosters. Post a sincere public apology to reopen doors (-1 AP).",
+                  es: "Una expulsión disciplinaria bloquea tu reputación. Publica disculpas públicas para volver (-1 AP).",
+                  pt: "Um kick disciplinar bloqueia sua reputação. Publique desculpas públicas para reabrir portas (-1 AP).",
+                  ru: "Кик за поведение мешает карьере. Опубликуй извинения, чтобы вернуть доверие команд (-1 AP).",
+                  de: "Ein Verhaltens-Kick schadet deinem Ruf. Entschuldige dich öffentlich, um zurückzukehren (-1 AP)."
+                })}
               </div>
             </div>
             <button
@@ -548,7 +653,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               disabled={state.ap < 1}
               onClick={() => applyEngineAction(performPublicRedemption(state))}
             >
-              🕊️ Excuses publiques (-1 AP)
+              🕊️ {pickLang(lang, { fr: "Excuses publiques (-1 AP)", en: "Public Apology (-1 AP)", es: "Disculpas públicas (-1 AP)", pt: "Desculpas públicas (-1 AP)", ru: "Публ. извинения (-1 AP)", de: "Öffentl. Entschuldigung (-1 AP)" })}
             </button>
           </div>
         </div>
@@ -561,8 +666,8 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="card" style={{ borderLeft: "3px solid var(--gold, #f59e0b)", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                <strong style={{ fontSize: 13.5, overflowWrap: "anywhere" }}>📨 Proposition Mercato IA</strong>
-                <span className="tag tag-gold">{prop.mode === "3team" ? "3 Équipes" : "2 Équipes"}</span>
+                <strong style={{ fontSize: 13.5, overflowWrap: "anywhere" }}>📨 {pickLang(lang, { fr: "Proposition Mercato IA", en: "AI Mercato Proposal", es: "Propuesta Mercato IA", pt: "Proposta Mercato IA", ru: "Предложение ИИ", de: "KI-Mercato-Vorschlag" })}</strong>
+                <span className="tag tag-gold">{prop.mode === "3team" ? pickLang(lang, { fr: "3 Équipes", en: "3-Team", es: "3 Equipos", pt: "3 Times", ru: "3 команды", de: "3-Team" }) : pickLang(lang, { fr: "2 Équipes", en: "2-Team", es: "2 Equipos", pt: "2 Times", ru: "2 команды", de: "2-Team" })}</span>
               </div>
               <div style={{ fontSize: 12.5, overflowWrap: "anywhere" }}>{prop.summary}</div>
               <div className="muted" style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>{prop.reason}</div>
@@ -573,7 +678,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
                   onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "accept"))}
                 >
-                  ✅ Accepter
+                  ✅ {pickLang(lang, { fr: "Accepter", en: "Accept", es: "Aceptar", pt: "Aceitar", ru: "Принять", de: "Annehmen" })}
                 </button>
                 <button
                   type="button"
@@ -581,7 +686,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
                   onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "counter"))}
                 >
-                  💰 Contre-offrir (+80k)
+                  💰 {pickLang(lang, { fr: "Contre-offrir (+80k)", en: "Counter (+80k)", es: "Contraoferta (+80k)", pt: "Contraproposta (+80k)", ru: "Контроффер (+80k)", de: "Gegenangebot (+80k)" })}
                 </button>
                 <button
                   type="button"
@@ -589,7 +694,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
                   onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "decline"))}
                 >
-                  ❌ Refuser
+                  ❌ {pickLang(lang, { fr: "Refuser", en: "Decline", es: "Rechazar", pt: "Recusar", ru: "Отклонить", de: "Ablehnen" })}
                 </button>
               </div>
             </div>
@@ -798,10 +903,10 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       className={`btn btn-sm ${isScouted ? "" : "btn-primary"}`}
                       style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
                       disabled={state.ap < 1 || isScouted || (!state.contract && !state.isCoach && !state.ownTeam)}
-                      title={!state.contract && !state.isCoach && !state.ownTeam ? "Pro, Coach ou Structure requis" : undefined}
+                      title={!state.contract && !state.isCoach && !state.ownTeam ? pickLang(lang, { fr: "Pro, Coach ou Structure requis", en: "Pro, Coach or Org required", es: "Pro, Coach u Org requerido", pt: "Pro, Coach ou Org necessário", ru: "Нужен про-клуб, тренер или орг", de: "Pro, Coach oder Org nötig" }) : undefined}
                       onClick={() => applyEngineAction(scoutPlayerReport(state, p.name))}
                     >
-                      {isScouted ? "✓ Scouté" : (!state.contract && !state.isCoach && !state.ownTeam) ? "🔒 Pro / Org" : "Scout ($500 · 1 AP)"}
+                      {isScouted ? pickLang(lang, { fr: "✓ Scouté", en: "✓ Scouted", es: "✓ Ojeado", pt: "✓ Observado", ru: "✓ Разведан", de: "✓ Gescoutet" }) : (!state.contract && !state.isCoach && !state.ownTeam) ? "🔒 Pro / Org" : `Scout (${formatMoney(500, lang)} · 1 AP)`}
                     </button>
                   </div>
                 );
@@ -837,16 +942,16 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             {state.contract.teammates.length >= 4 && (
               <div style={{ marginBottom: 8 }}>
                 <label className="muted" style={{ fontSize: 11.5, display: "block", marginBottom: 4 }}>
-                  Coéquipier à libérer (effectif 5/5 plein) :
+                  {pickLang(lang, { fr: "Coéquipier à libérer (effectif 5/5 plein) :", en: "Teammate to release (5/5 roster full):", es: "Compañero a liberar (plantilla 5/5):", pt: "Colega a dispensar (elenco 5/5):", ru: "Кого отпустить (состав 5/5):", de: "Zu entlassender Spieler (5/5 voll):" })}
                 </label>
                 <select
                   className="select"
-                  aria-label="Coéquipier à libérer"
+                  aria-label={pickLang(lang, { fr: "Coéquipier à libérer", en: "Teammate to release", es: "Compañero a liberar", pt: "Colega a dispensar", ru: "Игрок на выход", de: "Spieler entlassen" })}
                   value={freeAgentReplaceId}
                   onChange={(e) => setFreeAgentReplaceId(e.target.value)}
                   style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", fontSize: 12 }}
                 >
-                  <option value="">-- Choisir --</option>
+                  <option value="">-- {pickLang(lang, { fr: "Choisir", en: "Choose", es: "Elegir", pt: "Escolher", ru: "Выбрать", de: "Wählen" })} --</option>
                   {state.contract.teammates.map((m) => (
                     <option key={m.id} value={m.id}>{m.name} ({m.role} · {m.rating.toFixed(2)} R)</option>
                   ))}
@@ -858,7 +963,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div key={fa.name} className="schedule-box" style={{ marginBottom: 0, padding: "7px 10px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
                   <div style={{ fontSize: 12, minWidth: 0, overflowWrap: "anywhere" }}>
                     <strong>{fa.name}</strong> <span className="muted">{fa.role} · {fa.stars}★ · {fa.age}a</span>
-                    <div className="muted" style={{ fontSize: 11 }}>Prime : {formatMoney(Math.round(fa.salary * 1.5), lang)} · $0 buyout</div>
+                    <div className="muted" style={{ fontSize: 11 }}>{pickLang(lang, { fr: "Prime", en: "Signing bonus", es: "Prima", pt: "Bônus", ru: "Бонус", de: "Handgeld" })}: {formatMoney(Math.round(fa.salary * 1.5), lang)} · $0 buyout</div>
                   </div>
                   <button
                     type="button"
@@ -869,7 +974,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       if (res.ok) setFreeAgentReplaceId("");
                     }}
                   >
-                    Signer ($0)
+                    {pickLang(lang, { fr: "Signer ($0)", en: "Sign ($0)", es: "Fichar ($0)", pt: "Assinar ($0)", ru: "Подписать ($0)", de: "Verpflichten ($0)" })}
                   </button>
                 </div>
               ))}
@@ -911,7 +1016,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               <select
                 className="select"
-                aria-label="Coéquipier à prêter"
+                aria-label={pickLang(lang, { fr: "Coéquipier à prêter", en: "Teammate to loan", es: "Compañero a ceder", pt: "Colega a emprestar", ru: "Игрок в аренду", de: "Spieler verleihen" })}
                 value={selMate}
                 onChange={(e) => setLoanMateName(e.target.value)}
                 style={{ flex: "1 1 130px", maxWidth: "100%", boxSizing: "border-box", fontSize: 12 }}
@@ -922,7 +1027,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </select>
               <select
                 className="select"
-                aria-label="Club de prêt"
+                aria-label={pickLang(lang, { fr: "Club de prêt", en: "Loan destination club", es: "Club de cesión", pt: "Clube de empréstimo", ru: "Клуб аренды", de: "Leih-Zielclub" })}
                 value={selDest}
                 onChange={(e) => setLoanDestTeam(e.target.value)}
                 style={{ flex: "1 1 130px", maxWidth: "100%", boxSizing: "border-box", fontSize: 12 }}
@@ -1201,7 +1306,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </div>
               {pending && (
                 <span className="tag tag-gold">
-                  En cours : {pending.teamName} ({pending.matchesPlayed}/3)
+                  {pickLang(lang, { fr: "En cours", en: "Active", es: "En curso", pt: "Ativo", ru: "В процессе", de: "Aktiv" })}: {pending.teamName} ({pending.matchesPlayed}/3)
                 </span>
               )}
             </div>
@@ -1214,7 +1319,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <div style={{ minWidth: 0 }}>
                       <strong style={{ overflowWrap: "anywhere" }}>{pending.country} {pending.teamName} (Tier {pending.tier})</strong>
                       <div className="muted" style={{ fontSize: 11.5 }}>
-                        Bilan : {pending.wins}W / {pending.matchesPlayed} matchs • Moy. :{" "}
+                        {pending.wins}W / {pending.matchesPlayed} • {pickLang(lang, { fr: "Moy.", en: "Avg", es: "Prom.", pt: "Méd.", ru: "Сред.", de: "Ø" })}:{" "}
                         {pending.matchesPlayed > 0 ? (pending.ratingSum / pending.matchesPlayed).toFixed(2) : "—"} R
                       </div>
                     </div>
@@ -1226,7 +1331,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     disabled={state.ap < 1 || Boolean(state.banType || state.ended)}
                     onClick={() => applyEngineAction(playTryoutMatch(state))}
                   >
-                    ▶ Jouer Match Tryout ({pending.matchesPlayed}/3)
+                    ▶ {pickLang(lang, { fr: "Jouer Match Tryout", en: "Play Tryout Match", es: "Jugar Tryout", pt: "Jogar Tryout", ru: "Играть трай-аут", de: "Tryout spielen" })} ({pending.matchesPlayed}/3)
                   </button>
                 </div>
               </div>
@@ -1261,9 +1366,9 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         const drop = state.signatureDrop;
         const launchedThisSeason = drop?.launchYear === state.year;
         const items: ReadonlyArray<{ kind: "mousepad" | "jersey" | "mouse"; label: string }> = [
-          { kind: "mousepad", label: "🖱️ Tapis Signature" },
-          { kind: "jersey", label: "👕 Maillot Signature" },
-          { kind: "mouse", label: "⚡ Souris Signature" }
+          { kind: "mousepad", label: pickLang(lang, { fr: "🖱️ Tapis Signature", en: "🖱️ Signature Mousepad", es: "🖱️ Alfombrilla Signature", pt: "🖱️ Mousepad Signature", ru: "🖱️ Именной коврик", de: "🖱️ Signature-Mauspad" }) },
+          { kind: "jersey", label: pickLang(lang, { fr: "👕 Maillot Signature", en: "👕 Signature Jersey", es: "👕 Camiseta Signature", pt: "👕 Camisa Signature", ru: "👕 Именное джерси", de: "👕 Signature-Trikot" }) },
+          { kind: "mouse", label: pickLang(lang, { fr: "⚡ Souris Signature", en: "⚡ Signature Mouse", es: "⚡ Ratón Signature", pt: "⚡ Mouse Signature", ru: "⚡ Именная мышь", de: "⚡ Signature-Maus" }) }
         ];
         return (
           <div className="card">
@@ -1282,7 +1387,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 </div>
               </div>
               <span className={`tag ${drop ? "tag-gold" : eligible ? "tag-ok" : ""}`}>
-                {drop ? `Royalties : +${formatMoney(drop.baseMonthlyPay, lang)}/mois` : eligible ? "✅ Éligible" : "🔒 T1/T2 & 15k+ fans"}
+                {drop ? pickLang(lang, { fr: `Royalties : +${formatMoney(drop.baseMonthlyPay, lang)}/mois`, en: `Royalties: +${formatMoney(drop.baseMonthlyPay, lang)}/mo`, es: `Regalías: +${formatMoney(drop.baseMonthlyPay, lang)}/mes`, pt: `Royalties: +${formatMoney(drop.baseMonthlyPay, lang)}/mês`, ru: `Роялти: +${formatMoney(drop.baseMonthlyPay, lang)}/мес`, de: `Tantiemen: +${formatMoney(drop.baseMonthlyPay, lang)}/Mon.` }) : eligible ? pickLang(lang, { fr: "✅ Éligible", en: "✅ Eligible", es: "✅ Elegible", pt: "✅ Elegível", ru: "✅ Доступно", de: "✅ Berechtigt" }) : "🔒 T1/T2 & 15k+ fans"}
               </span>
             </div>
 
@@ -1290,11 +1395,11 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div className="schedule-box" style={{ marginBottom: 10, borderLeft: "3px solid var(--gold, #f59e0b)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
                   <strong style={{ overflowWrap: "anywhere" }}>{drop.itemName}</strong>
-                  <span className="tag tag-gold">+{formatMoney(drop.baseMonthlyPay, lang)}/mois</span>
+                  <span className="tag tag-gold">+{formatMoney(drop.baseMonthlyPay, lang)}{pickLang(lang, { fr: "/mois", en: "/mo", es: "/mes", pt: "/mês", ru: "/мес", de: "/Mon." })}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
-                  Lancé en {String(drop.launchMonth + 1).padStart(2, "0")}/{drop.launchYear}
-                  {drop.lastSpikeEvent ? ` • 🔥 Pic titre : ${drop.lastSpikeEvent}` : ""}
+                  {pickLang(lang, { fr: "Lancé en", en: "Launched", es: "Lanzado", pt: "Lançado", ru: "Запуск", de: "Start" })} {String(drop.launchMonth + 1).padStart(2, "0")}/{drop.launchYear}
+                  {drop.lastSpikeEvent ? ` • 🔥 ${drop.lastSpikeEvent}` : ""}
                 </div>
               </div>
             )}
@@ -1311,7 +1416,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     disabled={!eligible || isCurrent || launchedThisSeason || state.ap < 1 || state.money < setupCost}
                     onClick={() => applyEngineAction(launchSignatureDrop(state, it.kind))}
                   >
-                    {isCurrent ? `✓ ${it.label} (Actif)` : it.label}
+                    {isCurrent ? `✓ ${it.label} (${pickLang(lang, { fr: "Actif", en: "Active", es: "Activo", pt: "Ativo", ru: "Активно", de: "Aktiv" })})` : it.label}
                   </button>
                 );
               })}
@@ -1328,7 +1433,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="card" style={{ padding: "12px 16px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <strong>🚨 Appel Stand-In d&apos;Urgence (2800+ T2/T3 • 3100+ T1)</strong>
+                <strong>🚨 {pickLang(lang, { fr: "Appel Stand-In d'Urgence (2800+ T2/T3 • 3100+ T1)", en: "Emergency Stand-In Call (2800+ T2/T3 • 3100+ T1)", es: "Llamada Stand-In Urgente (2800+ T2/T3 • 3100+ T1)", pt: "Chamada Stand-In Urgente (2800+ T2/T3 • 3100+ T1)", ru: "Срочный вызов стенд-ина (2800+ T2/T3 • 3100+ T1)", de: "Notfall-Stand-In-Anruf (2800+ T2/T3 • 3100+ T1)" })}</strong>
                 {(state.standInChampionCount ?? 0) > 0 && (
                   <span className="tag tag-gold">🦸 {state.standInChampionCount}× Stand-in Champion</span>
                 )}
@@ -1347,7 +1452,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   notify(res.msg);
                 }}
               >
-                {state.elo < 2800 ? "🔒 " : "🔍 "}Chercher un appel Stand-in
+                {state.elo < 2800 ? "🔒 " : "🔍 "}{pickLang(lang, { fr: "Chercher un appel Stand-in", en: "Look for Stand-in call", es: "Buscar llamada Stand-in", pt: "Buscar chamada Stand-in", ru: "Искать вызов стенд-ина", de: "Stand-in-Anruf suchen" })}
               </button>
             </div>
             {state.pendingStandIn && (
@@ -1358,7 +1463,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     <div>
                       <strong>{state.pendingStandIn.teamName}</strong> — <span>{state.pendingStandIn.eventName}</span>
                       <div className="muted" style={{ fontSize: 11.5 }}>
-                        Tournoi Stand-in ({state.pendingStandIn.monthKey}) • -1 AP &amp; -14 ⚡
+                        Stand-in ({state.pendingStandIn.monthKey}) • -1 AP &amp; -14 ⚡
                       </div>
                     </div>
                   </div>
@@ -1377,7 +1482,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         notify(res.msg);
                       }}
                     >
-                      🛡️ Jouer Discipliné (-1 AP)
+                      🛡️ {pickLang(lang, { fr: "Jouer Discipliné (-1 AP)", en: "Play Disciplined (-1 AP)", es: "Jugar Disciplinado (-1 AP)", pt: "Jogar Disciplinado (-1 AP)", ru: "Играть надёжно (-1 AP)", de: "Diszipliniert spielen (-1 AP)" })}
                     </button>
                     <button
                       type="button"
@@ -1429,13 +1534,13 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       {isTop5 && <span className="tag tag-gold">#{team.rank}</span>}
                     </div>
                     <div className="muted" style={{ fontSize: 12 }}>
-                      {formatMoney(eraSalRange[0], lang)} – {formatMoney(eraSalRange[1], lang)}/mois • {rules.minYears}–{rules.maxYears} ans
+                      {formatMoney(eraSalRange[0], lang)} – {formatMoney(eraSalRange[1], lang)}{pickLang(lang, { fr: "/mois", en: "/mo", es: "/mes", pt: "/mês", ru: "/мес", de: "/Mon." })} • {rules.minYears}–{rules.maxYears} {pickLang(lang, { fr: "ans", en: "yrs", es: "años", pt: "anos", ru: "г.", de: "J." })}
                     </div>
                   </div>
                 </div>
                 <div className="muted" style={{ fontSize: 11, marginBottom: 8 }}>
-                  Objectif : Rating ≥ {isTop5 ? "1.16" : rules.minRating.toFixed(2)} • Chimie ≥ {isTop5 ? 70 : rules.minChemistry}%
-                  {!canSign && !isCurrent && <><br />Requis : {reqElo} Elo{reqRating > 0 ? ` & ${reqRating.toFixed(2)} R` : ""}</>}
+                  {pickLang(lang, { fr: "Objectif", en: "Goal", es: "Meta", pt: "Meta", ru: "Цель", de: "Ziel" })}: Rating ≥ {isTop5 ? "1.16" : rules.minRating.toFixed(2)} • {pickLang(lang, { fr: "Chimie", en: "Chem", es: "Química", pt: "Química", ru: "Химия", de: "Chemie" })} ≥ {isTop5 ? 70 : rules.minChemistry}%
+                  {!canSign && !isCurrent && <><br />{pickLang(lang, { fr: "Requis", en: "Required", es: "Requerido", pt: "Necessário", ru: "Нужно", de: "Benötigt" })}: {reqElo} Elo{reqRating > 0 ? ` & ${reqRating.toFixed(2)} R` : ""}</>}
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <button
@@ -1443,14 +1548,22 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     disabled={isCurrent || !canSign}
                     onClick={() => handleSign(team)}
                   >
-                    {isCurrent ? "✅ Équipe actuelle" : canSign ? (state.ownTeam ? "Trahir & Signer" : `Signer${negBonus[team.name] ? " (+15%)" : ""}`) : state.elo < reqElo ? `🔒 ${reqElo} Elo` : `🔒 ${reqRating.toFixed(2)} R`}
+                    {isCurrent
+                      ? pickLang(lang, { fr: "✅ Équipe actuelle", en: "✅ Current team", es: "✅ Equipo actual", pt: "✅ Time atual", ru: "✅ Текущая команда", de: "✅ Aktuelles Team" })
+                      : canSign
+                        ? state.ownTeam
+                          ? pickLang(lang, { fr: "Trahir & Signer", en: "Betray & Sign", es: "Traicionar y Firmar", pt: "Trair e Assinar", ru: "Предать и подписать", de: "Verraten & Unterschreiben" })
+                          : `${pickLang(lang, { fr: "Signer", en: "Sign", es: "Fichar", pt: "Assinar", ru: "Подписать", de: "Unterschreiben" })}${negBonus[team.name] ? " (+15%)" : ""}`
+                        : state.elo < reqElo
+                          ? `🔒 ${reqElo} Elo`
+                          : `🔒 ${reqRating.toFixed(2)} R`}
                   </button>
                   {canSign && !isCurrent && !negTried[team.name] && (
                     <button
                       className="btn btn-sm"
                       onClick={() => handleNegotiate(team)}
                     >
-                      💼 Négocier (+15%)
+                      💼 {pickLang(lang, { fr: "Négocier (+15%)", en: "Negotiate (+15%)", es: "Negociar (+15%)", pt: "Negociar (+15%)", ru: "Торг (+15%)", de: "Verhandeln (+15%)" })}
                     </button>
                   )}
                   {canSign && !isCurrent && state.ownTeam && (
@@ -1459,12 +1572,19 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       onClick={() => {
                         onUpdate(
                           { ...state, loyaltyScore: clamp((state.loyaltyScore ?? 100) + 4, 0, 100) },
-                          `🤝 Offre de ${team.name} refusée par fidélité envers ${state.ownTeam!.name} (+4 Loyauté).`
+                          pickLang(lang, {
+                            fr: `🤝 Offre de ${team.name} refusée par fidélité envers ${state.ownTeam!.name} (+4 Loyauté).`,
+                            en: `🤝 Offer from ${team.name} declined out of loyalty to ${state.ownTeam!.name} (+4 Loyalty).`,
+                            es: `🤝 Oferta de ${team.name} rechazada por lealtad a ${state.ownTeam!.name} (+4 Lealtad).`,
+                            pt: `🤝 Oferta da ${team.name} recusada por lealdade a ${state.ownTeam!.name} (+4 Lealdade).`,
+                            ru: `🤝 Оффер ${team.name} отклонён ради ${state.ownTeam!.name} (+4 лояльность).`,
+                            de: `🤝 Angebot von ${team.name} aus Treue zu ${state.ownTeam!.name} abgelehnt (+4 Loyalität).`
+                          })
                         );
-                        notify(`Offre refusée (+4 Loyauté) !`);
+                        notify(pickLang(lang, { fr: "Offre refusée (+4 Loyauté) !", en: "Offer declined (+4 Loyalty)!", es: "¡Oferta rechazada (+4 Lealtad)!", pt: "Oferta recusada (+4 Lealdade)!", ru: "Оффер отклонён (+4 лояльность)!", de: "Angebot abgelehnt (+4 Loyalität)!" }));
                       }}
                     >
-                      Refuser
+                      {pickLang(lang, { fr: "Refuser", en: "Decline", es: "Rechazar", pt: "Recusar", ru: "Отклонить", de: "Ablehnen" })}
                     </button>
                   )}
                 </div>

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r100";
+export const PATCH_REVISION = "2026-12-27-r101";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r100) : En-tête Contrat 6 langues, sweep global formatMoney(lang) (100 % des composants), Highlight Match Room, E2E Awards/Summary/Sponsors, mercatoTradesEngine (<2 000 l. dans mercatoEngine) & CI Node 24.",
-      en: "v0.0.1+ Update (r91–r100): 6-language Contract Header, app-wide formatMoney(lang) sweep (100% of components), Match Room Highlight badge, Awards/Summary/Sponsors E2E, mercatoTradesEngine (<2,000 lines in mercatoEngine) & Node 24 CI.",
-      es: "Actualización v0.0.1+ (r91–r100): Cabecera de Contrato en 6 idiomas, sweep global formatMoney(lang) (100 % de componentes), Highlight en Match Room, E2E Awards/Summary/Sponsors, mercatoTradesEngine (<2.000 l.) y CI Node 24.",
-      pt: "Atualização v0.0.1+ (r91–r100): Cabeçalho de Contrato em 6 idiomas, sweep global formatMoney(lang) (100% dos componentes), Highlight na Match Room, E2E Awards/Summary/Sponsors, mercatoTradesEngine (<2.000 l.) e CI Node 24.",
-      ru: "Обновление v0.0.1+ (r91–r100): Заголовок контракта на 6 языках, полный sweep formatMoney(lang) (100% компонентов), Highlight в Match Room, E2E Awards/Summary/Sponsors, mercatoTradesEngine (<2000 стр.) и CI Node 24.",
-      de: "Update v0.0.1+ (r91–r100): Vertrags-Header in 6 Sprachen, globaler formatMoney(lang)-Sweep (100 % der Komponenten), Match-Room-Highlight-Badge, E2E Awards/Summary/Sponsors, mercatoTradesEngine (<2.000 Z.) & Node-24-CI."
+      fr: "Mise à jour v0.0.1+ (r91–r101) : Grand ménage 6 langues intégral (FR/EN/ES/PT/RU/DE sur tous les onglets, modales, toasts, Match Room et ErrorBoundary), garde anti-FR permanente, parseur formatMoney(lang) durci & CI Node 24.",
+      en: "v0.0.1+ Update (r91–r101): Full 6-language UI sweep (FR/EN/ES/PT/RU/DE across all tabs, modals, toasts, Match Room and ErrorBoundary), permanent anti-FR regression guard, hardened formatMoney(lang) parser & Node 24 CI.",
+      es: "Actualización v0.0.1+ (r91–r101): Limpieza total en 6 idiomas (FR/EN/ES/PT/RU/DE en pestañas, modales, avisos, Match Room y ErrorBoundary), guardia anti-FR permanente, parser formatMoney(lang) reforzado y CI Node 24.",
+      pt: "Atualização v0.0.1+ (r91–r101): Limpeza total em 6 idiomas (FR/EN/ES/PT/RU/DE em abas, modais, avisos, Match Room e ErrorBoundary), guarda anti-FR permanente, parser formatMoney(lang) reforçado e CI Node 24.",
+      ru: "Обновление v0.0.1+ (r91–r101): Полная локализация на 6 языков (FR/EN/ES/PT/RU/DE во всех вкладках, модалках, тостах, Match Room и ErrorBoundary), постоянная защита от FR, усиленный парсер formatMoney(lang) и CI Node 24.",
+      de: "Update v0.0.1+ (r91–r101): Vollständige 6-Sprachen-Bereinigung (FR/EN/ES/PT/RU/DE in allen Tabs, Modalen, Toasts, Match Room & ErrorBoundary), dauerhafter Anti-FR-Guard, gehärteter formatMoney(lang)-Parser & Node-24-CI."
     },
     items: [
+      item(
+        "new",
+        "Grand ménage 6 langues définitif (r101) : traduction intégrale FR/EN/ES/PT/RU/DE sur les 25 derniers fichiers composants (StructureTab, AcademyTab, ContractsTab, CompsTab, ProTeamTab, HltvTab, CasesTab, RelationsTab, EseaTab, FaceitTab, AdminModal, PickemModal, SocialFeedTab, YoutubeTab, DarkMarketTab, HofTab, ContractsMapPoolCard, ErrorBoundary) + les 4 affichages de highlights dans MatchRoom + App.tsx:873 (stickers Major), parseur formatMoney(lang) durci (plancher 53 fichiers), et nouvelle garde Vitest permanente anti-FR hors pickLang/tr().",
+        "Definitive 6-language UI sweep (r101): localized all remaining 25 component files across FR/EN/ES/PT/RU/DE (StructureTab, AcademyTab, ContractsTab, CompsTab, ProTeamTab, HltvTab, CasesTab, RelationsTab, EseaTab, FaceitTab, AdminModal, PickemModal, SocialFeedTab, YoutubeTab, DarkMarketTab, HofTab, ContractsMapPoolCard, ErrorBoundary) plus all 4 MatchRoom highlight displays and App.tsx:873 (Major stickers), hardened the formatMoney(lang) parser (53-file floor), and added a permanent Vitest guard blocking hardcoded FR outside pickLang/tr().",
+        "Limpieza total en 6 idiomas (r101): traducidos los últimos 25 componentes en FR/EN/ES/PT/RU/DE (StructureTab, AcademyTab, ContractsTab, CompsTab, ProTeamTab, HltvTab, CasesTab, RelationsTab, EseaTab, FaceitTab, AdminModal, PickemModal, SocialFeedTab, YoutubeTab, DarkMarketTab, HofTab, ContractsMapPoolCard, ErrorBoundary), los 4 highlights de MatchRoom y App.tsx:873, parser formatMoney(lang) reforzado (53 archivos) y guardia Vitest anti-FR permanente.",
+        "Limpeza total em 6 idiomas (r101): traduzidos os últimos 25 componentes em FR/EN/ES/PT/RU/DE (StructureTab, AcademyTab, ContractsTab, CompsTab, ProTeamTab, HltvTab, CasesTab, RelationsTab, EseaTab, FaceitTab, AdminModal, PickemModal, SocialFeedTab, YoutubeTab, DarkMarketTab, HofTab, ContractsMapPoolCard, ErrorBoundary), os 4 highlights de MatchRoom e App.tsx:873, parser formatMoney(lang) reforçado (53 arquivos) e guarda Vitest anti-FR permanente.",
+        "Полная зачистка 6 языков (r101): переведены все оставшиеся 25 компонентов на FR/EN/ES/PT/RU/DE (StructureTab, AcademyTab, ContractsTab, CompsTab, ProTeamTab, HltvTab, CasesTab, RelationsTab, EseaTab, FaceitTab, AdminModal, PickemModal, SocialFeedTab, YoutubeTab, DarkMarketTab, HofTab, ContractsMapPoolCard, ErrorBoundary), все 4 хайлайта в MatchRoom и App.tsx:873, усилен парсер formatMoney(lang) (53 файла) и добавлена постоянная защита Vitest от FR.",
+        "Endgültige 6-Sprachen-Bereinigung (r101): alle letzten 25 Komponenten in FR/EN/ES/PT/RU/DE übersetzt (StructureTab, AcademyTab, ContractsTab, CompsTab, ProTeamTab, HltvTab, CasesTab, RelationsTab, EseaTab, FaceitTab, AdminModal, PickemModal, SocialFeedTab, YoutubeTab, DarkMarketTab, HofTab, ContractsMapPoolCard, ErrorBoundary), alle 4 MatchRoom-Highlights & App.tsx:873 lokalisiert, formatMoney(lang)-Parser gehärtet (53 Dateien) und dauerhafter Anti-FR-Vitest-Guard ergänzt."
+      ),
       item(
         "new",
         "Cap r100 — ContractsHeaderCard 6 langues, sweep complet formatMoney(lang), Highlight Match Room, E2E r100 & split mercatoTradesEngine : extraction de ContractsHeaderCard (FR/EN/ES/PT/RU/DE + progressbar confiance GM/Coach), passage à formatMoney(..., lang) sur les 11 derniers fichiers composants (zéro appel sans lang garanti par Vitest), pastille Highlight dans MatchRoomBreakdownCard (icône Award), nouveau test Playwright r100-flows (4 scènes AwardsModal EN, SeasonSummaryModal 12m/All, Sponsor minRank + cooldown), extraction de mercatoTradesEngine.ts (659 l., mercatoEngine < 2 000 l.), et correction de la note role=group en 6 langues.",

@@ -37,7 +37,7 @@ interface RichCaseDef extends CaseDef {
 const OFFICIAL_CASES: RichCaseDef[] = [
   {
     id: "recoil",
-    name: "Recoil Case + Clé",
+    name: "Recoil Case + Key",
     minYear: 2022,
     price: 2.9,
     mode: "official",
@@ -57,7 +57,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   },
   {
     id: "kilowatt",
-    name: "Kilowatt Case + Clé",
+    name: "Kilowatt Case + Key",
     minYear: 2024,
     price: 3.3,
     mode: "official",
@@ -77,7 +77,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   },
   {
     id: "fracture",
-    name: "Fracture Case + Clé",
+    name: "Fracture Case + Key",
     minYear: 2020,
     price: 3.1,
     mode: "official",
@@ -97,7 +97,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   },
   {
     id: "revolution",
-    name: "Revolution Case + Clé",
+    name: "Revolution Case + Key",
     minYear: 2023,
     price: 3.2,
     mode: "official",
@@ -117,7 +117,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   },
   {
     id: "dreams_nightmares",
-    name: "Dreams & Nightmares + Clé",
+    name: "Dreams & Nightmares + Key",
     minYear: 2022,
     price: 3.5,
     mode: "official",
@@ -137,7 +137,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   },
   {
     id: "chroma2",
-    name: "Chroma 2 Case + Clé",
+    name: "Chroma 2 Case + Key",
     minYear: 2015,
     price: 5.2,
     mode: "official",
@@ -157,7 +157,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   },
   {
     id: "operation_bravo",
-    name: "Operation Bravo Case + Clé",
+    name: "Operation Bravo Case + Key",
     minYear: 2013,
     price: 45,
     mode: "official",
@@ -177,7 +177,7 @@ const OFFICIAL_CASES: RichCaseDef[] = [
   },
   {
     id: "csgo_weapon_case",
-    name: "CS:GO Weapon Case + Clé",
+    name: "CS:GO Weapon Case + Key",
     minYear: 2013,
     price: 95,
     mode: "official",
@@ -333,7 +333,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               : r.toUpperCase();
 
   const openCase = (c: RichCaseDef) => {
-    if (state.money < c.price) { notify("Solde insuffisant !"); return; }
+    if (state.money < c.price) { notify(pickLang(lang, { fr: "Solde insuffisant !", en: "Insufficient funds!", es: "¡Saldo insuficiente!", pt: "Saldo insuficiente!", ru: "Недостаточно средств!", de: "Nicht genug Geld!" })); return; }
     const roll = Math.random() * 100;
     let rarity: Rarity = "blue";
     let value = c.blueValue[0] + Math.random() * (c.blueValue[1] - c.blueValue[0]);
@@ -370,7 +370,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   };
 
   const openSouvenir = (pkg: SouvenirPackageDef) => {
-    if (state.money < pkg.price) { notify("Solde insuffisant !"); return; }
+    if (state.money < pkg.price) { notify(pickLang(lang, { fr: "Solde insuffisant !", en: "Insufficient funds!", es: "¡Saldo insuficiente!", pt: "Saldo insuficiente!", ru: "Недостаточно средств!", de: "Nicht genug Geld!" })); return; }
     const eraDrops = SOUVENIR_DROPS.filter((d) => state.year >= d.minYear);
     const totalWeight = eraDrops.reduce((acc, d) => acc + d.chance, 0);
     const roll = Math.random() * totalWeight;
@@ -428,7 +428,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const doTradeUp = () => {
     if (!tradeUpRarity) {
-      notify("Il faut 10 skins de la même rareté (blue, purple ou red) !");
+      notify(pickLang(lang, { fr: "Il faut 10 skins de la même rareté (blue, purple ou red) !", en: "You need 10 skins of the same rarity (blue, purple or red)!", es: "¡Necesitas 10 skins de la misma rareza (blue, purple o red)!", pt: "Você precisa de 10 skins da mesma raridade (blue, purple ou red)!", ru: "Нужно 10 скинов одной редкости (blue, purple или red)!", de: "Du brauchst 10 Skins derselben Seltenheit (blue, purple oder red)!" }));
       return;
     }
     const consumedSkins = tradeUpCandidates;
@@ -465,7 +465,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       skins: nextSkins,
       equippedLoadout: nextLoadout
     }, `🔁 Trade-Up (10 ${tradeUpRarity} → ${upgradedRarity}) : ${item.name} (${formatMoney(item.value, lang)})`);
-    notify(`Trade-Up réussi : ${item.name} (${upgradedRarity.toUpperCase()}) !`);
+    notify(pickLang(lang, { fr: `Trade-Up réussi : ${item.name} (${upgradedRarity.toUpperCase()}) !`, en: `Trade-Up done: ${item.name} (${upgradedRarity.toUpperCase()})!`, es: `¡Trade-Up completado: ${item.name} (${upgradedRarity.toUpperCase()})!`, pt: `Trade-Up concluído: ${item.name} (${upgradedRarity.toUpperCase()})!`, ru: `Контракт выполнен: ${item.name} (${upgradedRarity.toUpperCase()})!`, de: `Trade-Up fertig: ${item.name} (${upgradedRarity.toUpperCase()})!` }));
   };
 
   const sellSkin = (id: string) => {
@@ -523,7 +523,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div style={{ marginBottom: 14 }}>
           <div className="grid-auto" style={{ marginBottom: 10 }}>
             {SOUVENIR_PACKAGES.filter((pkg) => state.year >= pkg.minYear).length === 0 ? (
-              <div className="muted">Aucun Souvenir Package disponible en {state.year} (disponibles dès 2014).</div>
+              <div className="muted">{pickLang(lang, { fr: `Aucun Souvenir Package disponible en ${state.year} (disponibles dès 2014).`, en: `No Souvenir Package available in ${state.year} (from 2014+).`, es: `No hay Souvenir Packages en ${state.year} (desde 2014).`, pt: `Sem Souvenir Packages em ${state.year} (desde 2014).`, ru: `Нет сувенирных наборов в ${state.year} (с 2014).`, de: `Keine Souvenir-Pakete in ${state.year} (ab 2014).` })}</div>
             ) : SOUVENIR_PACKAGES.filter((pkg) => state.year >= pkg.minYear).map((pkg) => (
               <div key={pkg.id} className="schedule-box">
                 <strong>{pkg.name}</strong>
@@ -535,7 +535,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             ))}
           </div>
           <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-            <span className="muted">Table Souvenir :</span>
+            <span className="muted">{pickLang(lang, { fr: "Table Souvenir :", en: "Souvenir Pool:", es: "Tabla Souvenir:", pt: "Tabela Souvenir:", ru: "Дроп Souvenir:", de: "Souvenir-Pool:" })}</span>
             <span className="muted">
               P250 Sand Dune (88%) • Control Panel (9.5%) • Panthera Onca (1.6%) • Desert Hydra (0.65%) • Gold Arabesque (0.2%) • Dragon Lore 0.05%
             </span>
@@ -598,20 +598,20 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="schedule-box" style={{ marginBottom: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <div>
-            <strong>✍️ Tes Stickers Autographes Joueur ({playerAutographs.length})</strong>
+            <strong>✍️ {pickLang(lang, { fr: `Tes Stickers Autographes Joueur (${playerAutographs.length})`, en: `Your Player Autograph Stickers (${playerAutographs.length})`, es: `Tus Stickers de Autógrafo (${playerAutographs.length})`, pt: `Seus Stickers de Autógrafo (${playerAutographs.length})`, ru: `Твои автографы игрока (${playerAutographs.length})`, de: `Deine Spieler-Autogramm-Sticker (${playerAutographs.length})` })}</strong>
             <div className="muted" style={{ fontSize: 12 }}>
-              Gravés automatiquement en atteignant les Playoffs ou le titre en Major Bracket.
+              {pickLang(lang, { fr: "Gravés automatiquement en atteignant les Playoffs ou le titre en Major Bracket.", en: "Automatically minted when reaching Playoffs or winning a Major Bracket.", es: "Grabados automáticamente al llegar a Playoffs o ganar un Major.", pt: "Gravados automaticamente ao chegar nos Playoffs ou vencer um Major.", ru: "Выдаются автоматически за плей-офф или победу на Major.", de: "Automatisch erstellt bei Playoffs oder Titel im Major-Bracket." })}
             </div>
           </div>
           {playerAutographs.length > 0 && (
             <span className="tag tag-gold">
-              Valeur totale : {formatMoney(playerAutographs.reduce((acc, a) => acc + a.value, 0), lang)}
+              {pickLang(lang, { fr: "Valeur totale", en: "Total value", es: "Valor total", pt: "Valor total", ru: "Общая цена", de: "Gesamtwert" })}: {formatMoney(playerAutographs.reduce((acc, a) => acc + a.value, 0), lang)}
             </span>
           )}
         </div>
         {playerAutographs.length === 0 ? (
           <div className="muted" style={{ fontSize: 12 }}>
-            Aucun autographe joueur gravé pour l&apos;instant. Atteins les Playoffs Major dans Compétitions !
+            {pickLang(lang, { fr: "Aucun autographe joueur gravé pour l'instant. Atteins les Playoffs Major dans Compétitions !", en: "No player autographs minted yet. Reach Major Playoffs in Comps!", es: "Aún no hay autógrafos. ¡Llega a Playoffs del Major en Torneos!", pt: "Nenhum autógrafo ainda. Chegue aos Playoffs do Major em Torneios!", ru: "Автографов пока нет. Выйди в плей-офф Major в турнирах!", de: "Noch keine Autogramme. Erreiche die Major-Playoffs!" })}
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 6 }}>
@@ -646,9 +646,9 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div className="schedule-box" style={{ marginBottom: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <div>
-            <strong>📌 Valve Genuine Collectible Pins ($25)</strong>
+            <strong>📌 Valve Genuine Collectible Pins ({formatMoney(25, lang)})</strong>
             <div className="muted" style={{ fontSize: 12 }}>
-              Débloqués : <strong>{ownedPinIds.size}/{GENUINE_PIN_DEFS.length}</strong> • Doublon recyclé (+$12)
+              {pickLang(lang, { fr: "Débloqués", en: "Unlocked", es: "Desbloqueados", pt: "Desbloqueados", ru: "Открыто", de: "Freigeschaltet" })}: <strong>{ownedPinIds.size}/{GENUINE_PIN_DEFS.length}</strong> • {pickLang(lang, { fr: "Doublon recyclé", en: "Duplicate recycled", es: "Duplicado reciclado", pt: "Duplicado reciclado", ru: "Дубль", de: "Duplikat" })} (+{formatMoney(12, lang)})
             </div>
           </div>
           <button
@@ -666,7 +666,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               notify(res.msg);
             }}
           >
-            📌 Ouvrir Capsule Genuine Pin ($25)
+            📌 {pickLang(lang, { fr: `Ouvrir Capsule Genuine Pin (${formatMoney(25, lang)})`, en: `Open Genuine Pin Capsule (${formatMoney(25, lang)})`, es: `Abrir Cápsula Genuine Pin (${formatMoney(25, lang)})`, pt: `Abrir Cápsula Genuine Pin (${formatMoney(25, lang)})`, ru: `Открыть капсулу Genuine Pin (${formatMoney(25, lang)})`, de: `Genuine-Pin-Kapsel öffnen (${formatMoney(25, lang)})` })}
           </button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 6 }}>
@@ -687,7 +687,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   {unlocked ? pin.icon : "🔒"} <strong>{pin.name}</strong>
                 </span>
                 <span className={`tag ${unlocked ? rarityTag : ""}`} style={{ fontSize: 10 }}>
-                  {unlocked ? `✓ ${pin.rarity.toUpperCase()}` : "Verrouillé"}
+                  {unlocked ? `✓ ${pin.rarity.toUpperCase()}` : pickLang(lang, { fr: "Verrouillé", en: "Locked", es: "Bloqueado", pt: "Bloqueado", ru: "Закрыто", de: "Gesperrt" })}
                 </span>
               </div>
             );
@@ -709,7 +709,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             disabled={state.money < 2}
             onClick={() => {
               const res = openTeamStickerCapsule(state);
-              if (!res.ok || !res.sticker) { notify(res.reason ?? "Impossible"); return; }
+              if (!res.ok || !res.sticker) { notify(res.reason ?? "Error"); return; }
               onUpdate(res.next, `🏷️ Capsule : ${res.sticker.team} (${res.sticker.rarity}) !`);
               notify(`${res.sticker.team} (${res.sticker.rarity}) !`);
             }}
@@ -741,7 +741,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   title={`${st.team} (${st.rarity}) → ${sk.name}`}
                   onClick={() => {
                     const res = applyStickerToSkin(state, st.id, sk.id);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    if (!res.ok) { notify(res.reason ?? "Error"); return; }
                     const msg = `✨ Sticker ${st.team} → ${sk.name} !`;
                     onUpdate(res.next, msg);
                     notify(msg);

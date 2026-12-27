@@ -58,21 +58,63 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const toggleCoach = (coach: typeof COACH_DEFS[number]) => {
     if (!coachesUnlocked) {
-      notify(`Débloqué à Faceit Lvl 10 (${COACH_MIN_ELO} Elo) !`);
+      notify(pickLang(lang, {
+        fr: `Débloqué à Faceit Lvl 10 (${COACH_MIN_ELO} Elo) !`,
+        en: `Unlocked at Faceit Lvl 10 (${COACH_MIN_ELO} Elo)!`,
+        es: `¡Desbloqueado en Faceit Lvl 10 (${COACH_MIN_ELO} Elo)!`,
+        pt: `Desbloqueado no Faceit Lvl 10 (${COACH_MIN_ELO} Elo)!`,
+        ru: `Открывается на Faceit Lvl 10 (${COACH_MIN_ELO} Elo)!`,
+        de: `Ab Faceit Lvl 10 (${COACH_MIN_ELO} Elo) freigeschaltet!`
+      }));
       return;
     }
     if (activeCoachId === coach.id) {
-      onUpdate({ ...state, activeCoachId: null }, `🧠 Coach licencié : ${coach.name} (mois en cours déjà dû)`);
-      notify(`Coach licencié : ${coach.name} (salaire du mois en cours maintenu)`);
+      onUpdate({ ...state, activeCoachId: null }, pickLang(lang, {
+        fr: `🧠 Coach licencié : ${coach.name} (mois en cours déjà dû)`,
+        en: `🧠 Coach dismissed: ${coach.name} (current month still due)`,
+        es: `🧠 Coach despedido: ${coach.name} (mes actual adeudado)`,
+        pt: `🧠 Coach dispensado: ${coach.name} (mês atual mantido)`,
+        ru: `🧠 Тренер уволен: ${coach.name} (текущий месяц оплачивается)`,
+        de: `🧠 Coach entlassen: ${coach.name} (laufender Monat fällig)`
+      }));
+      notify(pickLang(lang, {
+        fr: `Coach licencié : ${coach.name}`,
+        en: `Coach dismissed: ${coach.name}`,
+        es: `Coach despedido: ${coach.name}`,
+        pt: `Coach dispensado: ${coach.name}`,
+        ru: `Тренер уволен: ${coach.name}`,
+        de: `Coach entlassen: ${coach.name}`
+      }));
       return;
     }
     if (state.money < coach.monthlyCost) {
-      notify(`Solde insuffisant pour embaucher ${coach.name} (${formatMoney(coach.monthlyCost, lang)}/mois).`);
+      notify(pickLang(lang, {
+        fr: `Solde insuffisant pour embaucher ${coach.name} (${formatMoney(coach.monthlyCost, lang)}/mois).`,
+        en: `Insufficient funds to hire ${coach.name} (${formatMoney(coach.monthlyCost, lang)}/mo).`,
+        es: `Saldo insuficiente para fichar a ${coach.name} (${formatMoney(coach.monthlyCost, lang)}/mes).`,
+        pt: `Saldo insuficiente para contratar ${coach.name} (${formatMoney(coach.monthlyCost, lang)}/mês).`,
+        ru: `Недостаточно средств для найма ${coach.name} (${formatMoney(coach.monthlyCost, lang)}/мес).`,
+        de: `Nicht genug Geld für ${coach.name} (${formatMoney(coach.monthlyCost, lang)}/Mon.).`
+      }));
       return;
     }
     const nextDue = Math.max(state.coachDueThisMonth ?? 0, coach.monthlyCost);
-    onUpdate({ ...state, activeCoachId: coach.id, coachDueThisMonth: nextDue }, `🧠 Coach recruté : ${coach.name} (+${coach.winBonus}% win • ${formatMoney(coach.monthlyCost, lang)}/mois dû)`);
-    notify(`Coach recruté : ${coach.name} (+${coach.winBonus}% win)`);
+    onUpdate({ ...state, activeCoachId: coach.id, coachDueThisMonth: nextDue }, pickLang(lang, {
+      fr: `🧠 Coach recruté : ${coach.name} (+${coach.winBonus}% win • ${formatMoney(coach.monthlyCost, lang)}/mois dû)`,
+      en: `🧠 Coach hired: ${coach.name} (+${coach.winBonus}% win • ${formatMoney(coach.monthlyCost, lang)}/mo due)`,
+      es: `🧠 Coach fichado: ${coach.name} (+${coach.winBonus}% win • ${formatMoney(coach.monthlyCost, lang)}/mes)`,
+      pt: `🧠 Coach contratado: ${coach.name} (+${coach.winBonus}% win • ${formatMoney(coach.monthlyCost, lang)}/mês)`,
+      ru: `🧠 Тренер нанят: ${coach.name} (+${coach.winBonus}% вин • ${formatMoney(coach.monthlyCost, lang)}/мес)`,
+      de: `🧠 Coach engagiert: ${coach.name} (+${coach.winBonus}% Win • ${formatMoney(coach.monthlyCost, lang)}/Mon.)`
+    }));
+    notify(pickLang(lang, {
+      fr: `Coach recruté : ${coach.name} (+${coach.winBonus}% win)`,
+      en: `Coach hired: ${coach.name} (+${coach.winBonus}% win)`,
+      es: `Coach fichado: ${coach.name} (+${coach.winBonus}% win)`,
+      pt: `Coach contratado: ${coach.name} (+${coach.winBonus}% win)`,
+      ru: `Тренер нанят: ${coach.name} (+${coach.winBonus}% вин)`,
+      de: `Coach engagiert: ${coach.name} (+${coach.winBonus}% Win)`
+    }));
   };
 
   const runPrac = () => {
@@ -82,7 +124,14 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       ap: state.ap - 1,
       pracLevel: clamp(state.pracLevel + 14),
       stats: { ...state.stats, energy: clamp(state.stats.energy - 14), sense: clamp(state.stats.sense + 1) }
-    }, "🎯 PRAC d'équipe (+14% PRAC, +1 Sense)");
+    }, pickLang(lang, {
+      fr: "🎯 PRAC d'équipe (+14% PRAC, +1 Sense)",
+      en: "🎯 Team PRAC (+14% PRAC, +1 Sense)",
+      es: "🎯 PRAC de equipo (+14% PRAC, +1 Sense)",
+      pt: "🎯 PRAC de time (+14% PRAC, +1 Sense)",
+      ru: "🎯 Командный прак (+14% PRAC, +1 Sense)",
+      de: "🎯 Team-PRAC (+14% PRAC, +1 Sense)"
+    }));
   };
 
   const playOnline = (c: OnlineCupDef) => {
@@ -95,10 +144,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       notify(pickLang(lang, { fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.", en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.", es: "⚠️ Plantilla incompleta (4/5).", pt: "⚠️ Elenco incompleto (4/5).", ru: "⚠️ Неполный состав (4/5).", de: "⚠️ Unvollständiges Roster (4/5)." }));
       return;
     }
-    if (state.elo < c.minElo) { notify(`Elo insuffisant (${c.minElo}+ requis) !`); return; }
-    if (state.pracLevel < c.minPrac) { notify(`PRAC insuffisant (${c.minPrac}% requis) !`); return; }
+    if (state.elo < c.minElo) { notify(pickLang(lang, { fr: `Elo insuffisant (${c.minElo}+ requis) !`, en: `Elo too low (${c.minElo}+ required)!`, es: `¡Elo insuficiente (${c.minElo}+)!`, pt: `Elo insuficiente (${c.minElo}+)!`, ru: `Мало Elo (нужно ${c.minElo}+)!`, de: `Zu wenig Elo (${c.minElo}+ nötig)!` })); return; }
+    if (state.pracLevel < c.minPrac) { notify(pickLang(lang, { fr: `PRAC insuffisant (${c.minPrac}% requis) !`, en: `PRAC too low (${c.minPrac}% required)!`, es: `¡PRAC insuficiente (${c.minPrac}%)!`, pt: `PRAC insuficiente (${c.minPrac}%)!`, ru: `Мало PRAC (нужно ${c.minPrac}%)!`, de: `Zu wenig PRAC (${c.minPrac}% nötig)!` })); return; }
     const cost = state.contract ? 0 : c.entryFee;
-    if (state.money < cost) { notify(`Budget insuffisant (${formatMoney(cost, lang)}) !`); return; }
+    if (state.money < cost) { notify(pickLang(lang, { fr: `Budget insuffisant (${formatMoney(cost, lang)}) !`, en: `Insufficient funds (${formatMoney(cost, lang)})!`, es: `¡Saldo insuficiente (${formatMoney(cost, lang)})!`, pt: `Saldo insuficiente (${formatMoney(cost, lang)})!`, ru: `Мало средств (${formatMoney(cost, lang)})!`, de: `Zu wenig Geld (${formatMoney(cost, lang)})!` })); return; }
     const coachBonus = activeCoach ? activeCoach.winBonus : 0;
     const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
     const bootcampBonus = state.bootcampPrep?.monthKey === mk ? 6 : 0;
@@ -114,8 +163,12 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       totalEarned: state.totalEarned + gain,
       fans: state.fans + fansGain,
       stats: { ...state.stats, energy: clamp(state.stats.energy - 12) }
-    }, won ? `🏆 Victoire ${c.name} (+${formatMoney(gain, lang)})` : `Participation ${c.name} (${formatMoney(gain, lang)})`);
-    notify(won ? `🏆 Champion : ${c.name} !` : `Éliminé de ${c.name}`);
+    }, won
+      ? pickLang(lang, { fr: `🏆 Victoire ${c.name} (+${formatMoney(gain, lang)})`, en: `🏆 Won ${c.name} (+${formatMoney(gain, lang)})`, es: `🏆 Victoria ${c.name} (+${formatMoney(gain, lang)})`, pt: `🏆 Vitória ${c.name} (+${formatMoney(gain, lang)})`, ru: `🏆 Победа ${c.name} (+${formatMoney(gain, lang)})`, de: `🏆 Sieg ${c.name} (+${formatMoney(gain, lang)})` })
+      : pickLang(lang, { fr: `Participation ${c.name} (${formatMoney(gain, lang)})`, en: `Played ${c.name} (${formatMoney(gain, lang)})`, es: `Participación ${c.name} (${formatMoney(gain, lang)})`, pt: `Participação ${c.name} (${formatMoney(gain, lang)})`, ru: `Участие в ${c.name} (${formatMoney(gain, lang)})`, de: `Teilnahme ${c.name} (${formatMoney(gain, lang)})` }));
+    notify(won
+      ? pickLang(lang, { fr: `🏆 Champion : ${c.name} !`, en: `🏆 Champion: ${c.name}!`, es: `🏆 Campeón: ${c.name}!`, pt: `🏆 Campeão: ${c.name}!`, ru: `🏆 Чемпион: ${c.name}!`, de: `🏆 Sieger: ${c.name}!` })
+      : pickLang(lang, { fr: `Éliminé de ${c.name}`, en: `Eliminated from ${c.name}`, es: `Eliminado de ${c.name}`, pt: `Eliminado de ${c.name}`, ru: `Вылет из ${c.name}`, de: `Ausgeschieden aus ${c.name}` }));
   };
 
   const playLan = (lan: LocalLanDef & { isLocal: boolean; travelCost: number }) => {
@@ -128,11 +181,11 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       notify(pickLang(lang, { fr: "⚠️ Effectif incomplet (4/5) — recrute un 5e joueur dans Contrats.", en: "⚠️ Incomplete roster (4/5) — add a 5th player in Contracts.", es: "⚠️ Plantilla incompleta (4/5).", pt: "⚠️ Elenco incompleto (4/5).", ru: "⚠️ Неполный состав (4/5).", de: "⚠️ Unvollständiges Roster (4/5)." }));
       return;
     }
-    if (state.elo < lan.minElo) { notify(`Elo insuffisant (${lan.minElo}+ requis) !`); return; }
-    if (state.pracLevel < lan.minPrac) { notify(`PRAC insuffisant (${lan.minPrac}% requis) !`); return; }
+    if (state.elo < lan.minElo) { notify(pickLang(lang, { fr: `Elo insuffisant (${lan.minElo}+ requis) !`, en: `Elo too low (${lan.minElo}+ required)!`, es: `¡Elo insuficiente (${lan.minElo}+)!`, pt: `Elo insuficiente (${lan.minElo}+)!`, ru: `Мало Elo (нужно ${lan.minElo}+)!`, de: `Zu wenig Elo (${lan.minElo}+ nötig)!` })); return; }
+    if (state.pracLevel < lan.minPrac) { notify(pickLang(lang, { fr: `PRAC insuffisant (${lan.minPrac}% requis) !`, en: `PRAC too low (${lan.minPrac}% required)!`, es: `¡PRAC insuficiente (${lan.minPrac}%)!`, pt: `PRAC insuficiente (${lan.minPrac}%)!`, ru: `Мало PRAC (нужно ${lan.minPrac}%)!`, de: `Zu wenig PRAC (${lan.minPrac}% nötig)!` })); return; }
     const comfortFee = travel === "comfort" ? 180 : 0;
     const totalCost = (state.contract ? 0 : lan.entryFee + lan.travelCost) + comfortFee;
-    if (state.money < totalCost) { notify(`Budget insuffisant (${formatMoney(totalCost, lang)}) !`); return; }
+    if (state.money < totalCost) { notify(pickLang(lang, { fr: `Budget insuffisant (${formatMoney(totalCost, lang)}) !`, en: `Insufficient funds (${formatMoney(totalCost, lang)})!`, es: `¡Saldo insuficiente (${formatMoney(totalCost, lang)})!`, pt: `Saldo insuficiente (${formatMoney(totalCost, lang)})!`, ru: `Мало средств (${formatMoney(totalCost, lang)})!`, de: `Zu wenig Geld (${formatMoney(totalCost, lang)})!` })); return; }
     const coachBonus = activeCoach ? activeCoach.winBonus : 0;
     const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
     const bootcampBonus = state.bootcampPrep?.monthKey === mk ? 6 : 0;
@@ -171,8 +224,12 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       recordRivalryResult(baseAfterLan, lan.name, won),
       travel === "comfort" ? 10 : 16
     );
-    onUpdate(nextLanState, won ? `🏆 Victoire LAN ${lan.name} (${lan.city}) (+${formatMoney(gain, lang)})` : `LAN ${lan.name} (${lan.city}) terminée (${formatMoney(gain, lang)})`);
-    notify(won ? `🏆 Champion LAN : ${lan.name} !` : `Éliminé de ${lan.name}`);
+    onUpdate(nextLanState, won
+      ? pickLang(lang, { fr: `🏆 Victoire LAN ${lan.name} (${lan.city}) (+${formatMoney(gain, lang)})`, en: `🏆 LAN Win ${lan.name} (${lan.city}) (+${formatMoney(gain, lang)})`, es: `🏆 Victoria LAN ${lan.name} (${lan.city}) (+${formatMoney(gain, lang)})`, pt: `🏆 Vitória LAN ${lan.name} (${lan.city}) (+${formatMoney(gain, lang)})`, ru: `🏆 Победа на LAN ${lan.name} (${lan.city}) (+${formatMoney(gain, lang)})`, de: `🏆 LAN-Sieg ${lan.name} (${lan.city}) (+${formatMoney(gain, lang)})` })
+      : pickLang(lang, { fr: `LAN ${lan.name} (${lan.city}) terminée (${formatMoney(gain, lang)})`, en: `LAN ${lan.name} (${lan.city}) finished (${formatMoney(gain, lang)})`, es: `LAN ${lan.name} (${lan.city}) finalizada (${formatMoney(gain, lang)})`, pt: `LAN ${lan.name} (${lan.city}) finalizada (${formatMoney(gain, lang)})`, ru: `LAN ${lan.name} (${lan.city}) завершён (${formatMoney(gain, lang)})`, de: `LAN ${lan.name} (${lan.city}) beendet (${formatMoney(gain, lang)})` }));
+    notify(won
+      ? pickLang(lang, { fr: `🏆 Champion LAN : ${lan.name} !`, en: `🏆 LAN Champion: ${lan.name}!`, es: `🏆 Campeón LAN: ${lan.name}!`, pt: `🏆 Campeão LAN: ${lan.name}!`, ru: `🏆 Чемпион LAN: ${lan.name}!`, de: `🏆 LAN-Sieger: ${lan.name}!` })
+      : pickLang(lang, { fr: `Éliminé de ${lan.name}`, en: `Eliminated from ${lan.name}`, es: `Eliminado de ${lan.name}`, pt: `Eliminado de ${lan.name}`, ru: `Вылет из ${lan.name}`, de: `Ausgeschieden aus ${lan.name}` }));
   };
 
   return (
@@ -193,7 +250,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span className="tag tag-ok">PRAC : {state.pracLevel}%</span>
-          <span className="tag tag-gold" title="Gagne 4 Big Events/Majors sur 10 pour $200,000 bonus joueur ($1M Grand Slam)">
+          <span className="tag tag-gold" title={pickLang(lang, { fr: "Gagne 4 Big Events/Majors sur 10 pour $200,000 bonus joueur ($1M Grand Slam)", en: "Win 4 Big Events/Majors out of 10 for $200,000 player bonus ($1M Grand Slam)", es: "Gana 4 Big Events/Majors de 10 para $200,000 bono ($1M Grand Slam)", pt: "Vença 4 Big Events/Majors de 10 para $200,000 bônus ($1M Grand Slam)", ru: "Выиграй 4 Big Events/Majors из 10 за бонус $200,000 ($1M Grand Slam)", de: "Gewinne 4 Big Events/Majors aus 10 für $200,000 Bonus ($1M Grand Slam)" })}>
             🏆 Grand Slam {slamCount}/4{(state.grandSlamWins ?? 0) > 0 ? ` (${state.grandSlamWins}×)` : ""}
           </span>
           {(state.seasonDerbyWins ?? 0) > 0 && (
@@ -230,9 +287,23 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             onClick={() => {
               const pool = getActiveMapPoolForDate(state.year, state.month);
               const res = startMajorBootcamp(state, "Major / IEM Prep", "Top Rival", pool.slice(0, 2));
-              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-              onUpdate(res.next, `🎯 Bootcamp & Anti-Strat (${pool.slice(0, 2).join(", ")}) prêt !`);
-              notify("Bootcamp Anti-Strat activé (+8% PRAC, bonus map) !");
+              if (!res.ok) { notify(res.reason ?? "Error"); return; }
+              onUpdate(res.next, pickLang(lang, {
+                fr: `🎯 Bootcamp & Anti-Strat (${pool.slice(0, 2).join(", ")}) prêt !`,
+                en: `🎯 Bootcamp & Anti-Strat (${pool.slice(0, 2).join(", ")}) ready!`,
+                es: `🎯 Bootcamp y Anti-Strat (${pool.slice(0, 2).join(", ")}) listo!`,
+                pt: `🎯 Bootcamp e Anti-Strat (${pool.slice(0, 2).join(", ")}) pronto!`,
+                ru: `🎯 Буткемп и анти-страт (${pool.slice(0, 2).join(", ")}) готовы!`,
+                de: `🎯 Bootcamp & Anti-Strat (${pool.slice(0, 2).join(", ")}) bereit!`
+              }));
+              notify(pickLang(lang, {
+                fr: "Bootcamp Anti-Strat activé (+8% PRAC, bonus map) !",
+                en: "Anti-Strat Bootcamp active (+8% PRAC, map bonus)!",
+                es: "¡Bootcamp Anti-Strat activo (+8% PRAC, bono mapa)!",
+                pt: "Bootcamp Anti-Strat ativo (+8% PRAC, bônus mapa)!",
+                ru: "Буткемп активен (+8% PRAC, бонус карты)!",
+                de: "Anti-Strat-Bootcamp aktiv (+8% PRAC, Map-Bonus)!"
+              }));
             }}
           >
             {(!state.contract && !state.academy && !state.ownTeam) ? "🔒 " : "🏕️ "}Bootcamp Anti-Strat (-2 AP)
@@ -242,9 +313,23 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             disabled={!state.contract && state.lansPlayed < 1}
             onClick={() => {
               const res = prepareLanTravel(state);
-              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-              onUpdate(res.next, "✈️ Logistique LAN / Visa préparée (0 jetlag).");
-              notify("Voyage LAN & Visa validés !");
+              if (!res.ok) { notify(res.reason ?? "Error"); return; }
+              onUpdate(res.next, pickLang(lang, {
+                fr: "✈️ Logistique LAN / Visa préparée (0 jetlag).",
+                en: "✈️ LAN travel / Visa ready (zero jetlag).",
+                es: "✈️ Viaje LAN / Visa listos (sin jetlag).",
+                pt: "✈️ Viagem LAN / Visto prontos (sem jetlag).",
+                ru: "✈️ Поездка на LAN / виза готовы (без джетлага).",
+                de: "✈️ LAN-Reise / Visum bereit (kein Jetlag)."
+              }));
+              notify(pickLang(lang, {
+                fr: "Voyage LAN & Visa validés !",
+                en: "LAN travel & Visa confirmed!",
+                es: "¡Viaje LAN y Visa confirmados!",
+                pt: "Viagem LAN e Visto confirmados!",
+                ru: "Поездка и виза подтверждены!",
+                de: "LAN-Reise & Visum bestätigt!"
+              }));
             }}
           >
             {(!state.contract && state.lansPlayed < 1) ? "🔒 " : "✈️ "}Prep Visa / Jetlag
@@ -272,11 +357,11 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {state.pendingInterview && (
         <div className="schedule-box" style={{ marginBottom: 12, borderLeftColor: "var(--gold)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-            <strong>🎙️ Interview Post-Match — {state.pendingInterview.opponent} ({state.pendingInterview.won ? "Victoire" : "Défaite"})</strong>
+            <strong>🎙️ {pickLang(lang, { fr: "Interview Post-Match", en: "Post-Match Interview", es: "Entrevista Postpartido", pt: "Entrevista Pós-Jogo", ru: "Интервью после матча", de: "Post-Match-Interview" })} — {state.pendingInterview.opponent} ({state.pendingInterview.won ? pickLang(lang, { fr: "Victoire", en: "Win", es: "Victoria", pt: "Vitória", ru: "Победа", de: "Sieg" }) : pickLang(lang, { fr: "Défaite", en: "Loss", es: "Derrota", pt: "Derrota", ru: "Поражение", de: "Niederlage" })})</strong>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "humble"), "🎙️ Interview humble (+Rép, +Fans)")}>🤝 {pickLang(lang, { fr: "Humble", en: "Humble", es: "Humilde", pt: "Humilde", ru: "Скромно", de: "Bescheiden" })}</button>
-              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "analytical"), "🎙️ Interview analytique (+Rép, +Fans)")}>🧠 {pickLang(lang, { fr: "Analytique", en: "Analytical", es: "Analítico", pt: "Analítico", ru: "Аналитика", de: "Analytisch" })}</button>
-              <button className="btn btn-sm btn-danger" onClick={() => onUpdate(resolvePostMatchInterview(state, "trashtalk"), "🔥 Trashtalk en interview (+Buzz 𝕏 Pulse !)")}>🔥 {pickLang(lang, { fr: "Trashtalk", en: "Trash talk", es: "Provocar", pt: "Provocar", ru: "Трэш-ток", de: "Trash Talk" })}</button>
+              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "humble"), pickLang(lang, { fr: "🎙️ Interview humble (+Rép, +Fans)", en: "🎙️ Humble interview (+Rep, +Fans)", es: "🎙️ Entrevista humilde (+Rep, +Fans)", pt: "🎙️ Entrevista humilde (+Rep, +Fans)", ru: "🎙️ Скромное интервью (+Реп., +Фан.)", de: "🎙️ Bescheidenes Interview (+Rep, +Fans)" }))}>🤝 {pickLang(lang, { fr: "Humble", en: "Humble", es: "Humilde", pt: "Humilde", ru: "Скромно", de: "Bescheiden" })}</button>
+              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "analytical"), pickLang(lang, { fr: "🎙️ Interview analytique (+Rép, +Fans)", en: "🎙️ Analytical interview (+Rep, +Fans)", es: "🎙️ Entrevista analítica (+Rep, +Fans)", pt: "🎙️ Entrevista analítica (+Rep, +Fans)", ru: "🎙️ Аналитическое интервью (+Реп., +Фан.)", de: "🎙️ Analytisches Interview (+Rep, +Fans)" }))}>🧠 {pickLang(lang, { fr: "Analytique", en: "Analytical", es: "Analítico", pt: "Analítico", ru: "Аналитика", de: "Analytisch" })}</button>
+              <button className="btn btn-sm btn-danger" onClick={() => onUpdate(resolvePostMatchInterview(state, "trashtalk"), pickLang(lang, { fr: "🔥 Trashtalk en interview (+Buzz 𝕏 Pulse !)", en: "🔥 Trash-talk interview (+𝕏 Pulse buzz!)", es: "🔥 Trashtalk en entrevista (+Buzz 𝕏 Pulse!)", pt: "🔥 Trashtalk na entrevista (+Buzz 𝕏 Pulse!)", ru: "🔥 Трэш-ток в интервью (+Хайп 𝕏 Pulse!)", de: "🔥 Trash-Talk im Interview (+𝕏-Pulse-Buzz!)" }))}>🔥 {pickLang(lang, { fr: "Trashtalk", en: "Trash talk", es: "Provocar", pt: "Provocar", ru: "Трэш-ток", de: "Trash Talk" })}</button>
             </div>
           </div>
         </div>
@@ -379,12 +464,19 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div>
             <h3 style={{ margin: 0 }}>🏆 Major Live Bracket (Swiss + Playoffs + OT)</h3>
             <div className="muted" style={{ fontSize: 12 }}>
-              Phase Suisse (3W = Playoffs, 3L = Out) → Quarts, Demis, Finale BO3/BO5 avec Overtime MR3 & MVP/EVP.
+              {pickLang(lang, {
+                fr: "Phase Suisse (3W = Playoffs, 3L = Out) → Quarts, Demis, Finale BO3/BO5 avec Overtime MR3 & MVP/EVP.",
+                en: "Swiss Stage (3W = Playoffs, 3L = Out) → Quarters, Semis, Final BO3/BO5 with MR3 Overtime & MVP/EVP.",
+                es: "Fase Suiza (3W = Playoffs, 3L = Fuera) → Cuartos, Semis, Final BO3/BO5 con OT MR3 y MVP/EVP.",
+                pt: "Fase Suíça (3W = Playoffs, 3L = Fora) → Quartas, Semis, Final BO3/BO5 com OT MR3 e MVP/EVP.",
+                ru: "Швейцарка (3W = плей-офф, 3L = вылет) → плей-офф BO3/BO5 с OT MR3 и MVP/EVP.",
+                de: "Swiss Stage (3W = Playoffs, 3L = Raus) → Viertel-, Halbfinale & Finale BO3/BO5 mit MR3-OT & MVP/EVP."
+              })}
             </div>
             {activeRivalry && (
               <div style={{ marginTop: 6 }}>
                 <span className="tag tag-ko" style={{ fontSize: 11 }}>
-                  ⚔️ Rivalité Active : {activeRivalry.rivalName}
+                  ⚔️ {pickLang(lang, { fr: "Rivalité Active", en: "Active Rivalry", es: "Rivalidad Activa", pt: "Rivalidade Ativa", ru: "Активное соперничество", de: "Aktive Rivalität" })}: {activeRivalry.rivalName}
                 </span>
               </div>
             )}
@@ -399,12 +491,19 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   return;
                 }
                 const res = startMajorBracket(state, `CS Major ${state.year}`);
-                if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                onUpdate(res.next, `🏆 Entrée en Phase Suisse du CS Major ${state.year} (-1 AP) !`);
-                notify("Major Bracket lancé !");
+                if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                onUpdate(res.next, pickLang(lang, {
+                  fr: `🏆 Entrée en Phase Suisse du CS Major ${state.year} (-1 AP) !`,
+                  en: `🏆 Entered CS Major ${state.year} Swiss Stage (-1 AP)!`,
+                  es: `¡Inicio de Fase Suiza en CS Major ${state.year} (-1 AP)!`,
+                  pt: `Início da Fase Suíça no CS Major ${state.year} (-1 AP)!`,
+                  ru: `🏆 Вход в швейцарку CS Major ${state.year} (-1 AP)!`,
+                  de: `🏆 Swiss Stage des CS Major ${state.year} gestartet (-1 AP)!`
+                }));
+                notify(pickLang(lang, { fr: "Major Bracket lancé !", en: "Major Bracket started!", es: "¡Major Bracket iniciado!", pt: "Major Bracket iniciado!", ru: "Major Bracket запущен!", de: "Major-Bracket gestartet!" }));
               }}
             >
-              {(!state.contract && !state.openQualifierState?.qualified) ? "🔒 " : "🏆 "}Lancer Major Bracket (-1 AP)
+              {(!state.contract && !state.openQualifierState?.qualified) ? "🔒 " : "🏆 "}{pickLang(lang, { fr: "Lancer Major Bracket (-1 AP)", en: "Start Major Bracket (-1 AP)", es: "Iniciar Major Bracket (-1 AP)", pt: "Iniciar Major Bracket (-1 AP)", ru: "Запустить Major Bracket (-1 AP)", de: "Major-Bracket starten (-1 AP)" })}
             </button>
           ) : (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -415,7 +514,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 onChange={(e) => setPreferredMap(e.target.value)}
                 style={{ fontSize: 12, padding: "4px 6px", maxWidth: "100%" }}
               >
-                <option value="">🗺️ Map aléatoire</option>
+                <option value="">🗺️ {pickLang(lang, { fr: "Map aléatoire", en: "Random map", es: "Mapa aleatorio", pt: "Mapa aleatório", ru: "Случайная карта", de: "Zufällige Map" })}</option>
                 {activeMapPool.map((mapName) => {
                   const mr = mapWinrateByName.get(mapName);
                   return (
@@ -443,7 +542,9 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   disabled={Boolean(state.activeMajorBracket?.timeoutUsed)}
                   onChange={(e) => setTacticalTimeout(e.target.checked)}
                 />
-                {state.activeMajorBracket?.timeoutUsed ? "⏸️ Pause utilisée (0)" : "⏸️ Pause Tactique (+4%, 1×/Major)"}
+                {state.activeMajorBracket?.timeoutUsed
+                  ? pickLang(lang, { fr: "⏸️ Pause utilisée (0)", en: "⏸️ Timeout used (0)", es: "⏸️ Pausa usada (0)", pt: "⏸️ Pausa usada (0)", ru: "⏸️ Пауза потрачена (0)", de: "⏸️ Pause genutzt (0)" })
+                  : pickLang(lang, { fr: "⏸️ Pause Tactique (+4%, 1×/Major)", en: "⏸️ Tactical Timeout (+4%, 1×/Major)", es: "⏸️ Pausa Táctica (+4%, 1×/Major)", pt: "⏸️ Pausa Tática (+4%, 1×/Major)", ru: "⏸️ Тайм-аут (+4%, 1×/Major)", de: "⏸️ Taktikpause (+4%, 1×/Major)" })}
               </label>
               <button
                 className="btn btn-primary btn-sm"
@@ -458,7 +559,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     tacticalTimeout: !state.activeMajorBracket?.timeoutUsed && tacticalTimeout
                   });
                 setTacticalTimeout(false);
-                if (!res.ok || !res.match) { notify(res.reason ?? "Impossible"); return; }
+                if (!res.ok || !res.match) { notify(res.reason ?? "Error"); return; }
                 const m = res.match;
                 let nextState = res.next;
                 const nextBr = nextState.activeMajorBracket;
@@ -496,14 +597,17 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
                 const baseLog = `🏆 [${m.roundLabel}] vs ${m.opponent} : ${m.scoreUs}-${m.scoreThem}${m.overtimes > 0 ? ` (${m.overtimes} OT)` : ""} • Rating ${m.rating.toFixed(2)}`;
                 onUpdate(nextState, extraMsgs.length > 0 ? `${baseLog} • ${extraMsgs.join(" • ")}` : baseLog);
+                const wLabel = m.won
+                  ? pickLang(lang, { fr: "✅ Victoire", en: "✅ Win", es: "✅ Victoria", pt: "✅ Vitória", ru: "✅ Победа", de: "✅ Sieg" })
+                  : pickLang(lang, { fr: "❌ Défaite", en: "❌ Loss", es: "❌ Derrota", pt: "❌ Derrota", ru: "❌ Поражение", de: "❌ Niederlage" });
                 notify(
                   extraMsgs.length > 0
-                    ? `${m.won ? "✅ Victoire" : "❌ Défaite"} ${m.scoreUs}-${m.scoreThem} • ${extraMsgs[0]}`
-                    : `${m.won ? "✅ Victoire" : "❌ Défaite"} ${m.scoreUs}-${m.scoreThem} (${m.rating.toFixed(2)} Rating)`
+                    ? `${wLabel} ${m.scoreUs}-${m.scoreThem} • ${extraMsgs[0]}`
+                    : `${wLabel} ${m.scoreUs}-${m.scoreThem} (${m.rating.toFixed(2)} Rating)`
                 );
               }}
             >
-              ▶ Jouer Match ({state.activeMajorBracket.stage.toUpperCase()})
+              ▶ {pickLang(lang, { fr: "Jouer Match", en: "Play Match", es: "Jugar Partido", pt: "Jogar Partida", ru: "Играть матч", de: "Match spielen" })} ({state.activeMajorBracket.stage.toUpperCase()})
             </button>
             </div>
           )}
@@ -560,15 +664,15 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               >
                 <div style={{ minWidth: 0 }}>
                   <strong style={{ color: "var(--gold)", fontSize: 13 }}>
-                    🏆 CÉRÉMONIE TROPHÉE &amp; MÉDAILLE MVP
+                    🏆 {pickLang(lang, { fr: "CÉRÉMONIE TROPHÉE & MÉDAILLE MVP", en: "TROPHY CEREMONY & MVP MEDAL", es: "CEREMONIA TROFEO Y MEDALLA MVP", pt: "CERIMÔNIA TROFÉU E MEDALHA MVP", ru: "ЦЕРЕМОНИЯ ТРОФЕЯ И МЕДАЛИ MVP", de: "POKALSIEGEREHRUNG & MVP-MEDAILLE" })}
                   </strong>
                   <div className="muted" style={{ fontSize: 11.5 }}>
-                    {state.activeMajorBracket.majorName} • Trophée soulevé sur scène ! (+100 000 $)
+                    {state.activeMajorBracket.majorName} • {pickLang(lang, { fr: "Trophée soulevé sur scène !", en: "Trophy lifted on stage!", es: "¡Trofeo levantado en el escenario!", pt: "Troféu levantado no palco!", ru: "Трофей поднят на сцене!", de: "Trophäe auf der Bühne gehoben!" })} (+{formatMoney(100000, lang)})
                   </div>
                 </div>
                 <span className="tag tag-gold">
                   {state.activeMajorBracket.mvpEarned
-                    ? "🏅 MÉDAILLE MVP"
+                    ? pickLang(lang, { fr: "🏅 MÉDAILLE MVP", en: "🏅 MVP MEDAL", es: "🏅 MEDALLA MVP", pt: "🏅 MEDALHA MVP", ru: "🏅 МЕДАЛЬ MVP", de: "🏅 MVP-MEDAILLE" })
                     : state.activeMajorBracket.evpEarned
                       ? "🥈 EVP"
                       : "🏆 CHAMPION"}
@@ -581,7 +685,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 {state.activeMajorBracket.champion
                   ? `🏆 CHAMPION${state.activeMajorBracket.mvpEarned ? " + MVP" : ""}`
                   : state.activeMajorBracket.eliminated
-                    ? "❌ Éliminé"
+                    ? pickLang(lang, { fr: "❌ Éliminé", en: "❌ Eliminated", es: "❌ Eliminado", pt: "❌ Eliminado", ru: "❌ Вылет", de: "❌ Ausgeschieden" })
                     : state.activeMajorBracket.stage.toUpperCase()}
               </span>
             </div>
@@ -604,10 +708,14 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 return;
               }
               const res = playOpenQualifierMatch(state);
-              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              if (!res.ok) { notify(res.reason ?? "Error"); return; }
               const oq = res.next.openQualifierState;
-              onUpdate(res.next, `🎯 Open Qualifier RMR : ${res.won ? "Victoire" : "Défaite"} (${oq?.wins ?? 0}-${oq?.losses ?? 0})`);
-              notify(oq?.qualified ? "✅ Qualifié RMR / Major !" : res.won ? "Victoire Open Qualifier !" : "Défaite Open Qualifier");
+              onUpdate(res.next, `🎯 Open Qualifier RMR : ${res.won ? pickLang(lang, { fr: "Victoire", en: "Win", es: "Victoria", pt: "Vitória", ru: "Победа", de: "Sieg" }) : pickLang(lang, { fr: "Défaite", en: "Loss", es: "Derrota", pt: "Derrota", ru: "Поражение", de: "Niederlage" })} (${oq?.wins ?? 0}-${oq?.losses ?? 0})`);
+              notify(oq?.qualified
+                ? pickLang(lang, { fr: "✅ Qualifié RMR / Major !", en: "✅ Qualified for RMR / Major!", es: "✅ ¡Clasificado RMR / Major!", pt: "✅ Classificado RMR / Major!", ru: "✅ Квалификация RMR / Major!", de: "✅ Für RMR / Major qualifiziert!" })
+                : res.won
+                  ? pickLang(lang, { fr: "Victoire Open Qualifier !", en: "Open Qualifier win!", es: "¡Victoria Open Qualifier!", pt: "Vitória Open Qualifier!", ru: "Победа в Open Qualifier!", de: "Open-Qualifier-Sieg!" })
+                  : pickLang(lang, { fr: "Défaite Open Qualifier", en: "Open Qualifier loss", es: "Derrota Open Qualifier", pt: "Derrota Open Qualifier", ru: "Поражение в Open Qualifier", de: "Open-Qualifier-Niederlage" }));
             }}
           >
             {!canPlayOpenQualifier(state).ok ? "🔒 " : "🎯 "}Open Qualifier RMR (-1 AP){state.openQualifierState ? ` (${state.openQualifierState.wins}W-${state.openQualifierState.losses}L)` : ""}
@@ -618,9 +726,16 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             title={!canRunMajorMediaDay(state).ok ? canRunMajorMediaDay(state).reason : undefined}
             onClick={() => {
               const res = runMajorMediaDay(state);
-              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-              onUpdate(res.next, "📸 Media Day Major complété (+Fans, +Rép, +Stickers) !");
-              notify("Media Day Major validé !");
+              if (!res.ok) { notify(res.reason ?? "Error"); return; }
+              onUpdate(res.next, pickLang(lang, {
+                fr: "📸 Media Day Major complété (+Fans, +Rép, +Stickers) !",
+                en: "📸 Major Media Day done (+Fans, +Rep, +Stickers)!",
+                es: "📸 Media Day Major completado (+Fans, +Rep, +Stickers)!",
+                pt: "📸 Media Day Major concluído (+Fans, +Rep, +Stickers)!",
+                ru: "📸 Media Day Major пройден (+Фанаты, +Реп., +Стикеры)!",
+                de: "📸 Major Media Day fertig (+Fans, +Rep, +Sticker)!"
+              }));
+              notify(pickLang(lang, { fr: "Media Day Major validé !", en: "Major Media Day done!", es: "¡Media Day completado!", pt: "Media Day concluído!", ru: "Media Day пройден!", de: "Media Day abgeschlossen!" }));
             }}
           >
             {!canRunMajorMediaDay(state).ok ? "🔒 " : "📸 "}Media Day Major (-1 AP)
@@ -631,14 +746,14 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             title={(state.elo < 2100 && state.majorsWon === 0) ? pickLang(lang, { fr: "2100+ Elo ou 1 Major requis", en: "2100+ Elo or 1 Major required", es: "2100+ Elo o 1 Major", pt: "2100+ Elo ou 1 Major", ru: "Нужно 2100+ Elo или 1 Major", de: "2100+ Elo oder 1 Major" }) : undefined}
             onClick={() => {
               const res = playAllStarShowmatch(state);
-              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              if (!res.ok) { notify(res.reason ?? "Error"); return; }
               onUpdate(res.next, pickLang(lang, {
-                fr: `⭐ HLTV All-Star Showmatch : ${res.won ? "Victoire (+1 500 $)" : "Joué (+400 $)"} !`,
-                en: `⭐ HLTV All-Star Showmatch: ${res.won ? "Victory (+$1,500)" : "Played (+$400)"}!`,
-                es: `⭐ HLTV All-Star Showmatch: ${res.won ? "Victoria (+$1,500)" : "Jugado (+$400)"}!`,
-                pt: `⭐ HLTV All-Star Showmatch: ${res.won ? "Vitória (+$1,500)" : "Jogado (+$400)"}!`,
-                ru: `⭐ HLTV All-Star Showmatch: ${res.won ? "Победа (+$1,500)" : "Сыграно (+$400)"}!`,
-                de: `⭐ HLTV All-Star Showmatch: ${res.won ? "Sieg (+$1,500)" : "Gespielt (+$400)"}!`
+                fr: `⭐ HLTV All-Star Showmatch : ${res.won ? `Victoire (+${formatMoney(1500, lang)})` : `Joué (+${formatMoney(400, lang)})`} !`,
+                en: `⭐ HLTV All-Star Showmatch: ${res.won ? `Victory (+${formatMoney(1500, lang)})` : `Played (+${formatMoney(400, lang)})`}!`,
+                es: `⭐ HLTV All-Star Showmatch: ${res.won ? `Victoria (+${formatMoney(1500, lang)})` : `Jugado (+${formatMoney(400, lang)})`}!`,
+                pt: `⭐ HLTV All-Star Showmatch: ${res.won ? `Vitória (+${formatMoney(1500, lang)})` : `Jogado (+${formatMoney(400, lang)})`}!`,
+                ru: `⭐ HLTV All-Star Showmatch: ${res.won ? `Победа (+${formatMoney(1500, lang)})` : `Сыграно (+${formatMoney(400, lang)})`}!`,
+                de: `⭐ HLTV All-Star Showmatch: ${res.won ? `Sieg (+${formatMoney(1500, lang)})` : `Gespielt (+${formatMoney(400, lang)})`}!`
               }));
               notify(res.won ? pickLang(lang, { fr: "⭐ Victoire All-Star !", en: "⭐ All-Star Victory!", es: "⭐ ¡Victoria All-Star!", pt: "⭐ Vitória All-Star!", ru: "⭐ Победа All-Star!", de: "⭐ All-Star-Sieg!" }) : pickLang(lang, { fr: "All-Star terminé !", en: "All-Star finished!", es: "¡All-Star finalizado!", pt: "All-Star concluído!", ru: "All-Star завершён!", de: "All-Star beendet!" }));
             }}
@@ -673,7 +788,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   title={isCur ? undefined : lockedMove ? (state.elo < 1500 && !state.contract ? pickLang(lang, { fr: "1500 Elo ou contrat requis", en: "1500 Elo or contract required", es: "1500 Elo o contrato", pt: "1500 Elo ou contrato", ru: "1500 Elo или контракт", de: "1500 Elo oder Vertrag" }) : formatMoney(moveCost, lang)) : `${formatMoney(moveCost, lang)}`}
                   onClick={() => {
                     const res = transferCompetitiveRegion(state, reg);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    if (!res.ok) { notify(res.reason ?? "Error"); return; }
                     onUpdate(res.next, `✈️ ${REGION_LABELS[reg]}`);
                     notify(`${REGION_LABELS[reg]}`);
                   }}
@@ -700,7 +815,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     return;
                   }
                   const res = playRegionalEvent(state, ev.id);
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  if (!res.ok) { notify(res.reason ?? "Error"); return; }
                   onUpdate(res.next, `🌍 ${ev.name}: ${res.won ? "W" : "L"} (+${formatMoney(res.prize, lang)})`);
                   notify(res.won ? `🏆 Champion ${ev.name}!` : `${ev.name}`);
                 }}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getIntlLocale, pickLang } from "../../i18n/uiText";
 import type { LangCode, PlayerState } from "../../types/game";
 import { adminResetGlobalStats } from "../../engine/auth";
-import { clamp } from "../../engine/utils";
+import { clamp, formatMoney } from "../../engine/utils";
 import { PATCH_REVISION } from "../../data/patchNotes";
 import { computeSaveChecksum } from "../../engine/matchEconAndHardeningEngine";
 import { getStorageQuotaSnapshot } from "../../engine/saveManager";
@@ -43,15 +43,15 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
 
   const handleServerReset = async () => {
     if (!adminAccessToken) {
-      notify("Connecte-toi avec un compte Admin Supabase pour réinitialiser les stats serveur.");
+      notify(pickLang(lang, { fr: "Connecte-toi avec un compte Admin Supabase pour réinitialiser les stats serveur.", en: "Sign in with a Supabase Admin account to reset server stats.", es: "Inicia sesión como Admin Supabase.", pt: "Entre como Admin Supabase.", ru: "Войди как Admin Supabase.", de: "Als Supabase-Admin anmelden." }));
       return;
     }
-    if (!window.confirm("Remettre à 0 total_players et total_careers sur Supabase ?")) return;
+    if (!window.confirm(pickLang(lang, { fr: "Remettre à 0 total_players et total_careers sur Supabase ?", en: "Reset total_players and total_careers to 0 on Supabase?", es: "¿Reiniciar total_players y total_careers en Supabase?", pt: "Zerar total_players e total_careers no Supabase?", ru: "Сбросить total_players и total_careers в Supabase?", de: "total_players & total_careers auf 0 zurücksetzen?" }))) return;
     setResetBusy(true);
     const res = await adminResetGlobalStats(adminAccessToken);
     setResetBusy(false);
-    if (res.ok) notify("✅ Stats globales remises à 0 sur Supabase !");
-    else notify(`❌ Refusé : ${res.error ?? "Rôle admin requis"}`);
+    if (res.ok) notify(pickLang(lang, { fr: "✅ Stats globales remises à 0 sur Supabase !", en: "✅ Global stats reset to 0 on Supabase!", es: "✅ Stats globales reiniciadas!", pt: "✅ Stats globais zeradas!", ru: "✅ Глобальная статистика сброшена!", de: "✅ Globale Stats zurückgesetzt!" }));
+    else notify(`❌ ${res.error ?? "Admin"}`);
   };
 
   useEffect(() => {
@@ -89,13 +89,13 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
           rep: 85
         }
       },
-      "Toutes stats à 85"
+      "Stats → 85"
     );
   };
 
   const refreshFeedbacks = () => {
     setFeedbacks(readFeedbacks());
-    notify("Feedbacks rechargés.");
+    notify(pickLang(lang, { fr: "Feedbacks rechargés.", en: "Feedback reloaded.", es: "Feedback recargado.", pt: "Feedback recarregado.", ru: "Отзывы обновлены.", de: "Feedback neu geladen." }));
   };
 
   return (
@@ -107,27 +107,27 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
         </div>
 
         <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
-          Actions rapides
+          {pickLang(lang, { fr: "Actions rapides", en: "Quick actions", es: "Acciones rápidas", pt: "Ações rápidas", ru: "Быстрые действия", de: "Schnellaktionen" })}
         </strong>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "10px 0 16px" }}>
-          <button className="btn btn-sm" onClick={() => addMoney(5000)}>+5 000 $</button>
-          <button className="btn btn-sm" onClick={() => addMoney(50000)}>+50 000 $</button>
+          <button className="btn btn-sm" onClick={() => addMoney(5000)}>+{formatMoney(5000, lang)}</button>
+          <button className="btn btn-sm" onClick={() => addMoney(50000)}>+{formatMoney(50000, lang)}</button>
           <button className="btn btn-sm" onClick={() => apply({ elo: state.elo + 500 }, "+500 Elo")}>
             +500 Elo
           </button>
-          <button className="btn btn-sm btn-primary" onClick={() => apply({ elo: 3100 }, "Elo fixé à 3100 (FPL)")}>
+          <button className="btn btn-sm btn-primary" onClick={() => apply({ elo: 3100 }, "3100 Elo (FPL)")}>
             Set 3100 Elo (FPL)
           </button>
-          <button className="btn btn-sm" onClick={() => apply({ drinks: state.drinks + 10 }, "+10 Boissons")}>
-            +10 Boissons
+          <button className="btn btn-sm" onClick={() => apply({ drinks: state.drinks + 10 }, "+10 Drinks")}>
+            +10 Drinks
           </button>
           <button
             className="btn btn-sm"
-            onClick={() => apply({ stats: { ...state.stats, energy: 100 } }, "Énergie 100%")}
+            onClick={() => apply({ stats: { ...state.stats, energy: 100 } }, "Energy 100%")}
           >
-            Énergie 100%
+            {pickLang(lang, { fr: "Énergie 100%", en: "Energy 100%", es: "Energía 100%", pt: "Energia 100%", ru: "Энергия 100%", de: "Energie 100%" })}
           </button>
-          <button className="btn btn-sm" onClick={setAllStats85}>Tout stats à 85</button>
+          <button className="btn btn-sm" onClick={setAllStats85}>{pickLang(lang, { fr: "Stats à 85", en: "All stats 85", es: "Stats a 85", pt: "Stats em 85", ru: "Статы 85", de: "Stats auf 85" })}</button>
           <button className="btn btn-sm" onClick={() => apply({ fans: state.fans + 25000 }, "+25k Fans")}>
             +25k Fans
           </button>
@@ -146,12 +146,12 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <div>
               <strong style={{ color: "var(--gold)", fontSize: 12, textTransform: "uppercase" }}>
-                🛡️ Gestion Serveur (RBAC)
+                🛡️ {pickLang(lang, { fr: "Gestion Serveur (RBAC)", en: "Server Management (RBAC)", es: "Gestión Servidor (RBAC)", pt: "Gestão Servidor (RBAC)", ru: "Управление сервером (RBAC)", de: "Serververwaltung (RBAC)" })}
               </strong>
               <div className="muted" style={{ fontSize: 11.5 }}>
                 {adminAccessToken
-                  ? `Session admin vérifiée (${adminUsername ?? "Admin"})`
-                  : "Mode debug local — connecte un compte is_admin pour les actions serveur."}
+                  ? `Admin (${adminUsername ?? "Admin"})`
+                  : pickLang(lang, { fr: "Mode debug local — connecte un compte is_admin pour les actions serveur.", en: "Local debug mode — sign in with an is_admin account for server actions.", es: "Debug local — inicia sesión is_admin.", pt: "Debug local — entre com conta is_admin.", ru: "Локальный дебаг — войди в is_admin.", de: "Lokaler Debug — is_admin nötig." })}
               </div>
             </div>
             <button
@@ -160,7 +160,7 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
               disabled={!adminAccessToken || resetBusy}
               onClick={handleServerReset}
             >
-              {resetBusy ? "..." : "Reset Stats Globales"}
+              {resetBusy ? "..." : pickLang(lang, { fr: "Reset Stats Globales", en: "Reset Global Stats", es: "Reset Stats Globales", pt: "Zerar Stats Globais", ru: "Сбросить глобал. статы", de: "Globale Stats zurücksetzen" })}
             </button>
           </div>
         </div>
@@ -205,11 +205,11 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
           <strong style={{ color: "var(--accent)", fontSize: 12, textTransform: "uppercase" }}>
             Feedbacks locaux ({feedbacks.length})
           </strong>
-          <button className="btn btn-sm" onClick={refreshFeedbacks}>Actualiser</button>
+          <button className="btn btn-sm" onClick={refreshFeedbacks}>{pickLang(lang, { fr: "Actualiser", en: "Refresh", es: "Actualizar", pt: "Atualizar", ru: "Обновить", de: "Aktualisieren" })}</button>
         </div>
 
         {feedbacks.length === 0 ? (
-          <div className="muted" style={{ fontSize: 13 }}>Aucun feedback enregistré dans le navigateur.</div>
+          <div className="muted" style={{ fontSize: 13 }}>{pickLang(lang, { fr: "Aucun feedback enregistré dans le navigateur.", en: "No feedback saved in browser yet.", es: "Aún no hay feedback guardado.", pt: "Sem feedback salvo ainda.", ru: "Отзывов пока нет.", de: "Noch kein Feedback gespeichert." })}</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 240, overflowY: "auto" }}>
             {feedbacks.map((fb, idx) => {
@@ -219,7 +219,7 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
                 <div key={`${fb.at ?? idx}-${idx}`} className="row" style={{ alignItems: "flex-start" }}>
                   <div>
                     <div style={{ fontWeight: 600 }}>
-                      {fb.name || "Anonyme"} <span className="muted">• {dateLabel}</span>
+                      {fb.name || pickLang(lang, { fr: "Anonyme", en: "Anonymous", es: "Anónimo", pt: "Anônimo", ru: "Аноним", de: "Anonym" })} <span className="muted">• {dateLabel}</span>
                     </div>
                     <div style={{ fontSize: 13, marginTop: 2 }}>{fb.msg || ""}</div>
                   </div>

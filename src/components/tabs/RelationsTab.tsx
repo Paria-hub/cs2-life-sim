@@ -39,10 +39,10 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const interactPro = (proId: string, proName: string, kind: "duo" | "clash") => {
     const check = canInteractWithPro(state, proId);
     if (!check.allowed) {
-      if (check.reason === "locked") notify(`${proName} n'a pas encore été rencontré en match/tournoi.`);
-      else if (check.reason === "cooldown") notify(`Cooldown actif : 1 interaction par mois avec ${proName}.`);
-      else if (check.reason === "no_ap") notify("AP insuffisant (-1 AP requis) !");
-      else notify("Énergie insuffisante (-8 ⚡) !");
+      if (check.reason === "locked") notify(pickLang(lang, { fr: `${proName} n'a pas encore été rencontré en match/tournoi.`, en: `You haven't met ${proName} in a match/tournament yet.`, es: `Aún no te has encontrado con ${proName}.`, pt: `Você ainda não enfrentou ${proName}.`, ru: `Ты ещё не встречал ${proName} в матче.`, de: `Du bist ${proName} noch nicht im Match begegnet.` }));
+      else if (check.reason === "cooldown") notify(pickLang(lang, { fr: `Cooldown actif : 1 interaction par mois avec ${proName}.`, en: `Cooldown active: 1 interaction/mo with ${proName}.`, es: `Cooldown activo: 1 interacción/mes con ${proName}.`, pt: `Cooldown ativo: 1 interação/mês com ${proName}.`, ru: `Кулдаун: 1 контакт/мес с ${proName}.`, de: `Cooldown: 1 Interaktion/Mon. mit ${proName}.` }));
+      else if (check.reason === "no_ap") notify(pickLang(lang, { fr: "AP insuffisant (-1 AP requis) !", en: "Not enough AP (1 AP required)!", es: "¡AP insuficiente (1 AP)!", pt: "AP insuficiente (1 AP)!", ru: "Нет AP (1 AP)!", de: "Zu wenig AP (1 AP)!" }));
+      else notify(pickLang(lang, { fr: "Énergie insuffisante (-8 ⚡) !", en: "Not enough energy (-8 ⚡)!", es: "¡Energía insuficiente (-8 ⚡)!", pt: "Energia insuficiente (-8 ⚡)!", ru: "Мало энергии (-8 ⚡)!", de: "Zu wenig Energie (-8 ⚡)!" }));
       return;
     }
 
@@ -71,28 +71,31 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         }
       },
       kind === "duo"
-        ? `🤝 Duo avec ${proName} (+${gain} affinité, -1 AP, -8 ⚡ — cooldown mensuel)`
-        : `🔥 Clash X avec ${proName} (+5 Rep, +4 Forme, -10 affinité — cooldown mensuel)`
+        ? pickLang(lang, { fr: `🤝 Duo avec ${proName} (+${gain} affinité, -1 AP, -8 ⚡)`, en: `🤝 Duo with ${proName} (+${gain} affinity, -1 AP, -8 ⚡)`, es: `🤝 Dúo con ${proName} (+${gain} afinidad, -1 AP, -8 ⚡)`, pt: `🤝 Duo com ${proName} (+${gain} afinidade, -1 AP, -8 ⚡)`, ru: `🤝 Дуо с ${proName} (+${gain} доверия, -1 AP, -8 ⚡)`, de: `🤝 Duo mit ${proName} (+${gain} Bindung, -1 AP, -8 ⚡)` })
+        : pickLang(lang, { fr: `🔥 Clash X avec ${proName} (+5 Rep, +4 Forme, -10 affinité)`, en: `🔥 X Clash with ${proName} (+5 Rep, +4 Form, -10 affinity)`, es: `🔥 Choque X con ${proName} (+5 Rep, +4 Forma, -10 afinidad)`, pt: `🔥 Treta X com ${proName} (+5 Rep, +4 Forma, -10 afinidade)`, ru: `🔥 Конфликт X с ${proName} (+5 реп., +4 форма, -10 доверия)`, de: `🔥 X-Clash mit ${proName} (+5 Rep, +4 Form, -10 Bindung)` })
     );
-    notify(kind === "duo" ? `Duo avec ${proName} (+${gain} affinité) !` : `Clash X viral avec ${proName} !`);
+    notify(kind === "duo"
+      ? pickLang(lang, { fr: `Duo avec ${proName} (+${gain} affinité) !`, en: `Duo with ${proName} (+${gain} affinity)!`, es: `¡Dúo con ${proName} (+${gain})!`, pt: `Duo com ${proName} (+${gain})!`, ru: `Дуо с ${proName} (+${gain})!`, de: `Duo mit ${proName} (+${gain})!` })
+      : pickLang(lang, { fr: `Clash X viral avec ${proName} !`, en: `Viral X clash with ${proName}!`, es: `¡Choque X viral con ${proName}!`, pt: `Treta X viral com ${proName}!`, ru: `Вирусный конфликт X с ${proName}!`, de: `Viraler X-Clash mit ${proName}!` }));
   };
 
   const handleAddFriend = (id: string) => {
     const nextPool = friendPool.map((f) => (f.id === id ? { ...f, added: true } : f));
     const target = friendPool.find((f) => f.id === id);
-    onUpdate({ ...state, friendPool: nextPool }, `👋 ${target?.name ?? "Joueur"} ajouté à ta liste d'amis.`);
-    notify(`${target?.name ?? "Joueur"} ajouté en ami !`);
+    const pName = target?.name ?? "Player";
+    onUpdate({ ...state, friendPool: nextPool }, pickLang(lang, { fr: `👋 ${pName} ajouté à ta liste d'amis.`, en: `👋 ${pName} added to friends.`, es: `👋 ${pName} añadido a amigos.`, pt: `👋 ${pName} adicionado aos amigos.`, ru: `👋 ${pName} добавлен в друзья.`, de: `👋 ${pName} als Freund hinzugefügt.` }));
+    notify(pickLang(lang, { fr: `${pName} ajouté en ami !`, en: `${pName} added!`, es: `¡${pName} añadido!`, pt: `${pName} adicionado!`, ru: `${pName} добавлен!`, de: `${pName} hinzugefügt!` }));
   };
 
   const handleFriendDuo = (id: string) => {
     const target = friendPool.find((f) => f.id === id);
     if (!target || !target.added) return;
     if (target.lastActionMonthKey === monthKey) {
-      notify(`Cooldown actif : 1 duo par mois avec ${target.name}.`);
+      notify(pickLang(lang, { fr: `Cooldown actif : 1 duo par mois avec ${target.name}.`, en: `Cooldown: 1 duo/mo with ${target.name}.`, es: `Cooldown: 1 dúo/mes con ${target.name}.`, pt: `Cooldown: 1 duo/mês com ${target.name}.`, ru: `Кулдаун: 1 дуо/мес с ${target.name}.`, de: `Cooldown: 1 Duo/Mon. mit ${target.name}.` }));
       return;
     }
-    if (state.ap < 1) { notify("AP insuffisant (-1 AP requis) !"); return; }
-    if (state.stats.energy < 8) { notify("Énergie insuffisante (-8 ⚡) !"); return; }
+    if (state.ap < 1) { notify(pickLang(lang, { fr: "AP insuffisant (-1 AP requis) !", en: "Not enough AP (1 AP required)!", es: "¡AP insuficiente (1 AP)!", pt: "AP insuficiente (1 AP)!", ru: "Нет AP (1 AP)!", de: "Zu wenig AP (1 AP)!" })); return; }
+    if (state.stats.energy < 8) { notify(pickLang(lang, { fr: "Énergie insuffisante (-8 ⚡) !", en: "Not enough energy (-8 ⚡)!", es: "¡Energía insuficiente (-8 ⚡)!", pt: "Energia insuficiente (-8 ⚡)!", ru: "Мало энергии (-8 ⚡)!", de: "Zu wenig Energie (-8 ⚡)!" })); return; }
     const gain = calcAffinityGain(target.affinity);
     const nextPool = friendPool.map((f) =>
       f.id === id
@@ -110,9 +113,9 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           mental: clamp(state.stats.mental + 2)
         }
       },
-      `🤝 Duo FACEIT/ESEA avec ${target.name} (+${gain} affinité, cooldown mensuel).`
+      pickLang(lang, { fr: `🤝 Duo FACEIT/ESEA avec ${target.name} (+${gain} affinité).`, en: `🤝 FACEIT/ESEA duo with ${target.name} (+${gain} affinity).`, es: `🤝 Dúo FACEIT/ESEA con ${target.name} (+${gain}).`, pt: `🤝 Duo FACEIT/ESEA com ${target.name} (+${gain}).`, ru: `🤝 Дуо FACEIT/ESEA с ${target.name} (+${gain}).`, de: `🤝 FACEIT/ESEA-Duo mit ${target.name} (+${gain}).` })
     );
-    notify(`Duo avec ${target.name} (+${gain} affinité) !`);
+    notify(`Duo ${target.name} (+${gain}) ✓`);
   };
 
   const replyRival = (id: string, tone: "humble" | "trash" | "ignore") => {
@@ -128,8 +131,8 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         rep: clamp(state.stats.rep + (fx.rep ?? 0)),
         form: clamp(state.stats.form + (fx.form ?? 0))
       }
-    }, `💬 Réponse au rival (${tone})`);
-    notify(`Réponse envoyée (${tone}) !`);
+    }, pickLang(lang, { fr: `💬 Réponse au rival (${tone})`, en: `💬 Replied to rival (${tone})`, es: `💬 Respuesta al rival (${tone})`, pt: `💬 Resposta ao rival (${tone})`, ru: `💬 Ответ сопернику (${tone})`, de: `💬 Antwort an Rivalen (${tone})` }));
+    notify(`${tone} ✓`);
   };
 
   return (
@@ -160,7 +163,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       {state.duoPartnerId && (
         <div className="schedule-box" style={{ marginBottom: 12, padding: "8px 10px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-            <strong style={{ fontSize: 12.5 }}>🤝 Pacte de Carrière Duo</strong>
+            <strong style={{ fontSize: 12.5 }}>🤝 {pickLang(lang, { fr: "Pacte de Carrière Duo", en: "Duo Career Pact", es: "Pacto de Carrera Dúo", pt: "Pacto de Carreira Duo", ru: "Дуо-пакт карьеры", de: "Duo-Karrierepakt" })}</strong>
             {!state.duoPactActive ? (
               <button
                 type="button"
@@ -172,16 +175,16 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   notify(res.msg);
                 }}
               >
-                Signer Pacte Duo (+3% MatchRoom)
+                {pickLang(lang, { fr: "Signer Pacte Duo (+3% MatchRoom)", en: "Sign Duo Pact (+3% MatchRoom)", es: "Firmar Pacto Dúo (+3% MatchRoom)", pt: "Assinar Pacto Duo (+3% MatchRoom)", ru: "Подписать Дуо-пакт (+3% MatchRoom)", de: "Duo-Pakt schließen (+3% MatchRoom)" })}
               </button>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                <span className="tag tag-ok">✅ Pacte Actif (+3%)</span>
+                <span className="tag tag-ok">{pickLang(lang, { fr: "✅ Pacte Actif (+3%)", en: "✅ Pact Active (+3%)", es: "✅ Pacto Activo (+3%)", pt: "✅ Pacto Ativo (+3%)", ru: "✅ Пакт активен (+3%)", de: "✅ Pakt aktiv (+3%)" })}</span>
                 <select
                   className="select"
                   value={selectedDuoTeam}
                   onChange={(e) => setDuoTargetTeam(e.target.value)}
-                  aria-label="Équipe cible transfert groupé"
+                  aria-label={pickLang(lang, { fr: "Équipe cible transfert groupé", en: "Target team for bundle transfer", es: "Equipo destino traspaso dúo", pt: "Time alvo transferência em dupla", ru: "Клуб для двойного трансфера", de: "Zielteam für Duo-Transfer" })}
                 >
                   {eraT1T2Teams.map((t) => (
                     <option key={t.name} value={t.name}>
@@ -200,7 +203,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     notify(res.msg);
                   }}
                 >
-                  📩 Transfert Groupé
+                  📩 {pickLang(lang, { fr: "Transfert Groupé", en: "Bundle Transfer", es: "Traspaso Dúo", pt: "Transferência Duo", ru: "Двойной трансфер", de: "Duo-Transfer" })}
                 </button>
               </div>
             )}
@@ -413,8 +416,8 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                             className={`btn btn-sm ${state.duoPartnerId === f.id ? "btn-primary" : ""}`}
                             onClick={() => {
                               const res = setSuperDuoPartner(state, f.id);
-                              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                              onUpdate(res.next, `⚡ Super-Duo formé avec ${f.name} (+Rating en match) !`);
+                              if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                              onUpdate(res.next, pickLang(lang, { fr: `⚡ Super-Duo formé avec ${f.name} (+Rating en match) !`, en: `⚡ Super-Duo formed with ${f.name} (+Rating in match)!`, es: `⚡ ¡Súper-Dúo con ${f.name} (+Rating)!`, pt: `⚡ Super-Duo com ${f.name} (+Rating)!`, ru: `⚡ Супер-дуо с ${f.name} (+Rating)!`, de: `⚡ Super-Duo mit ${f.name} (+Rating)!` }));
                             }}
                           >
                             {state.duoPartnerId === f.id ? "★ Super-Duo" : "⚡ Super-Duo"}
@@ -463,9 +466,16 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       title={!mentorElig.ok ? tr(lang, mentorElig.reason) : undefined}
                       onClick={() => {
                         const res = trainWithMentor(state, m.id);
-                        if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                        onUpdate(res.next, `🎓 Session 1-on-1 avec ${m.name} (+${m.statGain} ${m.statKey}) !`);
-                        notify(`Perk ${m.perkName} débloqué !`);
+                        if (!res.ok) { notify(res.reason ?? "Error"); return; }
+                        onUpdate(res.next, pickLang(lang, {
+                          fr: `🎓 Session 1-on-1 avec ${m.name} (+${m.statGain} ${m.statKey}) !`,
+                          en: `🎓 1-on-1 session with ${m.name} (+${m.statGain} ${m.statKey})!`,
+                          es: `🎓 Sesión 1-on-1 con ${m.name} (+${m.statGain} ${m.statKey})!`,
+                          pt: `🎓 Sessão 1-on-1 com ${m.name} (+${m.statGain} ${m.statKey})!`,
+                          ru: `🎓 Сессия 1-на-1 с ${m.name} (+${m.statGain} ${m.statKey})!`,
+                          de: `🎓 1-on-1-Session mit ${m.name} (+${m.statGain} ${m.statKey})!`
+                        }));
+                        notify(pickLang(lang, { fr: `Perk ${m.perkName} débloqué !`, en: `Perk ${m.perkName} unlocked!`, es: `¡Perk ${m.perkName} desbloqueado!`, pt: `Perk ${m.perkName} desbloqueado!`, ru: `Перк ${m.perkName} открыт!`, de: `Perk ${m.perkName} freigeschaltet!` }));
                       }}
                     >
                       {unlocked

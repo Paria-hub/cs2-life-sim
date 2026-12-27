@@ -59,7 +59,7 @@ export function ContractsBottomCards({ state, lang, onUpdate, notify }: Props) {
                   title={!canTrainStratbook(state).ok ? canTrainStratbook(state).reason : undefined}
                   onClick={() => {
                     const res = trainStratbookEntry(state, st.id);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                    if (!res.ok) { notify(res.reason ?? "Error"); return; }
                     onUpdate(res.next, `📘 Strat ${st.name} (Lvl ${lvl + 1}/5)`);
                   }}
                 >

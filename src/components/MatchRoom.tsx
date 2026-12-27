@@ -59,6 +59,65 @@ import {
 import { stepSeededRng } from "../engine/seedRngEngine";
 import type { LangCode, MatchRecord, PlayerState, SocialPost } from "../types/game";
 
+function formatHighlightLabel(h: RoundHighlight, lang: LangCode): string {
+  if (h.kind === "Eco Win") {
+    const isForce = /Force-Buy/i.test(h.label);
+    return pickLang(lang, isForce ? {
+      fr: "💸 Force-Buy Win décisif",
+      en: "💸 Clutch Force-Buy Win",
+      es: "💸 Victoria decisiva en Force-Buy",
+      pt: "💸 Vitória decisiva em Force-Buy",
+      ru: "💸 Решающая победа на форс-бае",
+      de: "💸 Entscheidender Force-Buy-Sieg"
+    } : {
+      fr: "💸 Eco Win héroïque (Deagle/P250)",
+      en: "💸 Heroic Eco Win (Deagle/P250)",
+      es: "💸 Eco Win heroica (Deagle/P250)",
+      pt: "💸 Eco Win heroica (Deagle/P250)",
+      ru: "💸 Героический эко-раунд (Deagle/P250)",
+      de: "💸 Heldenhafter Eco-Sieg (Deagle/P250)"
+    });
+  }
+  if (h.kind === "Clutch 1v3") {
+    return pickLang(lang, {
+      fr: "⚡ Clutch 1v3 sous haute pression",
+      en: "⚡ High-pressure 1v3 Clutch",
+      es: "⚡ Clutch 1v3 bajo presión",
+      pt: "⚡ Clutch 1v3 sob pressão",
+      ru: "⚡ Клатч 1v3 под давлением",
+      de: "⚡ 1v3-Clutch unter Hochdruck"
+    });
+  }
+  if (h.kind === "Clutch 1v4") {
+    return pickLang(lang, {
+      fr: "🔥 Clutch 1v4 monumental",
+      en: "🔥 Monster 1v4 Clutch",
+      es: "🔥 Clutch 1v4 monumental",
+      pt: "🔥 Clutch 1v4 monumental",
+      ru: "🔥 Невероятный клатч 1v4",
+      de: "🔥 Überragender 1v4-Clutch"
+    });
+  }
+  if (h.kind === "Ace") {
+    return pickLang(lang, {
+      fr: "💥 ACE (5K) dévastateur !",
+      en: "💥 Devastating ACE (5K)!",
+      es: "💥 ¡ACE (5K) devastador!",
+      pt: "💥 ACE (5K) devastador!",
+      ru: "💥 Сокрушительный ЭЙС (5K)!",
+      de: "💥 Vernichtendes ACE (5K)!"
+    });
+  }
+  return pickLang(lang, {
+    fr: "🥷 Ninja Defuse dans la smoke !",
+    en: "🥷 Ninja Defuse in the smoke!",
+    es: "🥷 ¡Ninja Defuse en el humo!",
+    pt: "🥷 Ninja Defuse na smoke!",
+    ru: "🥷 Ниндзя-дефуз в дыму!",
+    de: "🥷 Ninja-Defuse im Smoke!"
+  });
+}
+
 interface Props {
   state: PlayerState;
   lang?: LangCode;
@@ -491,7 +550,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     setLog((prev) => [
       ...(otMsg ? [otMsg] : []),
       ...(swapMsg ? [swapMsg] : []),
-      ...(res.highlight ? [`🌟 ${pickLang(lang, { fr: "HIGHLIGHT", en: "HIGHLIGHT", es: "JUGADA", pt: "DESTAQUE", ru: "ХАЙЛАЙТ", de: "HIGHLIGHT" })} [${res.highlight.kind}] : ${res.highlight.label}`] : []),
+      ...(res.highlight ? [`🌟 ${pickLang(lang, { fr: "HIGHLIGHT", en: "HIGHLIGHT", es: "JUGADA", pt: "DESTAQUE", ru: "ХАЙЛАЙТ", de: "HIGHLIGHT" })} [${res.highlight.kind}] : ${formatHighlightLabel(res.highlight, lang)}`] : []),
       `${res.wonRound ? "✅" : "❌"} ${label}${utilTag}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${res.pct}%) → ${nextHm.us}-${nextHm.them}`,
       ...prev
     ].slice(0, 6));
@@ -1295,7 +1354,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                   de: "LIVE-HIGHLIGHT"
                 })} • {liveHighlight.kind}
               </span>
-              <strong>{liveHighlight.label}</strong>
+              <strong>{formatHighlightLabel(liveHighlight, lang)}</strong>
             </div>
           )}
           {highlights.length > 0 && (
@@ -1551,7 +1610,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
               {highlights.map((hl, idx) => (
                 <span key={`fin-hl-${hl.kind}-${idx}`} className="tag tag-gold" style={{ fontSize: 11 }}>
-                  🎬 {hl.kind} — {hl.label}
+                  🎬 {formatHighlightLabel(hl, lang)}
                 </span>
               ))}
             </div>
@@ -1575,65 +1634,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                   tacticalStats={tacticalStats}
                   highlightLabel={
                     highlights[0]
-                      ? (() => {
-                          const h = highlights[0];
-                          if (h.kind === "Eco Win") {
-                            const isForce = /Force-Buy/i.test(h.label);
-                            return pickLang(lang, isForce ? {
-                              fr: "💸 Force-Buy Win décisif",
-                              en: "💸 Clutch Force-Buy Win",
-                              es: "💸 Victoria decisiva en Force-Buy",
-                              pt: "💸 Vitória decisiva em Force-Buy",
-                              ru: "💸 Решающая победа на форс-бае",
-                              de: "💸 Entscheidender Force-Buy-Sieg"
-                            } : {
-                              fr: "💸 Eco Win héroïque (Deagle/P250)",
-                              en: "💸 Heroic Eco Win (Deagle/P250)",
-                              es: "💸 Eco Win heroica (Deagle/P250)",
-                              pt: "💸 Eco Win heroica (Deagle/P250)",
-                              ru: "💸 Героический эко-раунд (Deagle/P250)",
-                              de: "💸 Heldenhafter Eco-Sieg (Deagle/P250)"
-                            });
-                          }
-                          if (h.kind === "Clutch 1v3") {
-                            return pickLang(lang, {
-                              fr: "⚡ Clutch 1v3 sous haute pression",
-                              en: "⚡ High-pressure 1v3 Clutch",
-                              es: "⚡ Clutch 1v3 bajo presión",
-                              pt: "⚡ Clutch 1v3 sob pressão",
-                              ru: "⚡ Клатч 1v3 под давлением",
-                              de: "⚡ 1v3-Clutch unter Hochdruck"
-                            });
-                          }
-                          if (h.kind === "Clutch 1v4") {
-                            return pickLang(lang, {
-                              fr: "🔥 Clutch 1v4 monumental",
-                              en: "🔥 Monster 1v4 Clutch",
-                              es: "🔥 Clutch 1v4 monumental",
-                              pt: "🔥 Clutch 1v4 monumental",
-                              ru: "🔥 Невероятный клатч 1v4",
-                              de: "🔥 Überragender 1v4-Clutch"
-                            });
-                          }
-                          if (h.kind === "Ace") {
-                            return pickLang(lang, {
-                              fr: "💥 ACE (5K) dévastateur !",
-                              en: "💥 Devastating ACE (5K)!",
-                              es: "💥 ¡ACE (5K) devastador!",
-                              pt: "💥 ACE (5K) devastador!",
-                              ru: "💥 Сокрушительный ЭЙС (5K)!",
-                              de: "💥 Vernichtendes ACE (5K)!"
-                            });
-                          }
-                          return pickLang(lang, {
-                            fr: "🥷 Ninja Defuse dans la smoke !",
-                            en: "🥷 Ninja Defuse in the smoke!",
-                            es: "🥷 ¡Ninja Defuse en el humo!",
-                            pt: "🥷 Ninja Defuse na smoke!",
-                            ru: "🥷 Ниндзя-дефуз в дыму!",
-                            de: "🥷 Ninja-Defuse im Smoke!"
-                          });
-                        })()
+                      ? formatHighlightLabel(highlights[0], lang)
                       : me && me.kills >= 20
                         ? pickLang(lang, {
                             fr: `Top Fragger (${me.kills}K)`,

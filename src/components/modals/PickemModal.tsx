@@ -5,10 +5,12 @@ import { TeamLogo } from "../TeamLogo";
 import { PickemCoin } from "../PickemCoin";
 import { clamp } from "../../engine/utils";
 import { simulatePlayoffBo3Series } from "../../engine/bountiesPickemAudioEngine";
-import type { TeamDef, WorldRankingState } from "../../types/game";
+import { pickLang } from "../../i18n/uiText";
+import type { LangCode, TeamDef, WorldRankingState } from "../../types/game";
 
 interface Props {
   year: number;
+  lang?: LangCode;
   worldState?: WorldRankingState;
   onClose: () => void;
   onResult: (medal: string) => void;
@@ -76,7 +78,7 @@ function simulateSwiss(teams: TeamDef[]): Omit<SimResult, "hits" | "medal"> {
   return { threeZero, advanced, zeroThree };
 }
 
-export function PickemModal({ year, worldState, onClose, onResult }: Props) {
+export function PickemModal({ year, lang = "fr", worldState, onClose, onResult }: Props) {
   const pool = useMemo(() => {
     if (worldState) {
       const live = getSortedWorldTeams(ensureWorldState(worldState, year), year);
@@ -267,7 +269,11 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
                 key={idx}
                 type="button"
                 className={`swiss-slot ${teamName ? "filled" : ""} ${hit === true ? "hit" : hit === false ? "miss" : ""}`}
-                title={teamName ? `${teamName} (cliquer pour retirer)` : selectedTeam ? `Placer ${selectedTeam}` : "Emplacement libre"}
+                title={teamName
+                  ? pickLang(lang, { fr: `${teamName} (cliquer pour retirer)`, en: `${teamName} (click to remove)`, es: `${teamName} (clic para quitar)`, pt: `${teamName} (clique para remover)`, ru: `${teamName} (клик — убрать)`, de: `${teamName} (Klick zum Entfernen)` })
+                  : selectedTeam
+                    ? pickLang(lang, { fr: `Placer ${selectedTeam}`, en: `Place ${selectedTeam}`, es: `Colocar ${selectedTeam}`, pt: `Colocar ${selectedTeam}`, ru: `Поставить ${selectedTeam}`, de: `${selectedTeam} platzieren` })
+                    : pickLang(lang, { fr: "Emplacement libre", en: "Empty slot", es: "Espacio libre", pt: "Slot livre", ru: "Свободный слот", de: "Freier Slot" })}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (teamName) removeTeam(teamName, bucket);
@@ -323,20 +329,34 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
               </button>
             </div>
           </div>
-          <button className="btn btn-sm" onClick={onClose} aria-label="Fermer">×</button>
+          <button className="btn btn-sm" onClick={onClose} aria-label={pickLang(lang, { fr: "Fermer", en: "Close", es: "Cerrar", pt: "Fechar", ru: "Закрыть", de: "Schließen" })}>×</button>
         </div>
         <div className="muted" style={{ fontSize: 11.5, marginBottom: 10 }}>
-          Règles officielles Valve : <strong>5/10 bons pronostics minimum</strong> pour valider chaque Stage. Correspondance exacte requise (un <code>3:0</code> placé en <code>3:1/3:2</code> vaut 0 pt, et inversement).
+          {pickLang(lang, {
+            fr: <>Règles officielles Valve : <strong>5/10 bons pronostics minimum</strong> pour valider chaque Stage. Correspondance exacte requise (un <code>3:0</code> placé en <code>3:1/3:2</code> vaut 0 pt, et inversement).</>,
+            en: <>Official Valve rules: <strong>5/10 correct picks minimum</strong> to clear each Stage. Exact slot match required (a <code>3:0</code> placed in <code>3:1/3:2</code> scores 0).</>,
+            es: <>Reglas oficiales de Valve: <strong>mínimo 5/10 aciertos</strong> por Stage. Coincidencia exacta requerida (<code>3:0</code> en <code>3:1/3:2</code> vale 0).</>,
+            pt: <>Regras oficiais da Valve: <strong>mínimo 5/10 acertos</strong> por Stage. Posição exata exigida (<code>3:0</code> em <code>3:1/3:2</code> vale 0).</>,
+            ru: <>Официальные правила Valve: <strong>минимум 5/10 верных пиков</strong> на этап. Нужно точное совпадение (<code>3:0</code> в <code>3:1/3:2</code> = 0).</>,
+            de: <>Offizielle Valve-Regeln: <strong>mind. 5/10 richtige Tipps</strong> pro Stage. Exakter Slot nötig (<code>3:0</code> in <code>3:1/3:2</code> = 0).</>
+          })}
         </div>
 
         {stage === "playoffs" ? (
           <div style={{ padding: "8px 0" }}>
             <div className="muted" style={{ fontSize: 11.5, marginBottom: 12 }}>
-              Bracket élimination directe BO3 (Quarts → Demis → Grande Finale). Clique le vainqueur de chaque duel.
+              {pickLang(lang, {
+                fr: "Bracket élimination directe BO3 (Quarts → Demis → Grande Finale). Clique le vainqueur de chaque duel.",
+                en: "Single-elimination BO3 bracket (Quarters → Semis → Grand Final). Click each match winner.",
+                es: "Bracket eliminación directa BO3 (Cuartos → Semis → Final). Pulsa el ganador.",
+                pt: "Bracket mata-mata BO3 (Quartas → Semis → Final). Clique no vencedor.",
+                ru: "Сетка на вылет BO3 (Четвертьфиналы → Полуфиналы → Финал). Выбери победителя.",
+                de: "K.o.-Bracket BO3 (Viertel- → Halbfinale → Finale). Klicke den Sieger."
+              })}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, alignItems: "center" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div className="dash-label" style={{ marginBottom: 2 }}>Quarts de finale</div>
+                <div className="dash-label" style={{ marginBottom: 2 }}>{pickLang(lang, { fr: "Quarts de finale", en: "Quarterfinals", es: "Cuartos de final", pt: "Quartas de final", ru: "Четвертьфиналы", de: "Viertelfinale" })}</div>
                 {qfPairs.map(([a, b], idx) => (
                   <div key={idx} className="schedule-box" style={{ marginBottom: 0, padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
                     {[a, b].map((tm) => {
@@ -363,7 +383,7 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="dash-label" style={{ marginBottom: 2 }}>Demi-finales</div>
+                <div className="dash-label" style={{ marginBottom: 2 }}>{pickLang(lang, { fr: "Demi-finales", en: "Semifinals", es: "Semifinales", pt: "Semifinais", ru: "Полуфиналы", de: "Halbfinale" })}</div>
                 {[0, 1].map((sfIdx) => {
                   const t1 = playoffPicks.qf[sfIdx * 2];
                   const t2 = playoffPicks.qf[sfIdx * 2 + 1];
@@ -380,7 +400,7 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
                         >
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                             {nm && <TeamLogo teamName={nm} size={18} year={year} />}
-                            {nm ?? "À choisir"}
+                            {nm ?? pickLang(lang, { fr: "À choisir", en: "Pick team", es: "Elegir", pt: "Escolher", ru: "Выбрать", de: "Wählen" })}
                           </span>
                           {nm && playoffSim?.sf[sfIdx] === nm && <span>✓</span>}
                         </button>
@@ -391,7 +411,7 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="dash-label" style={{ marginBottom: 2 }}>Grande Finale BO3</div>
+                <div className="dash-label" style={{ marginBottom: 2 }}>{pickLang(lang, { fr: "Grande Finale BO3", en: "Grand Final BO3", es: "Gran Final BO3", pt: "Grande Final BO3", ru: "Гранд-финал BO3", de: "Großes Finale BO3" })}</div>
                 <div className="schedule-box" style={{ marginBottom: 0, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
                   {playoffPicks.sf.map((nm, j) => (
                     <button
@@ -421,7 +441,7 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
                     disabled={!playoffPicks.champ}
                     onClick={simulatePlayoffs}
                   >
-                    Simuler les Playoffs
+                    {pickLang(lang, { fr: "Simuler les Playoffs", en: "Simulate Playoffs", es: "Simular Playoffs", pt: "Simular Playoffs", ru: "Симулировать плей-офф", de: "Playoffs simulieren" })}
                   </button>
                 )}
               </div>
@@ -433,8 +453,8 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
           <div className="swiss-pool">
             <div className="muted" style={{ fontSize: 11, marginBottom: 8, lineHeight: 1.35 }}>
               {selectedTeam
-                ? <>Sélection : <strong style={{ color: "var(--accent)" }}>{selectedTeam}</strong> — clique un slot.</>
-                : "Glisse ou clique une équipe puis un slot."}
+                ? <>{pickLang(lang, { fr: "Sélection", en: "Selected", es: "Selección", pt: "Seleção", ru: "Выбрано", de: "Auswahl" })}: <strong style={{ color: "var(--accent)" }}>{selectedTeam}</strong></>
+                : pickLang(lang, { fr: "Glisse ou clique une équipe puis un slot.", en: "Drag or click a team, then a slot.", es: "Arrastra o pulsa un equipo y un slot.", pt: "Arraste ou clique um time e um slot.", ru: "Перетащи или кликни команду и слот.", de: "Team ziehen oder klicken, dann Slot wählen." })}
             </div>
             <div className="swiss-pool-grid">
               {pool.map((team) => {
@@ -461,7 +481,7 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
               })}
             </div>
             <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-              <button type="button" className="btn btn-sm" style={{ flex: 1 }} disabled={!!sim} onClick={autoRandom}>Aléatoire</button>
+              <button type="button" className="btn btn-sm" style={{ flex: 1 }} disabled={!!sim} onClick={autoRandom}>{pickLang(lang, { fr: "Aléatoire", en: "Random", es: "Aleatorio", pt: "Aleatório", ru: "Случайно", de: "Zufall" })}</button>
               <button type="button" className="btn btn-sm" onClick={resetAll}>Reset</button>
             </div>
           </div>
@@ -500,13 +520,15 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <PickemCoin year={year} medal={sim.medal} size={38} />
               <span className={`tag ${sim.hits >= 5 ? "tag-ok" : "tag-ko"}`} style={{ fontSize: 12 }}>
-                {sim.hits}/10 — {sim.hits >= 5 ? "Stage validé (5+)" : "Stage échoué (< 5)"}
+                {sim.hits}/10 — {sim.hits >= 5
+                  ? pickLang(lang, { fr: "Stage validé (5+)", en: "Stage cleared (5+)", es: "Stage superado (5+)", pt: "Stage aprovado (5+)", ru: "Этап пройден (5+)", de: "Stage geschafft (5+)" })
+                  : pickLang(lang, { fr: "Stage échoué (< 5)", en: "Stage failed (< 5)", es: "Stage fallido (< 5)", pt: "Stage falhou (< 5)", ru: "Этап не пройден (< 5)", de: "Stage verpasst (< 5)" })}
               </span>
               <span className="tag tag-gold" style={{ fontSize: 12 }}>
                 Coin : {sim.medal}
               </span>
               <span className="muted" style={{ fontSize: 11.5 }}>
-                3:0 réel : {sim.threeZero.join(", ") || "—"} • 0:3 réel : {sim.zeroThree.join(", ") || "—"}
+                3:0: {sim.threeZero.join(", ") || "—"} • 0:3: {sim.zeroThree.join(", ") || "—"}
               </span>
             </div>
           ) : (
@@ -516,10 +538,10 @@ export function PickemModal({ year, worldState, onClose, onResult }: Props) {
           )}
           <div style={{ display: "flex", gap: 8 }}>
             {sim ? (
-              <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>Fermer</button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>{pickLang(lang, { fr: "Fermer", en: "Close", es: "Cerrar", pt: "Fechar", ru: "Закрыть", de: "Schließen" })}</button>
             ) : (
               <button type="button" className="btn btn-primary btn-sm" disabled={totalPicks < 10} onClick={validate}>
-                Valider le Pick&apos;Em
+                {pickLang(lang, { fr: "Valider le Pick'Em", en: "Lock Pick'Em", es: "Confirmar Pick'Em", pt: "Confirmar Pick'Em", ru: "Подтвердить Pick'Em", de: "Pick'Em bestätigen" })}
               </button>
             )}
           </div>

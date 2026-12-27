@@ -68,28 +68,28 @@ const QUEUE_OPTIONS: ReadonlyArray<QueueOption> = [
     label: "Solo Q",
     maxFriends: 0,
     eloBonusLabel: "Base Elo",
-    bonusText: "Solo Q = 0 ami • Elo FACEIT standard"
+    bonusText: "Solo Q • Standard Elo"
   },
   {
     id: "duo",
     label: "Duo",
     maxFriends: 1,
-    eloBonusLabel: "Pacte Duo",
-    bonusText: "Duo = 1 ami • Bonus si Pacte Duo (Relations)"
+    eloBonusLabel: "Duo Pact",
+    bonusText: "Duo = 1 friend (+Duo Pact)"
   },
   {
     id: "trio",
     label: "Trio",
     maxFriends: 2,
-    eloBonusLabel: "Contrôle mid",
-    bonusText: "Trio = 2 amis • Bon équilibre teamplay"
+    eloBonusLabel: "Mid control",
+    bonusText: "Trio = 2 friends • Balanced teamplay"
   },
   {
     id: "stack5",
     label: "5-Stack",
     maxFriends: 4,
     eloBonusLabel: "+3 / -2 Elo",
-    bonusText: "5-Stack = 4 amis • Bonus +3 Elo victoire / -2 défaite"
+    bonusText: "5-Stack = 4 friends • +3 Elo win / -2 loss"
   }
 ];
 
@@ -162,12 +162,12 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
     } else if (selectedFriends.length > option.maxFriends) {
       setSelectedFriends((prev) => prev.slice(0, option.maxFriends));
     }
-    notify(`File FACEIT : ${option.label} (${option.eloBonusLabel})`);
+    notify(`FACEIT: ${option.label} (${option.eloBonusLabel})`);
   };
 
   const handleToggleFriend = (friend: MockFriend) => {
     if (queueMode === "solo") {
-      notify("Passe en Duo, Trio ou 5-Stack pour inviter des amis.");
+      notify(pickLang(lang, { fr: "Passe en Duo, Trio ou 5-Stack pour inviter des amis.", en: "Switch to Duo, Trio or 5-Stack to invite friends.", es: "Cambia a Duo, Trio o 5-Stack para invitar amigos.", pt: "Mude para Duo, Trio ou 5-Stack para convidar amigos.", ru: "Выбери Duo, Trio или 5-Stack для приглашения друзей.", de: "Wechsle zu Duo, Trio oder 5-Stack für Freunde." }));
       return;
     }
 
@@ -176,7 +176,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
         return prev.filter((id) => id !== friend.id);
       }
       if (prev.length >= activeQueue.maxFriends) {
-        notify(`${activeQueue.label} complet (${activeQueue.maxFriends} ami(s) max).`);
+        notify(`${activeQueue.label} max ${activeQueue.maxFriends}`);
         return prev;
       }
       return [...prev, friend.id];
@@ -186,9 +186,9 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
   const handleStart = () => {
     if (playDisabled) {
       if (state.ap <= 0) {
-        notify("Plus d'AP disponibles aujourd'hui.");
+        notify(pickLang(lang, { fr: "Plus d'AP disponibles aujourd'hui.", en: "No AP left today.", es: "Sin AP hoy.", pt: "Sem AP hoje.", ru: "Нет AP на сегодня.", de: "Keine AP mehr übrig." }));
       } else {
-        notify("Énergie insuffisante (16 minimum requis pour jouer).");
+        notify(pickLang(lang, { fr: "Énergie insuffisante (16 minimum requis pour jouer).", en: "Not enough energy (16 minimum required).", es: "Energía insuficiente (mín. 16).", pt: "Energia insuficiente (mín. 16).", ru: "Мало энергии (минимум 16).", de: "Zu wenig Energie (min. 16)." }));
       }
       return;
     }
@@ -213,7 +213,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
             fontSize: 12
           }}
         >
-          <strong>⚔️ RIVALITÉ ACTIVE : {rivalry.rivalName} (+2 Rép / +400 Fans en jeu)</strong>
+          <strong>⚔️ {pickLang(lang, { fr: "RIVALITÉ ACTIVE", en: "ACTIVE RIVALRY", es: "RIVALIDAD ACTIVA", pt: "RIVALIDADE ATIVA", ru: "АКТИВНОЕ СОПЕРНИЧЕСТВО", de: "AKTIVE RIVALITÄT" })}: {rivalry.rivalName} (+2 Rep / +400 Fans)</strong>
         </div>
       )}
 
@@ -228,7 +228,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
             })()}
             <div className="muted" style={{ fontSize: 11.5 }}>
               {(state.matchesPlayed >= 15 && state.elo >= 1500)
-                ? "1×/mois • +$150, +3 Rép, +1 Sense"
+                ? `1×/${pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "Mon." })} • +${formatMoney(150, lang)}, +3 Rep, +1 Sense`
                 : `🔒 ${pickLang(lang, { fr: "15 matchs & 1 500 Elo requis", en: "15 matches & 1,500 Elo required", es: "15 partidos y 1,500 Elo", pt: "15 jogos e 1,500 Elo", ru: "15 матчей и 1500 Elo", de: "15 Matches & 1.500 Elo" })}`}
             </div>
           </div>
@@ -536,14 +536,14 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
             }}
           >
             <strong style={{ fontSize: 13 }}>
-              Amis disponibles ({selectedFriends.length}/{activeQueue.maxFriends})
+              {pickLang(lang, { fr: "Amis disponibles", en: "Available friends", es: "Amigos disponibles", pt: "Amigos disponíveis", ru: "Друзья", de: "Verfügbare Freunde" })} ({selectedFriends.length}/{activeQueue.maxFriends})
             </strong>
             <span className="muted" style={{ fontSize: 11.5 }}>
               {queueMode === "solo"
-                ? "Solo Q = Elo standard (aucun ami invité)"
+                ? pickLang(lang, { fr: "Solo Q = Elo standard (aucun ami invité)", en: "Solo Q = standard Elo (no friends invited)", es: "Solo Q = Elo estándar", pt: "Solo Q = Elo padrão", ru: "Solo Q = стандартное Elo", de: "Solo Q = Standard-Elo" })
                 : queueMode === "stack5"
-                  ? `4/4 amis requis pour +3 / -2 Elo (${selectedFriends.length}/4)`
-                  : `Sélectionne jusqu'à ${activeQueue.maxFriends} ami(s)`}
+                  ? `4/4 (${selectedFriends.length}/4) • +3 / -2 Elo`
+                  : pickLang(lang, { fr: `Sélectionne jusqu'à ${activeQueue.maxFriends} ami(s)`, en: `Select up to ${activeQueue.maxFriends} friend(s)`, es: `Elige hasta ${activeQueue.maxFriends} amigo(s)`, pt: `Escolha até ${activeQueue.maxFriends} amigo(s)`, ru: `Выбери до ${activeQueue.maxFriends} др.`, de: `Wähle bis zu ${activeQueue.maxFriends} Freund(e)` })}
             </span>
           </div>
 
@@ -604,7 +604,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
           }}
         >
           <div className="muted" style={{ fontSize: 12 }}>
-            AP : <strong>{state.ap}/{state.apMax}</strong> • Énergie :{" "}
+            AP : <strong>{state.ap}/{state.apMax}</strong> • {pickLang(lang, { fr: "Énergie", en: "Energy", es: "Energía", pt: "Energia", ru: "Энергия", de: "Energie" })}:{" "}
             <strong
               style={{
                 color: state.stats.energy < 16 ? "var(--red)" : undefined
@@ -612,7 +612,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
             >
               {state.stats.energy}/100
             </strong>
-            {state.stats.energy < 16 && " (min 16 requis)"}
+            {state.stats.energy < 16 && ` (min 16)`}
           </div>
 
           <button
@@ -640,14 +640,14 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
             disabled={!isFplEligible(state)}
             onClick={() => {
               const res = playFplMatch(state);
-              if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+              if (!res.ok) { notify(res.reason ?? "Error"); return; }
               onUpdate(
                 res.next,
                 res.won
-                  ? `⚡ Victoire FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`
-                  : `⚡ Défaite FPL/Rank S (${res.pointsDelta} pts)`
+                  ? pickLang(lang, { fr: `⚡ Victoire FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, en: `⚡ FPL/Rank S Win (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, es: `⚡ Victoria FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, pt: `⚡ Vitória FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, ru: `⚡ Победа FPL/Rank S (+${res.pointsDelta} очк., +${formatMoney(res.cash, lang)})`, de: `⚡ FPL/Rank S Sieg (+${res.pointsDelta} Pkt, +${formatMoney(res.cash, lang)})` })
+                  : pickLang(lang, { fr: `⚡ Défaite FPL/Rank S (${res.pointsDelta} pts)`, en: `⚡ FPL/Rank S Loss (${res.pointsDelta} pts)`, es: `⚡ Derrota FPL/Rank S (${res.pointsDelta} pts)`, pt: `⚡ Derrota FPL/Rank S (${res.pointsDelta} pts)`, ru: `⚡ Поражение FPL/Rank S (${res.pointsDelta} очк.)`, de: `⚡ FPL/Rank S Niederlage (${res.pointsDelta} Pkt)` })
               );
-              notify(res.won ? `🏆 Win FPL ! +${res.pointsDelta} pts` : `Défaite FPL (${res.pointsDelta} pts)`);
+              notify(res.won ? `🏆 FPL Win! +${res.pointsDelta} pts` : `FPL Loss (${res.pointsDelta} pts)`);
             }}
           >
             {isFplEligible(state) ? pickLang(lang, { fr: "Jouer FPL / Rank S (-1 AP)", en: "Play FPL / Rank S (-1 AP)", es: "Jugar FPL / Rank S (-1 AP)", pt: "Jogar FPL / Rank S (-1 AP)", ru: "Играть FPL / Rank S (-1 AP)", de: "FPL / Rank S spielen (-1 AP)" }) : pickLang(lang, { fr: "🔒 Lvl 10 / Rank A+ requis", en: "🔒 Lvl 10 / Rank A+ required", es: "🔒 Lvl 10 / Rank A+", pt: "🔒 Lvl 10 / Rank A+", ru: "🔒 Нужен Lvl 10 / Rank A+", de: "🔒 Lvl 10 / Rank A+ nötig" })}
@@ -730,7 +730,14 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
 
         {faceitRecent.length === 0 ? (
           <div className="muted" style={{ fontSize: 13 }}>
-            Aucun match enregistré pour le moment. Lance un match FACEIT pour voir ton historique.
+            {pickLang(lang, {
+              fr: "Aucun match enregistré pour le moment. Lance un match FACEIT pour voir ton historique.",
+              en: "No matches recorded yet. Play a FACEIT match to see your history.",
+              es: "Sin partidos registrados aún. Juega un partido FACEIT.",
+              pt: "Nenhuma partida registrada ainda. Jogue uma partida FACEIT.",
+              ru: "Матчей пока нет. Сыграй матч FACEIT.",
+              de: "Noch keine Matches gespeichert. Spiele ein FACEIT-Match."
+            })}
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

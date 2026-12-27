@@ -870,7 +870,18 @@ export function App() {
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterLoan.log, kind: "good" as const }]
         : []),
       ...(afterStickers.earned > 0
-        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: `🏷️ Revenus Stickers Major : +${formatMoney(afterStickers.earned)}`, kind: "good" as const }]
+        ? [{
+            date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
+            text: pickLang(lang, {
+              fr: `🏷️ Revenus Stickers Major : +${formatMoney(afterStickers.earned, lang)}`,
+              en: `🏷️ Major Sticker Revenue: +${formatMoney(afterStickers.earned, lang)}`,
+              es: `🏷️ Ingresos Stickers Major: +${formatMoney(afterStickers.earned, lang)}`,
+              pt: `🏷️ Receita Stickers Major: +${formatMoney(afterStickers.earned, lang)}`,
+              ru: `🏷️ Доход со стикеров Major: +${formatMoney(afterStickers.earned, lang)}`,
+              de: `🏷️ Major-Sticker-Umsatz: +${formatMoney(afterStickers.earned, lang)}`
+            }),
+            kind: "good" as const
+          }]
         : []),
       ...(afterFatigue.warning
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterFatigue.warning, kind: "bad" as const }]
@@ -2032,12 +2043,20 @@ export function App() {
       {showPickem && (
         <PickemModal
           year={state.year}
+          lang={lang}
           worldState={state.worldState}
           onClose={() => setShowPickem(false)}
           onResult={(medal) => {
             const alreadyDone = (state.pickemMedals ?? []).some((m) => m.year === state.year);
             if (alreadyDone) {
-              notify(`Pick'Em ${state.year} déjà validé pour cette saison.`);
+              notify(pickLang(lang, {
+                fr: `Pick'Em ${state.year} déjà validé pour cette saison.`,
+                en: `Pick'Em ${state.year} already completed for this season.`,
+                es: `Pick'Em ${state.year} ya completado esta temporada.`,
+                pt: `Pick'Em ${state.year} já concluído nesta temporada.`,
+                ru: `Pick'Em ${state.year} уже пройден в этом сезоне.`,
+                de: `Pick'Em ${state.year} diese Saison bereits abgeschlossen.`
+              }));
               return;
             }
             commit(

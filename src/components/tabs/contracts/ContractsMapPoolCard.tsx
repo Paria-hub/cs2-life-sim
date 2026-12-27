@@ -60,7 +60,14 @@ export function ContractsMapPoolCard({ state, lang, onUpdate, notify }: Props) {
                         mapPool: { ...(state.mapPool ?? {}), [m]: nextMastery },
                         stats: { ...state.stats, energy: clamp(state.stats.energy - 8), sense: clamp(state.stats.sense + 1) }
                       },
-                      `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%, -1 AP)`
+                      pickLang(lang, {
+                        fr: `🗺️ Session théorie ${m} (${mastery}% → ${nextMastery}%, -1 AP)`,
+                        en: `🗺️ Theory session ${m} (${mastery}% → ${nextMastery}%, -1 AP)`,
+                        es: `🗺️ Sesión teórica ${m} (${mastery}% → ${nextMastery}%, -1 AP)`,
+                        pt: `🗺️ Sessão teórica ${m} (${mastery}% → ${nextMastery}%, -1 AP)`,
+                        ru: `🗺️ Теория ${m} (${mastery}% → ${nextMastery}%, -1 AP)`,
+                        de: `🗺️ Theoriesession ${m} (${mastery}% → ${nextMastery}%, -1 AP)`
+                      })
                     );
                     notify(`${m}: ${nextMastery}% (+1 Sense)!`);
                   }}

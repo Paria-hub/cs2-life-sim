@@ -558,7 +558,14 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             )}
             {state.careerRecords && (
               <span className="tag">
-                🏅 Pic Rating {state.careerRecords.bestMatchRating.toFixed(2)} • Série {state.careerRecords.bestWinStreak}W
+                🏅 {pickLang(lang, {
+                  fr: `Pic Rating ${state.careerRecords.bestMatchRating.toFixed(2)} • Série ${state.careerRecords.bestWinStreak}W`,
+                  en: `Peak Rating ${state.careerRecords.bestMatchRating.toFixed(2)} • Streak ${state.careerRecords.bestWinStreak}W`,
+                  es: `Pico Rating ${state.careerRecords.bestMatchRating.toFixed(2)} • Racha ${state.careerRecords.bestWinStreak}W`,
+                  pt: `Pico Rating ${state.careerRecords.bestMatchRating.toFixed(2)} • Sequência ${state.careerRecords.bestWinStreak}W`,
+                  ru: `Пик Rating ${state.careerRecords.bestMatchRating.toFixed(2)} • Серия ${state.careerRecords.bestWinStreak}W`,
+                  de: `Peak-Rating ${state.careerRecords.bestMatchRating.toFixed(2)} • Serie ${state.careerRecords.bestWinStreak}W`
+                })}
               </span>
             )}
           </div>

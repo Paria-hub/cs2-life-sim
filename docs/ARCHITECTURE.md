@@ -104,7 +104,7 @@ flowchart LR
 | | `supabaseStats.ts` | Global counters, `version.json` check, and presence ping. |
 | | `telemetry.ts` | Production-only anonymous device UUID deduplication. |
 | | `sound.ts` | Web Audio SFX and LAN arena cues. |
-| | `*.test.ts` | Vitest suites (`game.test.ts`, `gameRegression.test.ts`, `security.test.ts`, `r90Features.test.ts`–`r100Features.test.ts`). |
+| | `*.test.ts` | Vitest suites (`game.test.ts`, `gameRegression.test.ts`, `security.test.ts`, `r90Features.test.ts`–`r101Features.test.ts`). |
 
 ## Invariants not to break
 
@@ -122,5 +122,5 @@ flowchart LR
 
 ## Known technical debt
 
-- Large files: `src/engine/mercatoEngine.ts` (`~1,966` lines; exports/feed/5-man guard/loans/AI/trades split out), `src/components/tabs/HltvTab.tsx` (`~1,936` lines; museum, calendar & Top 20 in `hltv/`), `src/components/tabs/ContractsTab.tsx` (`~1,484` lines; Header, Chemistry, Captain, Mercato, negotiation, history, map pool, agent & bottom cards in `contracts/`), `src/App.tsx` (`~2,162` lines; update overlays & dialogue modal extracted, tabs/modals lazy-loaded).
-- Split test suites: `src/engine/game.test.ts` (`3,364` lines) and `src/engine/gameRegression.test.ts` (`2,711` lines) alongside `security.test.ts`, `r90Features.test.ts`–`r100Features.test.ts`.
+- Large files: `src/engine/mercatoEngine.ts` (`~1,966` lines; exports/feed/5-man guard/loans/AI/trades split out), `src/components/tabs/HltvTab.tsx` (`~1,994` lines; museum, calendar & Top 20 in `hltv/`), `src/components/tabs/ContractsTab.tsx` (`~1,604` lines; Header, Chemistry, Captain, Mercato, negotiation, history, map pool, agent & bottom cards in `contracts/`), `src/App.tsx` (`~2,181` lines; update overlays & dialogue modal extracted, tabs/modals lazy-loaded).
+- Split test suites: `src/engine/game.test.ts` (`3,364` lines) and `src/engine/gameRegression.test.ts` (`2,711` lines) alongside `security.test.ts`, `r90Features.test.ts`–`r101Features.test.ts`.
