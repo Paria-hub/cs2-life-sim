@@ -48,6 +48,8 @@ flowchart LR
 | | `utils.ts` | Shared math, Elo, stars, formatting, and stat RPCs. |
 | **Matches & Leagues** | `matchRoomEngine.ts` | Headless Match Room state, veto, knife, pistol, OT, ESEA league. |
 | | `matchRoomV4Engine.ts` | 5v5 live scoreboard, `CT`/`T` playbook, Elo breakdown, ESEA playoffs. |
+| | `matchRoom2Engine.ts` | Buy-phase loadouts, teammate drop, enemy economy read, round killfeed. |
+| | `trainingMinigamesEngine.ts` | Interactive Aim, Reaction, and Smoke lineup Map Pool scoring. |
 | | `matchEconAndHardeningEngine.ts` | Loss bonuses, save checksum, and cloud envelope wrapping. |
 | | `majorBracketEngine.ts` | Live Major Swiss and playoff bracket simulation. |
 | | `majorQualification.ts` | Era-aware Classic/RMR/VRS Major invites and Buchholz pairing. |
@@ -76,6 +78,7 @@ flowchart LR
 | | `fantasyEngine.ts` | HLTV fantasy league scoring. |
 | | `bountiesPickemAudioEngine.ts` | Community bounties, Pick'Em helpers, arena audio cues. |
 | **Social & Progression** | `socialEngine.ts` | Encounter-gated pro relations, affinity, and duo synergy. |
+| | `careerArcsEngine.ts` | 3-episode narrative arcs (bench revenge, IGL/star, transfer, press). |
 | | `socialFeedEngine.ts` | X Pulse feed ring buffer, press filters, GOAT debates. |
 | | `mentorsAndCraftEngine.ts` | 1-on-1 mentors and craft perks. |
 | | `mentalCoachEngine.ts` | Sports psychologist and national Elo rank. |
@@ -88,10 +91,10 @@ flowchart LR
 | | `overwatchAndUpgradesEngine.ts` | Demo review, integrity badge, gaming house upgrades. |
 | **Platform & Tests** | `saveManager.ts` | Local slots, backups, schema migrations, cloud save sync. |
 | | `auth.ts` | Supabase Auth sessions, profiles, sanitized errors, admin RPC. |
-| | `supabaseStats.ts` | Global counters, live revision check, presence ping. |
+| | `supabaseStats.ts` | Global counters, `version.json` check, and presence ping. |
 | | `telemetry.ts` | Production-only anonymous device UUID deduplication. |
 | | `sound.ts` | Web Audio SFX and LAN arena cues. |
-| | `game.test.ts` / `security.test.ts` | Vitest regression, invariant, soak, and policy tests. |
+| | `*.test.ts` | Vitest suites (`game.test.ts`, `security.test.ts`, `r90Features.test.ts`). |
 
 ## Invariants not to break
 
@@ -109,5 +112,5 @@ flowchart LR
 
 ## Known technical debt
 
-- Large files: `src/engine/mercatoEngine.ts` (`3,521` lines), `src/components/tabs/ContractsTab.tsx` (`2,554` lines), `src/App.tsx` (`2,063` lines).
+- Large files: `src/engine/mercatoEngine.ts` (`3,521` lines), `src/components/tabs/ContractsTab.tsx` (`2,555` lines), `src/App.tsx` (`2,159` lines).
 - Monolithic test suite: `src/engine/game.test.ts` (`5,995` lines) holds nearly all unit and regression tests alongside `src/engine/security.test.ts`.

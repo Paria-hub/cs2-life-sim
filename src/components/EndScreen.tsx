@@ -15,9 +15,9 @@ interface EndScreenProps {
 
 interface ReconversionDef {
   id: string;
-  title: { fr: string; en: string; es: string; pt: string; ru: string };
-  tag: { fr: string; en: string; es: string; pt: string; ru: string };
-  desc: { fr: string; en: string; es: string; pt: string; ru: string };
+  title: { fr: string; en: string; es: string; pt: string; ru: string; de: string };
+  tag: { fr: string; en: string; es: string; pt: string; ru: string; de: string };
+  desc: { fr: string; en: string; es: string; pt: string; ru: string; de: string };
   accent: string;
   epilogue: (state: PlayerState, rating: number, lang: LangCode) => string;
 }
@@ -25,14 +25,15 @@ interface ReconversionDef {
 const RECONVERSIONS: ReconversionDef[] = [
   {
     id: "coach_t1",
-    title: { fr: "Coach principal T1", en: "Tier 1 Head Coach", es: "Coach Principal T1", pt: "Coach Principal T1", ru: "Главный тренер T1" },
-    tag: { fr: "STRATÉGIE", en: "STRATEGY", es: "ESTRATEGIA", pt: "ESTRATÉGIA", ru: "СТРАТЕГИЯ" },
+    title: { fr: "Coach principal T1", en: "Tier 1 Head Coach", es: "Coach Principal T1", pt: "Coach Principal T1", ru: "Главный тренер T1", de: "Tier-1-Chefcoach" },
+    tag: { fr: "STRATÉGIE", en: "STRATEGY", es: "ESTRATEGIA", pt: "ESTRATÉGIA", ru: "СТРАТЕГИЯ", de: "STRATEGIE" },
     desc: {
       fr: "Prends la tête d'un roster d'élite derrière les joueurs sur la scène des Majors.",
       en: "Lead an elite roster behind the players on the Major stage.",
       es: "Lidera un roster de élite detrás de los jugadores en los Majors.",
       pt: "Lidera um roster de elite atrás dos jogadores nos Majors.",
-      ru: "Возглавь топ-состав за спинами игроков на сцене Мейджоров."
+      ru: "Возглавь топ-состав за спинами игроков на сцене Мейджоров.",
+      de: "Führe einen Elite-Kader hinter den Spielern auf der Major-Bühne."
     },
     accent: "var(--accent)",
     epilogue: (s, rating, lang) => pickLang(lang, {
@@ -40,19 +41,21 @@ const RECONVERSIONS: ReconversionDef[] = [
       en: `With ${s.majorsWon} Major(s) and a ${rating.toFixed(2)} rating, ${s.name} becomes a respected Tier 1 coach.`,
       es: `Con ${s.majorsWon} Major(s) y rating ${rating.toFixed(2)}, ${s.name} se convierte en coach respetado de Tier 1.`,
       pt: `Com ${s.majorsWon} Major(s) e rating ${rating.toFixed(2)}, ${s.name} torna-se um coach respeitado no Tier 1.`,
-      ru: `Имея ${s.majorsWon} Major и рейтинг ${rating.toFixed(2)}, ${s.name} становится уважаемым тренером Tier 1.`
+      ru: `Имея ${s.majorsWon} Major и рейтинг ${rating.toFixed(2)}, ${s.name} становится уважаемым тренером Tier 1.`,
+      de: `Mit ${s.majorsWon} Major(s) und ${rating.toFixed(2)} Rating wird ${s.name} ein geschätzter Tier-1-Coach.`
     })
   },
   {
     id: "caster_major",
-    title: { fr: "Analyste / Caster de Major", en: "Major Analyst / Caster", es: "Analista / Caster de Major", pt: "Analista / Caster de Major", ru: "Аналитик / Кастер Мейджора" },
-    tag: { fr: "BROADCAST", en: "BROADCAST", es: "BROADCAST", pt: "BROADCAST", ru: "ЭФИР" },
+    title: { fr: "Analyste / Caster de Major", en: "Major Analyst / Caster", es: "Analista / Caster de Major", pt: "Analista / Caster de Major", ru: "Аналитик / Кастер Мейджора", de: "Major-Analyst / Caster" },
+    tag: { fr: "BROADCAST", en: "BROADCAST", es: "BROADCAST", pt: "BROADCAST", ru: "ЭФИР", de: "BROADCAST" },
     desc: {
       fr: "Rejoins le desk HLTV / BLAST pour décrypter les strats et enflammer les playoffs.",
       en: "Join the HLTV / BLAST desk to break down strats and cast Major playoffs.",
       es: "Únete al desk de HLTV / BLAST para analizar strats y narrar playoffs.",
       pt: "Junta-te ao desk da HLTV / BLAST para analisar strats e narrar playoffs.",
-      ru: "Присоединяйся к студии аналитики HLTV / BLAST на плей-офф Мейджоров."
+      ru: "Присоединяйся к студии аналитики HLTV / BLAST на плей-офф Мейджоров.",
+      de: "Analysiere Strats am HLTV/BLAST-Desk und kommentiere Major-Playoffs."
     },
     accent: "var(--ct)",
     epilogue: (s, _r, lang) => pickLang(lang, {
@@ -60,19 +63,21 @@ const RECONVERSIONS: ReconversionDef[] = [
       en: `An iconic broadcast voice since ${s.year}, ${s.name} breaks down the biggest matches live.`,
       es: `Voz icónica desde ${s.year}, ${s.name} analiza los mayores duelos en directo.`,
       pt: `Voz icónica desde ${s.year}, ${s.name} analisa os maiores duelos ao vivo.`,
-      ru: `Культовый голос трансляций с ${s.year} года — ${s.name} разбирает главные матчи в прямом эфире.`
+      ru: `Культовый голос трансляций с ${s.year} года — ${s.name} разбирает главные матчи в прямом эфире.`,
+      de: `Seit ${s.year} eine Kultstimme im Broadcast: ${s.name} analysiert die größten Matches live.`
     })
   },
   {
     id: "streamer_star",
-    title: { fr: "Streameur star", en: "Star Streamer", es: "Streamer Estrella", pt: "Streamer Estrela", ru: "Топ-стример" },
-    tag: { fr: "CRÉATEUR", en: "CREATOR", es: "CREADOR", pt: "CRIADOR", ru: "КОНТЕНТ" },
+    title: { fr: "Streameur star", en: "Star Streamer", es: "Streamer Estrella", pt: "Streamer Estrela", ru: "Топ-стример", de: "Star-Streamer" },
+    tag: { fr: "CRÉATEUR", en: "CREATOR", es: "CREADOR", pt: "CRIADOR", ru: "КОНТЕНТ", de: "CREATOR" },
     desc: {
       fr: "Transforme ta fanbase en empire Twitch & YouTube entre watch-parties et FPL.",
       en: "Turn your fanbase into a Twitch & YouTube empire with watch-parties and FPL.",
       es: "Convierte tu fanbase en un imperio de Twitch y YouTube.",
       pt: "Transforma a tua fanbase num império Twitch e YouTube.",
-      ru: "Преврати фанбазу в империю Twitch и YouTube со стримами FPL."
+      ru: "Преврати фанбазу в империю Twitch и YouTube со стримами FPL.",
+      de: "Verwandle deine Fanbase in ein Twitch- & YouTube-Imperium."
     },
     accent: "#a78bfa",
     epilogue: (s, _r, lang) => pickLang(lang, {
@@ -80,19 +85,21 @@ const RECONVERSIONS: ReconversionDef[] = [
       en: `With ${s.fans.toLocaleString("en-US")} fans and ${s.ytSubs.toLocaleString("en-US")} YT subs, ${s.name} dominates CS2 streaming.`,
       es: `Con ${s.fans.toLocaleString("es-ES")} fans y ${s.ytSubs.toLocaleString("es-ES")} subs en YT, ${s.name} domina el streaming de CS2.`,
       pt: `Com ${s.fans.toLocaleString("pt-PT")} fãs e ${s.ytSubs.toLocaleString("pt-PT")} subs no YT, ${s.name} domina o streaming de CS2.`,
-      ru: `С аудиторией ${s.fans.toLocaleString("ru-RU")} фанатов ${s.name} становится звездой стриминга CS2.`
+      ru: `С аудиторией ${s.fans.toLocaleString("ru-RU")} фанатов ${s.name} становится звездой стриминга CS2.`,
+      de: `Mit ${s.fans.toLocaleString("de-DE")} Fans und ${s.ytSubs.toLocaleString("de-DE")} YT-Abos dominiert ${s.name} CS2-Streaming.`
     })
   },
   {
     id: "org_founder",
-    title: { fr: "Fondateur d'org esport", en: "Esports Org Founder", es: "Fundador de Club Esports", pt: "Fundador de Org Esports", ru: "Основатель клуба" },
-    tag: { fr: "BUSINESS", en: "BUSINESS", es: "NEGOCIOS", pt: "NEGÓCIOS", ru: "БИЗНЕС" },
+    title: { fr: "Fondateur d'org esport", en: "Esports Org Founder", es: "Fundador de Club Esports", pt: "Fundador de Org Esports", ru: "Основатель клуба", de: "Esports-Org-Gründer" },
+    tag: { fr: "BUSINESS", en: "BUSINESS", es: "NEGOCIOS", pt: "NEGÓCIOS", ru: "БИЗНЕС", de: "BUSINESS" },
     desc: {
       fr: "Investis tes gains en carrière pour bâtir la prochaine grande structure mondiale.",
       en: "Invest your career earnings to build the next world-class esports organization.",
       es: "Invierte tus ganancias para construir el próximo gran club mundial.",
       pt: "Investe os teus ganhos para construir a próxima grande org mundial.",
-      ru: "Инвестируй призовые и построй следующую топ-организацию мира."
+      ru: "Инвестируй призовые и построй следующую топ-организацию мира.",
+      de: "Investiere deine Preisgelder in die nächste Weltklasse-Organisation."
     },
     accent: "var(--green)",
     epilogue: (s, _r, lang) => pickLang(lang, {
@@ -100,7 +107,8 @@ const RECONVERSIONS: ReconversionDef[] = [
       en: `Backed by ${formatMoney(s.totalEarned)} in career earnings, ${s.name} launches an org to sign future prodigies.`,
       es: `Con ${formatMoney(s.totalEarned)} ganados, ${s.name} lanza su club para fichar futuras promesas.`,
       pt: `Com ${formatMoney(s.totalEarned)} ganhos, ${s.name} lança a sua org para contratar futuros prodígios.`,
-      ru: `С капиталом ${formatMoney(s.totalEarned)} ${s.name} открывает клуб и подписывает молодых талантов.`
+      ru: `С капиталом ${formatMoney(s.totalEarned)} ${s.name} открывает клуб и подписывает молодых талантов.`,
+      de: `Mit ${formatMoney(s.totalEarned)} Karriere-Einnahmen gründet ${s.name} ein eigenes Team.`
     })
   }
 ];
@@ -177,9 +185,9 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
                 }}
               >
                 <strong style={{ color: "#fecaca", fontSize: 16, letterSpacing: "0.04em", textShadow: "0 2px 8px rgba(0,0,0,0.85)" }}>
-                  ⛔ {pickLang(lang, { fr: "FIN DE PARTIE — BANNI", en: "GAME OVER — BANNED", es: "FIN DE PARTIDA — BANEADO", pt: "FIM DE JOGO — BANIDO", ru: "ИГРА ОКОНЧЕНА — БАН" })} ({state.banType ?? badge.toUpperCase()})
+                  ⛔ {pickLang(lang, { fr: "FIN DE PARTIE — BANNI", en: "GAME OVER — BANNED", es: "FIN DE PARTIDA — BANEADO", pt: "FIM DE JOGO — BANIDO", ru: "ИГРА ОКОНЧЕНА — БАН", de: "SPIELENDE — GEBANNT" })} ({state.banType ?? badge.toUpperCase()})
                 </strong>
-                <span className="tag tag-ko">{pickLang(lang, { fr: "SANCTION DÉFINITIVE", en: "PERMANENT BAN", es: "SANCIÓN DEFINITIVA", pt: "BANIMENTO DEFINITIVO", ru: "ВЕЧНЫЙ БАН" })}</span>
+                <span className="tag tag-ko">{pickLang(lang, { fr: "SANCTION DÉFINITIVE", en: "PERMANENT BAN", es: "SANCIÓN DEFINITIVA", pt: "BANIMENTO DEFINITIVO", ru: "ВЕЧНЫЙ БАН", de: "DAUERHAFTER BANN" })}</span>
               </div>
             </div>
             <div
@@ -197,7 +205,8 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
                   en: "Your account and career are permanently banned and archived in the Wall of Shame (Hall of Fame).",
                   es: "Tu cuenta y carrera están baneadas permanentemente en el Muro de la Vergüenza.",
                   pt: "A tua conta e carreira estão banidas permanentemente no Mural da Vergonha.",
-                  ru: "Твой аккаунт и карьера навсегда забанены и занесены на Стену позора."
+                  ru: "Твой аккаунт и карьера навсегда забанены и занесены на Стену позора.",
+                  de: "Konto und Karriere sind dauerhaft gebannt und in der Wall of Shame archiviert."
                 })}{" "}
                 Suspicion : <strong>{state.suspicion}%</strong> • Hackusations : <strong>{state.hackusations ?? 0}%</strong>.
               </div>
@@ -218,13 +227,13 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
             <span className="dot" /> {badge}
           </span>
           <span className="tag" style={{ fontFamily: "var(--mono)" }}>
-            {state.year} • {state.age} {pickLang(lang, { fr: "ans", en: "y/o", es: "años", pt: "anos", ru: "лет" })} • {state.role}
+            {state.year} • {state.age} {pickLang(lang, { fr: "ans", en: "y/o", es: "años", pt: "anos", ru: "лет", de: "J." })} • {state.role}
           </span>
         </div>
 
         <h1 className="title" style={{ marginBottom: 6 }}>
           {state.originFlag} {state.name}{" "}
-          <span style={{ color: "var(--gold)" }}>— {pickLang(lang, { fr: "Fin de carrière", en: "Career End", es: "Fin de carrera", pt: "Fim de carreira", ru: "Конец карьеры" })}</span>
+          <span style={{ color: "var(--gold)" }}>— {pickLang(lang, { fr: "Fin de carrière", en: "Career End", es: "Fin de carrera", pt: "Fim de carreira", ru: "Конец карьеры", de: "Karriereende" })}</span>
         </h1>
         <p className="muted" style={{ fontSize: 14, marginBottom: 20, color: "var(--text-secondary)" }}>
           {summary}
@@ -250,7 +259,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
 
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--gold)" }}>
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase", fontWeight: 700 }}>
-              {pickLang(lang, { fr: "Rating Carrière", en: "Career Rating", es: "Rating de Carrera", pt: "Rating de Carreira", ru: "Рейтинг карьеры" })}
+              {pickLang(lang, { fr: "Rating Carrière", en: "Career Rating", es: "Rating de Carrera", pt: "Rating de Carreira", ru: "Рейтинг карьеры", de: "Karriere-Rating" })}
             </div>
             <div style={{ fontSize: 20, fontWeight: 800, fontFamily: "var(--mono)" }}>
               {rating.toFixed(2)}{" "}
@@ -278,7 +287,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
 
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--green)" }}>
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase", fontWeight: 700 }}>
-              {pickLang(lang, { fr: "Matchs (Winrate)", en: "Matches (Winrate)", es: "Partidos (Winrate)", pt: "Jogos (Winrate)", ru: "Матчи (Винрейт)" })}
+              {pickLang(lang, { fr: "Matchs (Winrate)", en: "Matches (Winrate)", es: "Partidos (Winrate)", pt: "Jogos (Winrate)", ru: "Матчи (Винрейт)", de: "Matches (Winrate)" })}
             </div>
             <div style={{ fontSize: 20, fontWeight: 800, fontFamily: "var(--mono)" }}>
               {state.matchesPlayed} ({winRate}%)
@@ -287,7 +296,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
 
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--green)" }}>
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase", fontWeight: 700 }}>
-              {pickLang(lang, { fr: "Gains totaux", en: "Total Earned", es: "Ganancias", pt: "Ganhos totais", ru: "Заработано" })}
+              {pickLang(lang, { fr: "Gains totaux", en: "Total Earned", es: "Ganancias", pt: "Ganhos totais", ru: "Заработано", de: "Gesamteinnahmen" })}
             </div>
             <div style={{ fontSize: 20, fontWeight: 800, fontFamily: "var(--mono)" }}>
               {formatMoney(state.totalEarned)}
@@ -296,7 +305,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
 
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "#a78bfa" }}>
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase", fontWeight: 700 }}>
-              {pickLang(lang, { fr: "Communauté", en: "Community", es: "Comunidad", pt: "Comunidade", ru: "Фанаты" })}
+              {pickLang(lang, { fr: "Communauté", en: "Community", es: "Comunidad", pt: "Comunidade", ru: "Фанаты", de: "Community" })}
             </div>
             <div style={{ fontSize: 18, fontWeight: 800, fontFamily: "var(--mono)" }}>
               {state.fans.toLocaleString("fr-FR")} fans
@@ -316,7 +325,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
               marginBottom: 10
             }}
           >
-            {pickLang(lang, { fr: "Reconversion post-carrière", en: "Post-Career Path", es: "Carrera Post-Retiro", pt: "Carreira Pós-Reforma", ru: "Путь после карьеры" })}
+            {pickLang(lang, { fr: "Reconversion post-carrière", en: "Post-Career Path", es: "Carrera Post-Retiro", pt: "Carreira Pós-Reforma", ru: "Путь после карьеры", de: "Karriere nach dem Rücktritt" })}
           </div>
           <div className="grid-2" style={{ gap: 10 }}>
             {RECONVERSIONS.map((rec) => {
@@ -348,7 +357,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
                   >
                     <strong style={{ fontSize: 14 }}>{pickLang(lang, rec.title)}</strong>
                     <span className="tag" style={{ color: rec.accent, fontSize: 10 }}>
-                      {active ? pickLang(lang, { fr: "✓ CHOISI", en: "✓ CHOSEN", es: "✓ ELEGIDO", pt: "✓ ESCOLHIDO", ru: "✓ ВЫБРАНО" }) : pickLang(lang, rec.tag)}
+                      {active ? pickLang(lang, { fr: "✓ CHOISI", en: "✓ CHOSEN", es: "✓ ELEGIDO", pt: "✓ ESCOLHIDO", ru: "✓ ВЫБРАНО", de: "✓ GEWÄHLT" }) : pickLang(lang, rec.tag)}
                     </span>
                   </div>
                   <div className="muted" style={{ fontSize: 12 }}>

@@ -51,10 +51,10 @@ export function getCareerObjectives(state: PlayerState, lang: LangCode = "fr"): 
     },
     {
       id: "fiber",
-      label: pickLang(lang, { fr: "Fibre Optique", en: "Fiber Internet", es: "Fibra Óptica", pt: "Fibra Óptica", ru: "Оптоволокно" }),
+      label: pickLang(lang, { fr: "Fibre Optique", en: "Fiber Internet", es: "Fibra Óptica", pt: "Fibra Óptica", ru: "Оптоволокно", de: "Glasfaser-Internet" }),
       detail: state.internetTier >= 2
-        ? pickLang(lang, { fr: "Installée (< 15 ms)", en: "Installed (< 15 ms)", es: "Instalada (< 15 ms)", pt: "Instalada (< 15 ms)", ru: "Установлено (< 15 мс)" })
-        : pickLang(lang, { fr: "Non installée", en: "Not installed", es: "No instalada", pt: "Não instalada", ru: "Не установлено" }),
+        ? pickLang(lang, { fr: "Installée (< 15 ms)", en: "Installed (< 15 ms)", es: "Instalada (< 15 ms)", pt: "Instalada (< 15 ms)", ru: "Установлено (< 15 мс)", de: "Installiert (< 15 ms)" })
+        : pickLang(lang, { fr: "Non installée", en: "Not installed", es: "No instalada", pt: "Não instalada", ru: "Не установлено", de: "Nicht installiert" }),
       description: isMinor
         ? pickLang(lang, {
             fr: "En tant que mineur, tu dois convaincre tes parents de passer à la fibre ou de déménager dans une zone éligible pour éliminer les lags.",
@@ -153,7 +153,7 @@ export function getCareerObjectives(state: PlayerState, lang: LangCode = "fr"): 
     },
     {
       id: "money",
-      label: pickLang(lang, { fr: "100k $ gagnés", en: "$100k Earned", es: "$100k Ganados", pt: "$100k Ganhos", ru: "$100k Заработано" }),
+      label: pickLang(lang, { fr: "100k $ gagnés", en: "$100k Earned", es: "$100k Ganados", pt: "$100k Ganhos", ru: "$100k Заработано", de: "$100k verdient" }),
       detail: `${formatMoney(state.totalEarned)} / $100,000`,
       description: pickLang(lang, {
         fr: "Indépendance financière complète : fin des jobs alimentaires, voyages LAN internationaux et meilleur setup pro.",
@@ -183,8 +183,8 @@ export function getCareerObjectives(state: PlayerState, lang: LangCode = "fr"): 
       id: "top20",
       label: "Top 20 HLTV",
       detail: top20Done
-        ? pickLang(lang, { fr: "Classé Top 20", en: "Ranked Top 20", es: "Top 20 Mundial", pt: "Top 20 Mundial", ru: "Топ-20 HLTV" })
-        : pickLang(lang, { fr: "Non classé", en: "Unranked", es: "Sin ranking", pt: "Sem ranking", ru: "Вне рейтинга" }),
+        ? pickLang(lang, { fr: "Classé Top 20", en: "Ranked Top 20", es: "Top 20 Mundial", pt: "Top 20 Mundial", ru: "Топ-20 HLTV", de: "Top 20 gelistet" })
+        : pickLang(lang, { fr: "Non classé", en: "Unranked", es: "Sin ranking", pt: "Sem ranking", ru: "Вне рейтинга", de: "Nicht gelistet" }),
       description: pickLang(lang, {
         fr: "Objectif de prestige : figurer dans le classement officiel annuel des 20 meilleurs joueurs du monde.",
         en: "Prestige milestone: make the official yearly HLTV Top 20 Players of the Year list.",

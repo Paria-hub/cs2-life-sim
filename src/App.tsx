@@ -259,7 +259,7 @@ export function App() {
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
         <button type="button" className="btn btn-primary btn-sm" style={{ background: "#facc15", color: "#0b1019", borderColor: "#facc15" }} onClick={applyUpdateRefresh}>
-          {pickLang(lang, { fr: "↻ Actualiser", en: "↻ Refresh", es: "↻ Actualizar", pt: "↻ Atualizar", ru: "↻ Обновить" })}
+          {pickLang(lang, { fr: "↻ Actualiser", en: "↻ Refresh", es: "↻ Actualizar", pt: "↻ Atualizar", ru: "↻ Обновить", de: "↻ Aktualisieren" })}
         </button>
         <button type="button" className="btn btn-sm" onClick={openPatchNotesFromBanner}>
           Patch Notes
@@ -275,7 +275,7 @@ export function App() {
           <div>
             <h2 style={{ margin: 0 }}>📝 Patch Notes — V{APP_VERSION}</h2>
             <div className="muted" style={{ fontSize: 11.5, fontFamily: "var(--mono)" }}>
-              {pickLang(lang, { fr: "Dernière révision :", en: "Latest revision:", es: "Última revisión:", pt: "Última revisão:", ru: "Последняя ревизия:" })} {PATCH_REVISION} • {pickLang(lang, { fr: "Nouveautés en haut", en: "Newest first", es: "Más recientes arriba", pt: "Mais recentes no topo", ru: "Сначала новые" })}
+              {pickLang(lang, { fr: "Dernière révision :", en: "Latest revision:", es: "Última revisión:", pt: "Última revisão:", ru: "Последняя ревизия:", de: "Letzte Revision:" })} {PATCH_REVISION} • {pickLang(lang, { fr: "Nouveautés en haut", en: "Newest first", es: "Más recientes arriba", pt: "Mais recentes no topo", ru: "Сначала новые", de: "Neueste zuerst" })}
             </div>
           </div>
           <button className="btn btn-sm" onClick={() => setShowPatchNotes(false)}>✕</button>
@@ -1367,7 +1367,7 @@ export function App() {
               <div className="dash-label">
                 <span>{t.home.morning}</span>
                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                  <span className="muted" style={{ fontSize: 10.5 }}>{t.home.expenses} : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес" })}</span>
+                  <span className="muted" style={{ fontSize: 10.5 }}>{t.home.expenses} : {getMonthlyLivingCost(state.origin, state.contract?.salary ?? 0)} $/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "Mon." })}</span>
                   <span className={`tag ${state.workedToday >= 1 ? "tag-ok" : "tag-gold"}`}>{state.workedToday >= 1 ? t.home.done : t.home.required}</span>
                 </div>
               </div>
@@ -1390,13 +1390,13 @@ export function App() {
                   {state.age >= 18 ? (
                     <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
                       <button type="button" className={`btn btn-sm ${workMode === "part" ? "btn-primary" : ""}`} onClick={() => setWorkMode("part")}>
-                        {pickLang(lang, { fr: "Part-Time (éco ⚡)", en: "Part-Time (save ⚡)", es: "Part-Time (ahorra ⚡)", pt: "Part-Time (poupa ⚡)", ru: "Part-Time (эконом ⚡)" })}
+                        {pickLang(lang, { fr: "Part-Time (éco ⚡)", en: "Part-Time (save ⚡)", es: "Part-Time (ahorra ⚡)", pt: "Part-Time (poupa ⚡)", ru: "Part-Time (эконом ⚡)", de: "Teilzeit (spart ⚡)" })}
                       </button>
                       <button type="button" className={`btn btn-sm ${workMode === "full" ? "btn-primary" : ""}`} onClick={() => setWorkMode("full")}>
                         Full-Time 35h (+$ / -⚡)
                       </button>
                       {workMode === "full" && state.stats.energy < 45 && (
-                        <span className="tag tag-ko" style={{ fontSize: 10 }}>⚠️ {pickLang(lang, { fr: "Forte fatigue", en: "High fatigue", es: "Alta fatiga", pt: "Fadiga alta", ru: "Сильная усталость" })}</span>
+                        <span className="tag tag-ko" style={{ fontSize: 10 }}>⚠️ {pickLang(lang, { fr: "Forte fatigue", en: "High fatigue", es: "Alta fatiga", pt: "Fadiga alta", ru: "Сильная усталость", de: "Hohe Müdigkeit" })}</span>
                       )}
                     </div>
                   ) : (
