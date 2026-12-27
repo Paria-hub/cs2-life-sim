@@ -185,7 +185,6 @@ export function StartScreen({
     setShowInstallModal(true);
   };
   const theme = darkMode ? "dark" : "light";
-  const isFr = lang === "fr";
 
   const telemetryOn = isTelemetryEnabled();
 
@@ -303,8 +302,12 @@ export function StartScreen({
           <button
             className="btn btn-sm"
             onClick={onToggleTheme}
-            title={isFr ? (theme === "dark" ? "Mode clair" : "Mode sombre") : (theme === "dark" ? "Light mode" : "Dark mode")}
-            aria-label={isFr ? "Changer de thème" : "Toggle theme"}
+            title={
+              theme === "dark"
+                ? pickLang(lang, { fr: "Mode clair", en: "Light mode", es: "Modo claro", pt: "Modo claro", ru: "Светлая тема", de: "Heller Modus" })
+                : pickLang(lang, { fr: "Mode sombre", en: "Dark mode", es: "Modo oscuro", pt: "Modo escuro", ru: "Тёмная тема", de: "Dunkler Modus" })
+            }
+            aria-label={pickLang(lang, { fr: "Changer de thème", en: "Toggle theme", es: "Cambiar tema", pt: "Alternar tema", ru: "Сменить тему", de: "Theme wechseln" })}
           >
             {theme === "dark" ? "☀️" : "🌙"}
           </button>
@@ -331,7 +334,14 @@ export function StartScreen({
                 {spotlight.isLive
                   ? spotlight.badge
                   : startYear >= 2027
-                    ? (isFr ? "SAISON 2027+ • EN COURS" : "2027+ SEASON • ONGOING")
+                    ? pickLang(lang, {
+                        fr: "SAISON 2027+ • EN COURS",
+                        en: "2027+ SEASON • ONGOING",
+                        es: "TEMPORADA 2027+ • EN CURSO",
+                        pt: "TEMPORADA 2027+ • EM CURSO",
+                        ru: "СЕЗОН 2027+ • ИДЁТ",
+                        de: "SAISON 2027+ • LAUFEND"
+                      })
                     : `${spotlight.badge} • ${startYear}`}
               </span>
               <span className="hero-era-sub">{spotlight.subtitle}</span>
@@ -502,8 +512,8 @@ export function StartScreen({
           <div className="aaa-field-group">
             <span className="aaa-field-label">{pickLang(lang, { fr: "DATE D'ANNIVERSAIRE", en: "BIRTHDAY", es: "CUMPLEAÑOS", pt: "ANIVERSÁRIO", ru: "ДАТА РОЖДЕНИЯ", de: "GEBURTSTAG" })}</span>
             <div style={{ display: "flex", gap: 10 }}>
-              <input className="aaa-underline-input" style={{ width: 64 }} type="number" min={1} max={30} value={birthDay} onChange={(e) => setBirthDay(Number(e.target.value))} aria-label="Jour" />
-              <select className="aaa-underline-select" style={{ flex: 1 }} value={birthMonth} onChange={(e) => setBirthMonth(Number(e.target.value))} aria-label="Mois">
+              <input className="aaa-underline-input" style={{ width: 64 }} type="number" min={1} max={30} value={birthDay} onChange={(e) => setBirthDay(Number(e.target.value))} aria-label={pickLang(lang, { fr: "Jour", en: "Day", es: "Día", pt: "Dia", ru: "День", de: "Tag" })} />
+              <select className="aaa-underline-select" style={{ flex: 1 }} value={birthMonth} onChange={(e) => setBirthMonth(Number(e.target.value))} aria-label={pickLang(lang, { fr: "Mois", en: "Month", es: "Mes", pt: "Mês", ru: "Месяц", de: "Monat" })}>
                 {t.months.map((m, i) => <option key={m} value={i}>{m}</option>)}
               </select>
               <input
@@ -518,7 +528,7 @@ export function StartScreen({
                   if (Number.isFinite(val)) setBirthYear(val);
                 }}
                 onBlur={() => setBirthYear((y) => Math.max(minBirthYear, Math.min(maxBirthYear, y)))}
-                aria-label="Année"
+                aria-label={pickLang(lang, { fr: "Année", en: "Year", es: "Año", pt: "Ano", ru: "Год", de: "Jahr" })}
               />
             </div>
             <div className="muted" style={{ fontSize: 10.5, marginTop: 3 }}>
@@ -663,7 +673,9 @@ export function StartScreen({
                 return (
                   <div key={idx} className="reroll-row">
                     <div className="reroll-info">
-                      <span className="reroll-kind">{isFr ? `TRAIT ${idx + 1}` : `TRAIT ${idx + 1}`}</span>
+                      <span className="reroll-kind">
+                        {pickLang(lang, { fr: `TRAIT ${idx + 1}`, en: `TRAIT ${idx + 1}`, es: `RASGO ${idx + 1}`, pt: `TRAÇO ${idx + 1}`, ru: `ЧЕРТА ${idx + 1}`, de: `MERKMAL ${idx + 1}` })}
+                      </span>
                       <span className="reroll-name" title={trText.desc}>
                         <span style={{ width: 7, height: 7, borderRadius: "50%", background: RARITY_BORDER[tr.rarity], display: "inline-block" }} />
                         <strong>{trText.name}</strong>
@@ -769,7 +781,7 @@ export function StartScreen({
 
       {showDrops && <DropsModal lang={lang} onClose={() => setShowDrops(false)} />}
       {showInstallModal && (
-        <div className="modal-bg" onClick={() => setShowInstallModal(false)} role="dialog" aria-modal="true" aria-label="Install PWA">
+        <div className="modal-bg" onClick={() => setShowInstallModal(false)} role="dialog" aria-modal="true" aria-label={pickLang(lang, { fr: "Installer la PWA", en: "Install PWA", es: "Instalar PWA", pt: "Instalar PWA", ru: "Установить PWA", de: "PWA installieren" })}>
           <div className="card modal-box" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <h2 style={{ margin: 0 }}>📲 {pickLang(lang, { fr: "Installer CS2 Life Sim", en: "Install CS2 Life Sim", es: "Instalar CS2 Life Sim", pt: "Instalar CS2 Life Sim", ru: "Установить CS2 Life Sim", de: "CS2 Life Sim installieren" })}</h2>

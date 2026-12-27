@@ -23,6 +23,8 @@ import {
 import type { LangCode, PlayerState, ProPlayerDef, TeamDef } from "../../types/game";
 import { ProPortrait } from "../ProPortrait";
 import { TeamLogo } from "../TeamLogo";
+import { HltvDefunctMuseumCard } from "./hltv/HltvDefunctMuseumCard";
+import { HltvCalendarModal } from "./hltv/HltvCalendarModal";
 import { PickemCoin } from "../PickemCoin";
 import { buildCareerStatsCsv, buildCareerStatsJson, computeMapPoolWinrates } from "../../engine/realismMissionsExportEngine";
 import { computeAdvancedCareerMetrics } from "../../engine/coachRosterMgmtEngine";
@@ -284,7 +286,6 @@ const MAX_MONTHLY_SIMS = 6;
 const BET_STAKES = [50, 100, 250, 500] as const;
 
 export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, onOpenAwards }: HltvTabProps) {
-  const isFr = lang === "fr";
   const [selectedTeam, setSelectedTeam] = useState<TeamDef | null>(null);
   const [capCrunchOnly, setCapCrunchOnly] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState<DetailedPlayer | null>(null);
@@ -378,19 +379,14 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
   );
   const activeCalendarYear = calendarYear ?? state.year;
   const fullYearEvents = useMemo(() => getFullYearEvents(activeCalendarYear), [activeCalendarYear]);
-  const MONTH_SHORT = (
-    lang === "fr"
-      ? ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."]
-      : lang === "es"
-        ? ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
-        : lang === "pt"
-          ? ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
-          : lang === "ru"
-            ? ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"]
-            : lang === "de"
-              ? ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
-              : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-  ) as readonly string[];
+  const MONTH_SHORT = pickLang(lang, {
+    fr: ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."],
+    en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    es: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
+    pt: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+    ru: ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"],
+    de: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+  }) as readonly string[];
 
   const liveWorld = useMemo(
     () => ensureWorldState(state.worldState, state.year, state.month),
@@ -809,7 +805,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               {top20Data.playerRank ? `${pickLang(lang, { fr: "Ton rang", en: "Your rank", es: "Tu rango", pt: "Teu rank", ru: "Твой ранг", de: "Dein Rang" })}: #${top20Data.playerRank}` : pickLang(lang, { fr: "Hors Top 20", en: "Outside Top 20", es: "Fuera del Top 20", pt: "Fora do Top 20", ru: "Вне Топ-20", de: "Außerhalb Top 20" })}
             </span>
             <span className="tag" style={{ fontFamily: "var(--mono)" }} title={pickLang(lang, { fr: "Écart de Rating vs #1 mondial", en: "Rating gap vs world #1", es: "Diferencia de Rating vs #1", pt: "Diferença de Rating vs #1", ru: "Отрыв рейтинга от #1", de: "Rating-Abstand zu #1" })}>
-              {lang === "fr" ? "Δ vs #1 :" : "Δ vs #1:"} {top20Data.deltaToTop1 > 0 ? `+${top20Data.deltaToTop1.toFixed(2)}` : top20Data.deltaToTop1.toFixed(2)}
+              {pickLang(lang, { fr: "Δ vs #1 :", en: "Δ vs #1:", es: "Δ vs #1:", pt: "Δ vs #1:", ru: "Δ к #1:", de: "Δ zu #1:" })} {top20Data.deltaToTop1 > 0 ? `+${top20Data.deltaToTop1.toFixed(2)}` : top20Data.deltaToTop1.toFixed(2)}
             </span>
             <div style={{ display: "inline-flex", gap: 4 }}>
               {(state.year > startYear ? [state.year, state.year - 1] : [state.year]).map((yr) => (
@@ -1071,8 +1067,26 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 6, flexWrap: "wrap" }}>
               <div>
-                <h3 style={{ margin: 0 }}>{isFr ? "Matchs à venir & Paris" : "Upcoming Matches & Betting"}</h3>
-                <div className="muted" style={{ fontSize: 11 }}>{isFr ? `Cotes calculées depuis les points HLTV live • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} paris ce mois` : `Odds from live HLTV points • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} bets this month`}</div>
+                <h3 style={{ margin: 0 }}>
+                  {pickLang(lang, {
+                    fr: "Matchs à venir & Paris",
+                    en: "Upcoming Matches & Betting",
+                    es: "Próximos partidos y apuestas",
+                    pt: "Próximas partidas e apostas",
+                    ru: "Ближайшие матчи и ставки",
+                    de: "Nächste Matches & Wetten"
+                  })}
+                </h3>
+                <div className="muted" style={{ fontSize: 11 }}>
+                  {pickLang(lang, {
+                    fr: `Cotes calculées depuis les points HLTV live • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} paris ce mois`,
+                    en: `Odds from live HLTV points • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} bets this month`,
+                    es: `Cuotas según puntos HLTV en vivo • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} apuestas`,
+                    pt: `Odds por pontos HLTV ao vivo • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} apostas`,
+                    ru: `Кэфы по живым очкам HLTV • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} ставок`,
+                    de: `Quoten aus Live-HLTV-Punkten • ${hltvQuota.bets}/${MAX_MONTHLY_BETS} Wetten`
+                  })}
+                </div>
               </div>
               <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
                 {BET_STAKES.map((st) => (
@@ -1156,7 +1170,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" }}>
               <h3>{pickLang(lang, { fr: "Matchs Pro Simulés", en: "Simulated Pro Matches", es: "Partidos Pro Simulados", pt: "Partidas Pro Simuladas", ru: "Симулированные матчи", de: "Simulierte Pro-Matches" })}</h3>
               <button className="btn btn-sm" disabled={hltvQuota.sims >= MAX_MONTHLY_SIMS} onClick={handleSimulateMatch}>
-                🎲 {isFr ? "Simuler" : "Simulate"} ({hltvQuota.sims}/{MAX_MONTHLY_SIMS})
+                🎲 {pickLang(lang, { fr: "Simuler", en: "Simulate", es: "Simular", pt: "Simular", ru: "Симул.", de: "Simulieren" })} ({hltvQuota.sims}/{MAX_MONTHLY_SIMS})
               </button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 240, overflowY: "auto" }}>
@@ -1323,7 +1337,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           </div>
           {state.contract && (
             <span className={`tag ${playerMajorEntry.qualified ? "tag-gold" : ""}`}>
-              {lang === "fr" ? "TOI" : lang === "de" ? "DU" : lang === "ru" ? "ВЫ" : lang === "es" ? "TÚ" : lang === "pt" ? "VC" : "YOU"}: {playerMajorEntry.poolLabel}
+              {pickLang(lang, { fr: "TOI", en: "YOU", es: "TÚ", pt: "VC", ru: "ВЫ", de: "DU" })}: {playerMajorEntry.poolLabel}
             </span>
           )}
         </div>
@@ -1415,93 +1429,17 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       )}
 
       {/* Musée des Équipes Disparues / Rebrandées */}
-      {defunctOrgs.length > 0 && (
-        <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
-            <div>
-              <h3 style={{ margin: 0 }}>{isFr ? `🏛️ Musée des Équipes Disparues (${state.year})` : `🏛️ Defunct Orgs Museum (${state.year})`}</h3>
-              <div className="muted" style={{ fontSize: 12 }}>Organisations historiques fermées ou rebrandées avant {state.year}.</div>
-            </div>
-            <span className="tag">{defunctOrgs.length} archives</span>
-          </div>
-          <div className="grid-auto">
-            {defunctOrgs.map((org) => (
-              <div key={org.name} className="schedule-box" style={{ marginBottom: 0, display: "flex", gap: 10, alignItems: "flex-start" }}>
-                <TeamLogo teamName={org.name} size={34} year={org.activeTo} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                    <strong>{org.country} {org.name}</strong>
-                    <span className="tag">{org.activeFrom}–{org.activeTo}</span>
-                    {org.successor && <span className="tag tag-gold">→ {org.successor}</span>}
-                  </div>
-                  <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>{org.note}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <HltvDefunctMuseumCard year={state.year} defunctOrgs={defunctOrgs} lang={lang} />
 
       {/* Full Year Event Calendar Modal */}
       {showFullCalendar && (
-        <div
-          className="modal-bg"
-          onClick={() => { setShowFullCalendar(false); setCalendarYear(null); }}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`HLTV Calendar ${activeCalendarYear}`}
-        >
-          <div className="card modal-box" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <div>
-                <h2 style={{ margin: 0 }}>📅 {pickLang(lang, { fr: "Calendrier HLTV", en: "HLTV Calendar", es: "Calendario HLTV", pt: "Calendário HLTV", ru: "Календарь HLTV", de: "HLTV-Kalender" })} {activeCalendarYear}</h2>
-                <div className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Tournois adaptés à l'ère courante.", en: "Tournaments adapted to the selected era.", es: "Torneos adaptados a la era seleccionada.", pt: "Torneios adaptados à era selecionada.", ru: "Турниры выбранной эпохи.", de: "Turniere passend zur gewählten Ära." })}</div>
-              </div>
-              <button className="btn btn-sm" onClick={() => { setShowFullCalendar(false); setCalendarYear(null); }}>✕</button>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 420, overflowY: "auto" }}>
-              {fullYearEvents.map((ev) => {
-                const badge = ORGANIZER_BADGE[ev.organizer];
-                return (
-                  <div key={ev.id} className="row" style={{ padding: "8px 10px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <span
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: 4,
-                          background: badge.bg,
-                          color: badge.fg,
-                          fontFamily: "var(--mono)",
-                          fontSize: 9,
-                          fontWeight: 900,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          flexShrink: 0
-                        }}
-                      >
-                        {badge.short}
-                      </span>
-                      <div>
-                        <strong style={{ fontSize: 13 }}>{ev.name}</strong>
-                        <div className="muted" style={{ fontSize: 11 }}>
-                          {ev.day} {MONTH_SHORT[ev.month]} {activeCalendarYear} • {ev.durationDays} {lang === "fr" ? "j" : "d"}
-                        </div>
-                      </div>
-                    </div>
-                    <span className={`tag ${ev.category === "major" ? "tag-gold" : ev.category === "awards" ? "tag-ok" : ""}`}>
-                      {ev.category.toUpperCase()}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
-              <button className="btn btn-primary btn-sm" onClick={() => { setShowFullCalendar(false); setCalendarYear(null); }}>{pickLang(lang, { fr: "Fermer", en: "Close", es: "Cerrar", pt: "Fechar", ru: "Закрыть", de: "Schließen" })}</button>
-            </div>
-          </div>
-        </div>
+        <HltvCalendarModal
+          year={activeCalendarYear}
+          events={fullYearEvents}
+          monthShort={MONTH_SHORT}
+          lang={lang}
+          onClose={() => { setShowFullCalendar(false); setCalendarYear(null); }}
+        />
       )}
 
       {/* Team Detail Modal */}

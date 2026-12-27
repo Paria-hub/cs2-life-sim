@@ -88,7 +88,14 @@ function getStreamerChecklist(state: PlayerState, st: StreamerDef, lang: LangCod
   const sponsorsDone = CS_SPONSORS.every((s) => state.completedSponsors.includes(s.id));
   const tierOk =
     st.maxTier === null || (state.contract !== null && state.contract.tier <= st.maxTier);
-  const loc = lang === "fr" ? "fr-FR" : "en-US";
+  const loc = pickLang(lang, {
+    fr: "fr-FR",
+    en: "en-US",
+    es: "es-ES",
+    pt: "pt-BR",
+    ru: "ru-RU",
+    de: "de-DE"
+  });
   const repLbl = pickLang(lang, { fr: "Rép", en: "Rep", es: "Rep", pt: "Rep", ru: "Реп", de: "Rep" });
   const tierLbl = pickLang(lang, {
     fr: `Contrat Tier ≤ ${st.maxTier}`,
@@ -384,19 +391,19 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="schedule-box" style={{ marginBottom: 0 }}>
             <div className="muted">{pickLang(lang, { fr: "Fans totaux", en: "Total Fans", es: "Fans totales", pt: "Fãs totais", ru: "Всего фанатов", de: "Fans gesamt" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.fans.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")}
+              {state.fans.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--red)" }}>
             <div className="muted">{pickLang(lang, { fr: "Abonnés YT", en: "YT Subscribers", es: "Subs YT", pt: "Inscritos YT", ru: "Подписчики YT", de: "YT-Abos" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.ytSubs.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")}
+              {state.ytSubs.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))}
             </div>
           </div>
           <div className="schedule-box ev" style={{ marginBottom: 0 }}>
             <div className="muted">{pickLang(lang, { fr: "Subs Twitch", en: "Twitch Subs", es: "Subs Twitch", pt: "Subs Twitch", ru: "Подп. Twitch", de: "Twitch-Abos" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.twitchSubs.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")}
+              {state.twitchSubs.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--green)" }}>
@@ -530,10 +537,10 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     {repOk ? "✅" : "❌"} Rep {sp.minRep}+ ({state.stats.rep})
                   </span>
                   <span style={{ color: fansOk ? "#86efac" : "#fca5a5" }}>
-                    {fansOk ? "✅" : "❌"} {sp.minFans.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")} Fans ({state.fans.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")})
+                    {fansOk ? "✅" : "❌"} {sp.minFans.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))} Fans ({state.fans.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))})
                   </span>
                   <span className="muted">
-                    Bonus: +{formatMoney(sp.cash)} • +{sp.fansGain.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")} fans
+                    Bonus: +{formatMoney(sp.cash)} • +{sp.fansGain.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))} fans
                   </span>
                 </div>
                 <button
@@ -611,7 +618,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="muted" style={{ fontSize: 12 }}>
-                    {pickLang(lang, { fr: "Récompense :", en: "Reward:", es: "Recompensa:", pt: "Recompensa:", ru: "Награда:", de: "Belohnung:" })} +{formatMoney(st.cash)} • +{st.fansGain.toLocaleString(lang === "fr" ? "fr-FR" : "en-US")} fans
+                    {pickLang(lang, { fr: "Récompense :", en: "Reward:", es: "Recompensa:", pt: "Recompensa:", ru: "Награда:", de: "Belohnung:" })} +{formatMoney(st.cash)} • +{st.fansGain.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))} fans
                   </span>
                   <button
                     className={`btn ${unlocked ? "btn-primary" : ""} btn-sm`}

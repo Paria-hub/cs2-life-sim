@@ -621,9 +621,9 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                 <th style={{ padding: "8px 10px" }}>#</th>
                 <th style={{ padding: "8px 10px" }}>{pickLang(lang, { fr: "Équipe", en: "Team", es: "Equipo", pt: "Time", ru: "Команда", de: "Team" })}</th>
                 <th style={{ padding: "8px 10px" }}>{pickLang(lang, { fr: "Région", en: "Region", es: "Región", pt: "Região", ru: "Регион", de: "Region" })}</th>
-                <th style={{ padding: "8px 10px", textAlign: "center" }}>{lang === "fr" ? "V" : "W"}</th>
-                <th style={{ padding: "8px 10px", textAlign: "center" }}>{lang === "fr" ? "D" : "L"}</th>
-                <th style={{ padding: "8px 10px", textAlign: "center" }}>{lang === "fr" ? "Diff. R" : "RD"}</th>
+                <th style={{ padding: "8px 10px", textAlign: "center" }}>{pickLang(lang, { fr: "V", en: "W", es: "V", pt: "V", ru: "В", de: "S" })}</th>
+                <th style={{ padding: "8px 10px", textAlign: "center" }}>{pickLang(lang, { fr: "D", en: "L", es: "D", pt: "D", ru: "П", de: "N" })}</th>
+                <th style={{ padding: "8px 10px", textAlign: "center" }}>{pickLang(lang, { fr: "Diff. R", en: "RD", es: "Dif. R", pt: "Saldo R", ru: "Разн. Р", de: "RD" })}</th>
                 <th style={{ padding: "8px 10px", textAlign: "center" }}>Pts</th>
               </tr>
             </thead>

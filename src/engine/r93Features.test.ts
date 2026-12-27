@@ -70,7 +70,7 @@ describe("r93: Mercato Desk Extraction, Net Recap/CSV, Tactics Stats, Lucide & S
     expect(matchRoomRaw).toContain('from "lucide-react"');
     expect(hofTabRaw).toContain('from "lucide-react"');
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r93");
+    expect(PATCH_REVISION).toMatch(/^2026-12-27-r\d+$/);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     for (const l of ALL_LANGS) {
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);

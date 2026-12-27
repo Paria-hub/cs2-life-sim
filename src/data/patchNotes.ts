@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r93";
+export const PATCH_REVISION = "2026-12-27-r94";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Fin du balayage 6 langues (0 isFr / lang === \"fr\" dans tous les écrans), extraction modulaire HLTV, CI Node 24 & E2E Mercato/CSV : suppression des dernières bascules FR/EN dans HltvTab, YoutubeTab (formatage numérique natif des 6 locales), StartScreen et EseaTab ; extraction de HltvDefunctMuseumCard et HltvCalendarModal ; mise à jour des GitHub Actions vers checkout/setup-node v7, configure-pages v6 et upload/deploy-pages v5 (fin du warning Node 20 déprécié) ; et nouveau test E2E couvrant ContractsMercatoCard, filtres/solde net et export CSV réel.",
+        "Complete 6-Language UI Sweep (zero isFr / lang === \"fr\" across screens), HLTV Modular Split, Node 24 CI Actions & Mercato/CSV E2E: removed remaining FR/EN toggles in HltvTab, YoutubeTab (native locale number formatting for all 6 langs), StartScreen, and EseaTab; extracted HltvDefunctMuseumCard and HltvCalendarModal; upgraded GitHub Actions to checkout/setup-node v7, configure-pages v6, and upload/deploy-pages v5 (eliminating Node 20 deprecation warnings); and added a real Playwright E2E spec for ContractsMercatoCard, filtered net balance, and CSV download.",
+        "Limpieza completa de 6 idiomas (0 isFr / lang === \"fr\" en pantallas), división modular HLTV, CI Node 24 y E2E Mercato/CSV: eliminados los últimos atajos FR/EN en HltvTab, YoutubeTab (formato numérico nativo en 6 idiomas), StartScreen y EseaTab; extraídos HltvDefunctMuseumCard y HltvCalendarModal; actualizadas GitHub Actions a v7/v6/v5 (sin aviso Node 20) y nuevo E2E de ContractsMercatoCard, saldo neto y descarga CSV real.",
+        "Limpeza completa de 6 idiomas (0 isFr / lang === \"fr\" nas telas), divisão modular HLTV, CI Node 24 e E2E Mercato/CSV: removidos os últimos atalhos FR/EN em HltvTab, YoutubeTab (formatação numérica nativa nos 6 idiomas), StartScreen e EseaTab; extraídos HltvDefunctMuseumCard e HltvCalendarModal; GitHub Actions atualizadas para v7/v6/v5 (sem aviso Node 20) e novo E2E de ContractsMercatoCard, saldo líquido e download CSV real.",
+        "Полная зачистка 6 языков (0 isFr / lang === \"fr\" во всех экранах), модули HLTV, CI Node 24 и E2E Меркато/CSV: убраны оставшиеся FR/EN переключатели в HltvTab, YoutubeTab (нативные локали чисел для 6 языков), StartScreen и EseaTab; вынесены HltvDefunctMuseumCard и HltvCalendarModal; GitHub Actions обновлены до v7/v6/v5 (без предупреждения Node 20) и добавлен E2E тест ContractsMercatoCard, чистого баланса и загрузки CSV.",
+        "Vollständige 6-Sprachen-Bereinigung (0 isFr / lang === \"fr\" in allen Screens), HLTV-Module, Node-24-CI & Mercato/CSV-E2E: letzte FR/EN-Schalter in HltvTab, YoutubeTab (native Zahlenformate in 6 Sprachen), StartScreen und EseaTab entfernt; HltvDefunctMuseumCard und HltvCalendarModal ausgelagert; GitHub Actions auf v7/v6/v5 aktualisiert (ohne Node-20-Warnung) und neuer E2E-Test für ContractsMercatoCard, Nettosaldo und echten CSV-Download."
+      ),
       item(
         "new",
         "Bureau Mercato 6 langues, Solde net & CSV, Suivi Calls Tactiques, Icônes Lucide & Finition mobile : extraction de ContractsMercatoCard (-290 l. dans ContractsTab), solde net filtré + export CSV direct dans l'historique Mercato, compteur d'efficacité des calls tactiques CT/T en Match Room (✓ lus / ✕ contrés), icônes vectorielles Lucide (ISC, créditées dans CREDITS.md), règle anti-zoom 16px étendue aux tablettes (<= 768px), fin des derniers textes FR/binaires S4 dans App/MatchRoom/HoF et nouveau test Playwright E2E dédié.",
