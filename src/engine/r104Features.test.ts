@@ -82,7 +82,7 @@ describe("r104: Admin Panel 2.0 (Spins, Custom Skins, Stats, Career, AuthModal s
       equipSlot: "awpId"
     }, "en");
     expect(granted.ok).toBe(true);
-    expect(granted.skin!.value).toBe(250_000);
+    expect(granted.skin!.value).toBe(50_000);
     expect(granted.skin!.wear).toBe("FN");
     expect(granted.skin!.statTrak).toBe(true);
     expect(granted.next.equippedLoadout?.awpId).toBe(granted.skin!.id);

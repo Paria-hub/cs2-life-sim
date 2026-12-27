@@ -398,8 +398,8 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
       {/* Rédemption d'Image & Conférence de Presse */}
       {(() => {
-        const prElig = canRunImageRedemptionPr(state, "press_conf");
-        const chElig = canRunImageRedemptionPr(state, "charity_stream");
+        const prElig = canRunImageRedemptionPr(state, "press_conf", lang);
+        const chElig = canRunImageRedemptionPr(state, "charity_stream", lang);
         return (
           <div className="schedule-box" style={{ marginTop: 12, marginBottom: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
@@ -425,7 +425,7 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   disabled={!prElig.ok}
                   title={!prElig.ok ? prElig.reason : undefined}
                   onClick={() => {
-                    const res = runImageRedemptionPr(state, "press_conf");
+                    const res = runImageRedemptionPr(state, "press_conf", lang);
                     if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht verfügbar" })); return; }
                     const msg = pickLang(lang, {
                       fr: "🎤 Conférence de presse réussie (+3 Rép, -4% Suspicion, +200 Fans) !",
@@ -447,7 +447,7 @@ export function SocialFeedTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   disabled={!chElig.ok}
                   title={!chElig.ok ? chElig.reason : undefined}
                   onClick={() => {
-                    const res = runImageRedemptionPr(state, "charity_stream");
+                    const res = runImageRedemptionPr(state, "charity_stream", lang);
                     if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht verfügbar" })); return; }
                     const msg = pickLang(lang, {
                       fr: "💚 Stream Caritatif (+5 Rép, -8% Suspicion, +450 Fans) !",

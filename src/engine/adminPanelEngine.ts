@@ -138,7 +138,7 @@ export function adminGrantCustomSkin(
   const rawFloat = Number.isFinite(input.float) ? clamp(Number(input.float), 0, 0.9999) : WEAR_DEFAULT_FLOAT[safeWear];
   const float = Number(rawFloat.toFixed(4));
   const wear: SkinWear = Number.isFinite(input.float) ? getWearFromFloat(float) : safeWear;
-  const safeValue = Number.isFinite(input.value) ? clamp(Math.round(input.value * 100) / 100, 0.01, 250_000) : 10;
+  const safeValue = Number.isFinite(input.value) ? clamp(Math.round(input.value * 100) / 100, 0.05, 50_000) : 10;
   const skin = {
     id: makeAdminSkinId(),
     name,
@@ -198,7 +198,7 @@ export function adminRollFreeSpin(
   const wear = getWearFromFloat(float);
   const statTrak = rng() < 0.25;
   const mult = (wear === "FN" ? 1.35 : wear === "MW" ? 1.12 : wear === "FT" ? 1 : 0.85) * (statTrak ? 1.45 : 1);
-  const finalVal = clamp(Math.round(chosen.value * mult * 100) / 100, 0.5, 250_000);
+  const finalVal = clamp(Math.round(chosen.value * mult * 100) / 100, 0.5, 50_000);
   const res = adminGrantCustomSkin(
     state,
     {
@@ -353,11 +353,11 @@ export function adminApplyCareerPatch(
   }>
 ): PlayerState {
   const next: PlayerState = { ...state };
-  if (patch.majorsWon !== undefined && Number.isFinite(patch.majorsWon)) next.majorsWon = Math.max(0, Math.round(patch.majorsWon));
-  if (patch.mvps !== undefined && Number.isFinite(patch.mvps)) next.mvps = Math.max(0, Math.round(patch.mvps));
-  if (patch.sTierWins !== undefined && Number.isFinite(patch.sTierWins)) next.sTierWins = Math.max(0, Math.round(patch.sTierWins));
+  if (patch.majorsWon !== undefined && Number.isFinite(patch.majorsWon)) next.majorsWon = clamp(Math.round(patch.majorsWon), 0, 30);
+  if (patch.mvps !== undefined && Number.isFinite(patch.mvps)) next.mvps = clamp(Math.round(patch.mvps), 0, 100);
+  if (patch.sTierWins !== undefined && Number.isFinite(patch.sTierWins)) next.sTierWins = clamp(Math.round(patch.sTierWins), 0, 200);
   if (patch.age !== undefined && Number.isFinite(patch.age)) next.age = clamp(Math.round(patch.age), 14, 50);
-  if (patch.year !== undefined && Number.isFinite(patch.year)) next.year = clamp(Math.round(patch.year), 2012, 2100);
+  if (patch.year !== undefined && Number.isFinite(patch.year)) next.year = clamp(Math.round(patch.year), 2013, 2100);
   if (patch.month !== undefined && Number.isFinite(patch.month)) next.month = clamp(Math.round(patch.month), 0, 11);
   if (patch.captainRank !== undefined) next.captainRank = Boolean(patch.captainRank);
   if (patch.clearBench) {

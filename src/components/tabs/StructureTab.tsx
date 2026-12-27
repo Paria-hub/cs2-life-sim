@@ -1020,7 +1020,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => {
-                  const res = startLiveCoachBo3(state);
+                  const res = startLiveCoachBo3(state, lang);
                   if (!res.ok) { notify(res.reason ?? "Error"); return; }
                   onUpdate(res.next, pickLang(lang, {
                     fr: "🎧 Coaching Live BO3 démarré (-1 AP) !",
@@ -1039,7 +1039,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <button
                   className="btn btn-primary btn-sm"
                   onClick={() => {
-                    const res = stepLiveCoachBo3(state, false);
+                    const res = stepLiveCoachBo3(state, false, lang);
                     if (!res.ok) { notify(res.reason ?? "Error"); return; }
                     onUpdate(res.next, pickLang(lang, {
                       fr: `🎧 Map ${res.mapWon ? "gagnée" : "perdue"} (${res.next.liveCoachMatch?.scoreUs}-${res.next.liveCoachMatch?.scoreThem})`,
@@ -1057,7 +1057,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   className="btn btn-sm"
                   disabled={state.liveCoachMatch.timeoutsLeft <= 0}
                   onClick={() => {
-                    const res = stepLiveCoachBo3(state, true);
+                    const res = stepLiveCoachBo3(state, true, lang);
                     if (!res.ok) { notify(res.reason ?? "Error"); return; }
                     onUpdate(res.next, pickLang(lang, {
                       fr: `⏸ Timeout tactique + Map ${res.mapWon ? "gagnée" : "perdue"} !`,

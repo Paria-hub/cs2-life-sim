@@ -816,10 +816,10 @@ export function App() {
     const afterStreamDeal = tickExclusiveStreamDeal(afterOrgPayroll.next);
     const afterRealEstate = tickRealEstateMonthly(afterStreamDeal.next);
     const afterFatigue = applyMonthlyFatigueAndHealth(afterRealEstate.next);
-    const afterDrama = rollLockerDramaIfContract(afterFatigue.next);
+    const afterDrama = rollLockerDramaIfContract(afterFatigue.next, lang);
     const afterIncoming = rollIncomingTeamOffer(afterDrama);
     const afterMarket = tickSkinMarketMonthly(afterIncoming);
-    const afterLoan = tickAcademyLoanMonthly(afterMarket.next);
+    const afterLoan = tickAcademyLoanMonthly(afterMarket.next, lang);
     const afterKpi = evaluateCoachKpiMonthly(afterLoan.next);
     const afterInsider = resolveInsiderLeaksMonthly(afterKpi.next);
     const afterGearSponsor = tickGearSponsorMonthly(afterInsider.next);

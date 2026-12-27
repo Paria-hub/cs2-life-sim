@@ -118,47 +118,43 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <span>🥤 {pickLang(lang, { fr: "Boissons en stock :", en: "Drinks in stock:", es: "Bebidas en stock:", pt: "Bebidas em stock:", ru: "Напитки в запасе:", de: "Drinks auf Lager:" })} <strong>{state.drinks}</strong></span>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button className="btn btn-sm" disabled={state.drinks <= 0} onClick={drinkOne}>{pickLang(lang, { fr: "Boire", en: "Drink", es: "Beber", pt: "Beber", ru: "Выпить", de: "Trinken" })} (+20 ⚡)</button>
-          <button className="btn btn-sm" disabled={state.money < 4} onClick={() => buyDrink(1, 4)}>{pickLang(lang, { fr: "1 canette (4 $)", en: "1 can ($4)", es: "1 lata ($4)", pt: "1 lata ($4)", ru: "1 банка ($4)", de: "1 Dose ($4)" })}</button>
-          <button className="btn btn-primary btn-sm" disabled={state.money < 20} onClick={() => buyDrink(6, 20)}>{pickLang(lang, { fr: "Pack 6 (20 $)", en: "6-Pack ($20)", es: "Pack 6 ($20)", pt: "Pack 6 ($20)", ru: "Набор 6 ($20)", de: "6er-Pack ($20)" })}</button>
+          <button className="btn btn-sm" disabled={state.money < 4} onClick={() => buyDrink(1, 4)}>{pickLang(lang, { fr: `1 canette (${formatMoney(4, lang)})`, en: `1 can (${formatMoney(4, lang)})`, es: `1 lata (${formatMoney(4, lang)})`, pt: `1 lata (${formatMoney(4, lang)})`, ru: `1 банка (${formatMoney(4, lang)})`, de: `1 Dose (${formatMoney(4, lang)})` })}</button>
+          <button className="btn btn-primary btn-sm" disabled={state.money < 20} onClick={() => buyDrink(6, 20)}>{pickLang(lang, { fr: `Pack 6 (${formatMoney(20, lang)})`, en: `6-Pack (${formatMoney(20, lang)})`, es: `Pack 6 (${formatMoney(20, lang)})`, pt: `Pack 6 (${formatMoney(20, lang)})`, ru: `Набор 6 (${formatMoney(20, lang)})`, de: `6er-Pack (${formatMoney(20, lang)})` })}</button>
         </div>
       </div>
 
-      <div className="row" style={{ marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-        {(() => {
-          const getNetLabel = (tier?: typeof INTERNET_TIERS[number]) =>
-            !tier
-              ? "ADSL"
-              : tier.id === "fiber"
-                ? pickLang(lang, { fr: "Fibre Optique (10ms)", en: "Fiber Optic (10ms)", es: "Fibra Óptica (10ms)", pt: "Fibra Óptica (10ms)", ru: "Оптоволокно (10мс)", de: "Glasfaser (10ms)" })
-                : tier.id === "fiber10g"
-                  ? pickLang(lang, { fr: "Fibre 10Gbps (5ms)", en: "10Gbps Fiber (5ms)", es: "Fibra 10Gbps (5ms)", pt: "Fibra 10Gbps (5ms)", ru: "Оптоволокно 10Гбит (5мс)", de: "10Gbit-Glasfaser (5ms)" })
-                  : tier.name;
-          return <span>🌐 {pickLang(lang, { fr: "Connexion :", en: "Internet:", es: "Conexión:", pt: "Conexão:", ru: "Интернет:", de: "Internet:" })} <strong>{getNetLabel(INTERNET_TIERS[state.internetTier])}</strong></span>;
-        })()}
-        {nextNet ? (() => {
-          const netLabel = nextNet.id === "fiber"
-            ? pickLang(lang, { fr: "Fibre Optique (10ms)", en: "Fiber Optic (10ms)", es: "Fibra Óptica (10ms)", pt: "Fibra Óptica (10ms)", ru: "Оптоволокно (10мс)", de: "Glasfaser (10ms)" })
-            : nextNet.id === "fiber10g"
-              ? pickLang(lang, { fr: "Fibre 10Gbps (5ms)", en: "10Gbps Fiber (5ms)", es: "Fibra 10Gbps (5ms)", pt: "Fibra 10Gbps (5ms)", ru: "Оптоволокно 10Гбит (5мс)", de: "10Gbit-Glasfaser (5ms)" })
-              : nextNet.name;
-          return (
-            <button
-              className="btn btn-primary btn-sm"
-              disabled={state.money < nextNet.price}
-              onClick={() => onUpdate({ ...state, money: Math.round((state.money - nextNet.price) * 100) / 100, internetTier: state.internetTier + 1 }, `🌐 Upgrade ${netLabel}`)}
-            >
-              {pickLang(lang, {
-                fr: `Passer à ${netLabel} (${formatMoney(nextNet.price, lang)})`,
-                en: `Upgrade to ${netLabel} (${formatMoney(nextNet.price, lang)})`,
-                es: `Mejorar a ${netLabel} (${formatMoney(nextNet.price, lang)})`,
-                pt: `Atualizar para ${netLabel} (${formatMoney(nextNet.price, lang)})`,
-                ru: `Перейти на ${netLabel} (${formatMoney(nextNet.price, lang)})`,
-                de: `Auf ${netLabel} (${formatMoney(nextNet.price, lang)})`
-              })}
-            </button>
-          );
-        })() : <span className="tag tag-ok">MAX</span>}
-      </div>
+      {(() => {
+        const getNetLabel = (tier?: typeof INTERNET_TIERS[number]) =>
+          !tier
+            ? "ADSL"
+            : tier.id === "fiber"
+              ? pickLang(lang, { fr: "Fibre Optique (10ms)", en: "Fiber Optic (10ms)", es: "Fibra Óptica (10ms)", pt: "Fibra Óptica (10ms)", ru: "Оптоволокно (10мс)", de: "Glasfaser (10ms)" })
+              : tier.id === "fiber10g"
+                ? pickLang(lang, { fr: "Fibre 10Gbps (5ms)", en: "10Gbps Fiber (5ms)", es: "Fibra 10Gbps (5ms)", pt: "Fibra 10Gbps (5ms)", ru: "Оптоволокно 10Гбит (5мс)", de: "10Gbit-Glasfaser (5ms)" })
+                : tier.name;
+        const netLabel = nextNet ? getNetLabel(nextNet) : "";
+        return (
+          <div className="row" style={{ marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
+            <span>🌐 {pickLang(lang, { fr: "Connexion :", en: "Internet:", es: "Conexión:", pt: "Conexão:", ru: "Интернет:", de: "Internet:" })} <strong>{getNetLabel(INTERNET_TIERS[state.internetTier])}</strong></span>
+            {nextNet ? (
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={state.money < nextNet.price}
+                onClick={() => onUpdate({ ...state, money: Math.round((state.money - nextNet.price) * 100) / 100, internetTier: state.internetTier + 1 }, `🌐 Upgrade ${netLabel}`)}
+              >
+                {pickLang(lang, {
+                  fr: `Passer à ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                  en: `Upgrade to ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                  es: `Mejorar a ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                  pt: `Atualizar para ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                  ru: `Перейти на ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                  de: `Auf ${netLabel} (${formatMoney(nextNet.price, lang)})`
+                })}
+              </button>
+            ) : <span className="tag tag-ok">MAX</span>}
+          </div>
+        );
+      })()}
 
       {/* Unified Main Hardware Progression (PC_SLOTS) */}
       <h3 style={{ margin: "12px 0 8px" }}>
@@ -280,7 +276,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   style={{ whiteSpace: "normal", maxWidth: "100%" }}
                   disabled={owned || state.money < g.cost}
                   onClick={() => {
-                    const res = buyProGear(state, g.id);
+                    const res = buyProGear(state, g.id, lang);
                     if (!res.ok) {
                       notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht verfügbar" }));
                       return;

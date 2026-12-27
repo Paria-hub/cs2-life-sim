@@ -1,5 +1,6 @@
 import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
 import { ESEA_OFFICIAL_RANKS } from "../data/gameData";
+import { pickLang } from "../i18n/uiText";
 import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
 import { computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "./integrityEngine";
 import { computeNextTeamCash, getBuyTypeWinBonus, type BuyType } from "./matchEconAndHardeningEngine";
@@ -410,7 +411,8 @@ export function detectRoundHighlight(
   player: PlayerState,
   buyType: BuyType,
   wonRound: boolean,
-  rng: () => number
+  rng: () => number,
+  lang: LangCode = "fr"
 ): RoundHighlight | undefined {
   if (!wonRound) return undefined;
   const utilityScore = clamp(
@@ -433,19 +435,76 @@ export function detectRoundHighlight(
   if ((buyType === "eco" || buyType === "force") && roll < 0.42) {
     return {
       kind: "Eco Win",
-      label: buyType === "eco" ? "💸 Eco Win héroïque (Deagle/P250)" : "💸 Force-Buy Win décisif"
+      label:
+        buyType === "eco"
+          ? pickLang(lang, {
+              fr: "💸 Eco Win héroïque (Deagle/P250)",
+              en: "💸 Heroic Eco Win (Deagle/P250)",
+              es: "💸 Eco Win heroica (Deagle/P250)",
+              pt: "💸 Eco Win heroica (Deagle/P250)",
+              ru: "💸 Героический эко-раунд (Deagle/P250)",
+              de: "💸 Heroischer Eco-Win (Deagle/P250)"
+            })
+          : pickLang(lang, {
+              fr: "💸 Force-Buy Win décisif",
+              en: "💸 Crucial Force-Buy Win",
+              es: "💸 Force-Buy Win decisivo",
+              pt: "💸 Force-Buy Win decisivo",
+              ru: "💸 Решающий форс-бай раунд",
+              de: "💸 Entscheidender Force-Buy-Win"
+            })
     };
   }
   if (roll < 0.28) {
-    return { kind: "Clutch 1v3", label: "⚡ Clutch 1v3 sous haute pression" };
+    return {
+      kind: "Clutch 1v3",
+      label: pickLang(lang, {
+        fr: "⚡ Clutch 1v3 sous haute pression",
+        en: "⚡ High-pressure 1v3 clutch",
+        es: "⚡ Clutch 1v3 bajo presión",
+        pt: "⚡ Clutch 1v3 sob pressão",
+        ru: "⚡ Клатч 1v3 под давлением",
+        de: "⚡ 1v3-Clutch unter Druck"
+      })
+    };
   }
   if (roll < 0.5) {
-    return { kind: "Clutch 1v4", label: "🔥 Clutch 1v4 monumental" };
+    return {
+      kind: "Clutch 1v4",
+      label: pickLang(lang, {
+        fr: "🔥 Clutch 1v4 monumental",
+        en: "🔥 Monumental 1v4 clutch",
+        es: "🔥 Clutch 1v4 monumental",
+        pt: "🔥 Clutch 1v4 monumental",
+        ru: "🔥 Монументальный клатч 1v4",
+        de: "🔥 Monumentaler 1v4-Clutch"
+      })
+    };
   }
   if (roll < 0.78) {
-    return { kind: "Ace", label: "💥 ACE (5K) dévastateur !" };
+    return {
+      kind: "Ace",
+      label: pickLang(lang, {
+        fr: "💥 ACE (5K) dévastateur !",
+        en: "💥 Devastating ACE (5K)!",
+        es: "💥 ¡ACE (5K) devastador!",
+        pt: "💥 ACE (5K) devastador!",
+        ru: "💥 Сокрушительный ЭЙС (5K)!",
+        de: "💥 Vernichtendes ACE (5K)!"
+      })
+    };
   }
-  return { kind: "Ninja Defuse", label: "🥷 Ninja Defuse dans la smoke !" };
+  return {
+    kind: "Ninja Defuse",
+    label: pickLang(lang, {
+      fr: "🥷 Ninja Defuse dans la smoke !",
+      en: "🥷 Ninja Defuse in the smoke!",
+      es: "🥷 ¡Ninja Defuse en el humo!",
+      pt: "🥷 Ninja Defuse na smoke!",
+      ru: "🥷 Ниндзя-дефьюз в смоке!",
+      de: "🥷 Ninja-Defuse im Smoke!"
+    })
+  };
 }
 
 export function finalizeHeadlessMatch(
@@ -521,6 +580,7 @@ export function resolveHeadlessMatchRound(
     cheatActive: boolean;
     context: CheatMatchContext;
     timeoutBonus: number;
+    lang?: LangCode;
   },
   rng: () => number
 ): {
@@ -539,10 +599,25 @@ export function resolveHeadlessMatchRound(
     ? computeCheatRoundImpact(player.bmOwned.length, opts.context, player.suspicion, player.hackusations ?? 0)
     : undefined;
   if (cheatImpact?.instantBan && cheatImpact.banType) {
+    const lang = opts.lang ?? "fr";
     const summary =
       cheatImpact.banType === "ADMIN LAN BAN"
-        ? `Contrôle admin LAN en plein match sur ${m.pickedMap} — matériel suspect détecté. Disqualification & ban définitif.`
-        : `Déconnexion serveur anti-cheat en plein match sur ${m.pickedMap} — comportement illégal détecté.`;
+        ? pickLang(lang, {
+            fr: `Contrôle admin LAN en plein match sur ${m.pickedMap} — matériel suspect détecté. Disqualification & ban définitif.`,
+            en: `LAN admin check mid-match on ${m.pickedMap} — suspicious hardware detected. Disqualification & permanent ban.`,
+            es: `Control admin LAN en ${m.pickedMap} — hardware sospechoso detectado. Descalificación y baneo permanente.`,
+            pt: `Checagem admin LAN em ${m.pickedMap} — hardware suspeito detectado. Desclassificação e ban permanente.`,
+            ru: `Проверка админов LAN на ${m.pickedMap} — найдено подозрительное ПО/железо. Дисквалификация и пермабан.`,
+            de: `LAN-Admin-Kontrolle auf ${m.pickedMap} — verdächtige Hardware erkannt. Disqualifikation & permanenter Bann.`
+          })
+        : pickLang(lang, {
+            fr: `Déconnexion serveur anti-cheat en plein match sur ${m.pickedMap} — comportement illégal détecté.`,
+            en: `Anti-cheat server kick mid-match on ${m.pickedMap} — unauthorized behavior detected.`,
+            es: `Desconexión anti-cheat en ${m.pickedMap} — comportamiento ilegal detectado.`,
+            pt: `Desconexão anti-cheat em ${m.pickedMap} — comportamento ilegal detectado.`,
+            ru: `Отключение античита на ${m.pickedMap} — обнаружено запрещённое поведение.`,
+            de: `Anti-Cheat-Kick auf ${m.pickedMap} — unerlaubtes Verhalten erkannt.`
+          });
     return { next: m, wonRound: false, pct: 0, cheatImpact, banTriggered: { banType: cheatImpact.banType, summary } };
   }
 
@@ -587,7 +662,7 @@ export function resolveHeadlessMatchRound(
   );
 
   const wonRound = rng() * 100 < pct;
-  const highlight = detectRoundHighlight(player, opts.buyType, wonRound, rng);
+  const highlight = detectRoundHighlight(player, opts.buyType, wonRound, rng, opts.lang ?? "fr");
   const nextStreak = wonRound ? 0 : Math.min(4, m.lossStreak + 1);
   const teamCash = computeNextTeamCash(m.teamCash, opts.buyType, wonRound, nextStreak);
   const otStart = m.eraRules.otStart;

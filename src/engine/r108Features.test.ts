@@ -33,10 +33,12 @@ describe("r108: 2D tactical <canvas> replay & Private Coaches / INTERNET_TIERS 6
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r108");
+    expect(matchRoomRaw).toContain('data-replay-box="true"');
+    const revMatch = /^2026-12-\d{2}-r(\d+)$/.exec(PATCH_REVISION);
+    expect(Number(revMatch?.[1] ?? 0)).toBeGreaterThanOrEqual(108);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r108");
+      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r(10[89]|1[1-9]\d)/);
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });

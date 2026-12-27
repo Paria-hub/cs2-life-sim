@@ -22,7 +22,7 @@ import { getRegionLabel, inferRegionFromOrigin, playRegionalEvent, REGIONAL_EVEN
 import { playAllStarShowmatch } from "../../engine/mentorsAndCraftEngine";
 import { adjustSeasonFatigue, skipMinorEventForRecovery } from "../../engine/grandSlamAndCareerProEngine";
 import { getMajorCoinProgress, getMajorCoinTierLabel, mintPlayerAutograph, triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
-import { computeDynastyTracker } from "../../engine/em26InsightsEngine";
+import { computeDynastyTracker, computeVrsMomentum } from "../../engine/em26InsightsEngine";
 import { playCsfx } from "../../engine/sound";
 import type { PlayerState } from "../../types/game";
 
@@ -54,6 +54,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const slamCount = (state.grandSlamProgress ?? []).filter((g) => g.won && g.teamName === currentTeam).length;
   const coinProgress = getMajorCoinProgress(state, lang);
   const dynasty = computeDynastyTracker(state, lang);
+  const vrsMomentum = computeVrsMomentum(state, lang);
 
   const visibleOnline = ONLINE_CUPS.filter((c) => (levelFilter === "ALL" || c.level === levelFilter) && (!c.minYear || state.year >= c.minYear));
   const visibleLans = localLans.filter((l) => levelFilter === "ALL" || l.level === levelFilter);
@@ -649,9 +650,18 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 11.5, marginBottom: 4 }}>
               <strong>👑 {dynasty.badge}</strong>
-              <span className={`tag ${dynasty.majorsWon >= dynasty.target ? "tag-gold" : ""}`} style={{ fontSize: 10 }}>
-                {dynasty.majorsWon}/{dynasty.target} Majors
-              </span>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <span
+                  className={`tag ${vrsMomentum.comeback ? "tag-gold" : vrsMomentum.status === "active" ? "tag-ok" : "tag-warn"}`}
+                  style={{ fontSize: 10 }}
+                  title={vrsMomentum.hint}
+                >
+                  {vrsMomentum.comeback ? "📈" : vrsMomentum.status === "active" ? "🟢" : vrsMomentum.status === "cooling" ? "🟡" : "⚠️"} {vrsMomentum.badge}
+                </span>
+                <span className={`tag ${dynasty.majorsWon >= dynasty.target ? "tag-gold" : ""}`} style={{ fontSize: 10 }}>
+                  {dynasty.majorsWon}/{dynasty.target} Majors
+                </span>
+              </div>
             </div>
             <div className="stat-bar" style={{ height: 6, marginTop: 0, marginBottom: 4 }}>
               <div className="stat-fill" style={{ width: `${dynasty.pct}%`, background: "var(--gold)" }} />

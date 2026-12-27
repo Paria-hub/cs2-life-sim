@@ -1517,7 +1517,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   className="btn btn-sm"
                   disabled={!deskOk}
                   onClick={() => {
-                    const res = joinCasterDesk(state, "Analyst");
+                    const res = joinCasterDesk(state, "Analyst", lang);
                     if (!res.ok) { notify(res.reason ?? "Error"); return; }
                     onUpdate(res.next, pickLang(lang, { fr: "🎙️ Tu as rejoint le Desk HLTV en tant qu'Analyste !", en: "🎙️ Joined HLTV Desk as Analyst!", es: "🎙️ ¡Te uniste a HLTV Desk como Analista!", pt: "🎙️ Entrou na HLTV Desk como Analista!", ru: "🎙️ Ты стал аналитиком HLTV!", de: "🎙️ Als Analyst dem HLTV-Desk beigetreten!" }));
                   }}
@@ -1528,7 +1528,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                   className={`btn btn-sm ${deskOk ? "btn-primary" : ""}`}
                   disabled={!deskOk}
                   onClick={() => {
-                    const res = joinCasterDesk(state, "Caster");
+                    const res = joinCasterDesk(state, "Caster", lang);
                     if (!res.ok) { notify(res.reason ?? "Error"); return; }
                     onUpdate(res.next, pickLang(lang, { fr: "🎙️ Tu as rejoint le Desk HLTV en tant que Caster !", en: "🎙️ Joined HLTV Desk as Caster!", es: "🎙️ ¡Te uniste a HLTV Desk como Caster!", pt: "🎙️ Entrou na HLTV Desk como Caster!", ru: "🎙️ Ты стал кастером HLTV!", de: "🎙️ Als Caster dem HLTV-Desk beigetreten!" }));
                   }}
@@ -1541,7 +1541,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
             <button
               className="btn btn-primary btn-sm"
               onClick={() => {
-                const res = broadcastDeskMatch(state);
+                const res = broadcastDeskMatch(state, lang);
                 if (!res.ok) { notify(res.reason ?? "Error"); return; }
                 onUpdate(res.next, `🎙️ Broadcast ${state.casterDesk?.role} (+${formatMoney(res.cash, lang)})`);
                 notify(`+${formatMoney(res.cash, lang)} (${state.casterDesk?.role})`);

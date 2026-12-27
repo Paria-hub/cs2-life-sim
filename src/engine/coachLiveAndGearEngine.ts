@@ -1,17 +1,57 @@
 import { getActiveMapPoolForDate } from "../data/mapPoolsByEra";
+import type { LangCode } from "../i18n";
+import { pickLang } from "../i18n/uiText";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { clamp, formatMoney } from "./utils";
 import type { PlayerState } from "../types/game";
 
 // ── Lot M: Mode Coach Live BO3 ───────────────────────────────────────────────
-export function startLiveCoachBo3(state: PlayerState): { ok: boolean; next: PlayerState; reason?: string } {
+export function startLiveCoachBo3(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { ok: boolean; next: PlayerState; reason?: string } {
   if (!state.isCoach && !state.ownTeam?.org) {
-    return { ok: false, next: state, reason: "Rôle Coach (HoF) ou Structure requise." };
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Rôle Coach (HoF) ou Structure requise.",
+        en: "Coach role (HoF) or Org required.",
+        es: "Rol Coach (HoF) o Club requerido.",
+        pt: "Cargo Coach (HoF) ou Org necessário.",
+        ru: "Требуется роль тренера (HoF) или клуба.",
+        de: "Coach-Rolle (HoF) oder Org nötig."
+      })
+    };
   }
   if (state.liveCoachMatch && !state.liveCoachMatch.finished) {
-    return { ok: false, next: state, reason: "Match Coach BO3 déjà en cours." };
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Match Coach BO3 déjà en cours.",
+        en: "Coach BO3 match already running.",
+        es: "Partido Coach BO3 ya en curso.",
+        pt: "Partida Coach BO3 já em andamento.",
+        ru: "Матч тренера BO3 уже идёт.",
+        de: "Coach-BO3 läuft bereits."
+      })
+    };
   }
-  if (state.ap < 1) return { ok: false, next: state, reason: "1 AP requis." };
+  if (state.ap < 1) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "1 AP requis.",
+        en: "1 AP required.",
+        es: "Se requiere 1 AP.",
+        pt: "1 AP necessário.",
+        ru: "Требуется 1 AP.",
+        de: "1 AP erforderlich."
+      })
+    };
+  }
 
   const pool = getActiveMapPoolForDate(state.year, state.month);
   const maps = [pool[0] ?? "Mirage", pool[1] ?? "Inferno", pool[2] ?? "Nuke"];
@@ -36,11 +76,38 @@ export function startLiveCoachBo3(state: PlayerState): { ok: boolean; next: Play
 
 export function stepLiveCoachBo3(
   state: PlayerState,
-  useTimeout: boolean
+  useTimeout: boolean,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; mapWon?: boolean; reason?: string } {
   const m = state.liveCoachMatch;
-  if (!m || m.finished) return { ok: false, next: state, reason: "Aucun match Coach actif." };
-  if (useTimeout && m.timeoutsLeft <= 0) return { ok: false, next: state, reason: "Plus de timeouts." };
+  if (!m || m.finished) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Aucun match Coach actif.",
+        en: "No active Coach match.",
+        es: "Ningún partido Coach activo.",
+        pt: "Nenhuma partida Coach ativa.",
+        ru: "Нет активного матча тренера.",
+        de: "Kein aktives Coach-Match."
+      })
+    };
+  }
+  if (useTimeout && m.timeoutsLeft <= 0) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Plus de timeouts.",
+        en: "No timeouts left.",
+        es: "Sin pausas restantes.",
+        pt: "Sem pausas restantes.",
+        ru: "Тайм-ауты закончились.",
+        de: "Keine Auszeiten mehr."
+      })
+    };
+  }
 
   const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + m.mapIndex);
   const timeoutBoost = useTimeout ? 0.14 : 0;
@@ -94,12 +161,56 @@ export const PRO_GEAR_ITEMS: readonly ProGearDef[] = [
   { id: "mon_540hz", name: "Kit Overdrive & Dock LAN Pro (540Hz)", cost: 950, aimBonus: 4, hzUpgrade: 540 }
 ];
 
-export function buyProGear(state: PlayerState, gearId: string): { ok: boolean; next: PlayerState; reason?: string } {
+export function buyProGear(
+  state: PlayerState,
+  gearId: string,
+  lang: LangCode = "fr"
+): { ok: boolean; next: PlayerState; reason?: string } {
   const def = PRO_GEAR_ITEMS.find((g) => g.id === gearId);
-  if (!def) return { ok: false, next: state, reason: "Équipement inconnu." };
+  if (!def) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Équipement inconnu.",
+        en: "Unknown gear.",
+        es: "Equipo desconocido.",
+        pt: "Equipamento desconhecido.",
+        ru: "Неизвестное снаряжение.",
+        de: "Unbekannte Ausrüstung."
+      })
+    };
+  }
   const cfg = state.proConfig ?? { dpi: 400, sens: 2.0, res: "4:3 Stretched" as const, hz: 60 as const, gearOwned: [] };
-  if (cfg.gearOwned.includes(gearId)) return { ok: false, next: state, reason: "Déjà possédé." };
-  if (state.money < def.cost) return { ok: false, next: state, reason: `Requiert ${formatMoney(def.cost)}.` };
+  if (cfg.gearOwned.includes(gearId)) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Déjà possédé.",
+        en: "Already owned.",
+        es: "Ya lo tienes.",
+        pt: "Já possuído.",
+        ru: "Уже куплено.",
+        de: "Bereits im Besitz."
+      })
+    };
+  }
+  if (state.money < def.cost) {
+    const costStr = formatMoney(def.cost, lang);
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `Requiert ${costStr}.`,
+        en: `Requires ${costStr}.`,
+        es: `Requiere ${costStr}.`,
+        pt: `Requer ${costStr}.`,
+        ru: `Требуется ${costStr}.`,
+        de: `Erfordert ${costStr}.`
+      })
+    };
+  }
 
   const nextHz = def.hzUpgrade && def.hzUpgrade > cfg.hz ? def.hzUpgrade : cfg.hz;
   return {
@@ -130,31 +241,110 @@ export function updateProSettings(
 }
 
 // ── Lot O: Scénarios de Vestiaire (Internal Drama) ───────────────────────────
-const LOCKER_DRAMAS = [
-  {
-    id: "ego_clash",
-    title: "Conflit d'ego dans le vestiaire",
-    desc: "Deux coéquipiers se disputent les spots stars sur Mirage et menacent de tilt.",
-    choices: [
-      { label: "Médiation ferme (IGL)", chemDelta: 8, trustDelta: 4, repDelta: 1 },
-      { label: "Laisser faire en prac", chemDelta: -6, trustDelta: -2, repDelta: 0 }
-    ]
-  },
-  {
-    id: "role_swap",
-    title: "Demande de changement de rôle",
-    desc: "Ton entry fragger veut passer lurker pour booster ses stats HLTV.",
-    choices: [
-      { label: "Tester le swap en scrim", chemDelta: 5, trustDelta: 3, repDelta: 1 },
-      { label: "Refuser pour l'équilibre", chemDelta: -3, trustDelta: 2, repDelta: 0 }
-    ]
-  }
-];
+function getLockerDramas(lang: LangCode = "fr") {
+  return [
+    {
+      id: "ego_clash",
+      title: pickLang(lang, {
+        fr: "Conflit d'ego dans le vestiaire",
+        en: "Locker room ego clash",
+        es: "Choque de egos en el vestuario",
+        pt: "Choque de egos no vestiário",
+        ru: "Конфликт эго в раздевалке",
+        de: "Ego-Konflikt in der Kabine"
+      }),
+      desc: pickLang(lang, {
+        fr: "Deux coéquipiers se disputent les spots stars sur Mirage et menacent de tilt.",
+        en: "Two teammates argue over star spots on Mirage and threaten to tilt.",
+        es: "Dos compañeros discuten por los puestos estrella en Mirage.",
+        pt: "Dois colegas discutem pelas posições estrela na Mirage.",
+        ru: "Два тиммейта спорят за ключевые позиции на Mirage.",
+        de: "Zwei Mitspieler streiten um Star-Spots auf Mirage."
+      }),
+      choices: [
+        {
+          label: pickLang(lang, {
+            fr: "Médiation ferme (IGL)",
+            en: "Firm mediation (IGL)",
+            es: "Mediación firme (IGL)",
+            pt: "Mediação firme (IGL)",
+            ru: "Жёсткое посредничество (IGL)",
+            de: "Klare Vermittlung (IGL)"
+          }),
+          chemDelta: 8,
+          trustDelta: 4,
+          repDelta: 1
+        },
+        {
+          label: pickLang(lang, {
+            fr: "Laisser faire en prac",
+            en: "Let them sort it in prac",
+            es: "Dejar que lo arreglen en prac",
+            pt: "Deixar resolverem no treino",
+            ru: "Решить на праке",
+            de: "Im Prac klären lassen"
+          }),
+          chemDelta: -6,
+          trustDelta: -2,
+          repDelta: 0
+        }
+      ]
+    },
+    {
+      id: "role_swap",
+      title: pickLang(lang, {
+        fr: "Demande de changement de rôle",
+        en: "Role swap request",
+        es: "Petición de cambio de rol",
+        pt: "Pedido de troca de função",
+        ru: "Запрос на смену роли",
+        de: "Wunsch nach Rollenwechsel"
+      }),
+      desc: pickLang(lang, {
+        fr: "Ton entry fragger veut passer lurker pour booster ses stats HLTV.",
+        en: "Your entry fragger wants to switch to lurker to boost HLTV stats.",
+        es: "Tu entry fragger quiere pasar a lurker para subir sus stats.",
+        pt: "Seu entry quer virar lurker para subir as stats HLTV.",
+        ru: "Ваш энтри хочет стать люркером ради статы HLTV.",
+        de: "Dein Entry will auf Lurker wechseln für bessere Stats."
+      }),
+      choices: [
+        {
+          label: pickLang(lang, {
+            fr: "Tester le swap en scrim",
+            en: "Test swap in scrim",
+            es: "Probar cambio en scrim",
+            pt: "Testar troca em scrim",
+            ru: "Протестировать в скриме",
+            de: "Wechsel im Scrim testen"
+          }),
+          chemDelta: 5,
+          trustDelta: 3,
+          repDelta: 1
+        },
+        {
+          label: pickLang(lang, {
+            fr: "Refuser pour l'équilibre",
+            en: "Decline for team balance",
+            es: "Rechazar por equilibrio",
+            pt: "Recusar pelo equilíbrio",
+            ru: "Отказать ради баланса",
+            de: "Für Balance ablehnen"
+          }),
+          chemDelta: -3,
+          trustDelta: 2,
+          repDelta: 0
+        }
+      ]
+    }
+  ];
+}
 
-export function rollLockerDramaIfContract(state: PlayerState): PlayerState {
+export function rollLockerDramaIfContract(state: PlayerState, lang: LangCode = "fr"): PlayerState {
   const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 13 + state.year + state.matchesPlayed);
   if (!state.contract || state.pendingLockerDrama || rng() > 0.22) return state;
-  const picked = LOCKER_DRAMAS[randIntWithRng(rng, 0, LOCKER_DRAMAS.length - 1)]!;
+  const dramas = getLockerDramas(lang);
+  const picked = dramas[randIntWithRng(rng, 0, dramas.length - 1)]!;
   return { ...state, pendingLockerDrama: picked };
 }
 

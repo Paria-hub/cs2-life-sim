@@ -236,6 +236,40 @@ export function computeDynastyTracker(state: PlayerState, lang: LangCode = "fr")
   return { majorsWon: majors, target, pct, tier, badge, hint };
 }
 
+export interface VrsMomentumStatus {
+  status: "active" | "cooling" | "decaying";
+  comeback: boolean;
+  badge: string;
+  hint: string;
+}
+
+export function computeVrsMomentum(state: PlayerState, lang: LangCode = "fr"): VrsMomentumStatus {
+  const recent = Array.isArray(state.recentMatches) ? state.recentMatches : [];
+  const totalPlayed = Math.max(0, Math.round(safeNum(state.matchesPlayed, 0)));
+  const recentCount = recent.length;
+  const recentWins = recent.slice(0, 5).filter((m) => m && m.won).length;
+  const status: VrsMomentumStatus["status"] =
+    recentCount >= 3 || (totalPlayed > 0 && state.contract && !state.contract.benched)
+      ? "active"
+      : totalPlayed > 0
+        ? "cooling"
+        : "decaying";
+  const comeback = status === "active" && recentCount >= 4 && recentWins >= 3 && safeNum(state.badStreak, 0) === 0;
+  const badge = comeback
+    ? pickLang(lang, { fr: "VRS • Comeback", en: "VRS • Comeback", es: "VRS • Remontada", pt: "VRS • Retomada", ru: "VRS • Камбэк", de: "VRS • Comeback" })
+    : status === "active"
+      ? pickLang(lang, { fr: "VRS • Actif", en: "VRS • Active", es: "VRS • Activo", pt: "VRS • Ativo", ru: "VRS • Активен", de: "VRS • Aktiv" })
+      : status === "cooling"
+        ? pickLang(lang, { fr: "VRS • Refroidi", en: "VRS • Cooling", es: "VRS • Enfriándose", pt: "VRS • Esfriando", ru: "VRS • Спад", de: "VRS • Abkühlend" })
+        : pickLang(lang, { fr: "VRS • Inactif", en: "VRS • Inactive", es: "VRS • Inactivo", pt: "VRS • Inativo", ru: "VRS • Неактивен", de: "VRS • Inaktiv" });
+  const hint = comeback
+    ? pickLang(lang, { fr: "Série positive : momentum VRS relancé.", en: "Winning streak: VRS momentum restored.", es: "Racha positiva: impulso VRS recuperado.", pt: "Sequência positiva: embalo VRS retomado.", ru: "Серия побед: VRS-импульс восстановлен.", de: "Siegesserie: VRS-Momentum zurück." })
+    : status === "active"
+      ? pickLang(lang, { fr: "Activité régulière : classement VRS stable.", en: "Regular matches: VRS ranking protected.", es: "Actividad regular: ranking VRS protegido.", pt: "Atividade regular: ranking VRS protegido.", ru: "Регулярные матчи: VRS защищён.", de: "Regelmäßige Matches: VRS geschützt." })
+      : pickLang(lang, { fr: "Joue un match officiel pour éviter la baisse VRS.", en: "Play an official match to avoid VRS decay.", es: "Juega un partido oficial para evitar baja VRS.", pt: "Jogue uma partida oficial para evitar queda VRS.", ru: "Сыграй официальный матч, чтобы избежать падения VRS.", de: "Spiele ein offizielles Match gegen VRS-Verlust." });
+  return { status, comeback, badge, hint };
+}
+
 export function computeBudgetPreview(
   balance: number,
   cost: number,

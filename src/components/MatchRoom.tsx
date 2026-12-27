@@ -454,7 +454,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     const res = resolveHeadlessMatchRound(
       hm,
       state,
-      { bonus: bonus + wepBonus + utilBonus, label, buyType: safeBuyType, cheatActive, context, timeoutBonus },
+      { bonus: bonus + wepBonus + utilBonus, label, buyType: safeBuyType, cheatActive, context, timeoutBonus, lang },
       getRng()
     );
 

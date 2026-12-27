@@ -897,7 +897,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <button
               className="btn btn-sm btn-primary"
               onClick={() => {
-                const res = requestAcademyLoan(state);
+                const res = requestAcademyLoan(state, lang);
                 if (!res.ok) { notify(res.reason ?? "Error"); return; }
                 onUpdate(res.next, pickLang(lang, {
                   fr: `📋 Prêt 3 mois signé chez ${res.next.academyLoan?.teamName} !`,

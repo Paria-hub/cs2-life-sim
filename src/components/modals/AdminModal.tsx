@@ -320,7 +320,7 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
                 </div>
                 <div>
                   <label className="muted" style={{ fontSize: 11 }}>{pickLang(lang, { fr: "Valeur ($)", en: "Value ($)", es: "Valor ($)", pt: "Valor ($)", ru: "Цена ($)", de: "Wert ($)" })}</label>
-                  <input className="input" type="number" min={0.01} max={250000} step="0.5" style={{ width: "100%", marginTop: 2 }} value={skinValue} onChange={(e) => setSkinValue(e.target.value)} />
+                  <input className="input" type="number" min={0.05} max={50000} step="0.5" style={{ width: "100%", marginTop: 2 }} value={skinValue} onChange={(e) => setSkinValue(e.target.value)} />
                 </div>
                 <div>
                   <label className="muted" style={{ fontSize: 11 }}>{pickLang(lang, { fr: "Usure / Float", en: "Wear / Float", es: "Desgaste / Float", pt: "Desgaste / Float", ru: "Износ / Float", de: "Abnutzung / Float" })}</label>
@@ -562,9 +562,9 @@ export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername
                   </div>
                 </div>
                 <div>
-                  <label className="muted" style={{ fontSize: 11 }}>{pickLang(lang, { fr: "Année (2012–2100)", en: "Year (2012–2100)", es: "Año (2012–2100)", pt: "Ano (2012–2100)", ru: "Год (2012–2100)", de: "Jahr (2012–2100)" })}</label>
+                  <label className="muted" style={{ fontSize: 11 }}>{pickLang(lang, { fr: "Année (2013–2100)", en: "Year (2013–2100)", es: "Año (2013–2100)", pt: "Ano (2013–2100)", ru: "Год (2013–2100)", de: "Jahr (2013–2100)" })}</label>
                   <div style={{ display: "flex", gap: 4, marginTop: 2 }}>
-                    <input type="number" min={2012} max={2100} className="input" style={{ flex: 1, minWidth: 0 }} value={yearInput} onChange={(e) => setYearInput(e.target.value)} />
+                    <input type="number" min={2013} max={2100} className="input" style={{ flex: 1, minWidth: 0 }} value={yearInput} onChange={(e) => setYearInput(e.target.value)} />
                     <button className="btn btn-sm btn-primary" onClick={() => { if (yearInput.trim() === "" || !Number.isFinite(Number(yearInput))) return; const next = adminApplyCareerPatch(state, { year: Number(yearInput) }); setYearInput(String(next.year)); commitAdmin(next, `Year ${next.year}`); }}>OK</button>
                   </div>
                 </div>

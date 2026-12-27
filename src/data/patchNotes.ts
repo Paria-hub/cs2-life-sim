@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r108";
+export const PATCH_REVISION = "2026-12-27-r109";
 
 const item = (
   type: PatchItemType,
@@ -41,17 +41,26 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
-    date: "2026-12-27",
+    date: "2026-12-28",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r108) : Replay tactique 2D <canvas> dans MatchRoom (timeline, vitesses 1×/2×/4×, Space/RM) + traduction 6 langues de Private Coaches et INTERNET_TIERS.",
-      en: "v0.0.1+ Update (r91–r108): 2D tactical <canvas> replay inside MatchRoom (timeline, 1×/2×/4× speed, Space/Reduced Motion) + 6-language Private Coaches and INTERNET_TIERS.",
-      es: "Actualización v0.0.1+ (r91–r108): Replay táctico 2D <canvas> en MatchRoom (línea de tiempo, 1×/2×/4×, Espacio/RM) + Private Coaches e INTERNET_TIERS en 6 idiomas.",
-      pt: "Atualização v0.0.1+ (r91–r108): Replay tático 2D <canvas> na MatchRoom (linha do tempo, 1×/2×/4×, Espaço/RM) + Private Coaches e INTERNET_TIERS em 6 idiomas.",
-      ru: "Обновление v0.0.1+ (r91–r108): 2D тактический <canvas>-реплей в MatchRoom (таймлайн, 1×/2×/4×, Пробел/RM) + перевод Private Coaches и INTERNET_TIERS на 6 языков.",
-      de: "Update v0.0.1+ (r91–r108): 2D-Taktik-Replay (<canvas>) im MatchRoom (Zeitachse, 1×/2×/4×, Leertaste/RM) + Private Coaches & INTERNET_TIERS in 6 Sprachen."
+      fr: "Mise à jour v0.0.1+ (r91–r109) : badge Momentum VRS dans CompsTab, parité plafonds Admin/Save et localisation 6 langues des derniers moteurs (PR, Market/Desk, Coach/Gear, Highlights MatchRoom).",
+      en: "v0.0.1+ Update (r91–r109): VRS Momentum badge in CompsTab, Admin/Save cap parity, and 6-language localization of remaining engines (PR, Market/Desk, Coach/Gear, MatchRoom highlights).",
+      es: "Actualización v0.0.1+ (r91–r109): insignia de Impulso VRS en CompsTab, paridad de límites Admin/Save y traducción a 6 idiomas de los últimos motores (PR, Market/Desk, Coach/Gear, highlights).",
+      pt: "Atualização v0.0.1+ (r91–r109): selo de Embalo VRS em CompsTab, paridade de limites Admin/Save e tradução em 6 idiomas dos últimos motores (PR, Market/Desk, Coach/Gear, highlights).",
+      ru: "Обновление v0.0.1+ (r91–r109): значок VRS-импульса в CompsTab, выравнивание лимитов Admin/Save и перевод оставшихся модулей на 6 языков (PR, Market/Desk, Coach/Gear, хайлайты).",
+      de: "Update v0.0.1+ (r91–r109): VRS-Momentum-Abzeichen in CompsTab, Admin/Save-Limitparität und 6-Sprachen-Lokalisierung der letzten Engines (PR, Market/Desk, Coach/Gear, Highlights)."
     },
     items: [
+      item(
+        "new",
+        "Momentum VRS, parité Admin & i18n 6 langues (r109) : ajout de computeVrsMomentum() (Actif/Refroidi/Inactif/Comeback) dans em26InsightsEngine.ts avec badge compact dans CompsTab, alignement des plafonds Admin/Save (skin.value 0.05–50 000, année 2013–2100, trophées 30/100/200), localisation 6 langues des moteurs hardcoreAndPrEngine, marketAndDeskEngine, coachLiveAndGearEngine et highlights/anti-cheat MatchRoom, plus formatMoney sur les boissons ShopTab.",
+        "VRS Momentum, Admin parity & 6-lang i18n (r109): added computeVrsMomentum() (Active/Cooling/Inactive/Comeback) in em26InsightsEngine.ts with a compact CompsTab badge, aligned Admin/Save caps (skin.value 0.05–50,000, year 2013–2100, trophies 30/100/200), localized hardcoreAndPrEngine, marketAndDeskEngine, coachLiveAndGearEngine and MatchRoom highlights/anti-cheat across 6 languages, plus formatMoney on ShopTab drinks.",
+        "Impulso VRS, paridad Admin e i18n 6 idiomas (r109): computeVrsMomentum() en CompsTab, límites Admin/Save alineados (0.05–50 000, 2013–2100, 30/100/200), hardcoreAndPrEngine/marketAndDeskEngine/coachLiveAndGearEngine/highlights en 6 idiomas y formatMoney en bebidas ShopTab.",
+        "Embalo VRS, paridade Admin e i18n 6 idiomas (r109): computeVrsMomentum() em CompsTab, limites Admin/Save alinhados (0.05–50 000, 2013–2100, 30/100/200), hardcoreAndPrEngine/marketAndDeskEngine/coachLiveAndGearEngine/highlights em 6 idiomas e formatMoney em bebidas ShopTab.",
+        "VRS-импульс, паритет Admin и i18n 6 языков (r109): computeVrsMomentum() в CompsTab, лимиты Admin/Save (0.05–50 000, 2013–2100, 30/100/200), hardcoreAndPrEngine/marketAndDeskEngine/coachLiveAndGearEngine/хайлайты на 6 языках и formatMoney в ShopTab.",
+        "VRS-Momentum, Admin-Parität & 6-Sprachen-i18n (r109): computeVrsMomentum() in CompsTab, Admin/Save-Limits angeglichen (0.05–50.000, 2013–2100, 30/100/200), hardcoreAndPrEngine/marketAndDeskEngine/coachLiveAndGearEngine/Highlights in 6 Sprachen & formatMoney bei ShopTab-Drinks."
+      ),
       item(
         "new",
         "Replay tactique 2D & polish i18n (r108) : nouveau composant src/components/match/MatchReplay2D.tsx (<canvas> top-down déterministe sans stockage, sites A/B, C4, smokes, tracers, pause Espace, vitesses 1×/2×/4×, mode mouvement réduit) intégré dans MatchRoom + localisation 6 langues des descriptions Private Coaches (CompsTab) et noms Fibre Optique / 10Gbps (ShopTab).",
