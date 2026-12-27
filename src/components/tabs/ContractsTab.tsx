@@ -77,6 +77,7 @@ import {
 import { ContractsAgentCard } from "./contracts/ContractsAgentCard";
 import { ContractsMapPoolCard } from "./contracts/ContractsMapPoolCard";
 import { ContractsBottomCards } from "./contracts/ContractsBottomCards";
+import { ContractsHistoryCard } from "./contracts/ContractsHistoryCard";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -1120,7 +1121,6 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         const thirdTeamOptions = getEraTeams(state.year).filter(
           (t) => t.name !== contract.teamName && t.name !== selectedTarget?.teamName
         );
-        const recentHistory = (state.mercatoHistory ?? []).slice(0, 3);
         const trendLabel =
           selectedTarget?.formTrend === "rising"
             ? "📈 rising"
@@ -1140,10 +1140,26 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               <h3 style={{ margin: 0, fontSize: 15, overflowWrap: "anywhere" }}>
-                🏢 Mercato FM / NBA 2K (Buyout, 2 &amp; 3 Équipes)
+                🏢{" "}
+                {pickLang(lang, {
+                  fr: "Mercato FM / NBA 2K (Buyout, 2 & 3 Équipes)",
+                  en: "FM / NBA 2K Mercato (Buyout, 2 & 3 Teams)",
+                  es: "Mercato FM / NBA 2K (Buyout, 2 y 3 Equipos)",
+                  pt: "Mercato FM / NBA 2K (Buyout, 2 e 3 Times)",
+                  ru: "Меркато FM / NBA 2K (Выкуп, 2 и 3 команды)",
+                  de: "FM / NBA 2K Mercato (Buyout, 2 & 3 Teams)"
+                })}
               </h3>
               <span className="tag tag-ok" style={{ maxWidth: "100%", boxSizing: "border-box" }}>
-                Trésorerie Org : {formatMoney(orgBudget)}
+                {pickLang(lang, {
+                  fr: "Trésorerie Org",
+                  en: "Org Treasury",
+                  es: "Tesorería Org",
+                  pt: "Caixa da Org",
+                  ru: "Бюджет орги",
+                  de: "Org-Kasse"
+                })}{" "}
+                : {formatMoney(orgBudget)}
               </span>
             </div>
 
@@ -1391,32 +1407,20 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   </div>
                 )}
 
-                {recentHistory.length > 0 && (
-                  <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                    <div className="muted" style={{ fontSize: 11.5 }}>Historique récent Mercato</div>
-                    {recentHistory.map((item) => (
-                      <div
-                        key={item.id}
-                        className="schedule-box"
-                        style={{
-                          marginBottom: 0,
-                          padding: "5px 8px",
-                          fontSize: 11.5,
-                          overflowWrap: "anywhere",
-                          boxSizing: "border-box",
-                          maxWidth: "100%"
-                        }}
-                      >
-                        <span className="muted">[{String(item.month + 1).padStart(2, "0")}/{item.year}]</span>{" "}
-                        {item.summary}
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             ) : (
-              <div className="muted" style={{ fontSize: 12 }}>Aucune cible disponible sur le marché.</div>
+              <div className="muted" style={{ fontSize: 12 }}>
+                {pickLang(lang, {
+                  fr: "Aucune cible disponible sur le marché.",
+                  en: "No targets available on the market.",
+                  es: "Sin objetivos disponibles en el mercado.",
+                  pt: "Nenhum alvo disponível no mercado.",
+                  ru: "Нет доступных целей на рынке.",
+                  de: "Keine Ziele auf dem Markt verfügbar."
+                })}
+              </div>
             )}
+            <ContractsHistoryCard history={state.mercatoHistory} lang={lang} />
           </div>
         );
       })()}

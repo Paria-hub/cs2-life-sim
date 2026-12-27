@@ -80,7 +80,7 @@ export function evaluateChallengeStatus(state: PlayerState): PlayerState {
 export function appendTimelineEvent(
   state: PlayerState,
   title: string,
-  kind: "transfer" | "major" | "award" | "ban" | "org"
+  kind: "start" | "transfer" | "major" | "award" | "ban" | "org"
 ): PlayerState {
   const prev = state.careerTimeline ?? [];
   return {

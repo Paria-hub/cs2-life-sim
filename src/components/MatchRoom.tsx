@@ -41,10 +41,14 @@ import {
 import {
   buildRoundKillfeed,
   estimateEnemyEconomy,
+  getUtilityBonusForSide,
   getWeaponBonusForRole,
+  resolveEffectiveUtility,
   stepEnemyEconomy,
+  UTILITY_KITS,
   WEAPON_LOADOUTS,
   type KillfeedLine,
+  type UtilityKitId,
   type WeaponLoadoutId
 } from "../engine/matchRoom2Engine";
 import { stepSeededRng } from "../engine/seedRngEngine";
@@ -89,7 +93,6 @@ const SERVERS = [
 const SERVER_CONNECT_CMD = "connect 185.242.11.4:27015";
 
 export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideName, isFiveStack = false, competition, cancelSubmitRef, onCancel, onCheatTick, onBanned, onComplete }: Props) {
-  const isFr = lang === "fr";
   const effectiveCompetition: "faceit" | "esea" | "esea_playoff" = competition ?? (oppOverrideName ? "esea" : "faceit");
   const roundLockRef = useRef(false);
   const scenarioResolvedRef = useRef(false);
@@ -127,6 +130,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const [showLiveBoard, setShowLiveBoard] = useState(false);
   const [lastCallInfo, setLastCallInfo] = useState<{ text: string; outcome: TacticalOutcomeKind } | null>(null);
   const [weaponId, setWeaponId] = useState<WeaponLoadoutId>("rifle");
+  const [utilityId, setUtilityId] = useState<UtilityKitId>("none");
   const [enemyCash, setEnemyCash] = useState(800);
   const [enemyLossStreak, setEnemyLossStreak] = useState(0);
   const [killfeed, setKillfeed] = useState<KillfeedLine[]>([]);
@@ -363,10 +367,12 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       ? "pistol"
       : (activeWepDef && hm.teamCash >= activeWepDef.minCash ? weaponId : "pistol");
     const wepBonus = isPistolNow ? 0 : getWeaponBonusForRole(effectiveWeapon, state.role);
+    const effectiveUtil = resolveEffectiveUtility(utilityId, hm.side, hm.teamCash, isPistolNow);
+    const utilBonus = effectiveUtil.id === "none" ? 0 : getUtilityBonusForSide(effectiveUtil.id, hm.side);
     const res = resolveHeadlessMatchRound(
       hm,
       state,
-      { bonus: bonus + wepBonus, label, buyType: safeBuyType, cheatActive, context, timeoutBonus },
+      { bonus: bonus + wepBonus + utilBonus, label, buyType: safeBuyType, cheatActive, context, timeoutBonus },
       getRng()
     );
 
@@ -440,20 +446,33 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     if (res.halftimeSwap) {
       setEnemyCash(800);
       setEnemyLossStreak(0);
+      setUtilityId("none");
     } else if (res.overtimeStarted || res.overtimeSwap) {
       setEnemyCash(10000);
       setEnemyLossStreak(0);
+      setUtilityId("none");
     } else {
       const nextEco = stepEnemyEconomy(enemyCash, enemyLossStreak, !res.wonRound);
       setEnemyCash(nextEco.cash);
       setEnemyLossStreak(nextEco.lossStreak);
     }
-    setHm(res.next);
+    const nextHm: HeadlessMatchState =
+      effectiveUtil.cost > 0 && !res.halftimeSwap && !res.overtimeStarted && !res.overtimeSwap
+        ? { ...res.next, teamCash: Math.max(0, res.next.teamCash - effectiveUtil.cost) }
+        : res.next;
+    if (utilityId !== "none" && !res.halftimeSwap && !res.overtimeStarted && !res.overtimeSwap) {
+      const nextDef = UTILITY_KITS.find((u) => u.id === utilityId);
+      if (!nextDef || (nextDef.ctOnly && nextHm.side !== "CT") || !Number.isFinite(nextHm.teamCash) || nextHm.teamCash < nextDef.cost) {
+        setUtilityId("none");
+      }
+    }
+    setHm(nextHm);
+    const utilTag = effectiveUtil.id !== "none" ? ` [${effectiveUtil.icon} ${effectiveUtil.label[lang]}]` : "";
     setLog((prev) => [
       ...(otMsg ? [otMsg] : []),
       ...(swapMsg ? [swapMsg] : []),
       ...(res.highlight ? [`🌟 HIGHLIGHT [${res.highlight.kind}] : ${res.highlight.label}`] : []),
-      `${res.wonRound ? "✅" : "❌"} ${label}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${res.pct}%) → ${res.next.us}-${res.next.them}`,
+      `${res.wonRound ? "✅" : "❌"} ${label}${utilTag}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${res.pct}%) → ${nextHm.us}-${nextHm.them}`,
       ...prev
     ].slice(0, 6));
 
@@ -560,9 +579,11 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     if (res.halftimeSwap) {
       setEnemyCash(800);
       setEnemyLossStreak(0);
+      setUtilityId("none");
     } else if (res.next.overtimeActive && !hm.overtimeActive) {
       setEnemyCash(10000);
       setEnemyLossStreak(0);
+      setUtilityId("none");
     } else {
       const nextEco = stepEnemyEconomy(enemyCash, enemyLossStreak, !pistolWon);
       setEnemyCash(nextEco.cash);
@@ -754,27 +775,79 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               setArenaAudio(next);
               if (next) playArenaCue("crowd");
             }}
-            title="Audio LAN Arena"
+            title={pickLang(lang, {
+              fr: "Audio arène LAN",
+              en: "LAN Arena Audio",
+              es: "Audio Arena LAN",
+              pt: "Áudio Arena LAN",
+              ru: "Звук LAN-арены",
+              de: "LAN-Arena-Audio"
+            })}
           >
-            {arenaAudio ? "🎧 Arena ON" : "🔇 Arena OFF"}
+            {arenaAudio
+              ? `🎧 ${pickLang(lang, { fr: "Arène ON", en: "Arena ON", es: "Arena ON", pt: "Arena ON", ru: "Арена ВКЛ", de: "Arena AN" })}`
+              : `🔇 ${pickLang(lang, { fr: "Arène OFF", en: "Arena OFF", es: "Arena OFF", pt: "Arena OFF", ru: "Арена ВЫКЛ", de: "Arena AUS" })}`}
           </button>
           {arenaAudio && (
             <>
-              <button type="button" className="btn btn-sm" onClick={() => playArenaCue("clutch")} title="Clutch 1v3">⚡</button>
-              <button type="button" className="btn btn-sm" onClick={() => playArenaCue("c4")} title="C4 Beep">💣</button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => playArenaCue("clutch")}
+                title={pickLang(lang, { fr: "Son Clutch 1v3", en: "Clutch 1v3 cue", es: "Sonido Clutch 1v3", pt: "Som Clutch 1v3", ru: "Звук клатча 1v3", de: "Clutch-1v3-Sound" })}
+              >
+                ⚡
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => playArenaCue("c4")}
+                title={pickLang(lang, { fr: "Bip C4", en: "C4 Beep", es: "Pitido C4", pt: "Bipe C4", ru: "Сигнал C4", de: "C4-Piepton" })}
+              >
+                💣
+              </button>
             </>
           )}
           {phase === "play" && (
             <button
               className="btn btn-sm"
               disabled={cheatActive || accumSusp > 0}
-              title={cheatActive || accumSusp > 0 ? (isFr ? "Désactivé après activation du Toggle" : "Disabled after Toggle activation") : (isFr ? "Simuler la fin du match" : "Simulate to end")}
+              title={
+                cheatActive || accumSusp > 0
+                  ? pickLang(lang, {
+                      fr: "Désactivé après activation du Toggle",
+                      en: "Disabled after Toggle activation",
+                      es: "Desactivado tras activar el Toggle",
+                      pt: "Desativado após ativar o Toggle",
+                      ru: "Отключено после активации Toggle",
+                      de: "Nach Aktivierung des Toggle gesperrt"
+                    })
+                  : pickLang(lang, {
+                      fr: "Simuler la fin du match",
+                      en: "Simulate to end",
+                      es: "Simular hasta el final",
+                      pt: "Simular até o fim",
+                      ru: "Симулировать до конца",
+                      de: "Bis zum Ende simulieren"
+                    })
+              }
               onClick={quickSim}
             >
-              {isFr ? "⚡ Simuler la fin" : "⚡ Sim to End"}
+              {pickLang(lang, {
+                fr: "⚡ Simuler la fin",
+                en: "⚡ Sim to End",
+                es: "⚡ Simular final",
+                pt: "⚡ Simular fim",
+                ru: "⚡ До конца",
+                de: "⚡ Ende simulieren"
+              })}
             </button>
           )}
-          {phase !== "interview" && <button className="btn btn-danger btn-sm" onClick={onCancel}>{isFr ? "Quitter" : "Leave"}</button>}
+          {phase !== "interview" && (
+            <button className="btn btn-danger btn-sm" onClick={onCancel}>
+              {pickLang(lang, { fr: "Quitter", en: "Leave", es: "Salir", pt: "Sair", ru: "Выйти", de: "Verlassen" })}
+            </button>
+          )}
         </div>
       </div>
 
@@ -786,7 +859,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             gap: 6,
             marginBottom: 8,
             borderRadius: 8,
-            padding: roundFlash ? "4px" : undefined,
+            padding: "6px 8px",
+            boxSizing: "border-box",
             transition: "box-shadow 0.28s ease",
             boxShadow:
               roundFlash === "win"
@@ -797,7 +871,18 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           }}
         >
           <div className="row" style={{ fontSize: 12, gap: 6, flexWrap: "wrap", marginBottom: 0 }}>
-            <span>💰 ${teamCash} • Loss Bonus: ${getLossBonusAmount(lossStreak)}</span>
+            <span>
+              💰 ${teamCash} •{" "}
+              {pickLang(lang, {
+                fr: "Bonus défaite",
+                en: "Loss Bonus",
+                es: "Bono derrota",
+                pt: "Bônus derrota",
+                ru: "Бонус поражения",
+                de: "Loss-Bonus"
+              })}
+              : ${getLossBonusAmount(lossStreak)}
+            </span>
             {(() => {
               const eRead = estimateEnemyEconomy(enemyCash, enemyLossStreak);
               const totalEco = Math.max(1, teamCash + eRead.cash);
@@ -807,7 +892,14 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                   <span
                     className="tag"
                     style={{ fontSize: 10.5, borderColor: eRead.color, color: eRead.color, fontFamily: "var(--mono)" }}
-                    title={`Enemy loss bonus: $${eRead.lossBonus}`}
+                    title={`${pickLang(lang, {
+                      fr: "Bonus défaite adverse",
+                      en: "Enemy loss bonus",
+                      es: "Bono derrota rival",
+                      pt: "Bônus derrota rival",
+                      ru: "Бонус поражения врага",
+                      de: "Gegner-Loss-Bonus"
+                    })}: $${eRead.lossBonus}`}
                   >
                     👁️ {pickLang(lang, { fr: "Éco adv.", en: "Opp Eco", es: "Eco rival", pt: "Eco rival", ru: "Эко врага", de: "Gegner-Eco" })}: {eRead.label[lang]} (~${eRead.cash})
                   </span>
@@ -871,6 +963,55 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                   title={`Min $${w.minCash} • ${bonus >= 0 ? `+${bonus}` : bonus}%`}
                 >
                   {w.icon} {w.label[lang]}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }} role="group" aria-label={pickLang(lang, {
+            fr: "Kit utilitaire",
+            en: "Utility kit",
+            es: "Kit de utilidad",
+            pt: "Kit de utilitários",
+            ru: "Граната / набор",
+            de: "Utility-Kit"
+          })}>
+            <span className="muted" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>
+              {pickLang(lang, { fr: "Util.:", en: "Util:", es: "Util.:", pt: "Util.:", ru: "Утил.:", de: "Util:" })}
+            </span>
+            {UTILITY_KITS.map((u) => {
+              const isPistol = isPistolWindowAvailable(hm) !== null;
+              const sideBlocked = Boolean(u.ctOnly && side !== "CT");
+              const cashBlocked = !isPistol && (!Number.isFinite(teamCash) || teamCash < u.cost);
+              const locked = u.id !== "none" && (isPistol || sideBlocked || cashBlocked);
+              const uBonus = getUtilityBonusForSide(u.id, side);
+              const isSelected = utilityId === u.id && !locked;
+              const tip = sideBlocked
+                ? pickLang(lang, {
+                    fr: "Réservé au side CT",
+                    en: "CT side only",
+                    es: "Solo lado CT",
+                    pt: "Apenas lado CT",
+                    ru: "Только за CT",
+                    de: "Nur CT-Seite"
+                  })
+                : u.id === "none"
+                  ? u.label[lang]
+                  : `$${u.cost} • ${uBonus >= 0 ? `+${uBonus}` : uBonus}%`;
+              return (
+                <button
+                  key={u.id}
+                  type="button"
+                  disabled={locked || Boolean(activeScenario)}
+                  aria-pressed={isSelected}
+                  className={`btn btn-sm ${isSelected ? "btn-primary" : ""}`}
+                  style={{ fontSize: 10.5, padding: "3px 7px" }}
+                  onClick={() => {
+                    setUtilityId(u.id);
+                    if (u.sfx) playWeaponSfx(u.sfx);
+                  }}
+                  title={tip}
+                >
+                  {u.icon} {u.label[lang]}{u.cost > 0 ? ` $${u.cost}` : ""}
                 </button>
               );
             })}
@@ -994,7 +1135,17 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
 
       {phase === "veto" && (
         <div>
-          <div className="muted" style={{ marginBottom: 6 }}><strong>Veto Lobby King</strong> — {isFr ? "clique sur une map à bannir :" : "click a map to ban:"}</div>
+          <div className="muted" style={{ marginBottom: 6 }}>
+            <strong>Veto Lobby King</strong> —{" "}
+            {pickLang(lang, {
+              fr: "clique sur une map à bannir :",
+              en: "click a map to ban:",
+              es: "haz clic en un mapa para vetar:",
+              pt: "clique em um mapa para banir:",
+              ru: "нажми на карту для бана:",
+              de: "klicke auf eine Map zum Bannen:"
+            })}
+          </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {remainingMaps.map((m) => {
               const stats = mapStats.get(m);
@@ -1074,7 +1225,16 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           )}
           {liveHighlight && (
             <div className="match-highlight-banner" role="status">
-              <span className="tag tag-gold">🌟 HIGHLIGHT LIVE • {liveHighlight.kind}</span>
+              <span className="tag tag-gold">
+                🌟 {pickLang(lang, {
+                  fr: "HIGHLIGHT LIVE",
+                  en: "LIVE HIGHLIGHT",
+                  es: "JUGADA EN VIVO",
+                  pt: "DESTAQUE AO VIVO",
+                  ru: "ХАЙЛАЙТ LIVE",
+                  de: "LIVE-HIGHLIGHT"
+                })} • {liveHighlight.kind}
+              </span>
               <strong>{liveHighlight.label}</strong>
             </div>
           )}
@@ -1115,7 +1275,16 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           })()}
           <div className="muted" style={{ marginBottom: 6, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
             <span>
-              🎯 {isFr ? "Mini-jeu de timing (zone dorée :" : "Timing minigame (gold zone:"} <strong>{zoneWidth}%</strong>
+              🎯{" "}
+              {pickLang(lang, {
+                fr: "Mini-jeu de timing (zone dorée :",
+                en: "Timing minigame (gold zone:",
+                es: "Minijuego de timing (zona dorada:",
+                pt: "Minijogo de timing (zona dourada:",
+                ru: "Мини-игра тайминга (золотая зона:",
+                de: "Timing-Minispiel (Goldzone:"
+              })}{" "}
+              <strong>{zoneWidth}%</strong>
               {state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""}
               {` • ${pickLang(lang, { fr: "Moral", en: "Morale", es: "Moral", pt: "Moral", ru: "Мораль", de: "Moral" })} ${us >= them ? "🔥" : "❄️"} ${clamp(50 + (us - them) * 8, 10, 95)}%`}
               {roundStreak >= 2 && (
@@ -1138,7 +1307,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               >
                 {shotFeedback && (
                   <span style={{ marginRight: 5 }}>
-                    {shotFeedback === "hit" ? "🎯 HIT •" : "✕ MISS •"}
+                    {shotFeedback === "hit"
+                      ? `🎯 ${pickLang(lang, { fr: "TOUCHÉ", en: "HIT", es: "IMPACTO", pt: "ACERTO", ru: "ПОПАЛ", de: "TREFFER" })} •`
+                      : `✕ ${pickLang(lang, { fr: "RATÉ", en: "MISS", es: "FALLO", pt: "ERRO", ru: "ПРОМАХ", de: "DANEBEN" })} •`}
                   </span>
                 )}
                 {roundFlash === "win"

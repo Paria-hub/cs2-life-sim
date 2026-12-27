@@ -598,6 +598,7 @@ export interface CareerTimelineRow {
   rating: number;
   titles: string[];
   milestones: string[];
+  hasTransfer?: boolean;
 }
 
 export function buildCareerTimelineEntries(state: PlayerState): CareerTimelineRow[] {
@@ -623,6 +624,17 @@ export function buildCareerTimelineEntries(state: PlayerState): CareerTimelineRo
     const yHighlights = (state.careerHighlights ?? []).filter((h) => h.year === y);
     if (yHighlights.length > 0) milestones.push(yHighlights[0]!.label);
 
+    const hasTimelineTransfer = (state.careerTimeline ?? []).some(
+      (ev) =>
+        ev.year === y &&
+        ev.kind === "transfer" &&
+        !/^(début de carrière|career start|inicio de carrera|início de carreira|старт карьеры|karrierestart)(?=$|[\s(])/i.test(ev.title.trim())
+    );
+    const hasMercatoTransfer = (state.mercatoHistory ?? []).some(
+      (mv) => mv.year === y && (mv.mode === "buyout" || mv.mode === "sell" || mv.mode === "2team" || mv.mode === "3team")
+    );
+    const hasTransferEvent = hasTimelineTransfer || hasMercatoTransfer;
+
     if (y === endYear) {
       if (state.captainRank) milestones.push("🎖️ Capitaine");
       if (state.contract?.benched) milestones.push("🪑 Sur le banc");
@@ -632,11 +644,12 @@ export function buildCareerTimelineEntries(state: PlayerState): CareerTimelineRo
 
     rows.push({
       year: y,
-      team: y === endYear ? currentTeam : (state.contract?.teamName ?? "Circuit Pro"),
+      team: y === endYear ? currentTeam : (state.contract?.teamName ?? currentTeam),
       role: state.role,
       rating: avgR,
       titles,
-      milestones
+      milestones,
+      hasTransfer: hasTransferEvent
     });
   }
 

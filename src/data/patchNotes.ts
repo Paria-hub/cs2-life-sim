@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r91";
+export const PATCH_REVISION = "2026-12-27-r92";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Kit Utilitaire Match Room, Filtres Interactifs (Frise & Mercato) & Finition 6 Langues : sélection d'utilitaires en buy phase (Smoke, Flash, Molotov, Kit désamorçage réservé CT, verrouillés en pistol round ou sans budget, déduction réelle & SFX Web Audio), frise chronologique filtrable (Tout / Titres / Transferts + recherche équipe/année), historique Mercato filtrable (Tout / Transferts / Trades / IA, jusqu'à 12 entrées) et suppression des derniers raccourcis binaires FR/EN (isFr) dans Match Room, Hall of Fame et filtres/notifications App (FR, EN, ES, PT, RU, DE).",
+        "Match Room Utility Kit, Interactive Filters (Timeline & Mercato) & 6-Language Polish: buy-phase utility selector (Smoke, Flash, Molotov, CT-only Defuse Kit, gated off pistol rounds and insufficient cash, real cost deduction & Web Audio cues), filterable Career Timeline (All / Titles / Transfers + team/year search), filterable Mercato History (All / Transfers / Trades / AI, up to 12 items) and removal of remaining binary FR/EN (isFr) shortcuts in Match Room, Hall of Fame and App log filters/toasts (FR, EN, ES, PT, RU, DE).",
+        "Kit de Utilidad Match Room, Filtros Interactivos (Línea Temporal y Mercato) y Pulido 6 Idiomas: selector de utilidades en fase de compra (Humo, Flash, Molotov, Kit desactivación solo CT, bloqueados en pistol round o sin saldo, descuento real y SFX Web Audio), línea temporal filtrable (Todo / Títulos / Fichajes + búsqueda), historial Mercato filtrable (Todo / Fichajes / Trades / IA, hasta 12 entradas) y eliminación de atajos binarios FR/EN (isFr) en Match Room, Hall of Fame y filtros/avisos App (FR, EN, ES, PT, RU, DE).",
+        "Kit de Utilitários Match Room, Filtros Interativos (Linha do Tempo e Mercato) e Polimento 6 Idiomas: seletor de utilitários na fase de compra (Smoke, Flash, Molotov, Kit desarme só CT, bloqueados em pistol round ou sem caixa, desconto real e SFX Web Audio), linha do tempo filtrável (Tudo / Títulos / Transferências + busca), histórico Mercato filtrável (Tudo / Transferências / Trocas / IA, até 12 entradas) e remoção de atalhos binários FR/EN (isFr) na Match Room, Hall of Fame e filtros/avisos App (FR, EN, ES, PT, RU, DE).",
+        "Набор гранат Match Room, интерактивные фильтры (Хронология и Меркато) и 6 языков: выбор утилит на закупе (Смок, Флеш, Молотов, Набор сапёра только за CT, блокировка в пистолетках и без денег, реальное списание и звуки Web Audio), фильтруемая хронология карьеры (Все / Титулы / Трансферы + поиск), фильтруемая история меркато (Все / Трансферы / Трейды / ИИ, до 12 записей) и удаление оставшихся бинарных FR/EN (isFr) проверок в Match Room, Зале славы и фильтрах/уведомлениях App (FR, EN, ES, PT, RU, DE).",
+        "Match-Room-Utility-Kit, interaktive Filter (Zeitachse & Mercato) & 6-Sprachen-Feinschliff: Utility-Auswahl in der Kaufphase (Smoke, Flash, Molotow, CT-exklusives Entschärfungskit, gesperrt in Pistol-Rounds oder ohne Budget, echter Abzug & Web-Audio-Cues), filterbare Karriere-Zeitachse (Alle / Titel / Transfers + Team-/Jahressuche), filterbarer Mercato-Verlauf (Alle / Transfers / Trades / KI, bis zu 12 Einträge) und Entfernung der letzten binären FR/EN-(isFr)-Shortcuts in Match Room, Hall of Fame sowie App-Logfiltern/-Meldungen (FR, EN, ES, PT, RU, DE)."
+      ),
       item(
         "new",
         "Perf, Bilan de Saison Visuel, Match Room Momentum/SFX, 2 Nouveaux Arcs & Promptcade : lazy-loading massif (-27% sur le bundle principal, HoF conservé hors-ligne), modale Bilan de Saison interactive (double courbe Elo/Rating avec Peak & meilleur/pire match), barre d'économie comparée + jauge Momentum / série de rounds (🔥 ×N) + badge texte/icône (never color alone) + sons Web Audio variés (headshot/smoke/flash/streak/clutch, ±6% pitch) & haptique mobile, 2 nouveaux arcs narratifs de 3 épisodes (Percée Rookie & Crise de Visa — 6 arcs / 18 épisodes), traduction allemande 100% complète (6 langues natives dans le sélecteur), modularisation (mercatoExports, mercatoFeedEngine, mercatoRosterGuard, ContractsAgentCard, ContractsMapPoolCard, ContractsBottomCards, AppUpdateOverlays, CriticalDialogueModal) et suite de tests scindée.",

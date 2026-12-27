@@ -7,6 +7,7 @@ import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesDa
 import { formatMoney, getCareerRating } from "../../engine/utils";
 import { downloadHltvCareerCardPng } from "../../engine/proCareerEngine";
 import { buildCareerTimelineEntries, buildShareableCareerSummary } from "../../engine/captainAndTryoutEngine";
+import { filterCareerTimeline, type TimelineFilterId } from "../../engine/historyFilterEngine";
 import { buildAnnualSeasonSnapshot, buildCareerCompareVerdictText, buildCareerEconomySummary, buildCareerJsonExport, buildCareerMarkdownReport, parseCareerJsonExport, type ParsedCareerComparison } from "../../engine/mercatoEngine";
 import { ACHIEVEMENT_DEFS, getAchievementDesc, getAchievementTitle, loadUnlockedAchievements, syncAchievements } from "../../engine/achievementsEngine";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, validateHofSubmission } from "../../engine/challengesEngine";
@@ -102,8 +103,9 @@ function calcLegacyScore(state: PlayerState, rating: number): number {
 }
 
 export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
-  const isFr = lang === "fr";
   const [subtab, setSubtab] = useState<HofSubtab>("global");
+  const [timelineFilter, setTimelineFilter] = useState<TimelineFilterId>("all");
+  const [timelineQuery, setTimelineQuery] = useState("");
   const [compareInput, setCompareInput] = useState("");
   const [friendSnap, setFriendSnap] = useState<CareerCompareSnapshot | null>(null);
   const [comparedJson, setComparedJson] = useState<ParsedCareerComparison | null>(null);
@@ -441,7 +443,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               </div>
               <div className="muted" style={{ fontSize: 11.8, lineHeight: 1.4, marginBottom: 4 }}>{m.description}</div>
               <div style={{ fontSize: 11, color: "var(--text-secondary)", marginBottom: 6 }}>
-                <strong>{isFr ? "Comment :" : "How:"}</strong> {m.howTo}
+                <strong>{pickLang(lang, { fr: "Comment :", en: "How:", es: "Cómo:", pt: "Como:", ru: "Как:", de: "Wie:" })}</strong> {m.howTo}
               </div>
               <div className="stat-bar" style={{ marginBottom: 6, height: 5 }}>
                 <div className="stat-fill" style={{ width: `${m.progressPct}%`, background: m.done ? "var(--green)" : "var(--accent)" }} />
@@ -759,11 +761,88 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
       {(() => {
         const timelineRows = buildCareerTimelineEntries(state);
         if (timelineRows.length === 0) return null;
+        const filteredTimeline = filterCareerTimeline(timelineRows, timelineFilter, timelineQuery);
+        const tPills: Array<{ id: TimelineFilterId; label: string }> = [
+          { id: "all", label: pickLang(lang, { fr: "Tout", en: "All", es: "Todo", pt: "Tudo", ru: "Все", de: "Alle" }) },
+          { id: "titles", label: pickLang(lang, { fr: "Titres", en: "Titles", es: "Títulos", pt: "Títulos", ru: "Титулы", de: "Titel" }) },
+          { id: "transfers", label: pickLang(lang, { fr: "Transferts", en: "Transfers", es: "Fichajes", pt: "Transferências", ru: "Трансферы", de: "Transfers" }) }
+        ];
         return (
           <div className="schedule-box" style={{ marginBottom: 14, minWidth: 0, overflowX: "hidden" }}>
-            <strong style={{ display: "block", marginBottom: 6 }}>📅 Frise Chronologique de Carrière</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+              <strong>
+                📅{" "}
+                {pickLang(lang, {
+                  fr: "Frise Chronologique de Carrière",
+                  en: "Career Timeline",
+                  es: "Línea Temporal de Carrera",
+                  pt: "Linha do Tempo da Carreira",
+                  ru: "Хронология карьеры",
+                  de: "Karriere-Zeitachse"
+                })}{" "}
+                <span className="muted" style={{ fontSize: 11, fontWeight: 400 }}>
+                  ({filteredTimeline.length}/{timelineRows.length})
+                </span>
+              </strong>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center", maxWidth: "100%" }}>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }} role="group" aria-label={pickLang(lang, {
+                  fr: "Filtrer la frise chronologique",
+                  en: "Filter career timeline",
+                  es: "Filtrar línea temporal",
+                  pt: "Filtrar linha do tempo",
+                  ru: "Фильтр хронологии",
+                  de: "Zeitachse filtern"
+                })}>
+                  {tPills.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`btn btn-sm ${timelineFilter === p.id ? "btn-primary" : ""}`}
+                      style={{ fontSize: 10.5, padding: "2px 8px" }}
+                      aria-pressed={timelineFilter === p.id}
+                      onClick={() => setTimelineFilter(p.id)}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  className="input"
+                  style={{ width: 150, maxWidth: "100%", boxSizing: "border-box", padding: "3px 8px" }}
+                  value={timelineQuery}
+                  onChange={(e) => setTimelineQuery(e.target.value)}
+                  aria-label={pickLang(lang, {
+                    fr: "Rechercher une équipe ou année",
+                    en: "Search team or year",
+                    es: "Buscar equipo o año",
+                    pt: "Buscar time ou ano",
+                    ru: "Поиск команды или года",
+                    de: "Team oder Jahr suchen"
+                  })}
+                  placeholder={pickLang(lang, {
+                    fr: "Équipe / année...",
+                    en: "Team / year...",
+                    es: "Equipo / año...",
+                    pt: "Time / ano...",
+                    ru: "Команда / год...",
+                    de: "Team / Jahr..."
+                  })}
+                />
+              </div>
+            </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {timelineRows.map((row) => (
+              {filteredTimeline.length === 0 ? (
+                <div className="muted" style={{ fontSize: 11.5 }}>
+                  {pickLang(lang, {
+                    fr: "Aucune saison ne correspond à ce filtre.",
+                    en: "No seasons match this filter.",
+                    es: "Ninguna temporada coincide con este filtro.",
+                    pt: "Nenhuma temporada corresponde a este filtro.",
+                    ru: "Нет сезонов по этому фильтру.",
+                    de: "Keine Saisons für diesen Filter."
+                  })}
+                </div>
+              ) : filteredTimeline.map((row) => (
                 <div
                   key={row.year}
                   className="row"
@@ -824,7 +903,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <input
             className="input"
-            style={{ flex: 1, minWidth: 200 }}
+            style={{ flex: 1, minWidth: 160, maxWidth: "100%", boxSizing: "border-box" }}
             placeholder={pickLang(lang, { fr: "Colle le Code JSON d'un ami pour comparer...", en: "Paste a friend's JSON compare code...", es: "Pega el código JSON...", pt: "Cola o código JSON...", ru: "Вставь JSON код друга...", de: "Freundes-Code einfügen..." })}
             value={compareInput}
             onChange={(e) => setCompareInput(e.target.value)}
@@ -834,11 +913,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             className="btn btn-sm btn-primary"
             onClick={() => setFriendSnap(parseCareerCompareCode(compareInput))}
           >
-            Comparer
+            {pickLang(lang, { fr: "Comparer", en: "Compare", es: "Comparar", pt: "Comparar", ru: "Сравнить", de: "Vergleichen" })}
           </button>
         </div>
         {friendSnap && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8, fontSize: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 8, fontSize: 12 }}>
             <div className="row"><strong>{state.name} {state.difficulty === "hard" ? "🔥" : ""}</strong><span>{state.elo} Elo • {rating.toFixed(2)} R • {state.majorsWon}M</span></div>
             <div className="row"><strong>{friendSnap.name} {friendSnap.difficulty === "hard" ? "🔥 Realism+" : ""}</strong><span>{friendSnap.elo} Elo • {friendSnap.rating.toFixed(2)} R • {friendSnap.majors}M</span></div>
           </div>
@@ -880,7 +959,18 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
                 <span className={`tag ${eraCmp.beatsTop1 ? "tag-ok" : ""}`}>⚔️ vs {eraCmp.top1Name}: {eraCmp.playerRating.toFixed(2)} / {eraCmp.top1Rating.toFixed(2)} R</span>
               </div>
               <div className="row" style={{ fontSize: 12, padding: "6px 10px", flexWrap: "wrap", gap: 6 }}>
-                <strong>⚔️ Duel de Poste ({h2h.role})</strong>
+                <strong>
+                  ⚔️{" "}
+                  {pickLang(lang, {
+                    fr: "Duel de Poste",
+                    en: "Role Head-to-Head",
+                    es: "Duelo de Rol",
+                    pt: "Duelo de Função",
+                    ru: "Дуэль ролей",
+                    de: "Rollen-Duell"
+                  })}{" "}
+                  ({h2h.role})
+                </strong>
                 <span>
                   <span className={`tag ${h2h.beatsLegend ? "tag-ok" : ""}`} style={{ marginRight: 6 }}>
                     {h2h.playerRating} R • {h2h.playerKd} K/D • {h2h.playerMajors} Majors
@@ -893,7 +983,17 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               </div>
               {pins.length > 0 && (
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", fontSize: 11.5 }}>
-                  <strong>📌 Pins Valve :</strong>
+                  <strong>
+                    📌{" "}
+                    {pickLang(lang, {
+                      fr: "Pins Valve :",
+                      en: "Valve Pins:",
+                      es: "Pines de Valve:",
+                      pt: "Pins Valve:",
+                      ru: "Значки Valve:",
+                      de: "Valve-Pins:"
+                    })}
+                  </strong>
                   {pins.map((pin) => (
                     <span key={pin.id} className={`tag ${pin.rarity === "gold" ? "tag-gold" : ""}`}>
                       {pin.icon} {pin.name}
@@ -903,7 +1003,17 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               )}
               {highlights.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11.5 }}>
-                  <strong>🎬 Top Highlights</strong>
+                  <strong>
+                    🎬{" "}
+                    {pickLang(lang, {
+                      fr: "Top Highlights",
+                      en: "Top Highlights",
+                      es: "Mejores Jugadas",
+                      pt: "Melhores Lances",
+                      ru: "Лучшие хайлайты",
+                      de: "Top-Highlights"
+                    })}
+                  </strong>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     {highlights.map((hl, idx) => (
                       <span key={`${hl.year}-${hl.label}-${idx}`} className="tag tag-gold">
@@ -1019,11 +1129,23 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
           </button>
         </div>
         {subtab !== "shame" && (
-          <select className="select" value={sortBy} onChange={(e) => setSortBy(e.target.value as HofSort)} aria-label={isFr ? "Trier le classement" : "Sort leaderboard"}>
-            <option value="score">{isFr ? "Tri : Legacy Score" : "Sort: Legacy Score"}</option>
-            <option value="majors">{isFr ? "Tri : Majors" : "Sort: Majors"}</option>
-            <option value="rating">{isFr ? "Tri : Rating" : "Sort: Rating"}</option>
-            <option value="fans">{isFr ? "Tri : Fans" : "Sort: Fans"}</option>
+          <select
+            className="select"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as HofSort)}
+            aria-label={pickLang(lang, {
+              fr: "Trier le classement",
+              en: "Sort leaderboard",
+              es: "Ordenar clasificación",
+              pt: "Ordenar classificação",
+              ru: "Сортировка таблицы",
+              de: "Rangliste sortieren"
+            })}
+          >
+            <option value="score">{pickLang(lang, { fr: "Tri : Legacy Score", en: "Sort: Legacy Score", es: "Orden: Legacy Score", pt: "Ordem: Legacy Score", ru: "Сорт.: Legacy Score", de: "Sort.: Legacy Score" })}</option>
+            <option value="majors">{pickLang(lang, { fr: "Tri : Majors", en: "Sort: Majors", es: "Orden: Majors", pt: "Ordem: Majors", ru: "Сорт.: Мейджоры", de: "Sort.: Majors" })}</option>
+            <option value="rating">{pickLang(lang, { fr: "Tri : Rating", en: "Sort: Rating", es: "Orden: Rating", pt: "Ordem: Rating", ru: "Сорт.: Рейтинг", de: "Sort.: Rating" })}</option>
+            <option value="fans">{pickLang(lang, { fr: "Tri : Fans", en: "Sort: Fans", es: "Orden: Fans", pt: "Ordem: Fãs", ru: "Сорт.: Фанаты", de: "Sort.: Fans" })}</option>
           </select>
         )}
       </div>
@@ -1031,9 +1153,13 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
       {subtab === "global" && (
         <div>
           <strong style={{ display: "block", marginBottom: 8 }}>{pickLang(lang, { fr: "🌍 Top 100 Mondial (en direct)", en: "🌍 Global Top 100 (Live)", es: "🌍 Top 100 Mundial (en vivo)", pt: "🌍 Top 100 Mundial (ao vivo)", ru: "🌍 Мировой Топ-100 (онлайн)", de: "🌍 Globale Top 100 (Live)" })}</strong>
-          {loading ? <div className="muted">{isFr ? "Chargement..." : "Loading..."}</div> : (
+          {loading ? (
+            <div className="muted">{pickLang(lang, { fr: "Chargement...", en: "Loading...", es: "Cargando...", pt: "Carregando...", ru: "Загрузка...", de: "Lädt..." })}</div>
+          ) : (
             <div className="log-list">
-              {sortedGlobal.length === 0 ? <div className="muted">{isFr ? "Aucun score en ligne disponible." : "No online scores yet."}</div> : sortedGlobal.map((r, i) => (
+              {sortedGlobal.length === 0 ? (
+                <div className="muted">{pickLang(lang, { fr: "Aucun score en ligne disponible.", en: "No online scores yet.", es: "Aún no hay puntuaciones en línea.", pt: "Nenhuma pontuação online ainda.", ru: "Онлайн-результатов пока нет.", de: "Noch keine Online-Scores." })}</div>
+              ) : sortedGlobal.map((r, i) => (
                 <div key={`${r.name}_${i}`} className="row">
                   <span>
                     <strong>#{i + 1}</strong> <strong>{r.name}</strong>
@@ -1049,15 +1175,36 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
 
       {subtab === "local" && (
         <div>
-          <strong style={{ display: "block", marginBottom: 8 }}>💻 Mes carrières locales</strong>
+          <strong style={{ display: "block", marginBottom: 8 }}>
+            💻{" "}
+            {pickLang(lang, {
+              fr: "Mes carrières locales",
+              en: "Local Careers",
+              es: "Carreras locales",
+              pt: "Carreiras locais",
+              ru: "Локальные карьеры",
+              de: "Lokale Karrieren"
+            })}
+          </strong>
           <div className="log-list">
             {sortedLocal.length === 0 ? (
-              <div className="muted">Aucune carrière locale enregistrée. Clique sur « Prendre ma retraite » pour archiver {state.name} ({legacyScore} pts).</div>
+              <div className="muted">
+                {pickLang(lang, {
+                  fr: `Aucune carrière locale enregistrée. Clique sur « Prendre ma retraite » pour archiver ${state.name} (${legacyScore} pts).`,
+                  en: `No local careers saved yet. Click "Retire" to archive ${state.name} (${legacyScore} pts).`,
+                  es: `Aún no hay carreras locales. Pulsa «Retirarme» para archivar a ${state.name} (${legacyScore} pts).`,
+                  pt: `Nenhuma carreira local salva. Clique em «Aposentar» para arquivar ${state.name} (${legacyScore} pts).`,
+                  ru: `Локальных карьер пока нет. Нажми «Завершить карьеру», чтобы сохранить ${state.name} (${legacyScore} очк.).`,
+                  de: `Noch keine lokalen Karrieren gespeichert. Klicke auf „In Rente gehen“, um ${state.name} (${legacyScore} Pkt.) zu archivieren.`
+                })}
+              </div>
             ) : sortedLocal.map((r, i) => (
               <div key={r.id} className="row">
                 <span>
                   <strong>#{i + 1}</strong> <strong>{r.name}</strong>{" "}
-                  <span className="muted" style={{ fontSize: 11.5 }}>• {r.accountUsername ? `@${r.accountUsername}` : "@Invité"}</span>{" "}
+                  <span className="muted" style={{ fontSize: 11.5 }}>
+                    • {r.accountUsername ? `@${r.accountUsername}` : `@${pickLang(lang, { fr: "Invité", en: "Guest", es: "Invitado", pt: "Convidado", ru: "Гость", de: "Gast" })}`}
+                  </span>{" "}
                   <span className="muted">({r.year} • {r.retiredAt})</span>
                 </span>
                 <span className="tag tag-gold">
@@ -1071,10 +1218,29 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
 
       {subtab === "shame" && (
         <div>
-          <strong style={{ display: "block", marginBottom: 8 }}>☠️ Mur de la Honte</strong>
+          <strong style={{ display: "block", marginBottom: 8 }}>
+            ☠️{" "}
+            {pickLang(lang, {
+              fr: "Mur de la Honte",
+              en: "Wall of Shame",
+              es: "Muro de la Vergüenza",
+              pt: "Mural da Vergonha",
+              ru: "Стена позора",
+              de: "Mauer der Schande"
+            })}
+          </strong>
           <div className="log-list">
             {shameEntries.length === 0 ? (
-              <div className="muted">Aucune entrée bannie ou à forte suspicion détectée. Carrière propre !</div>
+              <div className="muted">
+                {pickLang(lang, {
+                  fr: "Aucune entrée bannie ou à forte suspicion détectée. Carrière propre !",
+                  en: "No banned or high-suspicion entries detected. Clean career!",
+                  es: "Sin entradas baneadas ni alta sospecha. ¡Carrera limpia!",
+                  pt: "Nenhuma entrada banida ou suspeita. Carreira limpa!",
+                  ru: "Банов и сильных подозрений нет. Чистая карьера!",
+                  de: "Keine gesperrten oder verdächtigen Einträge. Saubere Karriere!"
+                })}
+              </div>
             ) : shameEntries.map((entry) => (
               <div key={entry.id} className="row">
                 <span>

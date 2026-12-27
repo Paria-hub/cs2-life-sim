@@ -293,7 +293,7 @@ export interface PlayerState {
   exclusiveStreamDeal?: { platform: "Twitch" | "Kick"; monthlyCash: number; monthsLeft: number } | null;
   challengeId?: "save_titan" | "prodigy_19" | "academy_t1" | "last_dance" | "zero_owner" | null;
   challengeStatus?: "active" | "won" | "failed" | null;
-  careerTimeline?: Array<{ year: number; month: number; title: string; kind: "transfer" | "major" | "award" | "ban" | "org" }>;
+  careerTimeline?: Array<{ year: number; month: number; title: string; kind: "start" | "transfer" | "major" | "award" | "ban" | "org" }>;
   openQualifierState?: { id: string; halfYearKey: string; wins: number; losses: number; qualified: boolean; eliminated: boolean } | null;
   mediaDayMonthKey?: string;
   fantasyTeam?: {

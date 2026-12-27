@@ -169,7 +169,6 @@ function matchesLogFilter(entry: PlayerState["logs"][number], filter: LogFilter)
 export function App() {
   const [lang, setLang] = useState<LangCode>(() => getInitialLang());
   const t = getTranslations(lang);
-  const isFr = lang === "fr";
 
   const [slot, setSlot] = useState<number>(() => getActiveSlot());
   const [slots, setSlots] = useState(() => listSaveSlots());
@@ -442,7 +441,7 @@ export function App() {
               ru: `Старт карьеры (${base.originFlag} ${base.role})`,
               de: `Karrierestart (${base.originFlag} ${base.role})`
             }),
-            kind: "transfer"
+            kind: "start"
           }]
         };
     clearPendingMatch();
@@ -450,7 +449,14 @@ export function App() {
     setState(fresh);
     setTab("play");
     setSlots(listSaveSlots());
-    notify(lang === "fr" ? `Carrière lancée sur Slot ${slot}/4 !` : `Career started on Slot ${slot}/4!`);
+    notify(pickLang(lang, {
+      fr: `Carrière lancée sur Slot ${slot}/4 !`,
+      en: `Career started on Slot ${slot}/4!`,
+      es: `¡Carrera iniciada en Slot ${slot}/4!`,
+      pt: `Carreira iniciada no Slot ${slot}/4!`,
+      ru: `Карьера запущена в слоте ${slot}/4!`,
+      de: `Karriere auf Slot ${slot}/4 gestartet!`
+    }));
   };
 
   const handleLoadSlot = (n: number) => {
@@ -1040,7 +1046,7 @@ export function App() {
             const attitude = state.attitudeScore ?? 78;
             const canNextMonth = state.ap === 0 && (state.workedToday >= 1 || Boolean(state.contract));
             return (
-              <div className="fm-mobile-strip" role="region" aria-label={isFr ? "Statut rapide" : "Quick status"}>
+              <div className="fm-mobile-strip" role="region" aria-label={pickLang(lang, { fr: "Statut rapide", en: "Quick status", es: "Estado rápido", pt: "Status rápido", ru: "Быстрый статус", de: "Schnellstatus" })}>
                 <div className="fm-mobile-strip-stats">
                   <span className="fm-strip-chip">{majorLabel}</span>
                   <span className="fm-strip-chip">{contractLabel}</span>
@@ -1543,7 +1549,20 @@ export function App() {
                   disabled={state.drinks <= 0 || caffeine >= 2}
                   onClick={() => {
                     setCaffeine((c) => c + 1);
-                    commit({ ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } }, { text: isFr ? "Canette bue (+20 Énergie)" : "Energy drink (+20 Energy)", kind: "good" });
+                    commit(
+                      { ...state, drinks: state.drinks - 1, stats: { ...state.stats, energy: clamp(state.stats.energy + 20) } },
+                      {
+                        text: pickLang(lang, {
+                          fr: "Canette bue (+20 Énergie)",
+                          en: "Energy drink (+20 Energy)",
+                          es: "Bebida energética (+20 Energía)",
+                          pt: "Energético (+20 Energia)",
+                          ru: "Энергетик (+20 Энергии)",
+                          de: "Energy-Drink (+20 Energie)"
+                        }),
+                        kind: "good"
+                      }
+                    );
                     playBeep(660, 0.05);
                   }}
                 >
@@ -1745,9 +1764,26 @@ export function App() {
                             povMonthKey: monthKey,
                             hackusations: Math.max(0, (state.hackusations ?? 0) - drop)
                           },
-                          { text: `POV / Handcam postée (-${drop}% hackusations, -1 AP)`, kind: "good" }
+                          {
+                            text: pickLang(lang, {
+                              fr: `POV / Handcam postée (-${drop}% hackusations, -1 AP)`,
+                              en: `POV / Handcam posted (-${drop}% hackusations, -1 AP)`,
+                              es: `POV / Handcam publicada (-${drop}% hackusations, -1 AP)`,
+                              pt: `POV / Handcam postada (-${drop}% hackusations, -1 AP)`,
+                              ru: `POV / хендкам выложены (-${drop}% подозрений, -1 AP)`,
+                              de: `POV / Handcam gepostet (-${drop}% Hackusations, -1 AP)`
+                            }),
+                            kind: "good"
+                          }
                         );
-                        notify(`POV / Handcam postée (-${drop}% hackusations)`);
+                        notify(pickLang(lang, {
+                          fr: `POV / Handcam postée (-${drop}% hackusations)`,
+                          en: `POV / Handcam posted (-${drop}% hackusations)`,
+                          es: `POV / Handcam publicada (-${drop}% hackusations)`,
+                          pt: `POV / Handcam postada (-${drop}% hackusations)`,
+                          ru: `POV / хендкам выложены (-${drop}% подозрений)`,
+                          de: `POV / Handcam gepostet (-${drop}% Hackusations)`
+                        }));
                         playBeep(520, 0.06);
                       }}
                     >
@@ -1757,12 +1793,12 @@ export function App() {
                 );
               })()}
             </div>
-            <div className="fm-log-filters" role="group" aria-label={isFr ? "Filtrer les logs" : "Filter logs"}>
+            <div className="fm-log-filters" role="group" aria-label={pickLang(lang, { fr: "Filtrer les logs", en: "Filter logs", es: "Filtrar registros", pt: "Filtrar logs", ru: "Фильтр логов", de: "Logs filtern" })}>
               {([
-                { id: "all", label: isFr ? "Tout" : "All" },
-                { id: "matches", label: isFr ? "Matchs" : "Matches" },
-                { id: "pro_money", label: isFr ? "Pro & Argent" : "Pro & Cash" },
-                { id: "drama", label: "Drama" }
+                { id: "all", label: pickLang(lang, { fr: "Tout", en: "All", es: "Todo", pt: "Tudo", ru: "Все", de: "Alle" }) },
+                { id: "matches", label: pickLang(lang, { fr: "Matchs", en: "Matches", es: "Partidos", pt: "Partidas", ru: "Матчи", de: "Matches" }) },
+                { id: "pro_money", label: pickLang(lang, { fr: "Pro & Argent", en: "Pro & Cash", es: "Pro y Dinero", pt: "Pro e Grana", ru: "Про и кэш", de: "Pro & Geld" }) },
+                { id: "drama", label: pickLang(lang, { fr: "Drama", en: "Drama", es: "Drama", pt: "Drama", ru: "Драма", de: "Drama" }) }
               ] as const).map((f) => (
                 <button
                   key={f.id}
@@ -1778,7 +1814,18 @@ export function App() {
               {(() => {
                 const filteredLogs = state.logs.filter((l) => matchesLogFilter(l, logFilter));
                 if (filteredLogs.length === 0) {
-                  return <div className="muted" style={{ fontSize: 12, padding: "8px 4px" }}>{isFr ? "Aucun log dans cette catégorie." : "No logs in this category."}</div>;
+                  return (
+                    <div className="muted" style={{ fontSize: 12, padding: "8px 4px" }}>
+                      {pickLang(lang, {
+                        fr: "Aucun log dans cette catégorie.",
+                        en: "No logs in this category.",
+                        es: "No hay registros en esta categoría.",
+                        pt: "Nenhum log nesta categoria.",
+                        ru: "В этой категории нет записей.",
+                        de: "Keine Logs in dieser Kategorie."
+                      })}
+                    </div>
+                  );
                 }
                 return filteredLogs.map((l, i) => (
                   <div key={i} className={`log-item ${l.kind}`}>

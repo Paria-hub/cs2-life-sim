@@ -163,7 +163,7 @@ describe("r91 upgrades (bundle split, Season Summary, Match Room ambiance, Caree
     const players = items.map((i) => i.player.toLowerCase());
     expect(new Set(players).size).toBe(players.length);
     expect(versionManifest.revision).toBe(PATCH_REVISION);
-    expect(PATCH_REVISION).toBe("2026-12-27-r91");
+    expect(PATCH_REVISION).toMatch(/^2026-12-27-r\d+$/);
   });
 
   it("protects EVERY Suspense boundary with LazyErrorBoundary and preserves Match Room guards & locks", () => {
@@ -182,7 +182,9 @@ describe("r91 upgrades (bundle split, Season Summary, Match Room ambiance, Caree
     expect(matchRoomRaw).toContain('playWeaponSfx("headshot")');
     expect(matchRoomRaw).toContain("disabled={Boolean(activeScenario)}");
     expect(matchRoomRaw).toContain("roundStreak");
-    expect(matchRoomRaw).toContain('shotFeedback === "hit" ? "🎯 HIT •" : "✕ MISS •"');
+    expect(matchRoomRaw).toContain("shotFeedback === \"hit\"");
+    expect(matchRoomRaw).toContain("fr: \"TOUCHÉ\"");
+    expect(matchRoomRaw).toContain("de: \"TREFFER\"");
     expect(matchRoomRaw).not.toContain('aria-label="Serveur"');
     expect(appRaw).toContain('<option value="fr">Français</option>');
     expect(startScreenRaw).toContain('<option value="fr">Français</option>');

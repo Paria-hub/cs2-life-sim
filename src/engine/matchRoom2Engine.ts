@@ -88,6 +88,97 @@ export function getWeaponBonusForRole(weaponId: WeaponLoadoutId, role: RoleId): 
   return bonus;
 }
 
+export type UtilityKitId = "none" | "smoke" | "flash" | "molotov" | "defuse_kit";
+
+export interface UtilityKitDef {
+  id: UtilityKitId;
+  icon: string;
+  cost: number;
+  ctBonus: number;
+  tBonus: number;
+  ctOnly?: boolean;
+  killTag: string;
+  sfx: "smoke" | "flash" | null;
+  label: Record<LangCode, string>;
+}
+
+/** Tunable buy-phase utility loadout constants (zero external assets). */
+export const UTILITY_KITS: ReadonlyArray<UtilityKitDef> = [
+  {
+    id: "none",
+    icon: "—",
+    cost: 0,
+    ctBonus: 0,
+    tBonus: 0,
+    killTag: "",
+    sfx: null,
+    label: { fr: "Aucune", en: "None", es: "Ninguna", pt: "Nenhuma", ru: "Нет", de: "Keine" }
+  },
+  {
+    id: "smoke",
+    icon: "💨",
+    cost: 300,
+    ctBonus: 2,
+    tBonus: 2,
+    killTag: "Smoke",
+    sfx: "smoke",
+    label: { fr: "Smoke", en: "Smoke", es: "Humo", pt: "Smoke", ru: "Смок", de: "Smoke" }
+  },
+  {
+    id: "flash",
+    icon: "✨",
+    cost: 200,
+    ctBonus: 1,
+    tBonus: 2,
+    killTag: "Flash",
+    sfx: "flash",
+    label: { fr: "Flash", en: "Flash", es: "Flash", pt: "Flash", ru: "Флеш", de: "Flash" }
+  },
+  {
+    id: "molotov",
+    icon: "🔥",
+    cost: 400,
+    ctBonus: 3,
+    tBonus: 2,
+    killTag: "Molotov",
+    sfx: "smoke",
+    label: { fr: "Molotov", en: "Molotov", es: "Molotov", pt: "Molotov", ru: "Молотов", de: "Molotow" }
+  },
+  {
+    id: "defuse_kit",
+    icon: "🧰",
+    cost: 400,
+    ctBonus: 3,
+    tBonus: 0,
+    ctOnly: true,
+    killTag: "Defuse Kit",
+    sfx: null,
+    label: { fr: "Kit désamorçage", en: "Defuse Kit", es: "Kit desactivación", pt: "Kit desarme", ru: "Набор сапёра", de: "Entschärfungskit" }
+  }
+];
+
+export function getUtilityBonusForSide(id: UtilityKitId, side: "CT" | "T"): number {
+  const def = UTILITY_KITS.find((u) => u.id === id);
+  if (!def) return 0;
+  if (def.ctOnly && side !== "CT") return 0;
+  return side === "CT" ? def.ctBonus : def.tBonus;
+}
+
+export function resolveEffectiveUtility(
+  id: UtilityKitId,
+  side: "CT" | "T",
+  teamCash: number,
+  isPistolRound: boolean
+): UtilityKitDef {
+  const fallback = UTILITY_KITS[0]!;
+  if (isPistolRound || id === "none") return fallback;
+  const def = UTILITY_KITS.find((u) => u.id === id);
+  if (!def) return fallback;
+  if (def.ctOnly && side !== "CT") return fallback;
+  if (!Number.isFinite(teamCash) || teamCash < def.cost) return fallback;
+  return def;
+}
+
 export interface EnemyEconomyRead {
   tier: "full" | "force" | "eco";
   cash: number;

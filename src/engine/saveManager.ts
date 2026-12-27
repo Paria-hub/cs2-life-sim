@@ -633,7 +633,7 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
             year: safeInt(ev.year, 2026, 2013, 2100),
             month: safeInt(ev.month, 0, 0, 11),
             title: safeStr(ev.title, "Event", 96),
-            kind: (ev.kind === "major" || ev.kind === "award" || ev.kind === "ban" || ev.kind === "org" ? ev.kind : "transfer") as "transfer" | "major" | "award" | "ban" | "org"
+            kind: (ev.kind === "start" || ev.kind === "major" || ev.kind === "award" || ev.kind === "ban" || ev.kind === "org" ? ev.kind : "transfer") as "start" | "transfer" | "major" | "award" | "ban" | "org"
           }))
       : undefined,
     openQualifierState:
