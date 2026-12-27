@@ -30,13 +30,14 @@ import { applyEseaLeagueResult } from "./engine/matchRoomEngine";
 import { resolveEseaPlayoffResult } from "./engine/matchRoomV4Engine";
 import { isPlayerRosterIncomplete } from "./engine/mercatoEngine";
 import { appendSocialPosts, generateSocialPulse } from "./engine/socialFeedEngine";
-import { AdminModal } from "./components/modals/AdminModal";
-import { AuthModal } from "./components/modals/AuthModal";
+const AdminModal = lazy(() => import("./components/modals/AdminModal").then((m) => ({ default: m.AdminModal })));
+const AuthModal = lazy(() => import("./components/modals/AuthModal").then((m) => ({ default: m.AuthModal })));
 import { fetchMyProfile, getStoredSession, submitHofScoreToSupabase, type AuthSession, type UserProfile } from "./engine/auth";
-import { AwardsModal } from "./components/modals/AwardsModal";
-import { EventModal } from "./components/modals/EventModal";
-import { PickemModal } from "./components/modals/PickemModal";
-import { FeedbackModal } from "./components/modals/FeedbackModal";
+const AwardsModal = lazy(() => import("./components/modals/AwardsModal").then((m) => ({ default: m.AwardsModal })));
+const EventModal = lazy(() => import("./components/modals/EventModal").then((m) => ({ default: m.EventModal })));
+const PickemModal = lazy(() => import("./components/modals/PickemModal").then((m) => ({ default: m.PickemModal })));
+const FeedbackModal = lazy(() => import("./components/modals/FeedbackModal").then((m) => ({ default: m.FeedbackModal })));
+const CriticalDialogueModal = lazy(() => import("./components/modals/CriticalDialogueModal").then((m) => ({ default: m.CriticalDialogueModal })));
 import { UpdateBanner, PatchNotesModal } from "./components/AppUpdateOverlays";
 import { PATCH_REVISION } from "./data/patchNotes";
 import { fetchLiveRevision } from "./engine/supabaseStats";
@@ -68,7 +69,7 @@ import { runPostMajorMercatoTransfer } from "./engine/matchEconAndHardeningEngin
 import { tickGamingHouseUpgradesMonthly } from "./engine/overwatchAndUpgradesEngine";
 import { tickVipFanClubMonthly } from "./engine/merchAndFanClubEngine";
 import { applyDerbyOutcome, recordCareerHighlight } from "./engine/standInDerbyPinsEngine";
-import { evaluateBehaviorConsequences, resolveCriticalDialogue, rollCriticalDialogue } from "./engine/chemistryAndAttitudeEngine";
+import { evaluateBehaviorConsequences, rollCriticalDialogue } from "./engine/chemistryAndAttitudeEngine";
 import { applyClubChangeReset, tickAutonomousAiMercato } from "./engine/mercatoEngine";
 import { tickSignatureDropMonthly } from "./engine/signatureAndAwardsEngine";
 import { getCareerRating } from "./engine/utils";
@@ -80,15 +81,15 @@ import {
   getRoleTrainingBonus
 } from "./engine/balanceEngine";
 import { rollPostMatchEncounter } from "./engine/socialEngine";
-import { EndScreen } from "./components/EndScreen";
+const EndScreen = lazy(() => import("./components/EndScreen").then((m) => ({ default: m.EndScreen })));
 import { NARRATIVE_EVENTS, pickRandomEvent, type EventChoiceFx, type NarrativeEventDef } from "./data/eventsData";
-import { ShopTab } from "./components/tabs/ShopTab";
+const ShopTab = lazy(() => import("./components/tabs/ShopTab").then((m) => ({ default: m.ShopTab })));
 const CasesTab = lazy(() => import("./components/tabs/CasesTab").then((m) => ({ default: m.CasesTab })));
-import { ProTeamTab } from "./components/tabs/ProTeamTab";
+const ProTeamTab = lazy(() => import("./components/tabs/ProTeamTab").then((m) => ({ default: m.ProTeamTab })));
 const StructureTab = lazy(() => import("./components/tabs/StructureTab").then((m) => ({ default: m.StructureTab })));
 import { getActiveCoachDef } from "./data/tournamentsData";
-import { DarkMarketTab } from "./components/tabs/DarkMarketTab";
-import { SeekTeamTab } from "./components/tabs/SeekTeamTab";
+const DarkMarketTab = lazy(() => import("./components/tabs/DarkMarketTab").then((m) => ({ default: m.DarkMarketTab })));
+const SeekTeamTab = lazy(() => import("./components/tabs/SeekTeamTab").then((m) => ({ default: m.SeekTeamTab })));
 import { HofTab } from "./components/tabs/HofTab";
 import type { Difficulty, LangCode, PlayerState, RoleId, SocialPost, TabId } from "./types/game";
 
@@ -885,13 +886,15 @@ export function App() {
           onStart={handleStart}
         />
         {showAuth && (
-          <AuthModal
-            lang={lang}
-            session={authSession}
-            profile={authProfile}
-            onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
-            onClose={() => setShowAuth(false)}
-          />
+          <Suspense fallback={null}>
+            <AuthModal
+              lang={lang}
+              session={authSession}
+              profile={authProfile}
+              onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
+              onClose={() => setShowAuth(false)}
+            />
+          </Suspense>
         )}
         {patchNotesModalNode}
       </>
@@ -906,18 +909,20 @@ export function App() {
       ? `Carrière terminée définitivement suite à une sanction ${state.banType}.`
       : `Carrière terminée à ${state.age} ans après ${state.matchesPlayed} matchs.`;
     return (
-      <EndScreen
-        state={state}
-        lang={lang}
-        badge={endInfo?.badge ?? fallbackBadge}
-        summary={endInfo?.summary ?? fallbackSummary}
-        onReplay={() => {
-          clearPendingMatch();
-          setEndInfo(null);
-          setActiveEvent(null);
-          setState(null);
-        }}
-      />
+      <Suspense fallback={null}>
+        <EndScreen
+          state={state}
+          lang={lang}
+          badge={endInfo?.badge ?? fallbackBadge}
+          summary={endInfo?.summary ?? fallbackSummary}
+          onReplay={() => {
+            clearPendingMatch();
+            setEndInfo(null);
+            setActiveEvent(null);
+            setState(null);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -1873,7 +1878,6 @@ export function App() {
       {tab === "comps" && <CompsTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "structure" && <StructureTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)} notify={notify} />}
       {tab === "relations" && <RelationsTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "leak" } : undefined)} notify={notify} />}
-      </Suspense>
       {tab === "seek" && <SeekTeamTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "proteam" && <ProTeamTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
       {tab === "shop" && <ShopTab state={state} lang={lang} onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "good" } : undefined)} notify={notify} />}
@@ -1902,9 +1906,11 @@ export function App() {
           }}
         />
       )}
+      </Suspense>
         </main>
       </div>
 
+      <Suspense fallback={null}>
       {showPickem && (
         <PickemModal
           year={state.year}
@@ -1928,86 +1934,11 @@ export function App() {
           }}
         />
       )}
-      {!state.ended && state.pendingCriticalDialogue && (() => {
-        const dlg = state.pendingCriticalDialogue;
-        const attitude = state.attitudeScore ?? 78;
-        const kindBadge =
-          dlg.kind === "ultimatum"
-            ? "ULTIMATUM"
-            : dlg.kind === "locker_crisis"
-              ? "VESTIAIRE"
-              : dlg.kind === "discipline"
-                ? "DISCIPLINE"
-                : dlg.kind === "captain_offer"
-                  ? "CAPITANAT"
-                  : "DÉBRIEF";
-        return (
-          <div className="modal-bg" role="dialog" aria-modal="true" aria-label={dlg.title}>
-            <div className="card modal-box" style={{ maxWidth: 560, borderTop: "3px solid var(--accent)" }} onClick={(e) => e.stopPropagation()}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                  <span className="tag tag-gold">{kindBadge}</span>
-                  <span className="tag">🎙️ {dlg.speaker}</span>
-                </div>
-                <span className={`tag ${attitude >= 75 ? "tag-ok" : attitude < 45 ? "tag-ko" : "tag-gold"}`}>
-                  🎭 Attitude {attitude}%
-                </span>
-              </div>
-              <h2 style={{ fontSize: 18, marginBottom: 8 }}>{dlg.title}</h2>
-              <p className="muted" style={{ fontSize: 13.5, lineHeight: 1.5, marginBottom: 16 }}>
-                {dlg.prompt}
-              </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {dlg.choices.map((ch) => {
-                  const toneLabel = ch.tone === "leader" ? "👑 LEADER" : ch.tone === "toxic" ? "☣️ TOXIQUE" : "⚖️ NEUTRE";
-                  const toneClass = ch.tone === "leader" ? "tag-ok" : ch.tone === "toxic" ? "tag-ko" : "";
-                  return (
-                    <button
-                      key={ch.id}
-                      type="button"
-                      className={`dialogue-choice-btn tone-${ch.tone}`}
-                      onClick={() => {
-                        const res = resolveCriticalDialogue(state, ch.id);
-                        const logKind: PlayerState["logs"][number]["kind"] =
-                          ch.tone === "toxic" || res.log.includes("KICKÉ") || res.log.includes("BENCH")
-                            ? "bad"
-                            : ch.tone === "leader" || res.log.includes("Capitaine")
-                              ? "good"
-                              : "normal";
-                        commit(res.next, { text: res.log, kind: logKind });
-                        notify(res.log);
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <strong style={{ fontSize: 13.5 }}>{ch.label}</strong>
-                        <span className={`tag ${toneClass}`} style={{ fontSize: 10 }}>{toneLabel}</span>
-                      </div>
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 11 }}>
-                        <span className={`tag ${ch.attitudeDelta > 0 ? "tag-ok" : ch.attitudeDelta < 0 ? "tag-ko" : ""}`}>
-                          Attitude {ch.attitudeDelta >= 0 ? `+${ch.attitudeDelta}` : ch.attitudeDelta}
-                        </span>
-                        <span className={`tag ${ch.chemDelta > 0 ? "tag-ok" : ch.chemDelta < 0 ? "tag-ko" : ""}`}>
-                          Chimie {ch.chemDelta >= 0 ? `+${ch.chemDelta}` : ch.chemDelta}
-                        </span>
-                        {ch.trustDelta !== 0 && (
-                          <span className="tag">
-                            Confiance {ch.trustDelta > 0 ? `+${ch.trustDelta}` : ch.trustDelta}
-                          </span>
-                        )}
-                        {ch.repDelta !== 0 && (
-                          <span className="tag">
-                            Rép {ch.repDelta > 0 ? `+${ch.repDelta}` : ch.repDelta}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      <CriticalDialogueModal
+        state={state}
+        onCommit={(next, log) => commit(next, log)}
+        notify={notify}
+      />
       {activeEvent && (
         <EventModal
           lang={lang}
@@ -2082,6 +2013,7 @@ export function App() {
           onSent={() => notify("Merci pour ton feedback !")}
         />
       )}
+      </Suspense>
       {trainingGame && (
         <Suspense fallback={null}>
           <TrainingMinigameModal

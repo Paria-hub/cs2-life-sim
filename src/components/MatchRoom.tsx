@@ -130,6 +130,14 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const [enemyCash, setEnemyCash] = useState(800);
   const [enemyLossStreak, setEnemyLossStreak] = useState(0);
   const [killfeed, setKillfeed] = useState<KillfeedLine[]>([]);
+  const [roundFlash, setRoundFlash] = useState<"win" | "loss" | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+  const triggerRoundFlash = (won: boolean) => {
+    setRoundFlash(won ? "win" : "loss");
+    if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => setRoundFlash(null), 460);
+  };
+  useEffect(() => () => { if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current); }, []);
   const liveBoardRef = useRef<LiveScoreboardRow[] | null>(null);
   if (liveBoardRef.current === null) {
     liveBoardRef.current = createInitialScoreboard5v5(hm.allies, hm.opps, state.role);
@@ -376,7 +384,13 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     }
 
     const swapMsg = formatHalftimeMsg(res.halftimeSwap);
-    if (swapMsg) setHalftimeBanner(swapMsg);
+    if (swapMsg) {
+      setHalftimeBanner(swapMsg);
+      playArenaCue("halftime");
+    } else if (!res.highlight) {
+      playArenaCue(res.wonRound ? "round_win" : "round_loss");
+    }
+    triggerRoundFlash(res.wonRound);
     const otMsg = res.overtimeStarted
       ? pickLang(lang, {
           fr: `🔥 PROLONGATIONS (OT MR3) — Budget $10,000 !`,
@@ -506,7 +520,13 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     window.setTimeout(() => { roundLockRef.current = false; }, 120);
     const res = resolveHeadlessPistolRound(hm, state, strategy, getRng());
     const swapMsg = formatHalftimeMsg(res.halftimeSwap);
-    if (swapMsg) setHalftimeBanner(swapMsg);
+    if (swapMsg) {
+      setHalftimeBanner(swapMsg);
+      playArenaCue("halftime");
+    } else {
+      playArenaCue(res.won ? "round_win" : "round_loss");
+    }
+    triggerRoundFlash(res.won);
     const otMsg = res.next.overtimeActive && !hm.overtimeActive
       ? pickLang(lang, {
           fr: `🔥 PROLONGATION (OT MR3) — ${res.next.eraRules.otStart}-${res.next.eraRules.otStart} • Budget $10,000`,
@@ -719,19 +739,52 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       </div>
 
       {phase === "play" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            marginBottom: 8,
+            borderRadius: 8,
+            padding: roundFlash ? "4px" : undefined,
+            transition: "box-shadow 0.28s ease",
+            boxShadow:
+              roundFlash === "win"
+                ? "0 0 0 2px rgba(34,197,94,0.55)"
+                : roundFlash === "loss"
+                  ? "0 0 0 2px rgba(239,68,68,0.55)"
+                  : undefined
+          }}
+        >
           <div className="row" style={{ fontSize: 12, gap: 6, flexWrap: "wrap", marginBottom: 0 }}>
             <span>💰 ${teamCash} • Loss Bonus: ${getLossBonusAmount(lossStreak)}</span>
             {(() => {
               const eRead = estimateEnemyEconomy(enemyCash, enemyLossStreak);
+              const totalEco = Math.max(1, teamCash + eRead.cash);
+              const allyShare = Math.max(12, Math.min(88, Math.round((teamCash / totalEco) * 100)));
               return (
-                <span
-                  className="tag"
-                  style={{ fontSize: 10.5, borderColor: eRead.color, color: eRead.color, fontFamily: "var(--mono)" }}
-                  title={`Enemy loss bonus: $${eRead.lossBonus}`}
-                >
-                  👁️ {pickLang(lang, { fr: "Éco adv.", en: "Opp Eco", es: "Eco rival", pt: "Eco rival", ru: "Эко врага", de: "Gegner-Eco" })}: {eRead.label[lang]} (~${eRead.cash})
-                </span>
+                <>
+                  <span
+                    className="tag"
+                    style={{ fontSize: 10.5, borderColor: eRead.color, color: eRead.color, fontFamily: "var(--mono)" }}
+                    title={`Enemy loss bonus: $${eRead.lossBonus}`}
+                  >
+                    👁️ {pickLang(lang, { fr: "Éco adv.", en: "Opp Eco", es: "Eco rival", pt: "Eco rival", ru: "Эко врага", de: "Gegner-Eco" })}: {eRead.label[lang]} (~${eRead.cash})
+                  </span>
+                  <div
+                    aria-label="Economy comparison"
+                    style={{ width: "100%", height: 5, borderRadius: 99, background: "rgba(239,68,68,0.38)", overflow: "hidden", order: 10 }}
+                  >
+                    <div
+                      style={{
+                        width: `${allyShare}%`,
+                        height: "100%",
+                        background: teamCash >= 3800 ? "var(--green)" : "var(--gold)",
+                        transition: "width 0.3s ease"
+                      }}
+                    />
+                  </div>
+                </>
               );
             })()}
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>

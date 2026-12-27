@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { pickLang } from "../../i18n/uiText";
+const SeasonSummaryModal = lazy(() => import("../modals/SeasonSummaryModal").then((m) => ({ default: m.SeasonSummaryModal })));
 import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
 import { formatMoney, getCareerRating } from "../../engine/utils";
@@ -113,6 +114,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   const [prestige, setPrestige] = useState<number>(() => loadPrestige());
   const [retiredMsg, setRetiredMsg] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<HofSort>("score");
+  const [showSeasonModal, setShowSeasonModal] = useState(false);
 
   const rating = getCareerRating(state);
   const legacyScore = calcLegacyScore(state, rating);
@@ -462,7 +464,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             {state.difficulty === "hard" && <span className="tag tag-ko">🔥 HARDCORE 1.5×</span>}
             {(() => {
               const sum = buildSeasonSummary(state);
-              return <span className="tag tag-gold">Saison {sum.year} : {sum.elo} Elo • {sum.rating} R</span>;
+              return (
+                <button type="button" className="btn btn-sm" onClick={() => setShowSeasonModal(true)}>
+                  📊 {pickLang(lang, { fr: `Bilan ${sum.year}`, en: `Summary ${sum.year}`, es: `Resumen ${sum.year}`, pt: `Resumo ${sum.year}`, ru: `Итоги ${sum.year}`, de: `Bilanz ${sum.year}` })}
+                </button>
+              );
             })()}
             {state.runSeed && (
               <span className="tag" style={{ fontFamily: "var(--mono)" }}>Seed : {state.runSeed}</span>
@@ -1080,6 +1086,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             ))}
           </div>
         </div>
+      )}
+      {showSeasonModal && (
+        <Suspense fallback={null}>
+          <SeasonSummaryModal state={state} lang={lang} onClose={() => setShowSeasonModal(false)} />
+        </Suspense>
       )}
     </div>
   );
