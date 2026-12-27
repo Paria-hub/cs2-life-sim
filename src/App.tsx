@@ -959,12 +959,12 @@ export function App() {
           </button>
           <div className="topbar-utils">
             <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)} aria-label="Langue">
-              <option value="fr">FR</option>
-              <option value="en">EN</option>
-              <option value="es">ES</option>
-              <option value="pt">PT</option>
-              <option value="ru">RU</option>
-              <option value="de">DE</option>
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="pt">Português</option>
+              <option value="ru">Русский</option>
+              <option value="de">Deutsch</option>
             </select>
             <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)} title="Mode nuit / jour" aria-label="Mode nuit / jour">{darkMode ? "🌙" : "☀️"}</button>
             <button className="btn btn-sm" onClick={() => { const on = toggleSound(); setSoundOn(on); if (on) playBeep(620, 0.05); }} title="Son" aria-label="Son">{soundOn ? "🔊" : "🔇"}</button>

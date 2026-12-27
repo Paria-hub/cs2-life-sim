@@ -8,7 +8,7 @@ import { computeTeamChemistryV2 } from "../engine/chemistryAndAttitudeEngine";
 import { canUseCheatToggle, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
 import { computeMapPoolWinrates } from "../engine/realismMissionsExportEngine";
 import { clamp } from "../engine/utils";
-import { isSoundEnabled, playArenaCue, playCsfx, toggleSound } from "../engine/sound";
+import { isSoundEnabled, playArenaCue, playCsfx, toggleSound, triggerHaptic } from "../engine/sound";
 import { getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
 import {
   applyHeadlessVetoBan,
@@ -131,13 +131,24 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const [enemyLossStreak, setEnemyLossStreak] = useState(0);
   const [killfeed, setKillfeed] = useState<KillfeedLine[]>([]);
   const [roundFlash, setRoundFlash] = useState<"win" | "loss" | null>(null);
+  const [shotFeedback, setShotFeedback] = useState<"hit" | "miss" | null>(null);
   const flashTimerRef = useRef<number | null>(null);
+  const shotTimerRef = useRef<number | null>(null);
   const triggerRoundFlash = (won: boolean) => {
     setRoundFlash(won ? "win" : "loss");
     if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
-    flashTimerRef.current = window.setTimeout(() => setRoundFlash(null), 460);
+    flashTimerRef.current = window.setTimeout(() => setRoundFlash(null), 520);
   };
-  useEffect(() => () => { if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current); }, []);
+  const triggerShotFeedback = (hit: boolean) => {
+    setShotFeedback(hit ? "hit" : "miss");
+    if (hit) triggerHaptic(18);
+    if (shotTimerRef.current) window.clearTimeout(shotTimerRef.current);
+    shotTimerRef.current = window.setTimeout(() => setShotFeedback(null), 380);
+  };
+  useEffect(() => () => {
+    if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+    if (shotTimerRef.current) window.clearTimeout(shotTimerRef.current);
+  }, []);
   const liveBoardRef = useRef<LiveScoreboardRow[] | null>(null);
   if (liveBoardRef.current === null) {
     liveBoardRef.current = createInitialScoreboard5v5(hm.allies, hm.opps, state.role);
@@ -476,7 +487,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   };
 
   const shootTiming = () => {
-    const hit = cursor >= zoneLeft && cursor <= zoneLeft + zoneWidth;
+    const grace = 2; // Promptcade input buffering / timing window extension for web & mobile
+    const hit = cursor >= zoneLeft - grace && cursor <= zoneLeft + zoneWidth + grace;
+    triggerShotFeedback(hit);
     const msg = hit
       ? pickLang(lang, { fr: "🎯 Tir parfait !", en: "🎯 Perfect shot!", es: "🎯 ¡Tiro perfecto!", pt: "🎯 Tiro perfeito!", ru: "🎯 Идеальный выстрел!", de: "🎯 Perfekter Schuss!" })
       : pickLang(lang, { fr: "😬 Tir manqué", en: "😬 Shot missed", es: "😬 Tiro fallado", pt: "😬 Tiro errado", ru: "😬 Промах", de: "😬 Daneben" });
@@ -1073,12 +1086,26 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               </div>
             );
           })()}
-          <div className="muted" style={{ marginBottom: 6 }}>
-            🎯 {isFr ? "Mini-jeu de timing (zone dorée :" : "Timing minigame (gold zone:"} <strong>{zoneWidth}%</strong>
-            {state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""}
-            {` • ${pickLang(lang, { fr: "Moral", en: "Morale", es: "Moral", pt: "Moral", ru: "Мораль", de: "Moral" })} ${us >= them ? "🔥" : "❄️"} ${clamp(50 + (us - them) * 8, 10, 95)}%`}
+          <div className="muted" style={{ marginBottom: 6, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <span>
+              🎯 {isFr ? "Mini-jeu de timing (zone dorée :" : "Timing minigame (gold zone:"} <strong>{zoneWidth}%</strong>
+              {state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""}
+              {` • ${pickLang(lang, { fr: "Moral", en: "Morale", es: "Moral", pt: "Moral", ru: "Мораль", de: "Moral" })} ${us >= them ? "🔥" : "❄️"} ${clamp(50 + (us - them) * 8, 10, 95)}%`}
+            </span>
+            {roundFlash && (
+              <span
+                role="status"
+                aria-live="polite"
+                className={`tag cs2-round-badge-pop ${roundFlash === "win" ? "tag-ok" : "tag-ko"}`}
+                style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}
+              >
+                {roundFlash === "win"
+                  ? `✓ ${pickLang(lang, { fr: "ROUND GAGNÉ", en: "ROUND WON", es: "RONDA GANADA", pt: "ROUND VENCIDO", ru: "РАУНД ВЗЯТ", de: "RUNDE GEWONNEN" })}`
+                  : `✕ ${pickLang(lang, { fr: "ROUND PERDU", en: "ROUND LOST", es: "RONDA PERDIDA", pt: "ROUND PERDIDO", ru: "РАУНД ПРОИГРАН", de: "RUNDE VERLOREN" })}`}
+              </span>
+            )}
           </div>
-          <div style={{ position: "relative", height: 22, background: "#0b0e14", border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 4 }}>
+          <div style={{ position: "relative", height: 22, background: "#0b0e14", border: `1px solid ${shotFeedback === "hit" ? "var(--gold)" : shotFeedback === "miss" ? "var(--red)" : "var(--border)"}`, boxShadow: shotFeedback === "hit" ? "0 0 12px rgba(250,204,21,0.45)" : undefined, borderRadius: 8, overflow: "hidden", marginBottom: 4, transition: "border-color 0.14s ease, box-shadow 0.14s ease" }}>
             <div style={{ position: "absolute", left: `${zoneLeft}%`, width: `${zoneWidth}%`, top: 0, bottom: 0, background: "rgba(250,204,21,0.45)", borderLeft: "2px solid var(--gold)", borderRight: "2px solid var(--gold)" }} />
             <div style={{ position: "absolute", left: `${cursor}%`, top: 0, bottom: 0, width: 4, background: "#fff", boxShadow: "0 0 8px #fff" }} />
           </div>

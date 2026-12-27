@@ -3,10 +3,11 @@ import { getSeasonBestWorstMatches } from "../components/modals/SeasonSummaryMod
 import { buildRealHltvMercatoFeed as feedFromModule } from "./mercatoFeedEngine";
 import { buildRealHltvMercatoFeed as feedFromMercato } from "./mercatoEngine";
 import { createNewCareer } from "./gameLogic";
-import { playArenaCue } from "./sound";
+import { playArenaCue, triggerHaptic } from "./sound";
 import matchRoomRaw from "../components/MatchRoom.tsx?raw";
 import startScreenRaw from "../components/StartScreen.tsx?raw";
 import hofTabRaw from "../components/tabs/HofTab.tsx?raw";
+import appRaw from "../App.tsx?raw";
 
 describe("r91 upgrades (bundle split, Season Summary, Match Room ambiance, modularization)", () => {
   it("computes best and worst matches cleanly", () => {
@@ -32,17 +33,23 @@ describe("r91 upgrades (bundle split, Season Summary, Match Room ambiance, modul
     expect(new Set(players).size).toBe(players.length);
   });
 
-  it("supports round_win, round_loss and halftime arena audio cues safely", () => {
+  it("supports round_win, round_loss, halftime audio cues and haptics safely", () => {
     expect(() => playArenaCue("round_win")).not.toThrow();
     expect(() => playArenaCue("round_loss")).not.toThrow();
     expect(() => playArenaCue("halftime")).not.toThrow();
+    expect(() => triggerHaptic(14)).not.toThrow();
   });
 
-  it("wires economy comparison bar, SeasonSummaryModal trigger, and preserves StartScreen locks", () => {
+  it("wires economy comparison bar, SeasonSummaryModal trigger, Promptcade polish, and preserves StartScreen locks", () => {
     expect(matchRoomRaw).toContain('aria-label="Economy comparison"');
     expect(matchRoomRaw).toContain('playArenaCue("halftime")');
     expect(matchRoomRaw).toContain("roundFlash");
+    expect(matchRoomRaw).toContain("cs2-round-badge-pop");
+    expect(matchRoomRaw).toContain("shotFeedback");
+    expect(appRaw).toContain('<option value="fr">Français</option>');
     expect(hofTabRaw).toContain("SeasonSummaryModal");
+    expect(startScreenRaw).toContain('<option value="fr">Français</option>');
+    expect(startScreenRaw).toContain('<option value="de">Deutsch</option>');
     expect(startScreenRaw).toContain('<option value="hard" disabled>');
     expect(startScreenRaw).toContain('const isCoachRole = r.id === "Coach";');
     expect(startScreenRaw).toContain("id=\"cs2-challenge\"");
