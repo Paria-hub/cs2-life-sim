@@ -1,5 +1,6 @@
 import type { LangCode, PlayerState } from "../types/game";
 import { CAREER_ARC_DEFS } from "../engine/careerArcsEngine";
+import { pickLang } from "../i18n/uiText";
 
 interface Props {
   state: PlayerState;
@@ -24,16 +25,33 @@ export function CareerArcCard({ state, lang, onChoose }: Props) {
       <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 3 }}>{ep.title[lang] ?? ep.title.en}</div>
       <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>{prompt[lang] ?? prompt.en}</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {ep.choices.map((ch, idx) => (
-          <button
-            key={ch.id}
-            type="button"
-            className={`btn btn-sm ${idx === 0 ? "btn-primary" : ""}`}
-            onClick={() => onChoose(idx as 0 | 1 | 2)}
-          >
-            {ch.label[lang] ?? ch.label.en}
-          </button>
-        ))}
+        {ep.choices.map((ch, idx) => {
+          const cost = (ch.money ?? 0) < 0 ? Math.abs(ch.money!) : 0;
+          const locked = cost > 0 && state.money < cost;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              disabled={locked}
+              title={
+                locked
+                  ? pickLang(lang, {
+                      fr: `$${cost} requis`,
+                      en: `$${cost} required`,
+                      es: `$${cost} requeridos`,
+                      pt: `$${cost} necessários`,
+                      ru: `Нужно $${cost}`,
+                      de: `$${cost} benötigt`
+                    })
+                  : undefined
+              }
+              className={`btn btn-sm ${idx === 0 && !locked ? "btn-primary" : ""}`}
+              onClick={() => onChoose(idx as 0 | 1 | 2)}
+            >
+              {locked ? "🔒 " : ""}{ch.label[lang] ?? ch.label.en}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

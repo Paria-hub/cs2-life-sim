@@ -50,7 +50,7 @@ export function SeasonSummaryModal({ state, lang, onClose }: Props) {
               {state.name} • {state.contract?.teamName ?? state.ownTeam?.name ?? pickLang(lang, { fr: "Agent Libre", en: "Free Agent", es: "Agente Libre", pt: "Agente Livre", ru: "Свободный агент", de: "Free Agent" })}
             </div>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className="btn btn-sm" onClick={onClose} aria-label={pickLang(lang, { fr: "Fermer", en: "Close", es: "Cerrar", pt: "Fechar", ru: "Закрыть", de: "Schließen" })}>✕</button>
         </div>
 
         <div className="grid-3" style={{ gap: 8, marginBottom: 12 }}>

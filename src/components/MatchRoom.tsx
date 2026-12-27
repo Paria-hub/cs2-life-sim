@@ -8,7 +8,7 @@ import { computeTeamChemistryV2 } from "../engine/chemistryAndAttitudeEngine";
 import { canUseCheatToggle, type BanReasonType, type CheatMatchContext } from "../engine/integrityEngine";
 import { computeMapPoolWinrates } from "../engine/realismMissionsExportEngine";
 import { clamp } from "../engine/utils";
-import { isSoundEnabled, playArenaCue, playCsfx, toggleSound, triggerHaptic } from "../engine/sound";
+import { isSoundEnabled, playArenaCue, playCsfx, playWeaponSfx, toggleSound, triggerHaptic } from "../engine/sound";
 import { getLossBonusAmount, type BuyType } from "../engine/matchEconAndHardeningEngine";
 import {
   applyHeadlessVetoBan,
@@ -132,8 +132,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const [killfeed, setKillfeed] = useState<KillfeedLine[]>([]);
   const [roundFlash, setRoundFlash] = useState<"win" | "loss" | null>(null);
   const [shotFeedback, setShotFeedback] = useState<"hit" | "miss" | null>(null);
+  const [roundStreak, setRoundStreak] = useState(0);
   const flashTimerRef = useRef<number | null>(null);
   const shotTimerRef = useRef<number | null>(null);
+  const lockTimerRef = useRef<number | null>(null);
   const triggerRoundFlash = (won: boolean) => {
     setRoundFlash(won ? "win" : "loss");
     if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
@@ -148,6 +150,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   useEffect(() => () => {
     if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
     if (shotTimerRef.current) window.clearTimeout(shotTimerRef.current);
+    if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
   }, []);
   const liveBoardRef = useRef<LiveScoreboardRow[] | null>(null);
   if (liveBoardRef.current === null) {
@@ -346,7 +349,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const playRound = (bonus: number, label: string) => {
     if (roundLockRef.current) return;
     roundLockRef.current = true;
-    window.setTimeout(() => { roundLockRef.current = false; }, 120);
+    if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
+    lockTimerRef.current = window.setTimeout(() => { roundLockRef.current = false; }, 120);
 
     const timeoutBonus = timeoutRounds > 0 ? 6 : 0;
     if (timeoutRounds > 0) setTimeoutRounds((r) => Math.max(0, r - 1));
@@ -390,16 +394,22 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       if (res.highlight.kind === "Ace" || res.highlight.kind === "Ninja Defuse") {
         playCsfx("major_win");
       } else {
-        playArenaCue("clutch");
+        playWeaponSfx("clutch_win");
       }
     }
 
+    const nextStreak = res.wonRound ? Math.max(1, roundStreak + 1) : Math.min(-1, roundStreak - 1);
+    setRoundStreak(nextStreak);
     const swapMsg = formatHalftimeMsg(res.halftimeSwap);
     if (swapMsg) {
       setHalftimeBanner(swapMsg);
       playArenaCue("halftime");
     } else if (!res.highlight) {
-      playArenaCue(res.wonRound ? "round_win" : "round_loss");
+      if (res.wonRound && nextStreak >= 3) {
+        playWeaponSfx("streak");
+      } else {
+        playArenaCue(res.wonRound ? "round_win" : "round_loss");
+      }
     }
     triggerRoundFlash(res.wonRound);
     const otMsg = res.overtimeStarted
@@ -490,6 +500,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     const grace = 2; // Promptcade input buffering / timing window extension for web & mobile
     const hit = cursor >= zoneLeft - grace && cursor <= zoneLeft + zoneWidth + grace;
     triggerShotFeedback(hit);
+    if (hit) playWeaponSfx("headshot");
     const msg = hit
       ? pickLang(lang, { fr: "🎯 Tir parfait !", en: "🎯 Perfect shot!", es: "🎯 ¡Tiro perfecto!", pt: "🎯 Tiro perfeito!", ru: "🎯 Идеальный выстрел!", de: "🎯 Perfekter Schuss!" })
       : pickLang(lang, { fr: "😬 Tir manqué", en: "😬 Shot missed", es: "😬 Tiro fallado", pt: "😬 Tiro errado", ru: "😬 Промах", de: "😬 Daneben" });
@@ -530,16 +541,33 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const playPistol = (strategy: PistolStrategy) => {
     if (roundLockRef.current) return;
     roundLockRef.current = true;
-    window.setTimeout(() => { roundLockRef.current = false; }, 120);
+    if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
+    lockTimerRef.current = window.setTimeout(() => { roundLockRef.current = false; }, 120);
     const res = resolveHeadlessPistolRound(hm, state, strategy, getRng());
+    const pistolWon = res.next.us > hm.us;
+    const nextStreak = pistolWon ? Math.max(1, roundStreak + 1) : Math.min(-1, roundStreak - 1);
+    setRoundStreak(nextStreak);
     const swapMsg = formatHalftimeMsg(res.halftimeSwap);
     if (swapMsg) {
       setHalftimeBanner(swapMsg);
       playArenaCue("halftime");
+    } else if (pistolWon && nextStreak >= 3) {
+      playWeaponSfx("streak");
     } else {
-      playArenaCue(res.won ? "round_win" : "round_loss");
+      playArenaCue(pistolWon ? "round_win" : "round_loss");
     }
-    triggerRoundFlash(res.won);
+    triggerRoundFlash(pistolWon);
+    if (res.halftimeSwap) {
+      setEnemyCash(800);
+      setEnemyLossStreak(0);
+    } else if (res.next.overtimeActive && !hm.overtimeActive) {
+      setEnemyCash(10000);
+      setEnemyLossStreak(0);
+    } else {
+      const nextEco = stepEnemyEconomy(enemyCash, enemyLossStreak, !pistolWon);
+      setEnemyCash(nextEco.cash);
+      setEnemyLossStreak(nextEco.lossStreak);
+    }
     const otMsg = res.next.overtimeActive && !hm.overtimeActive
       ? pickLang(lang, {
           fr: `🔥 PROLONGATION (OT MR3) — ${res.next.eraRules.otStart}-${res.next.eraRules.otStart} • Budget $10,000`,
@@ -551,7 +579,6 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
         })
       : null;
     if (otMsg) setOvertimeBanner(otMsg);
-    const pistolWon = res.next.us > hm.us;
     roundSidesRef.current.push({ side: hm.side, won: pistolWon });
     liveBoardRef.current = tickScoreboardRound(liveBoardRef.current!, pistolWon, getRng());
     setLiveBoard(liveBoardRef.current);
@@ -712,7 +739,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             className="select"
             value={serverId}
             onChange={(e) => setServerId(e.target.value as typeof SERVERS[number]["id"])}
-            aria-label="Serveur"
+            aria-label={pickLang(lang, { fr: "Serveur", en: "Server", es: "Servidor", pt: "Servidor", ru: "Сервер", de: "Server" })}
           >
             {SERVERS.map((s) => (
               <option key={s.id} value={s.id}>{s.label} ({s.ping})</option>
@@ -785,7 +812,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                     👁️ {pickLang(lang, { fr: "Éco adv.", en: "Opp Eco", es: "Eco rival", pt: "Eco rival", ru: "Эко врага", de: "Gegner-Eco" })}: {eRead.label[lang]} (~${eRead.cash})
                   </span>
                   <div
-                    aria-label="Economy comparison"
+                    aria-label={pickLang(lang, { fr: "Comparaison économie", en: "Economy comparison", es: "Comparación de economía", pt: "Comparação econômica", ru: "Сравнение экономики", de: "Wirtschaftsvergleich" })}
                     style={{ width: "100%", height: 5, borderRadius: 99, background: "rgba(239,68,68,0.38)", overflow: "hidden", order: 10 }}
                   >
                     <div
@@ -855,10 +882,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               <div className="row" style={{ marginBottom: 0, fontSize: 12, borderColor: "var(--gold)", background: "rgba(250,204,21,0.08)" }}>
                 <span>🔫 <strong>Pistol Round {pistolTag}</strong></span>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={() => playPistol("dualies_rush")}>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(activeScenario)} onClick={() => playPistol("dualies_rush")}>
                     ⚡ Dualies Rush
                   </button>
-                  <button type="button" className="btn btn-sm" onClick={() => playPistol("usp_kevlar")}>
+                  <button type="button" className="btn btn-sm" disabled={Boolean(activeScenario)} onClick={() => playPistol("usp_kevlar")}>
                     🛡️ USP + Kevlar
                   </button>
                 </div>
@@ -1091,6 +1118,16 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               🎯 {isFr ? "Mini-jeu de timing (zone dorée :" : "Timing minigame (gold zone:"} <strong>{zoneWidth}%</strong>
               {state.tiltLevel > 0 ? ` • Tilt ${state.tiltLevel}%` : ""}
               {` • ${pickLang(lang, { fr: "Moral", en: "Morale", es: "Moral", pt: "Moral", ru: "Мораль", de: "Moral" })} ${us >= them ? "🔥" : "❄️"} ${clamp(50 + (us - them) * 8, 10, 95)}%`}
+              {roundStreak >= 2 && (
+                <span className="tag tag-ok cs2-round-badge-pop" style={{ marginLeft: 6, fontSize: 10, fontFamily: "var(--mono)" }}>
+                  🔥 ×{roundStreak}
+                </span>
+              )}
+              {roundStreak <= -2 && (
+                <span className="tag tag-ko cs2-round-badge-pop" style={{ marginLeft: 6, fontSize: 10, fontFamily: "var(--mono)" }}>
+                  ❄️ ×{Math.abs(roundStreak)}
+                </span>
+              )}
             </span>
             {roundFlash && (
               <span
@@ -1099,6 +1136,11 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                 className={`tag cs2-round-badge-pop ${roundFlash === "win" ? "tag-ok" : "tag-ko"}`}
                 style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}
               >
+                {shotFeedback && (
+                  <span style={{ marginRight: 5 }}>
+                    {shotFeedback === "hit" ? "🎯 HIT •" : "✕ MISS •"}
+                  </span>
+                )}
                 {roundFlash === "win"
                   ? `✓ ${pickLang(lang, { fr: "ROUND GAGNÉ", en: "ROUND WON", es: "RONDA GANADA", pt: "ROUND VENCIDO", ru: "РАУНД ВЗЯТ", de: "RUNDE GEWONNEN" })}`
                   : `✕ ${pickLang(lang, { fr: "ROUND PERDU", en: "ROUND LOST", es: "RONDA PERDIDA", pt: "ROUND PERDIDO", ru: "РАУНД ПРОИГРАН", de: "RUNDE VERLOREN" })}`}
@@ -1120,11 +1162,11 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             })}
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
-            <button className="btn btn-primary btn-sm" onClick={shootTiming}>{isFr ? "🎯 TIRER !" : "🎯 SHOOT!"}</button>
-            <button className="btn btn-sm" onClick={() => playRound(6, isFr ? "Clutch sécurisé" : "Safe clutch")}>{isFr ? "Jouer safe" : "Play Safe"}</button>
-            <button className="btn btn-sm" onClick={() => playRound(10, isFr ? "Entry agressif" : "Aggressive entry")}>{isFr ? "Push agressif" : "Aggressive Push"}</button>
+            <button className="btn btn-primary btn-sm" disabled={Boolean(activeScenario)} onClick={shootTiming}>{pickLang(lang, { fr: "🎯 TIRER !", en: "🎯 SHOOT!", es: "🎯 ¡DISPARAR!", pt: "🎯 ATIRAR!", ru: "🎯 ВЫСТРЕЛ!", de: "🎯 SCHIESSEN!" })}</button>
+            <button className="btn btn-sm" disabled={Boolean(activeScenario)} onClick={() => playRound(6, pickLang(lang, { fr: "Clutch sécurisé", en: "Safe clutch", es: "Clutch seguro", pt: "Clutch seguro", ru: "Надёжный клатч", de: "Sicherer Clutch" }))}>{pickLang(lang, { fr: "Jouer safe", en: "Play Safe", es: "Jugar seguro", pt: "Jogar seguro", ru: "Играть сейв", de: "Sicher spielen" })}</button>
+            <button className="btn btn-sm" disabled={Boolean(activeScenario)} onClick={() => playRound(10, pickLang(lang, { fr: "Entry agressif", en: "Aggressive entry", es: "Entry agresivo", pt: "Entry agressivo", ru: "Агрессивный энтри", de: "Aggressiver Entry" }))}>{pickLang(lang, { fr: "Push agressif", en: "Aggressive Push", es: "Push agresivo", pt: "Push agressivo", ru: "Агрессивный пуш", de: "Aggressiver Push" })}</button>
             <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
-              {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : (isFr ? "⏸ Timeout utilisé" : "⏸ Timeout used")) : "⏸ Timeout"}
+              {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : `⏸ ${pickLang(lang, { fr: "Timeout utilisé", en: "Timeout used", es: "Timeout usado", pt: "Timeout usado", ru: "Таймаут исп.", de: "Timeout genutzt" })}`) : "⏸ Timeout"}
             </button>
             <button
               type="button"
@@ -1144,11 +1186,16 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                   key={call.id}
                   type="button"
                   className="btn btn-sm"
-                  disabled={awpLocked}
+                  disabled={awpLocked || Boolean(activeScenario)}
                   title={awpLocked ? pickLang(lang, { fr: "Double AWP indisponible en pistol/éco ($3,800+)", en: "Double AWP unavailable on pistol/eco ($3,800+)", es: "Doble AWP no disponible en pistol/eco", pt: "Dupla AWP indisponível no pistol/eco", ru: "Дабл AWP недоступен в пистол/эко", de: "Doppel-AWP nicht in Pistol/Eco" }) : undefined}
                   style={{ fontSize: 11.5, padding: "4px 8px" }}
                   onClick={() => {
                     const res = resolveTacticalCallOutcome(side, call.id, state.role, getRng(), undefined, lang);
+                    if (call.id.includes("smoke") || call.id.includes("exec") || call.id.includes("default")) {
+                      playWeaponSfx("smoke");
+                    } else if (call.id.includes("flash") || call.id.includes("rush")) {
+                      playWeaponSfx("flash");
+                    }
                     const detail = `${call.label[lang]} vs ${res.enemyCallLabel}${res.badge ? ` → ${res.badge}` : ` (${res.bonusPct >= 0 ? `+${res.bonusPct}` : res.bonusPct}%)`}`;
                     setLastCallInfo({ text: detail, outcome: res.outcome });
                     playRound(res.bonusPct, `${call.icon} ${detail}`);

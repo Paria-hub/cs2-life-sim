@@ -22,6 +22,8 @@ const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) =>
 const SocialFeedTab = lazy(() => import("./components/tabs/SocialFeedTab").then((m) => ({ default: m.SocialFeedTab })));
 const CareerArcCard = lazy(() => import("./components/CareerArcCard").then((m) => ({ default: m.CareerArcCard })));
 const TrainingMinigameModal = lazy(() => import("./components/TrainingMinigameModal").then((m) => ({ default: m.TrainingMinigameModal })));
+import { LazyErrorBoundary } from "./components/LazyErrorBoundary";
+import { stepSeededRng } from "./engine/seedRngEngine";
 import { advanceCareerArc, maybeRollCareerArc } from "./engine/careerArcsEngine";
 import { applyTrainingMinigameResult, type TrainingMinigameKind } from "./engine/trainingMinigamesEngine";
 import { getActiveMapPoolForDate } from "./data/mapPoolsByEra";
@@ -185,7 +187,7 @@ export function App() {
     }
   });
 
-  // Live update detection without requiring F5: poll Supabase live_revision (+ version.json fallback) every 30s & on tab focus
+  // Live update detection without requiring F5: poll public/version.json every 30s & on tab focus
   useEffect(() => {
     let alive = true;
     const checkVersion = async () => {
@@ -851,7 +853,7 @@ export function App() {
       banType: nextWithHistory.suspicion >= 100 ? "VAC BAN" : afterChallenge.banType,
       pendingEventId: nextPendingEventId,
       logs: [...proExtraLogs, ...baseLogs].slice(0, 60)
-    });
+    }, stepSeededRng(afterChallenge.runSeed, (afterChallenge.rngStep ?? 0) + newYear * 12 + newMonth));
     commit(
       withArc,
       { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" },
@@ -886,15 +888,17 @@ export function App() {
           onStart={handleStart}
         />
         {showAuth && (
-          <Suspense fallback={null}>
-            <AuthModal
-              lang={lang}
-              session={authSession}
-              profile={authProfile}
-              onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
-              onClose={() => setShowAuth(false)}
-            />
-          </Suspense>
+          <LazyErrorBoundary lang={lang}>
+            <Suspense fallback={null}>
+              <AuthModal
+                lang={lang}
+                session={authSession}
+                profile={authProfile}
+                onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
+                onClose={() => setShowAuth(false)}
+              />
+            </Suspense>
+          </LazyErrorBoundary>
         )}
         {patchNotesModalNode}
       </>
@@ -909,20 +913,22 @@ export function App() {
       ? `Carrière terminée définitivement suite à une sanction ${state.banType}.`
       : `Carrière terminée à ${state.age} ans après ${state.matchesPlayed} matchs.`;
     return (
-      <Suspense fallback={null}>
-        <EndScreen
-          state={state}
-          lang={lang}
-          badge={endInfo?.badge ?? fallbackBadge}
-          summary={endInfo?.summary ?? fallbackSummary}
-          onReplay={() => {
-            clearPendingMatch();
-            setEndInfo(null);
-            setActiveEvent(null);
-            setState(null);
-          }}
-        />
-      </Suspense>
+      <LazyErrorBoundary lang={lang}>
+        <Suspense fallback={null}>
+          <EndScreen
+            state={state}
+            lang={lang}
+            badge={endInfo?.badge ?? fallbackBadge}
+            summary={endInfo?.summary ?? fallbackSummary}
+            onReplay={() => {
+              clearPendingMatch();
+              setEndInfo(null);
+              setActiveEvent(null);
+              setState(null);
+            }}
+          />
+        </Suspense>
+      </LazyErrorBoundary>
     );
   }
 
@@ -1089,6 +1095,7 @@ export function App() {
             </div>
 
             {matchOpen && (
+              <LazyErrorBoundary lang={lang}>
               <Suspense fallback={null}>
               <MatchRoom
                 state={state}
@@ -1312,6 +1319,7 @@ export function App() {
                 }}
               />
               </Suspense>
+              </LazyErrorBoundary>
             )}
 
             <div className={`dash-section ${state.workedToday < 1 ? "priority" : ""}`}>
@@ -1438,17 +1446,20 @@ export function App() {
             </div>
 
             {state.activeCareerArc && (
-              <Suspense fallback={null}>
-                <CareerArcCard
-                  state={state}
-                  lang={lang}
-                  onChoose={(idx) => {
-                    const res = advanceCareerArc(state, idx, lang);
-                    commit(res.next, { text: res.log, kind: res.finished ? "major" : "good" });
-                    notify(res.log);
-                  }}
-                />
-              </Suspense>
+              <LazyErrorBoundary lang={lang}>
+                <Suspense fallback={null}>
+                  <CareerArcCard
+                    state={state}
+                    lang={lang}
+                    onChoose={(idx) => {
+                      const res = advanceCareerArc(state, idx, lang);
+                      if (res.blocked) { notify(res.log); return; }
+                      commit(res.next, { text: res.log, kind: res.finished ? "major" : "good" });
+                      notify(res.log);
+                    }}
+                  />
+                </Suspense>
+              </LazyErrorBoundary>
             )}
             <div className="dash-section">
               <div className="dash-label">
@@ -1781,6 +1792,7 @@ export function App() {
         </div>
       )}
 
+      <LazyErrorBoundary lang={lang}>
       <Suspense fallback={<div className="card muted">{tr(lang, "Chargement du module...")}</div>}>
       {tab === "faceit" && (
         <FaceitTab
@@ -1907,9 +1919,11 @@ export function App() {
         />
       )}
       </Suspense>
+      </LazyErrorBoundary>
         </main>
       </div>
 
+      <LazyErrorBoundary lang={lang}>
       <Suspense fallback={null}>
       {showPickem && (
         <PickemModal
@@ -1936,6 +1950,7 @@ export function App() {
       )}
       <CriticalDialogueModal
         state={state}
+        lang={lang}
         onCommit={(next, log) => commit(next, log)}
         notify={notify}
       />
@@ -2014,22 +2029,25 @@ export function App() {
         />
       )}
       </Suspense>
+      </LazyErrorBoundary>
       {trainingGame && (
-        <Suspense fallback={null}>
-          <TrainingMinigameModal
-            kind={trainingGame}
-            mapPoolNames={[...getActiveMapPoolForDate(state.year, state.month)]}
-            lang={lang}
-            onClose={() => setTrainingGame(null)}
-            onFinish={(mapName, scorePct) => {
-              const res = applyTrainingMinigameResult(state, trainingGame, mapName, scorePct, lang);
-              setTrainingGame(null);
-              if (!res.ok) { notify(res.msg); return; }
-              commit(res.next, { text: res.msg, kind: "good" });
-              notify(res.msg);
-            }}
-          />
-        </Suspense>
+        <LazyErrorBoundary lang={lang}>
+          <Suspense fallback={null}>
+            <TrainingMinigameModal
+              kind={trainingGame}
+              mapPoolNames={[...getActiveMapPoolForDate(state.year, state.month)]}
+              lang={lang}
+              onClose={() => setTrainingGame(null)}
+              onFinish={(mapName, scorePct) => {
+                const res = applyTrainingMinigameResult(state, trainingGame, mapName, scorePct, lang);
+                setTrainingGame(null);
+                if (!res.ok) { notify(res.msg); return; }
+                commit(res.next, { text: res.msg, kind: "good" });
+                notify(res.msg);
+              }}
+            />
+          </Suspense>
+        </LazyErrorBoundary>
       )}
       {patchNotesModalNode}
       {toast && <div className="toast">{toast}</div>}

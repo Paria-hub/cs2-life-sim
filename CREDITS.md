@@ -14,3 +14,15 @@ The source code is licensed under **GNU AGPL-3.0** ([`LICENSE`](./LICENSE)). Tha
 | Pro player, team, map & event names (`src/data/`) | data | Historical Counter-Strike references used for an unofficial fan simulation. No affiliation with Valve, HLTV, FACEIT, ESEA, or listed teams. |
 
 If you own any asset included here and want it credited or removed, please open a private report or issue.
+
+## Candidate free replacements (verified via Promptcade, not downloaded yet)
+
+To keep the visual style consistent and avoid unverified third-party licenses, these free packs are documented as optional drop-in replacements for assets marked `origine inconnue` above (nothing is bundled unless explicitly approved):
+
+| Candidate | Replaces / Enhances | License | Credit Required |
+| :--- | :--- | :--- | :--- |
+| [Lucide Icons](https://lucide.dev/) | UI icons (replace emojis/raster icons if desired) | ISC | Keep license notice |
+| [Kenney UI Pack](https://kenney.nl/assets/ui-pack) | Optional flat UI buttons/panels | CC0 | No |
+| [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds) / [Digital Audio](https://kenney.nl/assets/digital-audio) | Optional SFX (currently synthesized via Web Audio API) | CC0 | No |
+| [ZzFX](https://github.com/KilledByAPixel/ZzFX) | Lightweight procedural web SFX | MIT | Keep license notice |
+| [Poly Haven](https://polyhaven.com/license) | Neutral studio/ambient backgrounds (replace `bg-*.jpg` if needed) | CC0 | No |

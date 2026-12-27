@@ -58,6 +58,7 @@ flowchart LR
 | **Mercato & Career** | `mercatoEngine.ts` | Buyouts, 2/3-team trades, loans, cap crunch, and AI swaps. |
 | | `mercatoExports.ts` | Safe CSV/Markdown/JSON career exports and comparison parser. |
 | | `mercatoFeedEngine.ts` | Deduplicated HLTV mercato feed built from real moves, loans, and era rumors. |
+| | `mercatoRosterGuard.ts` | Strict 5/5 active roster enforcement, Academy fillers, and emergency signings. |
 | | `proCareerEngine.ts` | Sponsors, Roster Mania, fatigue, buyouts, PNG card export. |
 | | `grandSlamAndCareerProEngine.ts` | Grand Slam tracking, roster lock, franchise clause, scrims. |
 | | `captainAndTryoutEngine.ts` | Captain kick/trade/coach power, tryouts, rivalries, timeline. |
@@ -80,7 +81,7 @@ flowchart LR
 | | `fantasyEngine.ts` | HLTV fantasy league scoring. |
 | | `bountiesPickemAudioEngine.ts` | Community bounties, Pick'Em helpers, arena audio cues. |
 | **Social & Progression** | `socialEngine.ts` | Encounter-gated pro relations, affinity, and duo synergy. |
-| | `careerArcsEngine.ts` | 3-episode narrative arcs (bench revenge, IGL/star, transfer, press). |
+| | `careerArcsEngine.ts` | 6 three-episode narrative arcs (`bench_revenge`, `igl_star_clash`, `transfer_saga`, `post_major_press`, `rookie_breakout`, `visa_crisis`). |
 | | `socialFeedEngine.ts` | X Pulse feed ring buffer, press filters, GOAT debates. |
 | | `mentorsAndCraftEngine.ts` | 1-on-1 mentors and craft perks. |
 | | `mentalCoachEngine.ts` | Sports psychologist and national Elo rank. |
@@ -114,5 +115,5 @@ flowchart LR
 
 ## Known technical debt
 
-- Large files: `src/engine/mercatoEngine.ts` (`3,244` lines; exports in `mercatoExports.ts`, feed in `mercatoFeedEngine.ts`), `src/components/tabs/ContractsTab.tsx` (`2,271` lines; agent & bottom cards in `contracts/`), `src/App.tsx` (`2,038` lines; update overlays & dialogue modal extracted, tabs/modals lazy-loaded).
+- Large files: `src/engine/mercatoEngine.ts` (`~3,095` lines; exports/feed/5-man guard split out), `src/components/tabs/ContractsTab.tsx` (`~2,193` lines; map pool, agent & bottom cards in `contracts/`), `src/App.tsx` (`2,038` lines; update overlays & dialogue modal extracted, tabs/modals lazy-loaded).
 - Split test suites: `src/engine/game.test.ts` (`3,364` lines) and `src/engine/gameRegression.test.ts` (`2,710` lines) alongside `security.test.ts`, `r90Features.test.ts`, and `r91Features.test.ts`.

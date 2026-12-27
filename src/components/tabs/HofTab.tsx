@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { pickLang } from "../../i18n/uiText";
+import { LazyErrorBoundary } from "../LazyErrorBoundary";
 const SeasonSummaryModal = lazy(() => import("../modals/SeasonSummaryModal").then((m) => ({ default: m.SeasonSummaryModal })));
 import { SUPABASE_CONFIG } from "../../data/gameData";
 import { getCareerArchetype, getCareerObjectives } from "../../data/objectivesData";
@@ -1088,9 +1089,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         </div>
       )}
       {showSeasonModal && (
-        <Suspense fallback={null}>
-          <SeasonSummaryModal state={state} lang={lang} onClose={() => setShowSeasonModal(false)} />
-        </Suspense>
+        <LazyErrorBoundary lang={lang}>
+          <Suspense fallback={null}>
+            <SeasonSummaryModal state={state} lang={lang} onClose={() => setShowSeasonModal(false)} />
+          </Suspense>
+        </LazyErrorBoundary>
       )}
     </div>
   );

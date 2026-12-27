@@ -1,4 +1,27 @@
 let enabled = true;
+let sharedCtx: AudioContext | null = null;
+
+function getSharedAudioCtx(): AudioContext | null {
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return null;
+    if (!sharedCtx || sharedCtx.state === "closed") {
+      sharedCtx = new Ctx();
+    }
+    if (sharedCtx.state === "suspended") {
+      void sharedCtx.resume().catch(() => { /* ignore autoplay block */ });
+    }
+    return sharedCtx;
+  } catch {
+    return null;
+  }
+}
+
+export function resetAudioContextForTests(): void {
+  sharedCtx = null;
+}
 
 export function isSoundEnabled(): boolean {
   try {
@@ -17,9 +40,8 @@ export function toggleSound(): boolean {
 export function playBeep(freq = 540, duration = 0.06, jitterPct = 0): void {
   if (!isSoundEnabled()) return;
   try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
+    const ctx = getSharedAudioCtx();
+    if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const factor = jitterPct > 0 ? 1 + (Math.random() * 2 - 1) * jitterPct : 1;
@@ -96,5 +118,34 @@ export function playArenaCue(kind: "crowd" | "clutch" | "c4" | "round_win" | "ro
     setTimeout(() => playBeep(523, 0.14, 0.05), 100);
     setTimeout(() => playBeep(659, 0.2, 0.05), 210);
     triggerHaptic(14);
+  }
+}
+
+/**
+ * Promptcade layered WebAudio cues (no external audio assets, ±6% pitch jitter).
+ */
+export function playWeaponSfx(kind: "headshot" | "smoke" | "flash" | "clutch_win" | "streak"): void {
+  if (!isSoundEnabled()) return;
+  if (kind === "headshot") {
+    playBeep(1680, 0.045, 0.06);
+    playBeep(210, 0.06, 0.05);
+    triggerHaptic(16);
+  } else if (kind === "smoke") {
+    playBeep(185, 0.14, 0.05);
+    setTimeout(() => playBeep(145, 0.18, 0.05), 80);
+  } else if (kind === "flash") {
+    playBeep(2400, 0.07, 0.04);
+    triggerHaptic(12);
+  } else if (kind === "streak") {
+    playBeep(523, 0.06, 0.05);
+    setTimeout(() => playBeep(659, 0.06, 0.05), 60);
+    setTimeout(() => playBeep(784, 0.12, 0.05), 120);
+    triggerHaptic([12, 25, 16]);
+  } else {
+    playBeep(294, 0.1, 0.04);
+    setTimeout(() => playBeep(370, 0.1, 0.04), 85);
+    setTimeout(() => playBeep(440, 0.12, 0.04), 170);
+    setTimeout(() => playBeep(587, 0.22, 0.04), 260);
+    triggerHaptic([18, 30, 18, 30, 28]);
   }
 }

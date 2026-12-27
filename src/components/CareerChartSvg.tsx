@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 interface Point {
   year: number;
@@ -9,7 +9,13 @@ interface Point {
 
 export function CareerChartSvg({ points, label }: { points: Point[]; label: string }) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  if (points.length < 2) return null;
+  const rawId = useId();
+  const gradId = `cs2EloFill_${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+  const cleanPoints = points.filter(
+    (p) => Number.isFinite(p.elo) && Number.isFinite(p.rating) && Number.isFinite(p.year) && Number.isFinite(p.month)
+  );
+  if (cleanPoints.length < 2) return null;
 
   const w = 520;
   const h = 148;
@@ -19,31 +25,32 @@ export function CareerChartSvg({ points, label }: { points: Point[]; label: stri
   const plotW = w - padX * 2;
   const plotH = h - padTop - padBot;
 
-  const elos = points.map((p) => p.elo);
+  const elos = cleanPoints.map((p) => p.elo);
   const minElo = Math.min(...elos) - 50;
   const maxElo = Math.max(...elos) + 50;
   const eloSpan = Math.max(100, maxElo - minElo);
 
-  const ratings = points.map((p) => p.rating);
-  const minR = Math.max(0.4, Math.min(...ratings) - 0.12);
-  const maxR = Math.min(2.2, Math.max(...ratings) + 0.12);
-  const rSpan = Math.max(0.3, maxR - minR);
+  const ratings = cleanPoints.map((p) => p.rating);
+  const minR = Math.min(...ratings) - 0.12;
+  const maxR = Math.max(...ratings) + 0.12;
+  const rSpan = Math.max(0.24, maxR - minR);
 
-  const xAt = (idx: number) => padX + (idx / Math.max(1, points.length - 1)) * plotW;
+  const xAt = (idx: number) => padX + (idx / Math.max(1, cleanPoints.length - 1)) * plotW;
   const yElo = (v: number) => padTop + plotH - ((v - minElo) / eloSpan) * plotH;
   const yRat = (v: number) => padTop + plotH - ((v - minR) / rSpan) * plotH;
 
-  const eloCoords = points.map((p, i) => `${xAt(i).toFixed(1)},${yElo(p.elo).toFixed(1)}`);
-  const ratCoords = points.map((p, i) => `${xAt(i).toFixed(1)},${yRat(p.rating).toFixed(1)}`);
+  const eloCoords = cleanPoints.map((p, i) => `${xAt(i).toFixed(1)},${yElo(p.elo).toFixed(1)}`);
+  const ratCoords = cleanPoints.map((p, i) => `${xAt(i).toFixed(1)},${yRat(p.rating).toFixed(1)}`);
   const areaPoints = [
     `${xAt(0).toFixed(1)},${(padTop + plotH).toFixed(1)}`,
     ...eloCoords,
-    `${xAt(points.length - 1).toFixed(1)},${(padTop + plotH).toFixed(1)}`
+    `${xAt(cleanPoints.length - 1).toFixed(1)},${(padTop + plotH).toFixed(1)}`
   ].join(" ");
 
-  const peakIdx = elos.indexOf(Math.max(...elos));
-  const activeIdx = selectedIdx !== null && selectedIdx < points.length ? selectedIdx : points.length - 1;
-  const active = points[activeIdx]!;
+  const peakVal = Math.max(...elos);
+  const peakIdx = elos.indexOf(peakVal);
+  const activeIdx = selectedIdx !== null && selectedIdx < cleanPoints.length ? selectedIdx : cleanPoints.length - 1;
+  const active = cleanPoints[activeIdx]!;
 
   return (
     <div className="schedule-box" style={{ marginBottom: 12 }}>
@@ -63,7 +70,7 @@ export function CareerChartSvg({ points, label }: { points: Point[]; label: stri
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: 132, display: "block" }}>
         <defs>
-          <linearGradient id="cs2EloFill" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--accent, #f59e0b)" stopOpacity="0.28" />
             <stop offset="100%" stopColor="var(--accent, #f59e0b)" stopOpacity="0.02" />
           </linearGradient>
@@ -72,37 +79,54 @@ export function CareerChartSvg({ points, label }: { points: Point[]; label: stri
           const gy = padTop + plotH * t;
           return <line key={t} x1={padX} y1={gy} x2={w - padX} y2={gy} stroke="rgba(148,163,184,0.16)" strokeDasharray="3 4" />;
         })}
-        <polygon points={areaPoints} fill="url(#cs2EloFill)" />
+        <polygon points={areaPoints} fill={`url(#${gradId})`} />
         <polyline fill="none" stroke="#38bdf8" strokeWidth="1.6" strokeDasharray="4 3" points={ratCoords.join(" ")} opacity="0.85" />
         <polyline fill="none" stroke="var(--accent, #f59e0b)" strokeWidth="2.4" points={eloCoords.join(" ")} />
-        <circle cx={xAt(peakIdx)} cy={yElo(points[peakIdx]!.elo)} r="4" fill="var(--gold, #facc15)" stroke="#0b1019" strokeWidth="1.5" />
+        <circle cx={xAt(peakIdx)} cy={yElo(cleanPoints[peakIdx]!.elo)} r="4" fill="var(--gold, #facc15)" stroke="#0b1019" strokeWidth="1.5" />
         <circle cx={xAt(activeIdx)} cy={yElo(active.elo)} r="4.5" fill="var(--accent, #f59e0b)" stroke="#fff" strokeWidth="1.5" />
-        {points.map((p, idx) => (
+        {cleanPoints.map((p, idx) => (
           <circle
             key={`${p.year}-${p.month}-${idx}`}
             cx={xAt(idx)}
             cy={yElo(p.elo)}
             r="9"
             fill="transparent"
+            tabIndex={0}
+            role="button"
+            aria-label={`${String(p.month + 1).padStart(2, "0")}/${p.year}: ${p.elo} Elo, ${p.rating.toFixed(2)} Rating`}
             style={{ cursor: "pointer" }}
             onMouseEnter={() => setSelectedIdx(idx)}
+            onFocus={() => setSelectedIdx(idx)}
             onClick={() => setSelectedIdx(idx)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setSelectedIdx(idx);
+              }
+            }}
           />
         ))}
         <text x={padX} y={h - 4} fill="var(--muted, #94a3b8)" fontSize="9.5" fontFamily="var(--mono)">
-          {String(points[0]!.month + 1).padStart(2, "0")}/{points[0]!.year}
+          {String(cleanPoints[0]!.month + 1).padStart(2, "0")}/{cleanPoints[0]!.year}
         </text>
         <text x={w - padX} y={h - 4} fill="var(--muted, #94a3b8)" fontSize="9.5" fontFamily="var(--mono)" textAnchor="end">
-          {String(points[points.length - 1]!.month + 1).padStart(2, "0")}/{points[points.length - 1]!.year}
+          {String(cleanPoints[cleanPoints.length - 1]!.month + 1).padStart(2, "0")}/{cleanPoints[cleanPoints.length - 1]!.year}
         </text>
-        <text x={xAt(peakIdx)} y={Math.max(10, yElo(points[peakIdx]!.elo) - 7)} fill="var(--gold, #facc15)" fontSize="9" fontFamily="var(--mono)" textAnchor="middle">
-          Peak {points[peakIdx]!.elo}
+        <text
+          x={xAt(peakIdx)}
+          y={Math.max(10, yElo(cleanPoints[peakIdx]!.elo) - 7)}
+          fill="var(--gold, #facc15)"
+          fontSize="9"
+          fontFamily="var(--mono)"
+          textAnchor={peakIdx === 0 ? "start" : peakIdx === cleanPoints.length - 1 ? "end" : "middle"}
+        >
+          MAX {peakVal}
         </text>
       </svg>
       <div className="muted" style={{ display: "flex", gap: 12, fontSize: 10.5, marginTop: 4 }}>
         <span style={{ color: "var(--accent, #f59e0b)" }}>● Elo</span>
         <span style={{ color: "#38bdf8" }}>┄ Rating</span>
-        <span>Min {Math.min(...elos)} • Max {Math.max(...elos)}</span>
+        <span>↓ {Math.min(...elos)} • ↑ {peakVal}</span>
       </div>
     </div>
   );

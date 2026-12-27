@@ -69,7 +69,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
                 disabled={cannotHire}
                 onClick={() => {
                   const res = hireAgent(state, ag.tier);
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
+                  if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht möglich" })); return; }
                   const msg = pickLang(lang, {
                     fr: `🤝 Agent recruté : ${agName} (+${pk.salaryBonusPct}% négo, -${Math.round(pk.tradeBlockShield * 100)}% TB, +${Math.round(pk.proposalBoost * 100)}% IA).`,
                     en: `🤝 Agent hired: ${agName} (+${pk.salaryBonusPct}% raise, -${Math.round(pk.tradeBlockShield * 100)}% TB, +${Math.round(pk.proposalBoost * 100)}% AI).`,
@@ -130,19 +130,21 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
                   <span className={`tag ${sp.isRisky ? "tag-ko" : "tag-ok"}`}>{formatMoney(sp.monthlyCash)}/m</span>
                 </div>
                 <div className="muted" style={{ fontSize: "0.82rem", margin: "4px 0" }}>
-                  Min {sp.minFans.toLocaleString()} fans • {sp.minStreams} stream(s)/mois • {sp.months} mois
+                  Min {sp.minFans.toLocaleString()} fans • {sp.minStreams} {pickLang(lang, { fr: "stream(s)/mois", en: "stream(s)/mo", es: "stream(s)/mes", pt: "stream(s)/mês", ru: "стрим(ов)/мес", de: "Stream(s)/Mon." })} • {sp.months} {pickLang(lang, { fr: "mois", en: "mo", es: "meses", pt: "meses", ru: "мес.", de: "Mon." })}
                 </div>
                 <button
                   className={`btn btn-sm ${active ? "btn-primary" : ""}`}
                   disabled={Boolean(active) || state.fans < sp.minFans}
                   onClick={() => {
                     const res = signBrandSponsor(state, sp.id);
-                    if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, `💼 Sponsor signé : ${sp.name} (${formatMoney(sp.monthlyCash)}/mois).`);
-                    notify(`Sponsor ${sp.name} signé !`);
+                    if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht möglich" })); return; }
+                    onUpdate(res.next, `💼 ${pickLang(lang, { fr: "Sponsor signé", en: "Sponsor signed", es: "Patrocinio firmado", pt: "Patrocínio assinado", ru: "Спонсор подписан", de: "Sponsor unterschrieben" })}: ${sp.name} (${formatMoney(sp.monthlyCash)}/m).`);
+                    notify(`${sp.name}!`);
                   }}
                 >
-                  {active ? `✓ Actif (${active.monthsLeft}m)` : "Signer Sponsor"}
+                  {active
+                    ? `✓ ${pickLang(lang, { fr: "Actif", en: "Active", es: "Activo", pt: "Ativo", ru: "Активен", de: "Aktiv" })} (${active.monthsLeft}m)`
+                    : pickLang(lang, { fr: "Signer Sponsor", en: "Sign Sponsor", es: "Firmar Sponsor", pt: "Assinar Sponsor", ru: "Подписать", de: "Unterschreiben" })}
                 </button>
               </div>
             );
@@ -151,7 +153,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
 
         {(state.majorStickers ?? []).length > 0 && (
           <div style={{ marginTop: 12 }}>
-            <strong>🏷️ Stickers de Major ({state.majorStickers?.length})</strong>
+            <strong>🏷️ {pickLang(lang, { fr: "Stickers de Major", en: "Major Stickers", es: "Stickers de Major", pt: "Stickers de Major", ru: "Стикеры Major", de: "Major-Sticker" })} ({state.majorStickers?.length})</strong>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
               {(state.majorStickers ?? []).slice(0, 6).map((st, idx) => (
                 <span key={`${st.year}-${idx}`} className="tag tag-gold">
@@ -167,9 +169,9 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
         <div className="card" style={{ borderLeft: "3px solid var(--gold)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <div>
-              <strong>📩 Offre Entrante : {state.incomingOffer.country} {state.incomingOffer.teamName} (Tier {state.incomingOffer.tier})</strong>
+              <strong>📩 {pickLang(lang, { fr: "Offre Entrante", en: "Incoming Offer", es: "Oferta Entrante", pt: "Oferta Recebida", ru: "Входящее предложение", de: "Eingehendes Angebot" })}: {state.incomingOffer.country} {state.incomingOffer.teamName} (Tier {state.incomingOffer.tier})</strong>
               <div className="muted" style={{ fontSize: 12 }}>
-                {formatMoney(state.incomingOffer.salary)}/mois • {state.incomingOffer.months} mois
+                {formatMoney(state.incomingOffer.salary)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес.", de: "Mon." })} • {state.incomingOffer.months} {pickLang(lang, { fr: "mois", en: "mo", es: "meses", pt: "meses", ru: "мес.", de: "Mon." })}
               </div>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
@@ -177,19 +179,19 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
                 className="btn btn-primary btn-sm"
                 onClick={() => {
                   const res = respondIncomingOffer(state, true);
-                  if (res.ok) onUpdate(res.next, `📩 Offre acceptée : ${state.incomingOffer?.teamName} !`);
+                  if (res.ok) onUpdate(res.next, `📩 ${state.incomingOffer?.teamName}!`);
                 }}
               >
-                Accepter
+                {pickLang(lang, { fr: "Accepter", en: "Accept", es: "Aceptar", pt: "Aceitar", ru: "Принять", de: "Annehmen" })}
               </button>
               <button
                 className="btn btn-sm"
                 onClick={() => {
                   const res = respondIncomingOffer(state, false);
-                  if (res.ok) onUpdate(res.next, "📩 Offre entrante déclinée.");
+                  if (res.ok) onUpdate(res.next, `📩 ${pickLang(lang, { fr: "Offre déclinée.", en: "Offer declined.", es: "Oferta rechazada.", pt: "Oferta recusada.", ru: "Предложение отклонено.", de: "Angebot abgelehnt." })}`);
                 }}
               >
-                Refuser
+                {pickLang(lang, { fr: "Refuser", en: "Decline", es: "Rechazar", pt: "Recusar", ru: "Отклонить", de: "Ablehnen" })}
               </button>
             </div>
           </div>

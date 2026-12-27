@@ -360,7 +360,7 @@ export interface PlayerState {
   grandSlamWins?: number;
   activeCareerArc?: {
     id: string;
-    kind: "bench_revenge" | "igl_star_clash" | "transfer_saga" | "post_major_press";
+    kind: "bench_revenge" | "igl_star_clash" | "transfer_saga" | "post_major_press" | "rookie_breakout" | "visa_crisis";
     episode: 1 | 2 | 3;
     opponentOrTeam?: string;
     momentum: number;

@@ -96,7 +96,7 @@ describe("Multi-step Career Arcs & F5 persistence", () => {
     };
     const rolled = maybeRollCareerArc(st, () => 0.01);
     expect(rolled.activeCareerArc?.kind).toBe("bench_revenge");
-    expect(Object.keys(CAREER_ARC_DEFS)).toHaveLength(4);
+    expect(Object.keys(CAREER_ARC_DEFS)).toHaveLength(6);
 
     // Save/load preserves activeCareerArc across F5
     saveToSlot(1, rolled);

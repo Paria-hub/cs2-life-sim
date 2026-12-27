@@ -265,6 +265,126 @@ export const CAREER_ARC_DEFS: Readonly<Record<CareerArcKind, { label: Record<Lan
         ]
       }
     ]
+  },
+  rookie_breakout: {
+    label: {
+      fr: "Arc : Percée Rookie HLTV",
+      en: "Arc: HLTV Rookie Breakout",
+      es: "Arco: Explosión Rookie HLTV",
+      pt: "Arco: Explosão Rookie HLTV",
+      ru: "Арка: Прорыв новичка HLTV",
+      de: "Arc: HLTV Rookie-Durchbruch"
+    },
+    episodes: [
+      {
+        title: { fr: "Épisode 1/3 — Premier LAN diffusé", en: "Episode 1/3 — First Broadcast LAN", es: "Episodio 1/3 — Primer LAN en vivo", pt: "Episódio 1/3 — Primeiro LAN ao vivo", ru: "Эпизод 1/3 — Первый LAN в эфире", de: "Folge 1/3 — Erstes Stream-LAN" },
+        prompt: () => ({
+          fr: "Une clippe de ton clutch sur stream officiel fait 200k vues. Les scouts s'affolent.",
+          en: "A clip of your clutch on the official broadcast hits 200k views. Scouts are watching.",
+          es: "Un clip de tu clutch llega a 200k vistas. Los ojeadores miran.",
+          pt: "Um clipe do seu clutch bate 200k views. Os scouts estão de olho.",
+          ru: "Клип с твоим клатчем набирает 200k просмотров. Скауты смотрят.",
+          de: "Dein Clutch-Clip knackt 200k Aufrufe. Scouts schauen zu."
+        }),
+        choices: [
+          { id: "humble_grind", label: { fr: "Rester focus en aim_botz", en: "Stay humble & grind aim", es: "Humilde y grind aim", pt: "Humilde e focar no aim", ru: "Скромно тренировать аим", de: "Bescheiden weiter trainieren" }, form: 4, mental: 3, attitude: 4, momentum: 1, logText: { fr: "Tu ne prends pas la grosse tête.", en: "You stay grounded and sharp.", es: "Mantienes los pies en la tierra.", pt: "Pés no chão e mira afiada.", ru: "Ты не словил звезду.", de: "Du bleibst bodenständig und fokussiert." } },
+          { id: "ama", label: { fr: "Session Q&A avec les fans", en: "Host a fan Q&A", es: "Q&A con fans", pt: "Q&A com fãs", ru: "Q&A для фанатов", de: "Fan-Q&A veranstalten" }, fans: 800, rep: 3, attitude: 2, momentum: 1, logText: { fr: "La communauté s'attache instantanément.", en: "Fans immediately rally behind you.", es: "La afición te apoya al instante.", pt: "A torcida te abraça na hora.", ru: "Комьюнити мгновенно влюбляется.", de: "Die Community steht hinter dir." } },
+          { id: "bold", label: { fr: "Promettre le Top 20 HLTV", en: "Promise HLTV Top 20", es: "Prometer Top 20 HLTV", pt: "Prometer Top 20 HLTV", ru: "Пообещать Топ-20 HLTV", de: "HLTV Top 20 versprechen" }, fans: 1200, rep: 5, attitude: -4, momentum: 2, logText: { fr: "Déclaration audacieuse qui met la pression !", en: "Bold claim — all eyes are on you now!", es: "¡Promesa valiente bajo foco!", pt: "Promessa ousada sob pressão!", ru: "Смелое заявление — все ждут результата!", de: "Mutige Ansage unter vollem Druck!" } }
+        ]
+      },
+      {
+        title: { fr: "Épisode 2/3 — Coup de mou devant la foule", en: "Episode 2/3 — Stage Nerves", es: "Episodio 2/3 — Nervios en escenario", pt: "Episódio 2/3 — Nervosismo no palco", ru: "Эпизод 2/3 — Нервы на сцене", de: "Folge 2/3 — Bühnen-Nervosität" },
+        prompt: () => ({
+          fr: "Deux matchs compliqués en scène principale : le doute s'installe.",
+          en: "Two shaky stage maps spark rookie-slump chatter.",
+          es: "Dos mapas flojos desatan dudas.",
+          pt: "Dois mapas difíceis trazem dúvidas.",
+          ru: "Две сложные карты на сцене вызывают сомнения.",
+          de: "Zwei wacklige Bühnen-Maps wecken Zweifel."
+        }),
+        choices: [
+          { id: "breath", label: { fr: "Séance coach mental", en: "Mental coach reset", es: "Sesión con coach mental", pt: "Sessão com coach mental", ru: "Работа с психологом", de: "Mental-Coach-Session" }, mental: 6, form: 2, momentum: 2, logText: { fr: "Tu retrouves ton rythme naturel.", en: "You rediscover your calm rhythm.", es: "Recuperas tu calma.", pt: "Recupera o seu ritmo.", ru: "Ты возвращаешь уверенность.", de: "Du findest deinen ruhigen Rhythmus." } },
+          { id: "aggro", label: { fr: "Jouer plus agressif", en: "Play fearless aggro", es: "Jugar sin miedo", pt: "Jogar sem medo", ru: "Играть агрессивно", de: "Furchtlos aggressiv spielen" }, form: 5, mental: -2, momentum: 1, logText: { fr: "Tu reprends l'ascendant sur les duels.", en: "You seize back opening duels.", es: "Retomas los duelos iniciales.", pt: "Retoma os duelos iniciais.", ru: "Забираешь стартовые дуэли.", de: "Du holst dir die Opening-Duelle." } },
+          { id: "mate", label: { fr: "S'appuyer sur l'IGL", en: "Lean on your IGL", es: "Apoyarte en el IGL", pt: "Apoiar-se no IGL", ru: "Опереться на капитана", de: "Auf den IGL stützen" }, trust: 6, attitude: 4, momentum: 1, logText: { fr: "Le collectif te porte hors de la tempête.", en: "Your team carries you through the storm.", es: "El equipo te respalda.", pt: "O time te segura firme.", ru: "Команда помогает пройти спад.", de: "Das Team trägt dich durch das Tief." } }
+        ]
+      },
+      {
+        title: { fr: "Épisode 3/3 — Verdict Rookie of the Year", en: "Episode 3/3 — Rookie Verdict", es: "Episodio 3/3 — Veredicto Rookie", pt: "Episódio 3/3 — Veredito Rookie", ru: "Эпизод 3/3 — Итоги новичка", de: "Folge 3/3 — Rookie-Urteil" },
+        prompt: () => ({
+          fr: "Dernier match décisif pour valider ton statut de révélation.",
+          en: "One decider series left to lock in your breakout status.",
+          es: "Última serie para confirmar tu irrupción.",
+          pt: "Última série para selar sua revelação.",
+          ru: "Финальная серия за статус открытия года.",
+          de: "Letzte Serie für deinen Durchbruch-Status."
+        }),
+        choices: [
+          { id: "star_turn", label: { fr: "Prendre le rôle de closer", en: "Close it out as MVP", es: "Cerrar como MVP", pt: "Fechar como MVP", ru: "Закрыть как MVP", de: "Als MVP abschließen" }, fans: 1400, rep: 7, money: 700, logText: { fr: "Statut Rookie sensation validé (+$700 bonus) !", en: "Breakout rookie status cemented (+$700)!", es: "¡Rookie sensación confirmado (+$700)!", pt: "Status de revelação garantido (+$700)!", ru: "Статус открытия года подтверждён (+$700)!", de: "Rookie-Durchbruch gesichert (+$700)!" } },
+          { id: "team_win", label: { fr: "Sacrifier tes stats pour l'équipe", en: "Play selfless support", es: "Jugar para el equipo", pt: "Jogar pelo coletivo", ru: "Сыграть на команду", de: "Uneigennützig spielen" }, trust: 9, attitude: 7, rep: 4, logText: { fr: "Tous les capitaines veulent jouer avec toi.", en: "Every IGL wants you on their roster.", es: "Todos los IGL te quieren.", pt: "Todo IGL quer você no time.", ru: "Каждый капитан мечтает о тебе.", de: "Jeder IGL will dich im Kader." } },
+          { id: "brand_rook", label: { fr: "Publier un mini-docu LAN", en: "Drop a LAN mini-doc", es: "Lanzar mini-docu LAN", pt: "Lançar mini-doc LAN", ru: "Выпустить мини-фильм", de: "LAN-Mini-Doku droppen" }, fans: 1800, rep: 4, logText: { fr: "Ta chaîne décolle grâce aux coulisses !", en: "Your channel spikes off behind-the-scenes hype!", es: "¡Tu canal despega!", pt: "Seu canal dispara!", ru: "Канал взлетает на закулисье LAN!", de: "Dein Kanal explodiert!" } }
+        ]
+      }
+    ]
+  },
+  visa_crisis: {
+    label: {
+      fr: "Arc : Crise de Visa avant le LAN",
+      en: "Arc: Pre-LAN Visa Crisis",
+      es: "Arco: Crisis de Visa",
+      pt: "Arco: Crise de Visto",
+      ru: "Арка: Визовый кризис",
+      de: "Arc: Visa-Krise"
+    },
+    episodes: [
+      {
+        title: { fr: "Épisode 1/3 — Passeport bloqué", en: "Episode 1/3 — Embassy Delay", es: "Episodio 1/3 — Retraso en embajada", pt: "Episódio 1/3 — Atraso no consulado", ru: "Эпизод 1/3 — Задержка визы", de: "Folge 1/3 — Konsulat-Verzug" },
+        prompt: () => ({
+          fr: "Ton visa est bloqué à 5 jours du vol pour l'événement international.",
+          en: "Your travel visa stalls 5 days before flying out for the LAN.",
+          es: "Tu visa se bloquea a 5 días del vuelo.",
+          pt: "Seu visto trava a 5 dias do voo.",
+          ru: "Визу задержали за 5 дней до вылета на LAN.",
+          de: "Dein Visa hängt 5 Tage vor dem Abflug fest."
+        }),
+        choices: [
+          { id: "rush", label: { fr: "Procédure express ($400)", en: "Pay express rush ($400)", es: "Trámite exprés ($400)", pt: "Taxa expressa ($400)", ru: "Срочное оформление ($400)", de: "Express-Verfahren ($400)" }, money: -400, trust: 5, mental: 3, momentum: 2, logText: { fr: "Dossier prioritaire déposé à l'ambassade.", en: "Priority file fast-tracked at the embassy.", es: "Expediente acelerado.", pt: "Processo acelerado.", ru: "Документы поданы срочно.", de: "Eilantrag beim Konsulat eingereicht." } },
+          { id: "org_help", label: { fr: "Demander un avocat à l'org", en: "Ask org legal team", es: "Pedir abogado al club", pt: "Pedir jurídico da org", ru: "Подключить юристов клуба", de: "Org-Anwalt einschalten" }, trust: -2, mental: 2, momentum: 1, logText: { fr: "L'organisation prend le relais administratif.", en: "Org staff takes over the paperwork.", es: "El club gestiona el papeleo.", pt: "A org assume a papelada.", ru: "Клуб берёт документы на себя.", de: "Die Org übernimmt den Papierkram." } },
+          { id: "warn_sub", label: { fr: "Préparer un stand-in en secret", en: "Prep a backup stand-in", es: "Preparar stand-in", pt: "Preparar stand-in", ru: "Подготовить стенд-ина", de: "Stand-in bereithalten" }, attitude: 3, trust: 3, momentum: 0, logText: { fr: "Tu secures le plan B pour éviter le forfait.", en: "Backup plan locked to dodge a forfeit.", es: "Plan B asegurado.", pt: "Plano B garantido.", ru: "План Б готов на случай отказа.", de: "Plan B gegen Forfeit gesichert." } }
+        ]
+      },
+      {
+        title: { fr: "Épisode 2/3 — Nuit blanche à l'aéroport", en: "Episode 2/3 — Airport Scramble", es: "Episodio 2/3 — Caos en aeropuerto", pt: "Episódio 2/3 — Correria no aeroporto", ru: "Эпизод 2/3 — Ночь в аэропорту", de: "Folge 2/3 — Flughafen-Chaos" },
+        prompt: () => ({
+          fr: "Le tampon arrive à la dernière seconde : correspondance ultra serrée.",
+          en: "The stamp lands at the last minute — brutal connecting flight.",
+          es: "El sello llega al límite: escala crítica.",
+          pt: "O carimbo sai no limite: conexão crítica.",
+          ru: "Виза готова в последний момент — тяжёлая пересадка.",
+          de: "Stempel in letzter Sekunde — knapper Anschlussflug."
+        }),
+        choices: [
+          { id: "sleep", label: { fr: "Dormir et récupérer en vol", en: "Rest & hydrate in flight", es: "Dormir en el vuelo", pt: "Descansar no voo", ru: "Отоспаться в полёте", de: "Im Flug ausruhen" }, mental: 5, form: 2, momentum: 1, logText: { fr: "Tu limites le jetlag au maximum.", en: "Jetlag kept tightly under control.", es: "Jetlag controlado.", pt: "Jetlag controlado.", ru: "Джетлаг почти не чувствуется.", de: "Jetlag gut im Griff." } },
+          { id: "demo_air", label: { fr: "Revoir les setups sur laptop", en: "Review setups on laptop", es: "Repasar setups en portátil", pt: "Rever setups no notebook", ru: "Разбирать демки в ноутбуке", de: "Setups im Laptop checken" }, form: 4, mental: -2, momentum: 2, logText: { fr: "Plan de jeu clair malgré la fatigue.", en: "Sharp gameplan despite fatigue.", es: "Plan claro pese al cansancio.", pt: "Plano firme mesmo cansado.", ru: "План на игру готов.", de: "Klarer Gameplan trotz Müdigkeit." } },
+          { id: "vlog_air", label: { fr: "Filmer un mini-vlog course", en: "Film an airport vlog", es: "Grabar vlog de viaje", pt: "Gravar vlog da corrida", ru: "Снять мини-влог", de: "Flughafen-Vlog drehen" }, fans: 900, rep: 2, momentum: 1, logText: { fr: "Les fans adorent les coulisses de la course !", en: "Fans love the chaotic travel vlog!", es: "¡A los fans les encanta el vlog!", pt: "Fãs amam o vlog da correria!", ru: "Фанаты обожают закулисье перелёта!", de: "Fans feiern den Reise-Vlog!" } }
+        ]
+      },
+      {
+        title: { fr: "Épisode 3/3 — Atterrissage juste à temps", en: "Episode 3/3 — Touchdown for Map 1", es: "Episodio 3/3 — Llegada límite", pt: "Episódio 3/3 — Chegada em cima da hora", ru: "Эпизод 3/3 — Прямо на первую карту", de: "Folge 3/3 — Punktlandung für Map 1" },
+        prompt: () => ({
+          fr: "Tu entres dans l'arène 20 minutes avant le coup d'envoi !",
+          en: "You sprint into the arena 20 minutes before veto!",
+          es: "¡Entras a la arena 20 minutos antes!",
+          pt: "Você entra na arena 20 minutos antes!",
+          ru: "Ты вбегаешь на арену за 20 минут до вето!",
+          de: "20 Minuten vor dem Veto in der Arena!"
+        }),
+        choices: [
+          { id: "clutch_arr", label: { fr: "Échauffement express & carry", en: "Fast DM warmup & carry", es: "DM rápido y carry", pt: "DM rápido e carry", ru: "Быстрая разминка и кэрри", de: "Schnelles Warmup & Carry" }, form: 5, rep: 6, fans: 950, logText: { fr: "Histoire légendaire racontée sur le desk !", en: "Instant broadcast legend moment!", es: "¡Momento épico en transmisión!", pt: "Momento lendário na transmissão!", ru: "Легендарная история для студии!", de: "Legendärer Broadcast-Moment!" } },
+          { id: "thank_org", label: { fr: "Remercier le staff publiquement", en: "Credit the travel staff", es: "Agradecer al staff", pt: "Agradecer ao staff", ru: "Поблагодарить стафф", de: "Staff öffentlich danken" }, trust: 8, attitude: 6, rep: 3, logText: { fr: "Le management n'oubliera pas ton respect.", en: "Management remembers your gratitude.", es: "La directiva valora tu gesto.", pt: "Diretoria valoriza sua gratidão.", ru: "Клуб ценит твою благодарность.", de: "Das Management schätzt deinen Dank." } },
+          { id: "laugh_jet", label: { fr: "Plaisanter sur le jetlag", en: "Joke about zero sleep", es: "Bromear con el jetlag", pt: "Brincar com o jetlag", ru: "Пошутить о недосыпе", de: "Über Jetlag scherzen" }, fans: 1250, mental: 4, logText: { fr: "Ton calme sous pression séduit le public.", en: "Your ice-cold humor wins the crowd.", es: "Tu humor conquista al público.", pt: "Seu humor conquista a arena.", ru: "Твоя выдержка покоряет зал.", de: "Dein Humor gewinnt die Crowd." } }
+        ]
+      }
+    ]
   }
 };
 
@@ -288,14 +408,19 @@ export function maybeRollCareerArc(state: PlayerState, rng: () => number = Math.
   if (state.activeCareerArc || state.ended || !state.contract) return state;
   const monthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   if (state.careerArcCooldownMonthKey === monthKey) return state;
-  if (rng() > 0.22) return state;
-  const kind: CareerArcKind = state.contract.benched
-    ? "bench_revenge"
-    : state.month === 6 || state.month === 11
-      ? "transfer_saga"
-      : state.majorsWon > 0 && rng() < 0.45
-        ? "post_major_press"
-        : "igl_star_clash";
+  const gate = rng();
+  if (gate > 0.22) return state;
+  const pool: CareerArcKind[] = [];
+  if (state.contract.benched) {
+    pool.push("bench_revenge");
+  } else {
+    pool.push("igl_star_clash", "visa_crisis");
+    if (state.month === 6 || state.month === 11) pool.push("transfer_saga", "transfer_saga");
+    if (state.age <= 19) pool.push("rookie_breakout", "rookie_breakout");
+    if (state.majorsWon > 0) pool.push("post_major_press", "post_major_press");
+  }
+  const pickIdx = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
+  const kind = pool[pickIdx] ?? "igl_star_clash";
   return triggerCareerArc(state, kind, state.contract.teamName);
 }
 
@@ -303,12 +428,24 @@ export function advanceCareerArc(
   state: PlayerState,
   choiceIdx: 0 | 1 | 2,
   lang: LangCode = "fr"
-): { next: PlayerState; log: string; finished: boolean } {
+): { next: PlayerState; log: string; finished: boolean; blocked?: boolean } {
   const arc = state.activeCareerArc;
   if (!arc) return { next: state, log: "", finished: true };
   const def = CAREER_ARC_DEFS[arc.kind];
   const ep = def.episodes[arc.episode - 1]!;
   const ch = ep.choices[choiceIdx] ?? ep.choices[0];
+  if ((ch.money ?? 0) < 0 && state.money < Math.abs(ch.money!)) {
+    const need = Math.abs(ch.money!);
+    const denied: Record<LangCode, string> = {
+      fr: `Fonds insuffisants ($${need} requis).`,
+      en: `Insufficient funds ($${need} required).`,
+      es: `Fondos insuficientes ($${need} requeridos).`,
+      pt: `Fundos insuficientes ($${need} necessários).`,
+      ru: `Недостаточно средств (нужно $${need}).`,
+      de: `Nicht genug Geld ($${need} benötigt).`
+    };
+    return { next: state, log: `🔒 ${denied[lang] ?? denied.en}`, finished: false, blocked: true };
+  }
   const finished = arc.episode >= 3;
   const nextArc: CareerArcState | null = finished
     ? null
