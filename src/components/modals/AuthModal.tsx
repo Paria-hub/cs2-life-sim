@@ -8,11 +8,12 @@ interface Props {
   session: AuthSession | null;
   profile: UserProfile | null;
   onAuthChange: (session: AuthSession | null, profile: UserProfile | null) => void;
+  onOpenAdmin?: () => void;
   onClose: () => void;
   lang?: LangCode;
 }
 
-export function AuthModal({ session, profile, onAuthChange, onClose, lang = "fr" }: Props) {
+export function AuthModal({ session, profile, onAuthChange, onOpenAdmin, onClose, lang = "fr" }: Props) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -73,8 +74,23 @@ export function AuthModal({ session, profile, onAuthChange, onClose, lang = "fr"
               </div>
               <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{pickLang(lang, { fr: "Connecté", en: "Signed in", es: "Conectado", pt: "Conectado", ru: "В сети", de: "Angemeldet" })}</div>
               {profile?.isAdmin && (
-                <div style={{ fontSize: 11.5, color: "var(--gold)", marginTop: 6 }}>
-                  {pickLang(lang, { fr: "Accès Admin Panel actif dans la barre du jeu.", en: "Admin Panel access active in topbar.", es: "Acceso Admin activo.", pt: "Acesso Admin ativo.", ru: "Доступ к Админ-панели активен.", de: "Admin-Panel-Zugang in der oberen Leiste aktiv." })}
+                <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ fontSize: 11.5, color: "var(--gold)" }}>
+                    {pickLang(lang, { fr: "Accès Admin Panel actif dans la barre du jeu.", en: "Admin Panel access active in topbar.", es: "Acceso Admin activo.", pt: "Acesso Admin ativo.", ru: "Доступ к Админ-панели активен.", de: "Admin-Panel-Zugang in der oberen Leiste aktiv." })}
+                  </div>
+                  {onOpenAdmin ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => { onClose(); onOpenAdmin(); }}
+                    >
+                      🛠️ {pickLang(lang, { fr: "Ouvrir Admin Panel (Spins, Skins, Stats)", en: "Open Admin Panel (Spins, Skins, Stats)", es: "Abrir Panel Admin (Spins, Skins, Stats)", pt: "Abrir Painel Admin (Spins, Skins, Stats)", ru: "Открыть Админ-панель (Спины, Скины, Статы)", de: "Admin-Panel öffnen (Spins, Skins, Stats)" })}
+                    </button>
+                  ) : (
+                    <div className="muted" style={{ fontSize: 11 }}>
+                      {pickLang(lang, { fr: "Lance une carrière pour utiliser l'éditeur Admin (Spins, Skins, Stats).", en: "Start or load a career to use the Admin editor (Spins, Skins, Stats).", es: "Inicia una carrera para usar el editor Admin.", pt: "Inicie uma carreira para usar o editor Admin.", ru: "Запусти карьеру, чтобы открыть редактор Admin.", de: "Starte eine Karriere für den Admin-Editor." })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

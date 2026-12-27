@@ -2162,6 +2162,7 @@ export function App() {
           session={authSession}
           profile={authProfile}
           onAuthChange={(sess, prof) => { setAuthSession(sess); setAuthProfile(prof); }}
+          onOpenAdmin={canOpenAdmin ? () => { setShowAuth(false); setShowAdmin(true); } : undefined}
           onClose={() => setShowAuth(false)}
         />
       )}
