@@ -473,7 +473,14 @@ export function App() {
     } else {
       setActiveEvent(null);
     }
-    notify(`Slot ${n}/4 chargé (${loaded.name})`);
+    notify(pickLang(lang, {
+      fr: `Slot ${n}/4 chargé (${loaded.name})`,
+      en: `Slot ${n}/4 loaded (${loaded.name})`,
+      es: `Ranura ${n}/4 cargada (${loaded.name})`,
+      pt: `Slot ${n}/4 carregado (${loaded.name})`,
+      ru: `Слот ${n}/4 загружен (${loaded.name})`,
+      de: `Slot ${n}/4 geladen (${loaded.name})`
+    }));
   };
 
   const handleDeleteSlot = (n: number) => {
@@ -2084,6 +2091,7 @@ export function App() {
       {showAdmin && canOpenAdmin && (
         <AdminModal
           state={state}
+          lang={lang}
           adminAccessToken={authProfile?.isAdmin ? authSession?.accessToken : undefined}
           adminUsername={authProfile?.username}
           onUpdate={(next, txt) => commit(next, txt ? { text: txt, kind: "major" } : undefined)}

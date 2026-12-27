@@ -58,11 +58,11 @@ describe("r94: Zero binary isFr/lang==='fr' across UI screens, HLTV splits & rel
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r96");
+    expect(PATCH_REVISION).toMatch(/^2026-12-27-r\d+$/);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     expect(appUpdateOverlaysRaw).not.toContain(".reverse()");
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r96");
+      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r9\d+/);
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });

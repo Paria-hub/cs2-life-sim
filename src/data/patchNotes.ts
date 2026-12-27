@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r96";
+export const PATCH_REVISION = "2026-12-27-r97";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r96) : Kit Utilitaire Match Room, Suivi des Calls CT/T, Filtres Frise & Mercato (Solde Net + CSV), Icônes Lucide, 6 langues et locales Intl complètes, CI Node 24 & Patch Notes remis à l'endroit.",
-      en: "v0.0.1+ Update (r91–r96): Match Room Utility Kit, CT/T Tactical Call Tracker, Career Timeline & Mercato Filters (Net Balance + CSV), Lucide Icons, Full 6-Language UI & Intl Locales, Node 24 CI & Patch Notes order fixed.",
-      es: "Actualización v0.0.1+ (r91–r96): Kit de Utilidad Match Room, Eficacia táctica CT/T, Filtros de Línea Temporal y Mercato (Saldo Neto + CSV), Iconos Lucide, 6 idiomas y locales Intl completos, CI Node 24 y orden de Patch Notes corregido.",
-      pt: "Atualização v0.0.1+ (r91–r96): Kit de Utilitários Match Room, Eficácia tática CT/T, Filtros de Linha do Tempo e Mercato (Saldo Líquido + CSV), Ícones Lucide, 6 idiomas e locales Intl completos, CI Node 24 e ordem das Patch Notes corrigida.",
-      ru: "Обновление v0.0.1+ (r91–r96): Набор гранат Match Room, Статистика коллов CT/T, Фильтры хронологии и меркато (Баланс + CSV), Иконки Lucide, 6 языков и локали Intl, CI Node 24 и порядок Patch Notes исправлен.",
-      de: "Update v0.0.1+ (r91–r96): Match-Room-Utility-Kit, CT/T-Call-Bilanz, Zeitachsen- & Mercato-Filter (Nettosaldo + CSV), Lucide-Icons, 6 Sprachen & Intl-Locales komplett, Node-24-CI & Patch-Notes-Reihenfolge korrigiert."
+      fr: "Mise à jour v0.0.1+ (r91–r97) : Briefing avant-match & Veto Intel, Négociation de contrat 3 leviers, extraction HLTV Top 20, Kit Utilitaire Match Room, Suivi Calls CT/T, Filtres Frise & Mercato (Solde Net + CSV), Lucide, 6 langues & locales Intl complètes, CI Node 24.",
+      en: "v0.0.1+ Update (r91–r97): Pre-match Briefing & Veto Intel, 3-lever Contract Negotiation, HLTV Top 20 extraction, Match Room Utility Kit, CT/T Tactical Call Tracker, Career Timeline & Mercato Filters (Net Balance + CSV), Lucide, Full 6-Language UI & Intl Locales, Node 24 CI.",
+      es: "Actualización v0.0.1+ (r91–r97): Informe previo y Veto Intel, Negociación de contrato con 3 palancas, extracción HLTV Top 20, Kit de Utilidad Match Room, Eficacia táctica CT/T, Filtros de Línea Temporal y Mercato (Saldo Neto + CSV), Lucide, 6 idiomas y locales Intl completos, CI Node 24.",
+      pt: "Atualização v0.0.1+ (r91–r97): Briefing pré-jogo e Veto Intel, Negociação de contrato com 3 alavancas, extração HLTV Top 20, Kit de Utilitários Match Room, Eficácia tática CT/T, Filtros de Linha do Tempo e Mercato (Saldo Líquido + CSV), Lucide, 6 idiomas e locales Intl completos, CI Node 24.",
+      ru: "Обновление v0.0.1+ (r91–r97): Брифинг перед матчем и Veto Intel, Переговоры по контракту (3 рычага), модуль HLTV Top 20, Набор гранат Match Room, Статистика коллов CT/T, Фильтры хронологии и меркато (Баланс + CSV), Lucide, 6 языков и локали Intl, CI Node 24.",
+      de: "Update v0.0.1+ (r91–r97): Match-Briefing & Veto-Intel, 3-Hebel-Vertragsverhandlung, HLTV-Top-20-Modul, Match-Room-Utility-Kit, CT/T-Call-Bilanz, Zeitachsen- & Mercato-Filter (Nettosaldo + CSV), Lucide, 6 Sprachen & Intl-Locales komplett, Node-24-CI."
     },
     items: [
+      item(
+        "new",
+        "Briefing avant-match (Match Room), Négociation de contrat 3 leviers (1×/mois, scalée par ère/tier), extraction HLTV Top 20 & cleanup locales Intl : carte repliable Veto Intel (biais CT/T, H2H d'équipe exact, reco keep/ban par map), leviers salaire max / prime MVP / buyout bas avec garde-fous d'ère/Trade Block/budget org persistés en sauvegarde, extraction HltvTop20Card (badge TOI traduit en 6 langues + fil mercato HLTV), et passage à getIntlLocale dans formatMoney, AcademyTab, EndScreen, YoutubeTab, ContractsMercatoCard, AdminModal, Stream exclusif et Grand Slam (FR/EN/ES/PT/RU/DE).",
+        "Pre-match Briefing (Match Room), era-scaled 3-lever Contract Negotiation (1×/mo), HLTV Top 20 extraction & Intl locale cleanup: collapsible Veto Intel card (CT/T bias, exact team H2H, keep/ban map recommendations), max salary / MVP bonus / lower buyout levers with era/Trade Block/org budget guards persisted in saves, extracted HltvTop20Card (localized YOU badge in 6 languages + HLTV mercato feed), and getIntlLocale adopted across formatMoney, AcademyTab, EndScreen, YoutubeTab, ContractsMercatoCard, AdminModal, Exclusive Stream deals, and Grand Slam messages (FR/EN/ES/PT/RU/DE).",
+        "Informe previo (Match Room), Negociación de contrato con 3 palancas (1×/mes, escalada por era/tier), extracción HLTV Top 20 y limpieza Intl: tarjeta desplegable Veto Intel (sesgo CT/T, H2H exacto por equipo, reco keep/ban), palancas salario máx. / bono MVP / buyout bajo con límites de era/Trade Block/presupuesto persistidos, HltvTop20Card extraído (etiqueta TÚ en 6 idiomas + feed mercato) y getIntlLocale en formatMoney, AcademyTab, EndScreen, YoutubeTab, ContractsMercatoCard, AdminModal, Stream exclusivo y Grand Slam (FR/EN/ES/PT/RU/DE).",
+        "Briefing pré-jogo (Match Room), Negociação de contrato com 3 alavancas (1×/mês, escalada por era/tier), extração HLTV Top 20 e limpeza Intl: card recolhível Veto Intel (viés CT/T, H2H exato por time, reco keep/ban), alavancas salário máx. / bônus MVP / buyout baixo com limites de era/Trade Block/orçamento persistidos, HltvTop20Card extraído (badge VC em 6 idiomas + feed mercato) e getIntlLocale em formatMoney, AcademyTab, EndScreen, YoutubeTab, ContractsMercatoCard, AdminModal, Stream exclusivo e Grand Slam (FR/EN/ES/PT/RU/DE).",
+        "Брифинг перед матчем (Match Room), Переговоры по контракту с 3 рычагами (1×/мес, по эпохе/тиру), модуль HLTV Top 20 и зачистка Intl: сворачиваемая карточка Veto Intel (перекос CT/T, точный H2H команд, советы keep/ban), рычаги макс. ЗП / бонус MVP / ниже выкуп с лимитами эпохи/Trade Block/бюджета клуба, вынесен HltvTop20Card (значок ВЫ на 6 языках + лента меркато) и getIntlLocale в formatMoney, AcademyTab, EndScreen, YoutubeTab, ContractsMercatoCard, AdminModal, эксклюзивном стриме и Grand Slam (FR/EN/ES/PT/RU/DE).",
+        "Match-Briefing (Match Room), ära-skalierte 3-Hebel-Vertragsverhandlung (1×/Mon.), HLTV-Top-20-Modul & Intl-Bereinigung: klappbare Veto-Intel-Karte (CT/T-Tendenz, exaktes Team-H2H, keep/ban-Empfehlungen), Hebel Höchstgehalt / MVP-Bonus / niedriger Buyout mit Ära-/Trade-Block-/Budget-Grenzen, HltvTop20Card ausgelagert (DU-Badge in 6 Sprachen + Mercato-Feed) und getIntlLocale in formatMoney, AcademyTab, EndScreen, YoutubeTab, ContractsMercatoCard, AdminModal, Exklusiv-Stream und Grand Slam (FR/EN/ES/PT/RU/DE)."
+      ),
       item(
         "fix",
         "Formatage numérique natif (getIntlLocale) et toasts médias 6 langues : suppression des derniers toLocaleString(\"fr-FR\" / \"en-US\") dans StartScreen, YoutubeTab et ContractsTab, et traduction des notifications/logs YouTube, Twitch, Sponsors et Collabs en FR/EN/ES/PT/RU/DE.",

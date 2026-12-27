@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Crosshair } from "lucide-react";
+import { buildMatchBriefing } from "../engine/matchBriefingEngine";
+import { MatchRoomBriefingCard } from "./match/MatchRoomBriefingCard";
 import { recordTacticalCallStat, type TacticalCallStats } from "../engine/historyFilterEngine";
 import { pickLang } from "../i18n/uiText";
 import { localizeMatchScenario, translateChemistryStatus } from "../i18n/matchScenariosText";
@@ -1119,6 +1121,13 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
         <div>{allies.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong style={{ color: p.isYou ? "var(--gold)" : "var(--text)" }}>{p.name}</strong>{effectiveCompetition === "faceit" ? ` • ${p.elo}` : ""}</div>)}</div>
         <div>{opps.map((p) => <div key={p.name} className="muted" style={{ fontSize: 11.5 }}>{p.flag} <strong>{p.name}</strong>{effectiveCompetition === "faceit" ? ` • ${p.elo}` : ""}</div>)}</div>
       </div>
+
+      {(phase === "veto" || phase === "knife") && (
+        <MatchRoomBriefingCard
+          briefing={buildMatchBriefing({ state, hm, mapStats, oppOverrideName })}
+          lang={lang}
+        />
+      )}
 
       {(phase === "veto" || phase === "knife") && (
         <div

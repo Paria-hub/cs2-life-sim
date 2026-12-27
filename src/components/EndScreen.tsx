@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LangCode } from "../i18n";
-import { pickLang } from "../i18n/uiText";
+import { getIntlLocale, pickLang } from "../i18n/uiText";
 import { checkHofObjectives, unlockCoachRole } from "../engine/balanceEngine";
 import { formatMoney, formatStars, getCareerRating, getPlayerStars } from "../engine/utils";
 import type { LogEntry, PlayerState } from "../types/game";
@@ -80,14 +80,19 @@ const RECONVERSIONS: ReconversionDef[] = [
       de: "Verwandle deine Fanbase in ein Twitch- & YouTube-Imperium."
     },
     accent: "#a78bfa",
-    epilogue: (s, _r, lang) => pickLang(lang, {
-      fr: `Avec ${s.fans.toLocaleString("fr-FR")} fans et ${s.ytSubs.toLocaleString("fr-FR")} abonnés YT, ${s.name} domine le streaming CS2.`,
-      en: `With ${s.fans.toLocaleString("en-US")} fans and ${s.ytSubs.toLocaleString("en-US")} YT subs, ${s.name} dominates CS2 streaming.`,
-      es: `Con ${s.fans.toLocaleString("es-ES")} fans y ${s.ytSubs.toLocaleString("es-ES")} subs en YT, ${s.name} domina el streaming de CS2.`,
-      pt: `Com ${s.fans.toLocaleString("pt-PT")} fãs e ${s.ytSubs.toLocaleString("pt-PT")} subs no YT, ${s.name} domina o streaming de CS2.`,
-      ru: `С аудиторией ${s.fans.toLocaleString("ru-RU")} фанатов ${s.name} становится звездой стриминга CS2.`,
-      de: `Mit ${s.fans.toLocaleString("de-DE")} Fans und ${s.ytSubs.toLocaleString("de-DE")} YT-Abos dominiert ${s.name} CS2-Streaming.`
-    })
+    epilogue: (s, _r, lang) => {
+      const loc = getIntlLocale(lang);
+      const fans = s.fans.toLocaleString(loc);
+      const subs = s.ytSubs.toLocaleString(loc);
+      return pickLang(lang, {
+        fr: `Avec ${fans} fans et ${subs} abonnés YT, ${s.name} domine le streaming CS2.`,
+        en: `With ${fans} fans and ${subs} YT subs, ${s.name} dominates CS2 streaming.`,
+        es: `Con ${fans} fans y ${subs} subs en YT, ${s.name} domina el streaming de CS2.`,
+        pt: `Com ${fans} fãs e ${subs} subs no YT, ${s.name} domina o streaming de CS2.`,
+        ru: `С аудиторией ${fans} фанатов ${s.name} становится звездой стриминга CS2.`,
+        de: `Mit ${fans} Fans und ${subs} YT-Abos dominiert ${s.name} CS2-Streaming.`
+      });
+    }
   },
   {
     id: "org_founder",
@@ -103,12 +108,12 @@ const RECONVERSIONS: ReconversionDef[] = [
     },
     accent: "var(--green)",
     epilogue: (s, _r, lang) => pickLang(lang, {
-      fr: `Avec ${formatMoney(s.totalEarned)} de revenus cumulés, ${s.name} lance son club et signe les futurs prodiges.`,
-      en: `Backed by ${formatMoney(s.totalEarned)} in career earnings, ${s.name} launches an org to sign future prodigies.`,
-      es: `Con ${formatMoney(s.totalEarned)} ganados, ${s.name} lanza su club para fichar futuras promesas.`,
-      pt: `Com ${formatMoney(s.totalEarned)} ganhos, ${s.name} lança a sua org para contratar futuros prodígios.`,
-      ru: `С капиталом ${formatMoney(s.totalEarned)} ${s.name} открывает клуб и подписывает молодых талантов.`,
-      de: `Mit ${formatMoney(s.totalEarned)} Karriere-Einnahmen gründet ${s.name} ein eigenes Team.`
+      fr: `Avec ${formatMoney(s.totalEarned, lang)} de revenus cumulés, ${s.name} lance son club et signe les futurs prodiges.`,
+      en: `Backed by ${formatMoney(s.totalEarned, lang)} in career earnings, ${s.name} launches an org to sign future prodigies.`,
+      es: `Con ${formatMoney(s.totalEarned, lang)} ganados, ${s.name} lanza su club para fichar futuras promesas.`,
+      pt: `Com ${formatMoney(s.totalEarned, lang)} ganhos, ${s.name} lança a sua org para contratar futuros prodígios.`,
+      ru: `С капиталом ${formatMoney(s.totalEarned, lang)} ${s.name} открывает клуб и подписывает молодых талантов.`,
+      de: `Mit ${formatMoney(s.totalEarned, lang)} Karriere-Einnahmen gründet ${s.name} ein eigenes Team.`
     })
   }
 ];
@@ -299,7 +304,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
               {pickLang(lang, { fr: "Gains totaux", en: "Total Earned", es: "Ganancias", pt: "Ganhos totais", ru: "Заработано", de: "Gesamteinnahmen" })}
             </div>
             <div style={{ fontSize: 20, fontWeight: 800, fontFamily: "var(--mono)" }}>
-              {formatMoney(state.totalEarned)}
+              {formatMoney(state.totalEarned, lang)}
             </div>
           </div>
 
@@ -308,7 +313,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
               {pickLang(lang, { fr: "Communauté", en: "Community", es: "Comunidad", pt: "Comunidade", ru: "Фанаты", de: "Community" })}
             </div>
             <div style={{ fontSize: 18, fontWeight: 800, fontFamily: "var(--mono)" }}>
-              {state.fans.toLocaleString("fr-FR")} fans
+              {state.fans.toLocaleString(getIntlLocale(lang))} fans
             </div>
           </div>
         </div>

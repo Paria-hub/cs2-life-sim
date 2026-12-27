@@ -111,7 +111,7 @@ export function ContractsMercatoCard({
             ru: "Бюджет орги",
             de: "Org-Kasse"
           })}{" "}
-          : {formatMoney(orgBudget)}
+          : {formatMoney(orgBudget, lang)}
         </span>
       </div>
 
@@ -136,7 +136,7 @@ export function ContractsMercatoCard({
             >
               {targets.map((p) => (
                 <option key={`${p.name}-${p.teamName}`} value={p.name}>
-                  {`${p.name} (${p.teamName} · ${p.role} · ${p.stars}★ · ${p.contractMonthsLeft}m · Pot ${p.potential.toFixed(2)} · Buyout ${formatMoney(p.buyout)})`}
+                  {`${p.name} (${p.teamName} · ${p.role} · ${p.stars}★ · ${p.contractMonthsLeft}m · Pot ${p.potential.toFixed(2)} · Buyout ${formatMoney(p.buyout, lang)})`}
                 </option>
               ))}
             </select>

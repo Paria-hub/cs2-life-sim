@@ -169,7 +169,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     }
     if (isSTier) {
       const teamLabel = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
-      const gsRes = recordGrandSlamEventResult(finalNext, prop.eventName, teamLabel, wonSTier);
+      const gsRes = recordGrandSlamEventResult(finalNext, prop.eventName, teamLabel, wonSTier, lang);
       finalNext = gsRes.next;
       if (gsRes.message) extraTag += ` • ${gsRes.message}`;
       if (isMajor && finalNext.majorRosterLockedUntil) {

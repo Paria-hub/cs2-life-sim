@@ -1,5 +1,6 @@
+import { getIntlLocale, pickLang } from "../i18n/uiText";
 import { clamp } from "./utils";
-import type { PlayerState } from "../types/game";
+import type { LangCode, PlayerState } from "../types/game";
 
 export const PRESET_STRATS: ReadonlyArray<{ id: string; name: string; map: string }> = [
   { id: "mirage_a_split", name: "Mirage A-Split Crunch", map: "Mirage" },
@@ -67,12 +68,40 @@ export function setSuperDuoPartner(
 
 export function signExclusiveStreamDeal(
   state: PlayerState,
-  platform: "Twitch" | "Kick"
+  platform: "Twitch" | "Kick",
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; reason?: string } {
-  if (state.exclusiveStreamDeal) return { ok: false, next: state, reason: "Contrat de stream déjà actif." };
+  if (state.exclusiveStreamDeal) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Contrat de stream déjà actif.",
+        en: "Exclusive stream deal already active.",
+        es: "Contrato de stream ya activo.",
+        pt: "Contrato de stream já ativo.",
+        ru: "Стрим-контракт уже активен.",
+        de: "Stream-Deal bereits aktiv."
+      })
+    };
+  }
   const minSubs = platform === "Kick" ? 3000 : 1500;
   if (state.twitchSubs < minSubs && state.fans < minSubs * 4) {
-    return { ok: false, next: state, reason: `Requiert ${minSubs.toLocaleString()} subs Twitch ou ${(minSubs * 4).toLocaleString()} fans.` };
+    const loc = getIntlLocale(lang);
+    const sTxt = minSubs.toLocaleString(loc);
+    const fTxt = (minSubs * 4).toLocaleString(loc);
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `Requiert ${sTxt} subs Twitch ou ${fTxt} fans.`,
+        en: `Requires ${sTxt} Twitch subs or ${fTxt} fans.`,
+        es: `Requiere ${sTxt} subs de Twitch o ${fTxt} fans.`,
+        pt: `Requer ${sTxt} subs na Twitch ou ${fTxt} fãs.`,
+        ru: `Нужно ${sTxt} сабов Twitch или ${fTxt} фанатов.`,
+        de: `Benötigt ${sTxt} Twitch-Subs oder ${fTxt} Fans.`
+      })
+    };
   }
   const monthlyCash = platform === "Kick" ? 2200 : 1400;
   return {

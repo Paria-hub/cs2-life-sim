@@ -1,13 +1,15 @@
 import { SUPABASE_CONFIG } from "../data/gameData";
+import { getIntlLocale } from "../i18n/uiText";
 import { isTelemetryEnabled } from "./telemetry";
-import type { PlayerState } from "../types/game";
+import type { LangCode, PlayerState } from "../types/game";
 
 export const clamp = (v: number, min = 0, max = 100): number => Math.max(min, Math.min(max, v));
 export const rand = (min: number, max: number): number => Math.floor(Math.random() * (max - min + 1)) + min;
 
-export function formatMoney(n: number): string {
+export function formatMoney(n: number, lang?: LangCode): string {
   const r = Math.round((Number(n) || 0) * 100) / 100;
-  return Number.isInteger(r) ? `${r.toLocaleString("fr-FR")} $` : `${r.toFixed(2)} $`;
+  const loc = lang ? getIntlLocale(lang) : "fr-FR";
+  return Number.isInteger(r) ? `${r.toLocaleString(loc)} $` : `${r.toFixed(2)} $`;
 }
 
 /** Historical CS:GO -> CS2 salary multiplier (2013 early orgs vs 2025+ superstar market). */

@@ -66,6 +66,7 @@ export interface Contract {
   agentCutPct?: number;
   mvpBonus?: number;
   antiPoach?: boolean;
+  lastContractNegKey?: string;
   replaced5Star?: {
     name: string;
     stars: number;

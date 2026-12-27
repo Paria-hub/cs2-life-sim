@@ -206,7 +206,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep + v.repGain)
         }
       },
-      `${v.icon} ${pickLang(lang, { fr: "Vidéo YouTube", en: "YouTube video", es: "Vídeo YouTube", pt: "Vídeo YouTube", ru: "Видео YouTube", de: "YouTube-Video" })} « ${v.label} » (+${subsGain} YT, +${fansGain} fans, +${formatMoney(cashGain)}) — ${videosLeft - 1}/${MAX_VIDEOS_PER_MONTH}`
+      `${v.icon} ${pickLang(lang, { fr: "Vidéo YouTube", en: "YouTube video", es: "Vídeo YouTube", pt: "Vídeo YouTube", ru: "Видео YouTube", de: "YouTube-Video" })} « ${v.label} » (+${subsGain} YT, +${fansGain} fans, +${formatMoney(cashGain, lang)}) — ${videosLeft - 1}/${MAX_VIDEOS_PER_MONTH}`
     );
     notify(`${v.icon} ${v.label}: +${subsGain.toLocaleString(numLoc)} YT!`);
   };
@@ -267,7 +267,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep + repGain)
         }
       },
-      `🟣 Twitch Live (+${twitchGain} subs, +${fansGain} fans, +${formatMoney(cashGain)}, +${repGain} Rep) — ${streamsLeft - 1}/${MAX_STREAMS_PER_MONTH}`
+      `🟣 Twitch Live (+${twitchGain} subs, +${fansGain} fans, +${formatMoney(cashGain, lang)}, +${repGain} Rep) — ${streamsLeft - 1}/${MAX_STREAMS_PER_MONTH}`
     );
     notify(`🟣 Twitch Live: +${twitchGain} subs!`);
   };
@@ -298,7 +298,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep + 2)
         }
       },
-      `🤝 ${pickLang(lang, { fr: "Sponsor signé", en: "Sponsor signed", es: "Patrocinador firmado", pt: "Patrocinador assinado", ru: "Спонсор подписан", de: "Sponsor unterzeichnet" })}: ${sp.name} (+${formatMoney(sp.cash)}, +${sp.fansGain} fans)`
+      `🤝 ${pickLang(lang, { fr: "Sponsor signé", en: "Sponsor signed", es: "Patrocinador firmado", pt: "Patrocinador assinado", ru: "Спонсор подписан", de: "Sponsor unterzeichnet" })}: ${sp.name} (+${formatMoney(sp.cash, lang)}, +${sp.fansGain} fans)`
     );
     notify(`🤝 ${sp.name} ✓`);
   };
@@ -374,7 +374,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep + 3)
         }
       },
-      `🔥 Collab ${st.name} (${st.region}) (+${formatMoney(cashGain)}, +${fansGain.toLocaleString(numLoc)} fans, -1 AP)`
+      `🔥 Collab ${st.name} (${st.region}) (+${formatMoney(cashGain, lang)}, +${fansGain.toLocaleString(numLoc)} fans, -1 AP)`
     );
     notify(`🔥 Collab ${st.name}!`);
   };
@@ -481,7 +481,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--green)" }}>
             <div className="muted">{pickLang(lang, { fr: "Revenu mensuel estimé", en: "Est. Monthly Income", es: "Ingreso mensual est.", pt: "Renda mensal est.", ru: "Ожидаемый доход/мес", de: "Gesch. Monatseinkommen" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)", color: "var(--green)" }}>
-              {formatMoney(monthlyTwitchRevenue)}
+              {formatMoney(monthlyTwitchRevenue, lang)}
             </div>
           </div>
         </div>
@@ -612,7 +612,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     {fansOk ? "✅" : "❌"} {sp.minFans.toLocaleString(getIntlLocale(lang))} Fans ({state.fans.toLocaleString(getIntlLocale(lang))})
                   </span>
                   <span className="muted">
-                    Bonus: +{formatMoney(sp.cash)} • +{sp.fansGain.toLocaleString(getIntlLocale(lang))} fans
+                    Bonus: +{formatMoney(sp.cash, lang)} • +{sp.fansGain.toLocaleString(getIntlLocale(lang))} fans
                   </span>
                 </div>
                 <button
@@ -690,7 +690,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="muted" style={{ fontSize: 12 }}>
-                    {pickLang(lang, { fr: "Récompense :", en: "Reward:", es: "Recompensa:", pt: "Recompensa:", ru: "Награда:", de: "Belohnung:" })} +{formatMoney(st.cash)} • +{st.fansGain.toLocaleString(getIntlLocale(lang))} fans
+                    {pickLang(lang, { fr: "Récompense :", en: "Reward:", es: "Recompensa:", pt: "Recompensa:", ru: "Награда:", de: "Belohnung:" })} +{formatMoney(st.cash, lang)} • +{st.fansGain.toLocaleString(getIntlLocale(lang))} fans
                   </span>
                   <button
                     className={`btn ${unlocked ? "btn-primary" : ""} btn-sm`}
@@ -721,7 +721,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
           {state.exclusiveStreamDeal ? (
             <span className="tag tag-gold">
-              ✓ {state.exclusiveStreamDeal.platform} ({formatMoney(state.exclusiveStreamDeal.monthlyCash)}/m • {state.exclusiveStreamDeal.monthsLeft}m)
+              ✓ {state.exclusiveStreamDeal.platform} ({formatMoney(state.exclusiveStreamDeal.monthlyCash, lang)}/m • {state.exclusiveStreamDeal.monthsLeft}m)
             </span>
           ) : (
             <div style={{ display: "flex", gap: 8 }}>
@@ -729,7 +729,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 className="btn btn-sm"
                 disabled={state.twitchSubs < 1500 && state.fans < 6000}
                 onClick={() => {
-                  const res = signExclusiveStreamDeal(state, "Twitch");
+                  const res = signExclusiveStreamDeal(state, "Twitch", lang);
                   if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht möglich" })); return; }
                   onUpdate(res.next, pickLang(lang, {
                     fr: "📺 Contrat exclusif Twitch signé (1 400 $/mois, 6 mois) !",
@@ -747,7 +747,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 className={`btn btn-sm ${(state.twitchSubs >= 3000 || state.fans >= 12000) ? "btn-primary" : ""}`}
                 disabled={state.twitchSubs < 3000 && state.fans < 12000}
                 onClick={() => {
-                  const res = signExclusiveStreamDeal(state, "Kick");
+                  const res = signExclusiveStreamDeal(state, "Kick", lang);
                   if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht möglich" })); return; }
                   onUpdate(res.next, pickLang(lang, {
                     fr: "📺 Contrat exclusif Kick signé (2 200 $/mois, 6 mois) !",

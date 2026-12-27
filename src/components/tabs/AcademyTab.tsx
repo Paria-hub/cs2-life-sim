@@ -1,5 +1,5 @@
 import type { LangCode } from "../../i18n";
-import { pickLang, tr } from "../../i18n/uiText";
+import { getIntlLocale, pickLang, tr } from "../../i18n/uiText";
 import { ACADEMIES, ACADEMY_TOURNAMENTS, TEAMS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { generateTeammates } from "../../engine/gameLogic";
 import { requestAcademyLoan } from "../../engine/marketAndDeskEngine";
@@ -129,7 +129,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             teammates: generateTeammates(true)
           }
         },
-        `🎓 Essai réussi (${mapWins}/3 maps) ! Bienvenue chez ${def.name} (${formatMoney(allowance)}/mois).`
+        `🎓 Essai réussi (${mapWins}/3 maps) ! Bienvenue chez ${def.name} (${formatMoney(allowance, lang)}/mois).`
       );
       notify(`Recruté chez ${def.name} (${mapWins}/3) !`);
     } else {
@@ -240,7 +240,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <div className="row" style={{ padding: "5px 8px" }}>
                     <span>{fansOk ? "✅" : "❌"} Fans requis</span>
                     <span className="muted">
-                      {state.fans.toLocaleString("fr-FR")} / {a.minFans.toLocaleString("fr-FR")}
+                      {state.fans.toLocaleString(getIntlLocale(lang))} / {a.minFans.toLocaleString(getIntlLocale(lang))}
                     </span>
                   </div>
                 </div>
@@ -452,7 +452,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           mental: clamp(state.stats.mental + 5)
         }
       },
-      `🚀 PROMOTION ! Tu signes avec ${acad.parentTeam} (T${promoTier}, ${formatMoney(salary)}/mois, ${years} an${years > 1 ? "s" : ""}) !`
+      `🚀 PROMOTION ! Tu signes avec ${acad.parentTeam} (T${promoTier}, ${formatMoney(salary, lang)}/mois, ${years} an${years > 1 ? "s" : ""}) !`
     );
     notify(`Promu chez ${acad.parentTeam} (T${promoTier}) !`);
   };
@@ -522,9 +522,9 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             trust: clamp(acad.trust + 10)
           }
         },
-        `🏆 VICTOIRE ${t.name} ! (+${formatMoney(t.prize)}, +${t.fans} fans, +${t.prac}% PRAC)`
+        `🏆 VICTOIRE ${t.name} ! (+${formatMoney(t.prize, lang)}, +${t.fans} fans, +${t.prac}% PRAC)`
       );
-      notify(`Champion ${t.name} (+${formatMoney(t.prize)}) !`);
+      notify(`Champion ${t.name} (+${formatMoney(t.prize, lang)}) !`);
     } else {
       const consolationFans = Math.round(t.fans * 0.25);
       onUpdate(
@@ -571,7 +571,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               </h2>
               <div className="muted">
                 Académie de <strong>{acad.parentTeam}</strong> (T{acad.parentTier}) •{" "}
-                <strong>{formatMoney(acad.allowance)}/mois</strong> •{" "}
+                <strong>{formatMoney(acad.allowance, lang)}/mois</strong> •{" "}
                 <strong>{acad.monthsLeft}</strong> mois restant{acad.monthsLeft > 1 ? "s" : ""}
               </div>
             </div>
@@ -745,7 +745,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   {t.desc}
                 </div>
                 <div style={{ fontSize: 12, marginBottom: 8 }}>
-                  Gain : <strong>{formatMoney(t.prize)}</strong> • +{t.fans} fans • +{t.prac}% PRAC • Diff {t.diff}
+                  Gain : <strong>{formatMoney(t.prize, lang)}</strong> • +{t.fans} fans • +{t.prac}% PRAC • Diff {t.diff}
                 </div>
                 <button
                   className="btn btn-primary btn-sm"
@@ -768,7 +768,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <strong>📋 Prêt 3 mois vers Tier 2</strong>
             <div className="muted" style={{ fontSize: 12 }}>
               {state.academyLoan
-                ? `En prêt chez ${state.academyLoan.teamName} (${state.academyLoan.monthsLeft}m restants • ${formatMoney(state.academyLoan.salary)}/m)`
+                ? `En prêt chez ${state.academyLoan.teamName} (${state.academyLoan.monthsLeft}m restants • ${formatMoney(state.academyLoan.salary, lang)}/m)`
                 : "Obtiens une exposition Tier 2 immédiate (1850+ Elo requis)."}
             </div>
           </div>

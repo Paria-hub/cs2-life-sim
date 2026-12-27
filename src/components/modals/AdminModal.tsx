@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { PlayerState } from "../../types/game";
+import { getIntlLocale, pickLang } from "../../i18n/uiText";
+import type { LangCode, PlayerState } from "../../types/game";
 import { adminResetGlobalStats } from "../../engine/auth";
 import { clamp } from "../../engine/utils";
 import { PATCH_REVISION } from "../../data/patchNotes";
@@ -9,6 +10,7 @@ import { assertCareerInvariants, deriveCareerPhase } from "../../engine/stateInv
 
 interface Props {
   state: PlayerState;
+  lang?: LangCode;
   adminAccessToken?: string;
   adminUsername?: string;
   onUpdate: (next: PlayerState, log?: string) => void;
@@ -35,7 +37,7 @@ function readFeedbacks(): FeedbackItem[] {
   }
 }
 
-export function AdminModal({ state, adminAccessToken, adminUsername, onUpdate, notify, onClose }: Props) {
+export function AdminModal({ state, lang = "fr", adminAccessToken, adminUsername, onUpdate, notify, onClose }: Props) {
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>(() => readFeedbacks());
   const [resetBusy, setResetBusy] = useState(false);
 
@@ -68,7 +70,7 @@ export function AdminModal({ state, adminAccessToken, adminUsername, onUpdate, n
   const addMoney = (amount: number) => {
     apply(
       { money: state.money + amount, totalEarned: state.totalEarned + amount },
-      `+${amount.toLocaleString("fr-FR")} $`
+      `+${amount.toLocaleString(getIntlLocale(lang))} $`
     );
   };
 
@@ -212,7 +214,7 @@ export function AdminModal({ state, adminAccessToken, adminUsername, onUpdate, n
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 240, overflowY: "auto" }}>
             {feedbacks.map((fb, idx) => {
               const starCount = Math.max(0, Math.min(5, Math.round(Number(fb.stars) || 0)));
-              const dateLabel = fb.at ? new Date(fb.at).toLocaleString("fr-FR") : "Date inconnue";
+              const dateLabel = fb.at ? new Date(fb.at).toLocaleString(getIntlLocale(lang)) : pickLang(lang, { fr: "Date inconnue", en: "Unknown date", es: "Fecha desconocida", pt: "Data desconhecida", ru: "Неизвестная дата", de: "Unbekanntes Datum" });
               return (
                 <div key={`${fb.at ?? idx}-${idx}`} className="row" style={{ alignItems: "flex-start" }}>
                   <div>

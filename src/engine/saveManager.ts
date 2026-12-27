@@ -311,7 +311,15 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
     academyCooldowns: (raw.academyCooldowns && typeof raw.academyCooldowns === "object" && !Array.isArray(raw.academyCooldowns)) ? (raw.academyCooldowns as Record<string, number>) : {},
     scrimMainDoneMonth: Boolean(raw.scrimMainDoneMonth),
     stats: sanitizedStats,
-    contract: (raw.contract && typeof raw.contract === "object" && !Array.isArray(raw.contract)) ? (raw.contract as PlayerState["contract"]) : null,
+    contract: (() => {
+      if (!raw.contract || typeof raw.contract !== "object" || Array.isArray(raw.contract)) return null;
+      const cObj = raw.contract as PlayerState["contract"] & { lastContractNegKey?: unknown };
+      const { lastContractNegKey, ...rest } = cObj;
+      if (typeof lastContractNegKey === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(lastContractNegKey)) {
+        return { ...rest, lastContractNegKey } as PlayerState["contract"];
+      }
+      return rest as PlayerState["contract"];
+    })(),
     academy: (raw.academy && typeof raw.academy === "object" && !Array.isArray(raw.academy)) ? (raw.academy as PlayerState["academy"]) : null,
     rivalDMs: Array.isArray(raw.rivalDMs) ? (raw.rivalDMs as PlayerState["rivalDMs"]).slice(0, 50) : [],
     recentMatches: Array.isArray(raw.recentMatches)

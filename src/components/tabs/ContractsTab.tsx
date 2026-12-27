@@ -74,6 +74,7 @@ import { ContractsAgentCard } from "./contracts/ContractsAgentCard";
 import { ContractsMapPoolCard } from "./contracts/ContractsMapPoolCard";
 import { ContractsBottomCards } from "./contracts/ContractsBottomCards";
 import { ContractsMercatoCard } from "./contracts/ContractsMercatoCard";
+import { ContractsNegotiationCard } from "./contracts/ContractsNegotiationCard";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -1094,10 +1095,27 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               overflowWrap: "anywhere"
             }}
           >
-            🚨 DEADLINE DAY pré-Major ({deadline.majorName ?? "Major"}) — Activité IA doublée avant le Roster Lock !
+            🚨 {pickLang(lang, {
+              fr: `DEADLINE DAY pré-Major (${deadline.majorName ?? "Major"}) — Activité IA doublée avant le Roster Lock !`,
+              en: `Pre-Major DEADLINE DAY (${deadline.majorName ?? "Major"}) — AI activity doubled before Roster Lock!`,
+              es: `DEADLINE DAY pre-Major (${deadline.majorName ?? "Major"}) — ¡Actividad IA duplicada antes del Roster Lock!`,
+              pt: `DEADLINE DAY pré-Major (${deadline.majorName ?? "Major"}) — Atividade IA dobrada antes do Roster Lock!`,
+              ru: `ДЕДЛАЙН перед Мейджором (${deadline.majorName ?? "Major"}) — Активность ИИ удвоена до Roster Lock!`,
+              de: `Pre-Major DEADLINE DAY (${deadline.majorName ?? "Major"}) — KI-Aktivität vor Roster Lock verdoppelt!`
+            })}
           </div>
         );
       })()}
+
+      {contract && !contract.benched && (
+        <ContractsNegotiationCard
+          state={state}
+          contract={contract}
+          lang={lang}
+          onUpdate={onUpdate}
+          notify={notify}
+        />
+      )}
 
       {/* LOT DU — Bureau Mercato FM / NBA 2K (Buyout, 2 & 3 Équipes) */}
       {contract && state.captainRank && (

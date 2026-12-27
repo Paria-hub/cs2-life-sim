@@ -11,7 +11,7 @@ The source code is licensed under **GNU AGPL-3.0** ([`LICENSE`](./LICENSE)). Tha
 | `public/icon-192.png`, `public/icon-512.png` | 2 files | Rasterized PNG app icons (commit `480024a`). Exact export/generator tool: **à confirmer** (not recorded in repo). |
 | `src/data/teamPixelLogos.ts` & `src/components/TrophySprite.tsx` | code | Hand-authored pixel matrices in TypeScript. Team emblems depicted remain trademarks of their respective owners. |
 | Audio (`src/engine/sound.ts`) | code | Synthesized client-side with the Web Audio API (no external audio files). |
-| `lucide-react` (`node_modules/lucide-react`) | npm package | Vector UI icons (`Building2`, `Calendar`, `Crosshair`, `Download`, `Filter`). Licensed under **ISC** ([lucide.dev](https://lucide.dev/license)); license notice preserved. |
+| `lucide-react` (`node_modules/lucide-react`) | npm package | Vector UI icons (`Building2`, `Calendar`, `ChevronDown`, `ChevronUp`, `Crosshair`, `Download`, `Filter`, `Handshake`, `Shield`). Licensed under **ISC** ([lucide.dev](https://lucide.dev/license)); license notice preserved. |
 | Pro player, team, map & event names (`src/data/`) | data | Historical Counter-Strike references used for an unofficial fan simulation. No affiliation with Valve, HLTV, FACEIT, ESEA, or listed teams. |
 
 If you own any asset included here and want it credited or removed, please open a private report or issue.
