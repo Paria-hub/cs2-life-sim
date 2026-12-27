@@ -52,414 +52,273 @@ export function translateChemistryStatus(
   return CHEMISTRY_STATUS_I18N[label]?.[lang] ?? CHEMISTRY_STATUS_I18N[label]?.en ?? label;
 }
 
-interface ScenarioEnText {
-  title: string;
-  prompt: string;
-  choices: readonly [
-    { label: string; summary: string },
-    { label: string; summary: string }
-  ];
-}
+// Tuple: [title, prompt, choice0Label, choice0Summary, choice1Label, choice1Summary]
+type ScTuple = readonly [string, string, string, string, string, string];
 
-// English CS2 callout text (used for EN and as CS2-native fallback for ES/PT/RU/DE instead of French)
-const SCENARIOS_EN: Record<string, ScenarioEnText> = {
-  role_awp_mid: {
-    title: "Mid Opening Sniper Duel",
-    prompt: "You have the best spawn for the opening duel mid.",
-    choices: [
-      { label: "Take the aggressive peek", summary: "Decisive opening duel won!" },
-      { label: "Fall back to a safe angle", summary: "Disciplined team play." }
-    ]
+const SCENARIOS_I18N: Record<Exclude<LangCode, "fr">, Record<string, ScTuple>> = {
+  en: {
+    role_awp_mid: ["Mid Opening Sniper Duel", "You have the best spawn for the opening duel mid.", "Take the aggressive peek", "Decisive opening duel won!", "Fall back to a safe angle", "Disciplined team play."],
+    role_awp_save: ["Save vs 1v3 Retake (AWP)", "Bomb is planted, 3 opponents alive, and your AWP is worth $4,750.", "Go for the hero clutch", "Insane attempt for the crowd!", "Save the AWP", "Smart economic call."],
+    role_awp_smoke: ["Smoke Flick / Wallbang", "Footsteps behind the smoke — perfect timing window.", "Shoot through the smoke", "Unreal smoke shot!", "Hold for contact", "Clean zero-risk hold."],
+    role_entry_swing: ["A Site Execute", "The team sets up the split, but the smokes are fading fast.", "Wide swing immediately", "You cracked open the site!", "Wait for support flash", "Guaranteed trade with the team."],
+    role_entry_info: ["Offensive Space Taking", "The defense feels passive on the far side of the map.", "Push for info", "Map control secured.", "Utility & reset", "Structured round with zero throws."],
+    role_entry_force: ["Explosive Force-Buy", "Broken economy — Deagle and kevlar against rifles.", "Lead the Deagle rush", "One-tap steals momentum!", "Play late contact", "Hunting for a dropped rifle."],
+    role_igl_midround: ["Mid-Round Call (0:35)", "Defenders just rotated — make the call.", "Fake and rotate fast", "Clean tactical read!", "Full commit to the site", "Fast, direct execute."],
+    role_igl_timeout: ["Losing Streak", "Teammates are tilting after 3 straight lost rounds.", "Positive pep talk", "Team morale rebounds instantly!", "Swap CT/T setup", "Opponents caught off guard."],
+    role_igl_eco: ["Force-Buy or Full Eco?", "Crucial call for the next 2 rounds.", "Call surprise force-buy", "Bold tactical gamble!", "Disciplined full save", "Full buy guaranteed next round."],
+    role_lurk_timing: ["Backstab Timing", "Teammates make noise opposite side — you hear a rotation.", "Wait 5 more seconds", "Huge double backstab!", "Shoot immediately", "Clean kill and info gathered."],
+    role_lurk_fake: ["Silent 1v2 Post-Plant", "12 seconds left on the bomb — defenders hesitate.", "Fake defuse / tap bomb", "Perfect mindgame!", "Hold the tight angle", "Clean duel on the line."],
+    role_lurk_knife: ["Unaware Rotator", "An opponent walks right past you with their back turned.", "Go for the knife kill", "Instant viral clip on 𝕏 Pulse!", "Clean rifle kill", "Safe and efficient."],
+    role_sup_drop: ["Hero AK Drop", "You can buy an AK for your star player and play P250.", "Drop rifle & play P250", "Your star carries off your sacrifice!", "Keep your rifle", "Personal firepower preserved."],
+    role_sup_flash: ["Decisive Pop-Flash", "Your Entry is about to swing the main contact.", "Throw perfect pop-flash", "Double kill served to your Entry!", "Hold the flank", "Zero backstabs allowed."],
+    role_sup_anchor: ["Solo Anchor vs Execute", "You hear 4 footsteps hitting your site — help is 8s away.", "Delay with smoke + molly", "Perfect team rotation!", "All-in multi-kill hold", "Heavy damage dealt to the hit."],
+    map_mirage_window: ["Mirage — Window / Connector", "The Mid smoke fades near Window at 0:15.", "Repeek Window", "Iconic Mirage duel won!", "Fall back Jungle", "Solid A-site control."],
+    map_mirage_a: ["Mirage — A Execute (CT/Jungle/Stairs)", "All utility is lined up outside A Ramp and Palace.", "Split Mid → Connector", "Unstoppable crossfire pressure!", "Classic 3-smoke execute", "Clean site take."],
+    map_mirage_b: ["Mirage — Market / B Apps", "Heavy footsteps inside B Apartments.", "Smoke + molly Apps", "B rush shut down completely!", "Jump-spot info Market", "Clean early rotation."],
+    map_inferno_banana: ["Inferno — Banana Fight", "Mollies rain down Banana at the start of the round.", "HE stack / fight Banana", "Banana control locked down!", "Give Banana & hold B", "Optimal utility economy."],
+    map_inferno_pit: ["Inferno — Pit / Apartments", "1v2 post-plant underneath A balcony.", "Tight hold in Pit", "Impossible to clear!", "Surprise push Apps", "Unexpected duel won."],
+    map_inferno_arch: ["Inferno — Arch / Mid Wrap", "0:40 on the clock, enemy rotations unclear.", "Fake B then wrap Arch", "Defense completely baited!", "Direct full B execute", "Heavy pressure on B."],
+    map_d2_mid: ["Dust2 — Mid Doors", "Enemy AWPer is watching the gap at Mid Doors.", "Spam through Mid smoke", "Highlight-reel mid entry!", "Path straight to Long", "Safe timing on Long A."],
+    map_d2_long: ["Dust2 — Long A Spawn", "You got the god spawn for Long A control.", "Fight Long behind flash", "Long A secured in 10s!", "Smoke cross to A", "Quiet crossing onto site."],
+    map_d2_short: ["Dust2 — Catwalk / Short", "Suspicious noise near Lower Tunnels and Short.", "Aggressive Catwalk push", "Decisive flank on A!", "Late lurk Lower Tunnels", "Clean Mid/B timing."],
+    map_nuke_secret: ["Nuke — Outside / Secret", "The Outside smoke wall is lined up.", "Drop Secret to B", "Clean lower-site infiltration!", "Aggressive Red Box duel", "Big individual duel."],
+    map_nuke_ramp: ["Nuke — Ramp / Vent Drop", "Quiet on Ramp, heavy noise up on A.", "Fast Vent drop", "Instant flank into B!", "Hold Ramp contact", "Solid anchor defense."],
+    map_nuke_hut: ["Nuke — Hut / Squeaky", "Pop-flash ready outside Squeaky door.", "Burst Hut + Squeaky", "A site taken in a flash!", "Fake A then drop B", "Great diversion call."],
+    map_ancient_mid: ["Ancient — Mid / Red Room", "Heavy early brawl contesting Mid.", "Fight Mid off spawn", "Total Mid domination!", "Passive Donut hold", "Structured defense."],
+    map_ancient_cave: ["Ancient — Cave / B Lane", "Pressure builds around Cave toward B site.", "Molly + retake Cave", "B control reclaimed!", "Stack 3 players on B", "Defensive trap sprung."],
+    map_ancient_a: ["Ancient — A Main / Elbow", "A timing window opens on A side.", "Timing flank via Elbow", "Defense caught in the back!", "Grouped A Main execute", "Methodical site crunch."],
+    map_anubis_canal: ["Anubis — Canal / Mid Bridge", "Imminent contact in the water under Mid Bridge.", "Aggro Canal toward B", "Huge Canal control!", "Hold Mid Bridge", "Clean info across the map."],
+    map_anubis_a: ["Anubis — A Main / Ruins", "CT rotations are stretched thin on Anubis.", "Split A through Ruins", "A site overrun!", "Fake B then rotate Canal", "Clever rotation call."],
+    map_anubis_b: ["Anubis — B Site Retake", "Bomb planted on B, defuse kit in hand.", "Retake from CT", "Heroic defuse pulled off!", "Save rifle on tight eco", "Economy preserved."],
+    map_overpass_monster: ["Overpass — Monster / B Short", "Ts are lining up a Monster execute.", "Block Monster with utility", "Push stalled and punished!", "Aggro Water / Fountain", "Deep early info gained."],
+    map_overpass_conn: ["Overpass — Connector / Bathrooms", "Crucial fight for Connector control.", "Take Connector", "Rotations cut clean!", "Hold long A angle", "Safe position locked."],
+    map_overpass_bank: ["Overpass — Long A / Bank", "Late-round decisive duel near Bank.", "Opening duel Long A", "Clutch frag on A!", "Late-round fake at Bank", "Bought crucial bomb time."],
+    map_vertigo_ramp: ["Vertigo — A Ramp Smoke", "Opponents are spamming through the A Ramp smoke.", "Spray transfer through smoke", "Monstrous double kill!", "Fall back Sandbags / Heaven", "Safe trade angle held."],
+    map_vertigo_mid: ["Vertigo — Mid / B Stairs", "Window for a silent flank through Mid.", "Flank Mid to CT", "Defense caught from behind!", "Fast B Stairs execute", "Direct hit onto B."],
+    map_vertigo_yellow: ["Vertigo — Sidewalk / Elevator", "Tense post-plant under the yellow smokes.", "Tight Sidewalk hold", "Post-plant locked down!", "Swing through Elevator", "Surprise retake kill."],
+    map_train_ivy: ["Train — Ivy / Alley", "Long Ivy lane is wide open right away.", "Hold long Ivy line", "Ivy completely locked!", "Double push Alley", "Clean info and trade."],
+    map_train_popdog: ["Train — Popdog / Ladder", "An enemy drops Popdog to punish rotations.", "Aggressive Popdog drop", "Decisive train-yard timing!", "Hold Z-Connector", "Lane cleanly covered."],
+    map_train_inner: ["Train — Inner B / Outer A", "Electric late round between the trains.", "Heavy Inner split", "B site completely flooded!", "Outer bomb-train execute", "Fast plant secured."],
+    map_cache_amain: ["Cache — A Main / Forklift", "Explosive duel walking out A Main toward Forklift.", "Aggressive A Main entry", "A Main cracked wide open!", "Pop-flash from Quad", "Textbook setup duel."],
+    map_cache_mid: ["Cache — Mid / Highway", "Mid smoke ready for Z-Connector control.", "Boost garage / Highway", "Mid owned like it's 2015!", "Passive White Box hold", "Tight angle mastered."],
+    map_cache_b: ["Cache — Checkers / B Heaven", "Post-plant situation on Cache B site.", "Retake from Heaven", "Decisive frag from Heaven!", "Hold Checkers silently", "Perfect defuse timing."],
+    map_cbble_drop: ["Cobblestone — Dropper / B Plat", "Chaotic fight inside the iconic Dropper.", "Aggressive drop to B Plat", "Dropper cleared clean!", "Cross B behind flash", "Safe crossing to B."],
+    map_cbble_long: ["Cobblestone — Long A", "Legendary sniper sightline down A Long.", "Sniper duel Long A", "Unforgettable Cobble shot!", "Rotate Chicken Coop", "Solid repositioning."],
+    map_cbble_wall: ["Cobblestone — B Broken Wall", "Full B execute lined up through Broken Wall.", "3-smoke B execute", "B site taken!", "Fake B → late A split", "Defense completely lost."]
   },
-  role_awp_save: {
-    title: "Save vs 1v3 Retake (AWP)",
-    prompt: "Bomb is planted, 3 opponents alive, and your AWP is worth $4,750.",
-    choices: [
-      { label: "Go for the hero clutch", summary: "Insane attempt for the crowd!" },
-      { label: "Save the AWP", summary: "Smart economic call." }
-    ]
+  es: {
+    role_awp_mid: ["Duelo de AWP en Mid", "Tienes el mejor spawn para el duelo inicial en Mid.", "Peek agresivo", "¡Duelo inicial decisivo ganado!", "Retroceder a ángulo seguro", "Juego disciplinado de equipo."],
+    role_awp_save: ["Save vs Retake 1v3 (AWP)", "Bomba plantada, 3 rivales vivos y tu AWP vale $4,750.", "Intentar clutch heroico", "¡Intento loco para el público!", "Guardar la AWP", "Decisión económica inteligente."],
+    role_awp_smoke: ["Flick en humo / Wallbang", "Pasos tras el humo: timing perfecto.", "Disparar a través del humo", "¡Tiro irreal en el humo!", "Esperar el contacto", "Hold limpio sin riesgo."],
+    role_entry_swing: ["Execute sitio A", "El equipo prepara el split pero los humos se disipan.", "Wide swing inmediato", "¡Abriste el sitio por completo!", "Esperar flash de apoyo", "Trade asegurado con el equipo."],
+    role_entry_info: ["Control ofensivo de espacio", "La defensa parece pasiva en el lado opuesto.", "Empujar por info", "Control de mapa asegurado.", "Utilidad y reinicio", "Ronda estructurada sin regalos."],
+    role_entry_force: ["Force-Buy explosivo", "Economía rota: Deagle y chaleco contra rifles.", "Liderar rush con Deagle", "¡One-tap cambia la inercia!", "Jugar contacto tardío", "Buscando un rifle caído."],
+    role_igl_midround: ["Call mid-round (0:35)", "Los defensas acaban de rotar: decide.", "Fake y rotación rápida", "¡Gran lectura táctica!", "Commit total al sitio", "Execute directo y rápido."],
+    role_igl_timeout: ["Racha de derrotas", "Tu equipo se está tilteando tras 3 rondas perdidas.", "Charla positiva", "¡La moral sube al instante!", "Cambiar setup CT/T", "Rivales sorprendidos."],
+    role_igl_eco: ["¿Force-Buy o Eco?", "Decisión clave para las próximas 2 rondas.", "Force-buy sorpresa", "¡Apuesta táctica audaz!", "Full save disciplinado", "Compra completa asegurada."],
+    role_lurk_timing: ["Timing por la espalda", "Tus mates hacen ruido al otro lado y oyes rotar.", "Esperar 5 segundos más", "¡Doble backstab enorme!", "Disparar ya", "Kill limpia e info obtenida."],
+    role_lurk_fake: ["1v2 post-plant en silencio", "12 segundos para explotar y los rivales dudan.", "Fake defuse / tap bomba", "¡Mindgame perfecto!", "Mantener ángulo cerrado", "Duelo limpio en línea."],
+    role_lurk_knife: ["Rotación de espaldas", "Un enemigo pasa delante de ti sin verte.", "Ir a por el cuchillo", "¡Clip viral en 𝕏 Pulse!", "Kill limpia con rifle", "Seguro y eficaz."],
+    role_sup_drop: ["Drop de AK para la estrella", "Puedes comprar un AK para tu estrella y jugar P250.", "Dropear rifle y jugar P250", "¡Tu estrella brilla gracias a ti!", "Quedarte con tu rifle", "Potencia de fuego personal."],
+    role_sup_flash: ["Pop-flash decisiva", "Tu Entry va a abrir el duelo principal.", "Lanzar pop-flash perfecta", "¡Doble kill servida!", "Cubrir el flanco", "Cero sorpresas por detrás."],
+    role_sup_anchor: ["Ancla solo vs execute", "Oyes 4 pasos en tu sitio; apoyo en 8s.", "Retrasar con humo + molotov", "¡Rotación perfecta!", "Aguantar con kills de trade", "Mucho daño al ataque."],
+    map_mirage_window: ["Mirage — Window / Connector", "El humo de Mid se abre en Window a los 0:15.", "Repeek Window", "¡Duelo icónico ganado!", "Retroceder a Jungle", "Control sólido en A."],
+    map_mirage_a: ["Mirage — Execute A", "Toda la utilidad lista en Ramp y Palace.", "Split Mid → Connector", "¡Presión cruzada imparable!", "Execute clásico de 3 humos", "Toma de sitio limpia."],
+    map_mirage_b: ["Mirage — Market / B Apps", "Pasos fuertes dentro de B Apartments.", "Humo + molotov Apps", "¡Rush B frenado!", "Jump-spot info Market", "Rotación temprana limpia."],
+    map_inferno_banana: ["Inferno — Lucha en Banana", "Llueven molotovs en Banana al inicio.", "Stack HE / pelear Banana", "¡Banana asegurada!", "Ceder Banana y aguantar B", "Utilidad óptima."],
+    map_inferno_pit: ["Inferno — Pit / Apps", "1v2 post-plant bajo el balcón de A.", "Hold cerrado en Pit", "¡Imposible sacarte!", "Push sorpresa Apps", "Duelo inesperado ganado."],
+    map_inferno_arch: ["Inferno — Arch / Mid Wrap", "0:40 en el reloj, rotaciones dudosas.", "Fake B y wrap Arch", "¡Defensa engañada!", "Execute B directo", "Presión masiva en B."],
+    map_d2_mid: ["Dust2 — Mid Doors", "Un AWP rival vigila la rendija de Mid.", "Disparar por el humo Mid", "¡Entry legendaria!", "Ir directo a Long", "Timing seguro en Long A."],
+    map_d2_long: ["Dust2 — Spawn Long A", "Tienes el spawn perfecto para Long A.", "Pelear Long con flash", "¡Long A asegurado en 10s!", "Humo cruce a A", "Cruce discreto al sitio."],
+    map_d2_short: ["Dust2 — Catwalk / Short", "Ruido sospechoso en Lower Tunnels y Short.", "Push agresivo Catwalk", "¡Flanco decisivo en A!", "Lurk tardío Lower", "Buen timing Mid/B."],
+    map_nuke_secret: ["Nuke — Outside / Secret", "El muro de humos en Outside está listo.", "Bajar Secret a B", "¡Infiltración limpia en B!", "Duelo agresivo Red Box", "Gran duelo individual."],
+    map_nuke_ramp: ["Nuke — Ramp / Vent", "Calma en Ramp, ruido fuerte arriba en A.", "Drop rápido Vent", "¡Flanco instantáneo en B!", "Aguantar contacto Ramp", "Defensa sólida."],
+    map_nuke_hut: ["Nuke — Hut / Squeaky", "Pop-flash lista frente a la puerta Squeaky.", "Burst Hut + Squeaky", "¡Sitio A tomado en un flash!", "Fake A y bajar a B", "Gran distracción."],
+    map_ancient_mid: ["Ancient — Mid / Red Room", "Pelea temprana fuerte por Mid.", "Pelear Mid desde spawn", "¡Dominio total de Mid!", "Hold pasivo Donut", "Defensa estructurada."],
+    map_ancient_cave: ["Ancient — Cave / B Lane", "Presión creciente en Cave hacia B.", "Molotov + retake Cave", "¡Control B recuperado!", "Stack 3 jugadores en B", "Trampa defensiva lista."],
+    map_ancient_a: ["Ancient — A Main / Elbow", "Ventana de timing abierta en A.", "Flanco por Elbow", "¡Defensa por la espalda!", "Execute A Main en grupo", "Avance metódico."],
+    map_anubis_canal: ["Anubis — Canal / Mid Bridge", "Contacto inminente en el agua bajo Mid.", "Agresión Canal a B", "¡Gran control de Canal!", "Aguantar Mid Bridge", "Buena info del mapa."],
+    map_anubis_a: ["Anubis — A Main / Ruins", "Rotaciones CT muy estiradas.", "Split A por Ruins", "¡Sitio A desbordado!", "Fake B y rotar Canal", "Rotación inteligente."],
+    map_anubis_b: ["Anubis — Retake sitio B", "Bomba plantada en B con kit.", "Retake desde CT", "¡Defuse heroico!", "Guardar rifle en eco", "Economía salvada."],
+    map_overpass_monster: ["Overpass — Monster / B Short", "Los T preparan un push a Monster.", "Frenar Monster con utilidad", "¡Push frenado y castigado!", "Agresión Water / Fountain", "Info profunda temprana."],
+    map_overpass_conn: ["Overpass — Connector / Baths", "Pelea clave por Connector.", "Tomar Connector", "¡Rotaciones cortadas!", "Ángulo largo A", "Posición segura."],
+    map_overpass_bank: ["Overpass — Long A / Bank", "Duelo decisivo cerca de Bank.", "Duelo inicial Long A", "¡Kill clave en A!", "Fake tardío Bank", "Tiempo vital ganado."],
+    map_vertigo_ramp: ["Vertigo — Humo A Ramp", "Los rivales spamean el humo de Ramp.", "Spray transfer en humo", "¡Doble kill brutal!", "Retroceder Sandbags", "Ángulo de trade seguro."],
+    map_vertigo_mid: ["Vertigo — Mid / B Stairs", "Opción de flanco silencioso por Mid.", "Flanco Mid a CT", "¡Defensa sorprendida!", "Execute rápido B Stairs", "Entrada directa a B."],
+    map_vertigo_yellow: ["Vertigo — Sidewalk / Elevator", "Post-plant tenso bajo humos amarillos.", "Hold cerrado Sidewalk", "¡Post-plant controlado!", "Salir por Elevator", "Kill sorpresa en retake."],
+    map_train_ivy: ["Train — Ivy / Alley", "Largo pasillo de Ivy abierto.", "Aguantar línea Ivy", "¡Ivy cerrado!", "Doble push Alley", "Info y trade limpios."],
+    map_train_popdog: ["Train — Popdog / Ladder", "Un rival baja Popdog por sorpresa.", "Drop agresivo Popdog", "¡Timing decisivo!", "Cubrir Z-Connector", "Pasillo controlado."],
+    map_train_inner: ["Train — Inner B / Outer A", "Final eléctrico entre los vagones.", "Split masivo Inner", "¡Sitio B tomado!", "Execute Outer", "Bomba plantada rápido."],
+    map_cache_amain: ["Cache — A Main / Forklift", "Duelo explosivo saliendo de A Main.", "Entry agresiva A Main", "¡A Main abierto!", "Pop-flash desde Quad", "Duelo bien preparado."],
+    map_cache_mid: ["Cache — Mid / Highway", "Humo Mid listo hacia Z-Connector.", "Boost garage / Highway", "¡Mid dominado como en 2015!", "Hold pasivo White Box", "Ángulo dominado."],
+    map_cache_b: ["Cache — Checkers / Heaven B", "Post-plant en el sitio B de Cache.", "Retake desde Heaven", "¡Kill clave desde Heaven!", "Esperar en Checkers", "Timing perfecto."],
+    map_cbble_drop: ["Cobblestone — Dropper / B Plat", "Pelea caótica en Dropper.", "Drop agresivo a B Plat", "¡Dropper limpio!", "Cruzar con flash a B", "Cruce seguro."],
+    map_cbble_long: ["Cobblestone — Long A", "Línea mítica de francotirador.", "Duelo sniper Long A", "¡Tiro inolvidable!", "Rotar Chicken Coop", "Buen reposicionamiento."],
+    map_cbble_wall: ["Cobblestone — B Broken Wall", "Execute completa hacia Broken Wall.", "Execute B 3 humos", "¡Sitio B tomado!", "Fake B → split A tardío", "Defensa despistada."]
   },
-  role_awp_smoke: {
-    title: "Smoke Flick / Wallbang",
-    prompt: "Footsteps behind the smoke — perfect timing window.",
-    choices: [
-      { label: "Shoot through the smoke", summary: "Unreal smoke shot!" },
-      { label: "Hold for contact", summary: "Clean zero-risk hold." }
-    ]
+  pt: {
+    role_awp_mid: ["Duelo de AWP no Mid", "Você tem o melhor spawn para o duelo no Mid.", "Peek agressivo", "Duelo inicial decisivo vencido!", "Recuar para ângulo seguro", "Jogo disciplinado de equipe."],
+    role_awp_save: ["Save vs Retake 1v3 (AWP)", "Bomba plantada, 3 rivais vivos e AWP vale $4,750.", "Tentar clutch heroico", "Tentativa épica para a torcida!", "Guardar a AWP", "Decisão econômica inteligente."],
+    role_awp_smoke: ["Flick na smoke / Wallbang", "Passos atrás da smoke — timing perfeito.", "Atirar pela smoke", "Tiro irreal na smoke!", "Segurar o contato", "Hold limpo sem risco."],
+    role_entry_swing: ["Execução bomb A", "O time prepara o split mas as smokes estão sumindo.", "Wide swing imediato", "Você abriu o bomb!", "Esperar flash de suporte", "Trade garantido com o time."],
+    role_entry_info: ["Ganho de espaço ofensivo", "Defesa parece passiva no outro lado do mapa.", "Avançar por info", "Controle de mapa garantido.", "Utilitário e reset", "Round estruturado."],
+    role_entry_force: ["Force-Buy explosivo", "Economia quebrada: Deagle e colete contra rifles.", "Liderar rush de Deagle", "One-tap vira o jogo!", "Jogar contato tardio", "Buscando rifle no chão."],
+    role_igl_midround: ["Call mid-round (0:35)", "Defensores acabaram de rotacionar — decida.", "Fake e rotação rápida", "Ótima leitura tática!", "Full commit no bomb", "Execução direta."],
+    role_igl_timeout: ["Sequência de derrotas", "O time está tiltando após 3 rounds perdidos.", "Conversa positiva", "Moral sobe na hora!", "Mudar setup CT/T", "Rivais pegos de surpresa."],
+    role_igl_eco: ["Force-Buy ou Eco?", "Decisão chave para os próximos 2 rounds.", "Force-buy surpresa", "Aposta tática ousada!", "Full save disciplinado", "Compra cheia garantida."],
+    role_lurk_timing: ["Timing pelas costas", "Seu time faz barulho do outro lado e ouve rotação.", "Esperar mais 5s", "Duplo backstab gigante!", "Atirar agora", "Kill limpa e info."],
+    role_lurk_fake: ["1v2 post-plant em silêncio", "12s para explodir — rivais hesitam.", "Fake defuse / tap bomba", "Mindgame perfeito!", "Segurar ângulo fechado", "Duelo limpo."],
+    role_lurk_knife: ["Rotação de costas", "Inimigo passa na sua frente sem ver.", "Tentar a facada", "Clipe viral no 𝕏 Pulse!", "Kill limpa de rifle", "Seguro e eficiente."],
+    role_sup_drop: ["Drop de AK para a estrela", "Você pode comprar AK para a estrela e ir de P250.", "Dropar rifle e ir P250", "Sua estrela carrega pelo sacrifício!", "Manter seu rifle", "Poder de fogo pessoal."],
+    role_sup_flash: ["Pop-flash decisiva", "Seu Entry vai abrir o duelo principal.", "Fazer pop-flash perfeita", "Double kill garantido!", "Segurar o flanco", "Sem surpresas nas costas."],
+    role_sup_anchor: ["Âncora sozinho vs execução", "4 passos vindo no bomb — ajuda em 8s.", "Segurar com smoke + molly", "Rotação perfeita!", "Trocar o máximo de kills", "Muito dano no ataque."],
+    map_mirage_window: ["Mirage — Janela / Connector", "Smoke Mid abre na Janela aos 0:15.", "Repeek Janela", "Duelo icônico vencido!", "Recuar Jungle", "Controle sólido no A."],
+    map_mirage_a: ["Mirage — Execute A", "Utilitários prontos na Ramp e Palace.", "Split Mid → Connector", "Pressão imparável!", "Execute 3 smokes clássica", "Entrada limpa."],
+    map_mirage_b: ["Mirage — Mercado / Apps B", "Passos fortes no Apartamento B.", "Smoke + molly Apps", "Rush B parado!", "Jump-spot Mercado", "Rotação antecipada."],
+    map_inferno_banana: ["Inferno — Briga da Banana", "Molotovs chovem na Banana no começo.", "Stack HE / brigar Banana", "Banana dominada!", "Ceder Banana e segurar B", "Utilitários poupados."],
+    map_inferno_pit: ["Inferno — Pit / Apps", "1v2 post-plant embaixo da varanda A.", "Hold fechado no Pit", "Impossível tirar!", "Push surpresa Apps", "Duelo vencido."],
+    map_inferno_arch: ["Inferno — Arch / Mid Wrap", "0:40 no relógio, rotações incertas.", "Fake B e wrap Arch", "Defesa enganada!", "Execute B direta", "Pressão pesada no B."],
+    map_d2_mid: ["Dust2 — Portas Mid", "AWPer rival segura a fresta do Mid.", "Atirar pela smoke Mid", "Entry de highlight!", "Ir direto Fundo", "Timing seguro no A."],
+    map_d2_long: ["Dust2 — Spawn Fundo A", "Você tem o melhor spawn para o Fundo.", "Brigar Fundo com flash", "Fundo dominado em 10s!", "Smoke cross pro A", "Passagem discreta."],
+    map_d2_short: ["Dust2 — Varanda / Short", "Barulho suspeito no Escuro Baixo.", "Push agressivo Varanda", "Flanco decisivo no A!", "Lurk tardio Escuro", "Bom timing Mid/B."],
+    map_nuke_secret: ["Nuke — Fora / Secret", "Parede de smokes fora está alinhada.", "Descer Secret pro B", "Infiltração limpa!", "Duelo agressivo Red Box", "Grande duelo."],
+    map_nuke_ramp: ["Nuke — Rampa / Duto", "Calma na Rampa, barulho forte no A.", "Drop rápido Duto", "Flanco instantâneo no B!", "Segurar Rampa", "Defesa sólida."],
+    map_nuke_hut: ["Nuke — Casinha / Porta", "Pop-flash pronta na porta Squeaky.", "Burst Casinha + Porta", "Bomb A tomado num piscar!", "Fake A e descer B", "Ótima distração."],
+    map_ancient_mid: ["Ancient — Mid / Red Room", "Briga pesada logo no início do Mid.", "Brigar Mid no spawn", "Domínio total do Mid!", "Hold passivo Donut", "Defesa estruturada."],
+    map_ancient_cave: ["Ancient — Cave / B", "Pressão aumenta na Cave pro bomb B.", "Molly + retake Cave", "Controle B retomado!", "Stack 3 no bomb B", "Armadilha defensiva."],
+    map_ancient_a: ["Ancient — A Main / Elbow", "Janela de timing aberta no A.", "Flanco por Elbow", "Defesa pega de costas!", "Execute A Main em grupo", "Avanço metódico."],
+    map_anubis_canal: ["Anubis — Canal / Ponte", "Contato iminente na água do Mid.", "Agressão Canal pro B", "Controle gigante!", "Segurar Ponte Mid", "Boa info no mapa."],
+    map_anubis_a: ["Anubis — A Main / Ruins", "Rotações CT muito esticadas.", "Split A por Ruins", "Bomb A tomado!", "Fake B e rotacionar Canal", "Rotação esperta."],
+    map_anubis_b: ["Anubis — Retake B", "Bomba plantada no B com kit.", "Retake do CT", "Defuse heroico!", "Guardar rifle no eco", "Economia preservada."],
+    map_overpass_monster: ["Overpass — Monster / B", "TRs preparam ataque no Monster.", "Travar Monster com util", "Push punido!", "Agressão Água / Fonte", "Info avançada."],
+    map_overpass_conn: ["Overpass — Connector / Banheiro", "Briga crucial pelo Connector.", "Dominar Connector", "Rotações cortadas!", "Segurar ângulo longo A", "Posição segura."],
+    map_overpass_bank: ["Overpass — Fundo A / Banco", "Duelo decisivo perto do Banco.", "Duelo inicial Fundo A", "Kill clutch no A!", "Fake tardio no Banco", "Tempo ganho."],
+    map_vertigo_ramp: ["Vertigo — Smoke Rampa A", "Rivais spammam pela smoke da Rampa.", "Spray transfer na smoke", "Double kill monstruoso!", "Recuar Sandbags / Heaven", "Ângulo seguro."],
+    map_vertigo_mid: ["Vertigo — Mid / Escada B", "Janela de flanco silencioso no Mid.", "Flanco Mid pro CT", "Defesa pega de costas!", "Execute rápida B", "Entrada direta."],
+    map_vertigo_yellow: ["Vertigo — Sidewalk / Elevador", "Post-plant tenso nas smokes.", "Hold fechado Sidewalk", "Post-plant garantido!", "Sair pelo Elevador", "Kill surpresa."],
+    map_train_ivy: ["Train — Ivy / Alley", "Corredor longo da Ivy aberto.", "Segurar linha Ivy", "Ivy trancada!", "Duplo push Alley", "Info e trade limpos."],
+    map_train_popdog: ["Train — Popdog / Escada", "Rival cai no Popdog para flanquear.", "Drop agressivo Popdog", "Timing decisivo!", "Segurar Z-Connector", "Corredor coberto."],
+    map_train_inner: ["Train — Inner B / Outer A", "Fim elétrico entre os trens.", "Split pesado Inner", "Bomb B dominado!", "Execute Outer", "Plant rápido."],
+    map_cache_amain: ["Cache — A Main / Forklift", "Duelo explosivo na saída do A Main.", "Entry agressiva A Main", "A Main aberto!", "Pop-flash do Quad", "Duelo preparado."],
+    map_cache_mid: ["Cache — Mid / Highway", "Smoke Mid pronta pro Z-Connector.", "Boost garagem / Highway", "Mid dominado como em 2015!", "Hold passivo White Box", "Ângulo dominado."],
+    map_cache_b: ["Cache — Checkers / Heaven B", "Post-plant no bomb B da Cache.", "Retake do Heaven", "Kill decisivo do Heaven!", "Segurar Checkers", "Timing perfeito."],
+    map_cbble_drop: ["Cobblestone — Dropper / B", "Briga caótica no lendário Dropper.", "Drop agressivo pro B", "Dropper limpo!", "Cross com flash pro B", "Passagem segura."],
+    map_cbble_long: ["Cobblestone — Fundo A", "Linha mítica de sniper no Fundo.", "Duelo sniper Fundo A", "Tiro memorável!", "Rotacionar Galinheiro", "Reposicionamento."],
+    map_cbble_wall: ["Cobblestone — Broken Wall B", "Execute B completa na Broken Wall.", "Execute B 3 smokes", "Bomb B tomado!", "Fake B → split A tardio", "Defesa perdida."]
   },
-  role_entry_swing: {
-    title: "A Site Execute",
-    prompt: "The team sets up the split, but the smokes are fading fast.",
-    choices: [
-      { label: "Wide swing immediately", summary: "You cracked open the site!" },
-      { label: "Wait for support flash", summary: "Guaranteed trade with the team." }
-    ]
+  ru: {
+    role_awp_mid: ["Снайперская дуэль в миде", "Лучший спавн для первой дуэли на миде.", "Агрессивный пик", "Решающая открывающая дуэль!", "Отход на безопасный угол", "Дисциплинированная игра."],
+    role_awp_save: ["Сейв vs 1v3 ретейк (AWP)", "Бомба стоит, 3 врага живы, AWP стоит $4,750.", "Пойти на клатч", "Безумная попытка для публики!", "Сохранить AWP", "Умное экономическое решение."],
+    role_awp_smoke: ["Флик в смок / Прострел", "Шаги за смоком — идеальный тайминг.", "Стрелять сквозь смок", "Невероятный фраг в смок!", "Ждать контакт", "Чистый холд без риска."],
+    role_entry_swing: ["Выход на плент A", "Команда готовит сплит, смоки скоро рассеются.", "Сразу выйти широко", "Ты вскрыл плент!", "Подождать флеш саппорта", "Гарантированный размен."],
+    role_entry_info: ["Захват пространства", "Защита пассивна на другом краю карты.", "Продвинуться за инфой", "Контроль карты захвачен.", "Граната и откат", "Чёткий раунд без ошибок."],
+    role_entry_force: ["Взрывной форс-бай", "Экономика сломана: Deagle и броня против винтовок.", "Повести раш с Deagle", "Ван-тап меняет ход игры!", "Поздний контакт", "Охота за выбитой винтовкой."],
+    role_igl_midround: ["Колл в мидраунде (0:35)", "Защита только что перетянулась — решай.", "Фейк и быстрый ротейт", "Отличное тактическое чтение!", "Полный выход на плент", "Быстрый прямой заход."],
+    role_igl_timeout: ["Серия поражений", "Тиммейты тильтуют после 3 проигранных раундов.", "Подбодрить команду", "Мораль мгновенно растёт!", "Сменить сетап CT/T", "Соперник застигнут врасплох."],
+    role_igl_eco: ["Форс-бай или полное эко?", "Важное решение на 2 следующих раунда.", "Неожиданный форс-бай", "Смелый тактический риск!", "Дисциплинированный сейв", "Полный закуп на следующий раунд."],
+    role_lurk_timing: ["Тайминг в спину", "Твои шумят на другом конце — слышна перетяжка.", "Подождать ещё 5 секунд", "Огромный дабл в спину!", "Стрелять сразу", "Чистый фраг и инфа."],
+    role_lurk_fake: ["Тихий 1v2 пост-плант", "До взрыва 12 секунд — защита сомневается.", "Фейк дефьюз / тап бомбы", "Идеальный майндгейм!", "Держать узкий угол", "Чистая дуэль по линии."],
+    role_lurk_knife: ["Ротация спиной", "Враг пробегает мимо, не замечая тебя.", "Попробовать нож", "Вирусный клип в 𝕏 Pulse!", "Чистый фраг с винтовки", "Надёжно и без риска."],
+    role_sup_drop: ["Дроп AK звезде", "Можно купить AK звёздному игроку и взять P250.", "Дропнуть винтовку под P250", "Звезда тащит благодаря тебе!", "Оставить винтовку себе", "Личная огневая мощь сохранена."],
+    role_sup_flash: ["Решающая поп-флеш", "Твой энтри выходит на главный контакт.", "Кинуть идеальную флеш", "Дабл-килл подарен энтри!", "Держать фланг", "Никаких выходов в спину."],
+    role_sup_anchor: ["Соло-опорник под выход", "4 шага идут на твой плент — помощь через 8с.", "Задержать смоком + молотовым", "Идеальный ротейт команды!", "Принять максимум на размене", "Огромный урон по атаке."],
+    map_mirage_window: ["Mirage — Окно / Коннектор", "Смок в миде открывает окно на 0:15.", "Репик окна", "Легендарная дуэль выиграна!", "Отход в Джангл", "Надёжный контроль A."],
+    map_mirage_a: ["Mirage — Выход A", "Вся раскидка готова под рампу и дворец.", "Сплит мид → коннектор", "Неудержимый кроссфайр!", "Классический выход 3 смока", "Чистый захват плента."],
+    map_mirage_b: ["Mirage — Маркет / Апсы B", "Громкие шаги в апартаментах B.", "Смок + молотов в апсы", "Раш B полностью остановлен!", "Джамп-спот с маркета", "Ранняя чистая ротация."],
+    map_inferno_banana: ["Inferno — Битва за банан", "С начала раунда на банане горят молотовы.", "Стек HE / бой за банан", "Банан за нами!", "Отдать банан и держать B", "Грамотная экономика гранат."],
+    map_inferno_pit: ["Inferno — Пит / Апсы", "1v2 пост-плант под балконом A.", "Жёсткий холд в пите", "Невозможно выбить!", "Неожиданный пуш апсов", "Выигранная дуэль."],
+    map_inferno_arch: ["Inferno — Арка / Обход", "0:40 на таймере, ротации неясны.", "Фейк B и выход аркой", "Защита обманута!", "Прямой выход на B", "Мощное давление на B."],
+    map_d2_mid: ["Dust2 — Мид двери", "Вражеский AWP держит щель на миде.", "Прострел сквозь смок", "Эпичный энтри в миде!", "Сразу пойти на лонг", "Безопасный тайминг на A."],
+    map_d2_long: ["Dust2 — Спавн на лонг A", "У тебя идеальный спавн на лонг.", "Бой на лонге под флеш", "Лонг A взят за 10с!", "Смок кросс на A", "Тихий переход на плент."],
+    map_d2_short: ["Dust2 — Шорт / Катволк", "Подозрительный шум у туннеля и шорта.", "Агрессивный пуш шорта", "Решающий фланг на A!", "Поздний люрк в нижнем", "Хороший тайминг мид/B."],
+    map_nuke_secret: ["Nuke — Улица / Секрет", "Стена смоков на улице готова.", "Спуск в секрет на B", "Чистая инфильтрация!", "Агрессивная дуэль у красного", "Яркая дуэль."],
+    map_nuke_ramp: ["Nuke — Рампа / Венты", "На рампе тихо, наверху A громко.", "Быстрый дроп в венты", "Мгновенный фланг на B!", "Держать контакт рампы", "Надёжная оборона."],
+    map_nuke_hut: ["Nuke — Будка / Скрипучка", "Поп-флеш готова перед дверью Squeaky.", "Выход будка + скрипучка", "Плент A взят мгновенно!", "Фейк A и спуск на B", "Отличный обман."],
+    map_ancient_mid: ["Ancient — Мид / Красная", "Жёсткая ранняя драка за мид.", "Бой в миде со спавна", "Полное доминирование!", "Пассивный холд пончика", "Чёткая оборона."],
+    map_ancient_cave: ["Ancient — Кейв / B", "Давление растёт у кейва на B.", "Молотов + отбить кейв", "Контроль B возвращён!", "Стек 3 игроков на B", "Оборонительная ловушка."],
+    map_ancient_a: ["Ancient — Мейн A / Элбоу", "Открывается тайминг со стороны A.", "Фланг через элбоу", "Защита в спине!", "Командный выход A", "Методичный заход."],
+    map_anubis_canal: ["Anubis — Канал / Мост", "Контакт на воде под мид-мостом.", "Агрессия каналом на B", "Огромный контроль канала!", "Держать мост мида", "Чистая инфа по карте."],
+    map_anubis_a: ["Anubis — Мейн A / Руины", "Ротации защиты растянуты.", "Сплит A через руины", "Плент A смели!", "Фейк B и ротейт каналом", "Умный колл."],
+    map_anubis_b: ["Anubis — Ретейк B", "Бомба на B, дефьюз-кит в руках.", "Ретейк с CT", "Героический дефьюз!", "Сейв винтовки", "Экономика спасена."],
+    map_overpass_monster: ["Overpass — Монстр / B", "Террористы готовят выход на монстр.", "Перекрыть монстр гранатами", "Выход остановлен!", "Агрессия вода / фонтан", "Ранняя глубокая инфа."],
+    map_overpass_conn: ["Overpass — Коннектор / Туалеты", "Ключевой бой за коннектор.", "Забрать коннектор", "Ротации отрезаны!", "Держать длинный угол A", "Безопасная позиция."],
+    map_overpass_bank: ["Overpass — Лонг A / Банк", "Решающая дуэль у банка.", "Открывающая дуэль лонг A", "Клатч-фраг на A!", "Поздний фейк у банка", "Выиграно время бомбы."],
+    map_vertigo_ramp: ["Vertigo — Смок рампа A", "Враги простреливают смок на рампе.", "Спрей-трансфер в смок", "Мощнейший дабл-килл!", "Отход мешки / хевен", "Безопасный угол размена."],
+    map_vertigo_mid: ["Vertigo — Мид / Лестница B", "Шанс на тихий фланг через мид.", "Фланг мид на CT", "Защита взята сзади!", "Быстрый выход на B", "Прямой удар по B."],
+    map_vertigo_yellow: ["Vertigo — Подъём / Лифт", "Напряжённый пост-плант в смоках.", "Узкий холд Sidewalk", "Пост-плант удержан!", "Выход через лифт", "Неожиданный фраг."],
+    map_train_ivy: ["Train — Зелень / Аллея", "Длинный коридор Ivy открыт.", "Держать длинную линию", "Зелень закрыта!", "Двойной пуш аллеи", "Чистый размен."],
+    map_train_popdog: ["Train — Попдог / Лестница", "Враг прыгает в попдог в спину.", "Агрессивный дроп попдога", "Решающий тайминг!", "Держать Z-коннектор", "Линия перекрыта."],
+    map_train_inner: ["Train — Закрытый B / Открытый A", "Жаркая концовка между вагонами.", "Плотный сплит B", "Плент B залит!", "Выход на открытый A", "Быстрая установка."],
+    map_cache_amain: ["Cache — Мейн A / Погрузчик", "Взрывная дуэль на выходе с мейна.", "Агрессивное энтри A", "Мейн A вскрыт!", "Поп-флеш с квада", "Учебная дуэль."],
+    map_cache_mid: ["Cache — Мид / Хайвей", "Смок в миде под Z-коннектор.", "Буст гараж / хайвей", "Мид как в 2015!", "Пассивный холд белой", "Угол под контролем."],
+    map_cache_b: ["Cache — Чекерс / Хевен B", "Пост-плант на точке B Cache.", "Ретейк с хевена", "Решающий фраг с хевена!", "Тихий холд чекерса", "Идеальный тайминг."],
+    map_cbble_drop: ["Cobblestone — Дроп / Плат B", "Хаотичный бой в легендарном дропе.", "Агрессивный дроп на B", "Дроп зачищен!", "Переход под флеш на B", "Безопасный проход."],
+    map_cbble_long: ["Cobblestone — Лонг A", "Легендарная линия снайпера.", "Дуэль на лонге A", "Незабываемый выстрел!", "Ротация на курятник", "Хороший отход."],
+    map_cbble_wall: ["Cobblestone — Сломанная стена B", "Полный выход B через пролом.", "Выход B 3 смока", "Плент B взят!", "Фейк B → поздний сплит A", "Защита потеряна."]
   },
-  role_entry_info: {
-    title: "Offensive Space Taking",
-    prompt: "The defense feels passive on the far side of the map.",
-    choices: [
-      { label: "Push for info", summary: "Map control secured." },
-      { label: "Utility & reset", summary: "Structured round with zero throws." }
-    ]
-  },
-  role_entry_force: {
-    title: "Explosive Force-Buy",
-    prompt: "Broken economy — Deagle and kevlar against rifles.",
-    choices: [
-      { label: "Lead the Deagle rush", summary: "One-tap steals momentum!" },
-      { label: "Play late contact", summary: "Hunting for a dropped rifle." }
-    ]
-  },
-  role_igl_midround: {
-    title: "Mid-Round Call (0:35)",
-    prompt: "Defenders just rotated — make the call.",
-    choices: [
-      { label: "Fake and rotate fast", summary: "Clean tactical read!" },
-      { label: "Full commit to the site", summary: "Fast, direct execute." }
-    ]
-  },
-  role_igl_timeout: {
-    title: "Losing Streak",
-    prompt: "Teammates are tilting after 3 straight lost rounds.",
-    choices: [
-      { label: "Positive pep talk", summary: "Team morale rebounds instantly!" },
-      { label: "Swap CT/T setup", summary: "Opponents caught off guard." }
-    ]
-  },
-  role_igl_eco: {
-    title: "Force-Buy or Full Eco?",
-    prompt: "Crucial call for the next 2 rounds.",
-    choices: [
-      { label: "Call surprise force-buy", summary: "Bold tactical gamble!" },
-      { label: "Disciplined full save", summary: "Full buy guaranteed next round." }
-    ]
-  },
-  role_lurk_timing: {
-    title: "Backstab Timing",
-    prompt: "Teammates make noise opposite side — you hear a rotation.",
-    choices: [
-      { label: "Wait 5 more seconds", summary: "Huge double backstab!" },
-      { label: "Shoot immediately", summary: "Clean kill and info gathered." }
-    ]
-  },
-  role_lurk_fake: {
-    title: "Silent 1v2 Post-Plant",
-    prompt: "12 seconds left on the bomb — defenders hesitate.",
-    choices: [
-      { label: "Fake defuse / tap bomb", summary: "Perfect mindgame!" },
-      { label: "Hold the tight angle", summary: "Clean duel on the line." }
-    ]
-  },
-  role_lurk_knife: {
-    title: "Unaware Rotator",
-    prompt: "An opponent walks right past you with their back turned.",
-    choices: [
-      { label: "Go for the knife kill", summary: "Instant viral clip on 𝕏 Pulse!" },
-      { label: "Clean rifle kill", summary: "Safe and efficient." }
-    ]
-  },
-  role_sup_drop: {
-    title: "Hero AK Drop",
-    prompt: "You can buy an AK for your star player and play P250.",
-    choices: [
-      { label: "Drop rifle & play P250", summary: "Your star carries off your sacrifice!" },
-      { label: "Keep your rifle", summary: "Personal firepower preserved." }
-    ]
-  },
-  role_sup_flash: {
-    title: "Decisive Pop-Flash",
-    prompt: "Your Entry is about to swing the main contact.",
-    choices: [
-      { label: "Throw perfect pop-flash", summary: "Double kill served to your Entry!" },
-      { label: "Hold the flank", summary: "Zero backstabs allowed." }
-    ]
-  },
-  role_sup_anchor: {
-    title: "Solo Anchor vs Execute",
-    prompt: "You hear 4 footsteps hitting your site — help is 8s away.",
-    choices: [
-      { label: "Delay with smoke + molly", summary: "Perfect team rotation!" },
-      { label: "All-in multi-kill hold", summary: "Heavy damage dealt to the hit." }
-    ]
-  },
-  map_mirage_window: {
-    title: "Mirage — Window / Connector",
-    prompt: "The Mid smoke fades near Window at 0:15.",
-    choices: [
-      { label: "Repeek Window", summary: "Iconic Mirage duel won!" },
-      { label: "Fall back Jungle", summary: "Solid A-site control." }
-    ]
-  },
-  map_mirage_a: {
-    title: "Mirage — A Execute (CT/Jungle/Stairs)",
-    prompt: "All utility is lined up outside A Ramp and Palace.",
-    choices: [
-      { label: "Split Mid → Connector", summary: "Unstoppable crossfire pressure!" },
-      { label: "Classic 3-smoke execute", summary: "Clean site take." }
-    ]
-  },
-  map_mirage_b: {
-    title: "Mirage — Market / B Apps",
-    prompt: "Heavy footsteps inside B Apartments.",
-    choices: [
-      { label: "Smoke + molly Apps", summary: "B rush shut down completely!" },
-      { label: "Jump-spot info Market", summary: "Clean early rotation." }
-    ]
-  },
-  map_inferno_banana: {
-    title: "Inferno — Banana Fight",
-    prompt: "Mollies rain down Banana at the start of the round.",
-    choices: [
-      { label: "HE stack / fight Banana", summary: "Banana control locked down!" },
-      { label: "Give Banana & hold B", summary: "Optimal utility economy." }
-    ]
-  },
-  map_inferno_pit: {
-    title: "Inferno — Pit / Apartments",
-    prompt: "1v2 post-plant underneath A balcony.",
-    choices: [
-      { label: "Tight hold in Pit", summary: "Impossible to clear!" },
-      { label: "Surprise push Apps", summary: "Unexpected duel won." }
-    ]
-  },
-  map_inferno_arch: {
-    title: "Inferno — Arch / Mid Wrap",
-    prompt: "0:40 on the clock, enemy rotations unclear.",
-    choices: [
-      { label: "Fake B then wrap Arch", summary: "Defense completely baited!" },
-      { label: "Direct full B execute", summary: "Heavy pressure on B." }
-    ]
-  },
-  map_d2_mid: {
-    title: "Dust2 — Mid Doors",
-    prompt: "Enemy AWPer is watching the gap at Mid Doors.",
-    choices: [
-      { label: "Spam through Mid smoke", summary: "Highlight-reel mid entry!" },
-      { label: "Path straight to Long", summary: "Safe timing on Long A." }
-    ]
-  },
-  map_d2_long: {
-    title: "Dust2 — Long A Spawn",
-    prompt: "You got the god spawn for Long A control.",
-    choices: [
-      { label: "Fight Long behind flash", summary: "Long A secured in 10s!" },
-      { label: "Smoke cross to A", summary: "Quiet crossing onto site." }
-    ]
-  },
-  map_d2_short: {
-    title: "Dust2 — Catwalk / Short",
-    prompt: "Suspicious noise near Lower Tunnels and Short.",
-    choices: [
-      { label: "Aggressive Catwalk push", summary: "Decisive flank on A!" },
-      { label: "Late lurk Lower Tunnels", summary: "Clean Mid/B timing." }
-    ]
-  },
-  map_nuke_secret: {
-    title: "Nuke — Outside / Secret",
-    prompt: "The Outside smoke wall is lined up.",
-    choices: [
-      { label: "Drop Secret to B", summary: "Clean lower-site infiltration!" },
-      { label: "Aggressive Red Box duel", summary: "Big individual duel." }
-    ]
-  },
-  map_nuke_ramp: {
-    title: "Nuke — Ramp / Vent Drop",
-    prompt: "Quiet on Ramp, heavy noise up on A.",
-    choices: [
-      { label: "Fast Vent drop", summary: "Instant flank into B!" },
-      { label: "Hold Ramp contact", summary: "Solid anchor defense." }
-    ]
-  },
-  map_nuke_hut: {
-    title: "Nuke — Hut / Squeaky",
-    prompt: "Pop-flash ready outside Squeaky door.",
-    choices: [
-      { label: "Burst Hut + Squeaky", summary: "A site taken in a flash!" },
-      { label: "Fake A then drop B", summary: "Great diversion call." }
-    ]
-  },
-  map_ancient_mid: {
-    title: "Ancient — Mid / Red Room",
-    prompt: "Heavy early brawl contesting Mid.",
-    choices: [
-      { label: "Fight Mid off spawn", summary: "Total Mid domination!" },
-      { label: "Passive Donut hold", summary: "Structured defense." }
-    ]
-  },
-  map_ancient_cave: {
-    title: "Ancient — Cave / B Lane",
-    prompt: "Pressure builds around Cave toward B site.",
-    choices: [
-      { label: "Molly + retake Cave", summary: "B control reclaimed!" },
-      { label: "Stack 3 players on B", summary: "Defensive trap sprung." }
-    ]
-  },
-  map_ancient_a: {
-    title: "Ancient — A Main / Elbow",
-    prompt: "A timing window opens on A side.",
-    choices: [
-      { label: "Timing flank via Elbow", summary: "Defense caught in the back!" },
-      { label: "Grouped A Main execute", summary: "Methodical site crunch." }
-    ]
-  },
-  map_anubis_canal: {
-    title: "Anubis — Canal / Mid Bridge",
-    prompt: "Imminent contact in the water under Mid Bridge.",
-    choices: [
-      { label: "Aggro Canal toward B", summary: "Huge Canal control!" },
-      { label: "Hold Mid Bridge", summary: "Clean info across the map." }
-    ]
-  },
-  map_anubis_a: {
-    title: "Anubis — A Main / Ruins",
-    prompt: "CT rotations are stretched thin on Anubis.",
-    choices: [
-      { label: "Split A through Ruins", summary: "A site overrun!" },
-      { label: "Fake B then rotate Canal", summary: "Clever rotation call." }
-    ]
-  },
-  map_anubis_b: {
-    title: "Anubis — B Site Retake",
-    prompt: "Bomb planted on B, defuse kit in hand.",
-    choices: [
-      { label: "Retake from CT", summary: "Heroic defuse pulled off!" },
-      { label: "Save rifle on tight eco", summary: "Economy preserved." }
-    ]
-  },
-  map_overpass_monster: {
-    title: "Overpass — Monster / B Short",
-    prompt: "Ts are lining up a Monster execute.",
-    choices: [
-      { label: "Block Monster with utility", summary: "Push stalled and punished!" },
-      { label: "Aggro Water / Fountain", summary: "Deep early info gained." }
-    ]
-  },
-  map_overpass_conn: {
-    title: "Overpass — Connector / Bathrooms",
-    prompt: "Crucial fight for Connector control.",
-    choices: [
-      { label: "Take Connector", summary: "Rotations cut clean!" },
-      { label: "Hold long A angle", summary: "Safe position locked." }
-    ]
-  },
-  map_overpass_bank: {
-    title: "Overpass — Long A / Bank",
-    prompt: "Late-round decisive duel near Bank.",
-    choices: [
-      { label: "Opening duel Long A", summary: "Clutch frag on A!" },
-      { label: "Late-round fake at Bank", summary: "Bought crucial bomb time." }
-    ]
-  },
-  map_vertigo_ramp: {
-    title: "Vertigo — A Ramp Smoke",
-    prompt: "Opponents are spamming through the A Ramp smoke.",
-    choices: [
-      { label: "Spray transfer through smoke", summary: "Monstrous double kill!" },
-      { label: "Fall back Sandbags / Heaven", summary: "Safe trade angle held." }
-    ]
-  },
-  map_vertigo_mid: {
-    title: "Vertigo — Mid / B Stairs",
-    prompt: "Window for a silent flank through Mid.",
-    choices: [
-      { label: "Flank Mid to CT", summary: "Defense caught from behind!" },
-      { label: "Fast B Stairs execute", summary: "Direct hit onto B." }
-    ]
-  },
-  map_vertigo_yellow: {
-    title: "Vertigo — Sidewalk / Elevator",
-    prompt: "Tense post-plant under the yellow smokes.",
-    choices: [
-      { label: "Tight Sidewalk hold", summary: "Post-plant locked down!" },
-      { label: "Swing through Elevator", summary: "Surprise retake kill." }
-    ]
-  },
-  map_train_ivy: {
-    title: "Train — Ivy / Alley",
-    prompt: "Long Ivy lane is wide open right away.",
-    choices: [
-      { label: "Hold long Ivy line", summary: "Ivy completely locked!" },
-      { label: "Double push Alley", summary: "Clean info and trade." }
-    ]
-  },
-  map_train_popdog: {
-    title: "Train — Popdog / Ladder",
-    prompt: "An enemy drops Popdog to punish rotations.",
-    choices: [
-      { label: "Aggressive Popdog drop", summary: "Decisive train-yard timing!" },
-      { label: "Hold Z-Connector", summary: "Lane cleanly covered." }
-    ]
-  },
-  map_train_inner: {
-    title: "Train — Inner B / Outer A",
-    prompt: "Electric late round between the trains.",
-    choices: [
-      { label: "Heavy Inner split", summary: "B site completely flooded!" },
-      { label: "Outer bomb-train execute", summary: "Fast plant secured." }
-    ]
-  },
-  map_cache_amain: {
-    title: "Cache — A Main / Forklift",
-    prompt: "Explosive duel walking out A Main toward Forklift.",
-    choices: [
-      { label: "Aggressive A Main entry", summary: "A Main cracked wide open!" },
-      { label: "Pop-flash from Quad", summary: "Textbook setup duel." }
-    ]
-  },
-  map_cache_mid: {
-    title: "Cache — Mid / Highway",
-    prompt: "Mid smoke ready for Z-Connector control.",
-    choices: [
-      { label: "Boost garage / Highway", summary: "Mid owned like it's 2015!" },
-      { label: "Passive White Box hold", summary: "Tight angle mastered." }
-    ]
-  },
-  map_cache_b: {
-    title: "Cache — Checkers / B Heaven",
-    prompt: "Post-plant situation on Cache B site.",
-    choices: [
-      { label: "Retake from Heaven", summary: "Decisive frag from Heaven!" },
-      { label: "Hold Checkers silently", summary: "Perfect defuse timing." }
-    ]
-  },
-  map_cbble_drop: {
-    title: "Cobblestone — Dropper / B Plat",
-    prompt: "Chaotic fight inside the iconic Dropper.",
-    choices: [
-      { label: "Aggressive drop to B Plat", summary: "Dropper cleared clean!" },
-      { label: "Cross B behind flash", summary: "Safe crossing to B." }
-    ]
-  },
-  map_cbble_long: {
-    title: "Cobblestone — Long A",
-    prompt: "Legendary sniper sightline down A Long.",
-    choices: [
-      { label: "Sniper duel Long A", summary: "Unforgettable Cobble shot!" },
-      { label: "Rotate Chicken Coop", summary: "Solid repositioning." }
-    ]
-  },
-  map_cbble_wall: {
-    title: "Cobblestone — B Broken Wall",
-    prompt: "Full B execute lined up through Broken Wall.",
-    choices: [
-      { label: "3-smoke B execute", summary: "B site taken!" },
-      { label: "Fake B → late A split", summary: "Defense completely lost." }
-    ]
+  de: {
+    role_awp_mid: ["Mid-Eröffnungsduell (AWP)", "Du hast den besten Spawn fürs Mid-Duell.", "Aggressiv peeken", "Entscheidendes Duell gewonnen!", "Auf sicheren Winkel zurück", "Diszipliniertes Teamplay."],
+    role_awp_save: ["Save vs 1v3 Retake (AWP)", "Bombe liegt, 3 Gegner leben, AWP kostet $4.750.", "Hero-Clutch versuchen", "Wahnsinns-Versuch für die Halle!", "AWP saven", "Kluge Eco-Entscheidung."],
+    role_awp_smoke: ["Smoke-Flick / Wallbang", "Schritte hinter der Smoke — perfektes Timing.", "Durch die Smoke schießen", "Unreal-Schuss durch Smoke!", "Auf Kontakt warten", "Sauberer Hold ohne Risiko."],
+    role_entry_swing: ["A-Site Execute", "Das Team bereitet den Split vor, Smokes schwinden.", "Sofort wide swingen", "Du hast den Spot geknackt!", "Auf Support-Flash warten", "Sicherer Trade im Team."],
+    role_entry_info: ["Offensiver Raumgewinn", "Die Defense wirkt auf der anderen Seite passiv.", "Für Info pushen", "Map-Control gesichert.", "Utility & Reset", "Strukturierte Runde."],
+    role_entry_force: ["Explosiver Force-Buy", "Eco kaputt: Deagle & Kevlar gegen Rifles.", "Deagle-Rush anführen", "One-Tap dreht das Momentum!", "Später Kontakt", "Suche nach einer gedroppten Rifle."],
+    role_igl_midround: ["Mid-Round-Call (0:35)", "Verteidiger haben gerade rotiert — entscheide.", "Fake und schnell rotieren", "Starker taktischer Read!", "Full Commit auf den Spot", "Schneller direkter Execute."],
+    role_igl_timeout: ["Niederlagenserie", "Teammates tilten nach 3 verlorenen Runden.", "Positiver Pep-Talk", "Moral springt sofort hoch!", "CT/T-Setup umstellen", "Gegner kalt erwischt."],
+    role_igl_eco: ["Force-Buy oder Full Eco?", "Schlüsselentscheidung für die nächsten 2 Runden.", "Überraschungs-Force-Buy", "Mutiges Risiko!", "Diszipliniertes Full Save", "Voller Buy nächste Runde sicher."],
+    role_lurk_timing: ["Backstab-Timing", "Teammates machen Lärm — du hörst eine Rotation.", "Noch 5 Sekunden warten", "Riesiger Doppel-Backstab!", "Sofort schießen", "Sauberer Kill und Info."],
+    role_lurk_fake: ["Stilles 1v2 Post-Plant", "12 Sekunden bis zur Explosion — Gegner zögern.", "Fake Defuse / Tap Bombe", "Perfektes Mindgame!", "Engen Winkel halten", "Sauberes Duell auf der Linie."],
+    role_lurk_knife: ["Unbemerkte Rotation", "Ein Gegner läuft direkt an dir vorbei.", "Messer-Kill versuchen", "Sofortiger Viral-Clip auf 𝕏 Pulse!", "Sauberer Rifle-Kill", "Sicher und effizient."],
+    role_sup_drop: ["AK-Drop für den Star", "Du kannst deinem Star eine AK kaufen und P250 spielen.", "Rifle droppen & P250 spielen", "Dein Star carriet dank dir!", "Eigene Rifle behalten", "Persönliche Feuerkraft bewahrt."],
+    role_sup_flash: ["Entscheidende Pop-Flash", "Dein Entry swingt gleich den Hauptkontakt.", "Perfekte Pop-Flash werfen", "Doppel-Kill serviert!", "Flanke absichern", "Keine Überraschung von hinten."],
+    role_sup_anchor: ["Solo-Anchor vs Execute", "4 Schritte kommen — Hilfe ist in 8s da.", "Mit Smoke + Molly verzögern", "Perfekte Team-Rotation!", "All-in Multi-Kill", "Starker Schaden am Push."],
+    map_mirage_window: ["Mirage — Window / Connector", "Die Mid-Smoke öffnet sich bei 0:15.", "Window repeeken", "Ikonisches Duell gewonnen!", "Zurück nach Jungle", "Solide A-Kontrolle."],
+    map_mirage_a: ["Mirage — A-Execute", "Utility vor A Ramp und Palace bereit.", "Split Mid → Connector", "Unaufhaltsamer Crossfire-Druck!", "Klassischer 3-Smoke-Execute", "Saubere Spot-Einnahme."],
+    map_mirage_b: ["Mirage — Market / B Apps", "Viele Schritte in den B Apartments.", "Smoke + Molly Apps", "B-Rush komplett gestoppt!", "Jump-Spot Info Market", "Saubere frühe Rotation."],
+    map_inferno_banana: ["Inferno — Banana-Kampf", "Mollies regnen ab Rundenbeginn auf Banana.", "HE-Stack / Banana fighten", "Banana gesichert!", "Banana abgeben & B halten", "Optimale Utility-Eco."],
+    map_inferno_pit: ["Inferno — Pit / Apps", "1v2 Post-Plant unter dem A-Balkon.", "Enger Hold in Pit", "Unmöglich zu räumen!", "Überraschungspush Apps", "Unerwartetes Duell gewonnen."],
+    map_inferno_arch: ["Inferno — Arch / Mid Wrap", "0:40 auf der Uhr, Rotationen unklar.", "Fake B dann Wrap Arch", "Defense komplett reingelegt!", "Direkter B-Execute", "Massiver Druck auf B."],
+    map_d2_mid: ["Dust2 — Mid Doors", "Gegnerischer AWPer hält die Lücke in Mid.", "Durch Mid-Smoke spammen", "Highlight-Entry in Mid!", "Direkt nach Long", "Sicheres Timing auf Long A."],
+    map_d2_long: ["Dust2 — Long A Spawn", "Perfekter Spawn für Long-A-Kontrolle.", "Long hinter Flash fighten", "Long A in 10s gesichert!", "Smoke-Cross auf A", "Ruhiger Übergang auf Spot."],
+    map_d2_short: ["Dust2 — Catwalk / Short", "Verdächtiges Geräusch bei Lower Tunnels.", "Aggressiver Catwalk-Push", "Entscheidender Flank auf A!", "Später Lurk Lower", "Sauberes Mid/B-Timing."],
+    map_nuke_secret: ["Nuke — Outside / Secret", "Die Outside-Smokewall steht.", "Secret runter nach B", "Saubere B-Infiltration!", "Aggressives Red-Box-Duell", "Starkes Einzelduell."],
+    map_nuke_ramp: ["Nuke — Ramp / Vent Drop", "Ruhig an Ramp, Lärm oben auf A.", "Schneller Vent-Drop", "Sofortiger Flank auf B!", "Ramp-Kontakt halten", "Solide Anchor-Defense."],
+    map_nuke_hut: ["Nuke — Hut / Squeaky", "Pop-Flash vor der Squeaky-Tür bereit.", "Burst Hut + Squeaky", "A-Spot blitzschnell geholt!", "Fake A dann runter nach B", "Starke Ablenkung."],
+    map_ancient_mid: ["Ancient — Mid / Red Room", "Harter früher Kampf um Mid.", "Mid ab Spawn fighten", "Totale Mid-Dominanz!", "Passiver Donut-Hold", "Strukturierte Defense."],
+    map_ancient_cave: ["Ancient — Cave / B Lane", "Druck steigt rund um Cave Richtung B.", "Molly + Retake Cave", "B-Kontrolle zurück!", "3 Spieler auf B stacken", "Defensive Falle schnappt zu."],
+    map_ancient_a: ["Ancient — A Main / Elbow", "Timing-Fenster öffnet sich auf A.", "Flank über Elbow", "Defense im Rücken erwischt!", "Gruppierter A-Main-Execute", "Methodischer Zugriff."],
+    map_anubis_canal: ["Anubis — Canal / Mid Bridge", "Kontakt im Wasser unter Mid Bridge.", "Aggro Canal Richtung B", "Starke Canal-Kontrolle!", "Mid Bridge halten", "Saubere Map-Info."],
+    map_anubis_a: ["Anubis — A Main / Ruins", "CT-Rotationen sind weit gestreckt.", "Split A durch Ruins", "A-Spot überrannt!", "Fake B dann Canal rotieren", "Kluge Rotation."],
+    map_anubis_b: ["Anubis — B-Site Retake", "Bombe auf B, Kit in der Hand.", "Retake von CT", "Heldenhafter Defuse!", "Rifle in knapper Eco saven", "Eco gerettet."],
+    map_overpass_monster: ["Overpass — Monster / B Short", "Ts bereiten einen Monster-Push vor.", "Monster mit Utility blocken", "Push gestoppt & bestraft!", "Aggro Water / Fountain", "Frühe tiefe Info."],
+    map_overpass_conn: ["Overpass — Connector / Baths", "Wichtiger Kampf um Connector.", "Connector holen", "Rotationen abgeschnitten!", "Langen A-Winkel halten", "Sichere Position."],
+    map_overpass_bank: ["Overpass — Long A / Bank", "Entscheidendes Duell nahe Bank.", "Opening-Duell Long A", "Clutch-Frag auf A!", "Später Fake an Bank", "Wichtige Bombenzeit gewonnen."],
+    map_vertigo_ramp: ["Vertigo — A-Ramp Smoke", "Gegner spammen durch die Ramp-Smoke.", "Spray-Transfer durch Smoke", "Monster-Doppelkill!", "Zurück Sandbags / Heaven", "Sicherer Trade-Winkel."],
+    map_vertigo_mid: ["Vertigo — Mid / B Stairs", "Chance auf leisen Flank durch Mid.", "Flank Mid zu CT", "Defense von hinten erwischt!", "Schneller B-Stairs-Execute", "Direkt auf B."],
+    map_vertigo_yellow: ["Vertigo — Sidewalk / Elevator", "Spannendes Post-Plant in Smokes.", "Enger Sidewalk-Hold", "Post-Plant gesichert!", "Durch Elevator swingen", "Überraschungs-Kill."],
+    map_train_ivy: ["Train — Ivy / Alley", "Langer Ivy-Korridor sofort offen.", "Lange Ivy-Linie halten", "Ivy komplett dicht!", "Doppel-Push Alley", "Saubere Info & Trade."],
+    map_train_popdog: ["Train — Popdog / Ladder", "Ein Gegner droppt Popdog in den Rücken.", "Aggressiver Popdog-Drop", "Entscheidendes Timing!", "Z-Connector abdecken", "Spur sauber gesichert."],
+    map_train_inner: ["Train — Inner B / Outer A", "Spannende Endrunde zwischen Zügen.", "Schwerer Inner-Split", "B-Spot überflutet!", "Outer Bomb-Train Execute", "Schneller Plant."],
+    map_cache_amain: ["Cache — A Main / Forklift", "Explosives Duell aus A Main heraus.", "Aggressives A-Main-Entry", "A Main weit offen!", "Pop-Flash von Quad", "Lehrbuch-Duell."],
+    map_cache_mid: ["Cache — Mid / Highway", "Mid-Smoke bereit für Z-Connector.", "Boost Garage / Highway", "Mid wie 2015 dominiert!", "Passiver White-Box-Hold", "Winkel gemeistert."],
+    map_cache_b: ["Cache — Checkers / B Heaven", "Post-Plant auf Cache B-Site.", "Retake von Heaven", "Entscheidender Heaven-Frag!", "Still Checkers halten", "Perfektes Defuse-Timing."],
+    map_cbble_drop: ["Cobblestone — Dropper / B Plat", "Chaotischer Kampf im Dropper.", "Aggressiver Drop auf B Plat", "Dropper gesäubert!", "Unter Flash nach B", "Sicherer Übergang."],
+    map_cbble_long: ["Cobblestone — Long A", "Legendäre Sniper-Linie auf Long A.", "Sniper-Duell Long A", "Unvergesslicher Schuss!", "Rotation Chicken Coop", "Solide Neupositionierung."],
+    map_cbble_wall: ["Cobblestone — B Broken Wall", "Voller B-Execute an Broken Wall.", "3-Smoke B-Execute", "B-Spot geholt!", "Fake B → später A-Split", "Defense völlig verloren."]
   }
 };
 
 export function localizeMatchScenario(sc: MatchScenarioDef, lang: LangCode): MatchScenarioDef {
   if (lang === "fr") return sc;
-  const tr = SCENARIOS_EN[sc.id];
-  if (!tr) return sc;
+  const t = SCENARIOS_I18N[lang]?.[sc.id] ?? SCENARIOS_I18N.en[sc.id];
+  if (!t) return sc;
   return {
     ...sc,
-    title: tr.title,
-    prompt: tr.prompt,
+    title: t[0],
+    prompt: t[1],
     choices: [
-      { ...sc.choices[0], label: tr.choices[0].label, summary: tr.choices[0].summary },
-      { ...sc.choices[1], label: tr.choices[1].label, summary: tr.choices[1].summary }
+      { ...sc.choices[0], label: t[2], summary: t[3] },
+      { ...sc.choices[1], label: t[4], summary: t[5] }
     ]
   };
 }

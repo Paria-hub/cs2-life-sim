@@ -61,7 +61,7 @@ export const HISTORICAL_CHALLENGES: readonly ChallengeDef[] = [
     icon: "🔒",
     startYear: 2026,
     locked: true,
-    title: { fr: "Zero-to-Owner (Verrouillé)", en: "Zero-to-Owner (Locked)", es: "Zero-to-Owner (Bloqueado)", pt: "Zero-to-Owner (Bloqueado)", ru: "С нуля до владельца (Закрыто)", de: "Zero-to-Owner (Gesperrt)" },
+    title: { fr: "Zero-to-Owner", en: "Zero-to-Owner", es: "Zero-to-Owner", pt: "Zero-to-Owner", ru: "С нуля до владельца", de: "Zero-to-Owner" },
     goal: { fr: "Fonder sa Structure et gagner 1 Major", en: "Found your Org and win 1 Major", es: "Fundar tu Org y ganar 1 Major", pt: "Fundar tua Org e vencer 1 Major", ru: "Основать клуб и выиграть Мейджор", de: "Org gründen & 1 Major gewinnen" },
     checkWin: (s) => Boolean(s.ownTeam?.org) && s.majorsWon >= 1,
     checkFail: (s) => Boolean(s.banType) || s.ended

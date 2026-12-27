@@ -26,22 +26,9 @@ export async function fetchGlobalStats(): Promise<GlobalStats | null> {
 }
 
 /**
- * Fetches the latest deployed revision from Supabase (`game_stats.live_revision`),
- * falling back to static `version.json` if the column is absent or null.
+ * Fetches the latest deployed revision from static `version.json`.
  */
 export async function fetchLiveRevision(): Promise<string | null> {
-  try {
-    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/game_stats?id=eq.1&select=live_revision`, {
-      headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}` },
-      cache: "no-store"
-    });
-    if (res.ok) {
-      const rows = (await res.json()) as Array<{ live_revision?: string | null }>;
-      const rev = rows[0]?.live_revision;
-      if (typeof rev === "string" && rev.trim().length > 0) return rev.trim();
-    }
-  } catch { /* fallback to version.json */ }
-
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) return null;

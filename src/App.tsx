@@ -27,7 +27,7 @@ import { isPlayerRosterIncomplete } from "./engine/mercatoEngine";
 import { appendSocialPosts, generateSocialPulse } from "./engine/socialFeedEngine";
 import { AdminModal } from "./components/modals/AdminModal";
 import { AuthModal } from "./components/modals/AuthModal";
-import { fetchMyProfile, getStoredSession, type AuthSession, type UserProfile } from "./engine/auth";
+import { fetchMyProfile, getStoredSession, submitHofScoreToSupabase, type AuthSession, type UserProfile } from "./engine/auth";
 import { AwardsModal } from "./components/modals/AwardsModal";
 import { EventModal } from "./components/modals/EventModal";
 import { PickemModal } from "./components/modals/PickemModal";
@@ -47,7 +47,7 @@ import {
 } from "./engine/proCareerEngine";
 import { tickOrgMonthlyPayroll } from "./engine/orgOwnerEngine";
 import { tickExclusiveStreamDeal } from "./engine/tacticsAndMediaEngine";
-import { evaluateChallengeStatus } from "./engine/challengesEngine";
+import { evaluateChallengeStatus, validateHofSubmission } from "./engine/challengesEngine";
 import { tickRealEstateMonthly } from "./engine/rmrAndInvestmentsEngine";
 import { generateNewgensForYear, inferRegionFromOrigin } from "./engine/regionalAndNewgenEngine";
 import { generateRunSeed, rollLockerDramaIfContract } from "./engine/coachLiveAndGearEngine";
@@ -424,6 +424,21 @@ export function App() {
     } catch { /* ignore */ }
     commit({ ...state, ended: true, pendingEventId: undefined }, { text: `🏁 Retraite définitive (+${prestigeAwarded} Prestige).`, kind: "major" });
     setEndInfo({ badge: "FIN DE CARRIÈRE", summary: customReason ?? `Retraite volontaire à ${state.age} ans après ${state.matchesPlayed} matchs.` });
+    if (authProfile && validateHofSubmission(state).ok) {
+      const bestTier = state.contract?.tier ? `Tier ${state.contract.tier}` : state.academy ? "Academy" : "Amateur";
+      void submitHofScoreToSupabase({
+        name: state.name,
+        accountUsername: authProfile.username,
+        legacy,
+        majors: state.majorsWon,
+        rating,
+        fans: state.fans,
+        role: state.role,
+        bestTier
+      }).then((res) => {
+        if (res.ok) notify(pickLang(lang, { fr: "🏆 Score publié au Hall of Fame mondial !", en: "🏆 Score submitted to Global Hall of Fame!", es: "🏆 ¡Puntuación enviada al Hall of Fame!", pt: "🏆 Score enviado ao Hall of Fame!", ru: "🏆 Результат отправлен в Зал славы!", de: "🏆 Score an die globale Hall of Fame gesendet!" }));
+      });
+    }
   };
 
   const changeLang = (code: LangCode) => {
@@ -1212,7 +1227,7 @@ export function App() {
                       form: clamp(state.stats.form + (interviewFx.form ?? 0) + (pressOutcome?.formDelta ?? 0))
                     },
                     fans: Math.max(0, state.fans + scenarioFanDelta + (pressOutcome?.fanDelta ?? 0)),
-                    recentMatches: [record, ...state.recentMatches].slice(0, 20)
+                    recentMatches: [record, ...state.recentMatches].slice(0, 40)
                   }, "match", 1);
                   let finalState = derbyLabel ? applyDerbyOutcome(withMatchMission, derbyLabel, won) : withMatchMission;
                   if (nemesisSocialPost) {

@@ -582,8 +582,11 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                           onUpdate({
                             ...res.next,
                             ap: Math.max(0, res.next.ap - 1),
+                            matchesPlayed: res.next.matchesPlayed + 1,
+                            wins: res.next.wins + (won ? 1 : 0),
+                            ratingSum: Number((res.next.ratingSum + rec.rating).toFixed(2)),
                             stats: { ...res.next.stats, energy: clamp(res.next.stats.energy - 6, 0, 100) },
-                            recentMatches: [rec, ...res.next.recentMatches].slice(0, 20)
+                            recentMatches: [rec, ...res.next.recentMatches].slice(0, 40)
                           }, msg);
                           notify(msg);
                         }}

@@ -196,7 +196,7 @@ describe("Browser, cache, and CI hardening contracts", () => {
   });
 
   it("queries live hof_scores legacy column cleanly", () => {
-    expect(hofTabRaw).toContain("hof_scores?select=name,legacy,majors,rating,fans&order=legacy.desc&limit=100");
+    expect(hofTabRaw).toContain("hof_scores?select=name,account_username,legacy,majors,rating,fans&order=legacy.desc&limit=100");
     expect(hofTabRaw).not.toContain("order=legacy_score.desc");
   });
 });

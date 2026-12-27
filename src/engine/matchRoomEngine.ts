@@ -937,7 +937,7 @@ export function applyEseaLeagueResult(
           wins: state.wins + (won ? 1 : 0),
           ratingSum: Number((state.ratingSum + opts.rating).toFixed(2)),
           elo: clamp(state.elo + appliedEloDelta, 100, 5000),
-          recentMatches: [matchRecord, ...state.recentMatches].slice(0, 20),
+          recentMatches: [matchRecord, ...state.recentMatches].slice(0, 40),
           stats: {
             ...state.stats,
             energy: clamp(state.stats.energy - (opts.simulated ? 6 : 12)),

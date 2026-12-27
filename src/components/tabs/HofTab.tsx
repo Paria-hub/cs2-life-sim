@@ -278,7 +278,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             fans: Number(row.fans ?? 0)
           }));
       const r = await fetch(
-        `${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,legacy,majors,rating,fans&order=legacy.desc&limit=100`,
+        `${SUPABASE_CONFIG.url}/rest/v1/hof_scores?select=name,account_username,legacy,majors,rating,fans&order=legacy.desc&limit=100`,
         { headers }
       );
       if (!r.ok) return [];

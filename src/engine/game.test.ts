@@ -5983,7 +5983,7 @@ describe("QA Red-Team Regression Guards", () => {
     expect(eseaTabRaw).toContain('competition: "esea_playoff" as const');
     expect(eseaTabRaw).toContain("(-1 AP, -16⚡)");
     expect(eseaTabRaw).toContain("(-1 AP, -6⚡)");
-    expect(eseaTabRaw).toContain(".slice(0, 20)");
+    expect(eseaTabRaw).toContain(".slice(0, 40)");
 
     expect(/Math\.max\(500\s*,/.test(appRaw)).toBe(false);
     expect(/Math\.max\(500\s*,/.test(matchRoomEngineRaw)).toBe(false);

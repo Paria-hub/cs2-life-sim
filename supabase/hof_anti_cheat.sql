@@ -73,7 +73,7 @@ BEGIN
     RAISE EXCEPTION 'fans out of bounds';
   END IF;
 
-  v_clean_name := LEFT(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]]', '', 'g')), 24);
+  v_clean_name := LEFT(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]]', '', 'g')), 16);
   IF char_length(v_clean_name) < 1 THEN
     v_clean_name := 'Player';
   END IF;

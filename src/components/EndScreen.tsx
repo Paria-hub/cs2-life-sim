@@ -385,8 +385,8 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
             <strong style={{ fontSize: 13 }}>
               {isRetired && hofCheck.allDone
-                ? `🔓 ${pickLang(lang, { fr: "Hall of Fame complété — Rôle Coach débloqué !", en: "Hall of Fame Complete — Coach Role Unlocked!", es: "¡Hall of Fame Completo — Rol Coach Desbloqueado!", pt: "Hall of Fame Completo — Função Coach Desbloqueada!", ru: "Зал славы пройден — роль Тренера открыта!" })}`
-                : `🏆 ${pickLang(lang, { fr: "Progression Hall of Fame (Rôle Coach)", en: "Hall of Fame Progress (Coach Role)", es: "Progreso Hall of Fame (Rol Coach)", pt: "Progresso Hall of Fame (Função Coach)", ru: "Прогресс Зала славы (Роль Тренера)" })}`}
+                ? `🏆 ${pickLang(lang, { fr: "Hall of Fame complété — Rôle Coach réservé (bientôt disponible)", en: "Hall of Fame Complete — Coach Role Reserved (Coming Soon)", es: "Hall of Fame Completo — Rol Coach Reservado (Próximamente)", pt: "Hall of Fame Completo — Função Coach Reservada (Em Breve)", ru: "Зал славы пройден — роль Тренера зарезервирована (скоро)", de: "Hall of Fame abgeschlossen — Coach-Rolle reserviert (bald)" })}`
+                : `🏆 ${pickLang(lang, { fr: "Progression Hall of Fame (Rôle Coach)", en: "Hall of Fame Progress (Coach Role)", es: "Progreso Hall of Fame (Rol Coach)", pt: "Progresso Hall of Fame (Função Coach)", ru: "Прогресс Зала славы (Роль Тренера)", de: "Hall-of-Fame-Fortschritt (Coach-Rolle)" })}`}
             </strong>
             <span className={`tag ${isRetired && hofCheck.allDone ? "tag-gold" : ""}`}>
               {hofCheck.doneCount} / {hofCheck.total}
@@ -402,8 +402,22 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
           </div>
           <div className="muted" style={{ fontSize: 11.5 }}>
             {isRetired && hofCheck.allDone
-              ? "Félicitations ! Le rôle principal Coach est débloqué sur ton profil — son gameplay dédié arrivera dans une future mise à jour."
-              : "Termine une carrière en retraite en validant 100 % des objectifs HoF pour débloquer le rôle principal Coach (bientôt disponible)."}
+              ? pickLang(lang, {
+                  fr: "Félicitations ! Ton profil est prêt pour le rôle principal Coach (actuellement verrouillé en pré-alpha, disponible dans une future mise à jour).",
+                  en: "Congrats! Your profile qualifies for the Coach role (currently locked in pre-alpha, arriving in a future update).",
+                  es: "¡Felicidades! Tu perfil califica para el rol Coach (bloqueado en pre-alfa, próximamente).",
+                  pt: "Parabéns! Seu perfil qualifica para a função Coach (bloqueada em pré-alfa, em breve).",
+                  ru: "Поздравляем! Профиль готов к роли Тренера (сейчас закрыта в пре-альфе, появится позже).",
+                  de: "Glückwunsch! Dein Profil qualifiziert sich für die Coach-Rolle (derzeit gesperrt, bald verfügbar)."
+                })
+              : pickLang(lang, {
+                  fr: "Termine une carrière en retraite en validant 100 % des objectifs HoF pour te préparer au rôle Coach (bientôt disponible).",
+                  en: "Retire a career with 100% HoF objectives completed to qualify for the upcoming Coach role.",
+                  es: "Retírate con el 100% de objetivos HoF para prepararte para el rol Coach (próximamente).",
+                  pt: "Aposente-se com 100% dos objetivos HoF para se preparar para a função Coach (em breve).",
+                  ru: "Заверши карьеру со 100% целей Зала славы, чтобы подготовиться к роли Тренера (скоро).",
+                  de: "Beende eine Karriere mit 100% HoF-Zielen für die kommende Coach-Rolle."
+                })}
           </div>
         </div>
 

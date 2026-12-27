@@ -220,3 +220,45 @@ export async function adminResetGlobalStats(accessToken: string): Promise<{ ok: 
     return { ok: false, error: "Erreur réseau." };
   }
 }
+
+export interface HofSubmitPayload {
+  name: string;
+  accountUsername: string;
+  legacy: number;
+  majors: number;
+  rating: number;
+  fans: number;
+  role: string;
+  bestTier?: string | null;
+}
+
+/**
+ * Submits a retired career to Supabase Hall of Fame via `submit_hof_score` RPC.
+ * Requires a valid authenticated session; server derives verified username and enforces bounds + cooldown.
+ */
+export async function submitHofScoreToSupabase(payload: HofSubmitPayload): Promise<{ ok: boolean; error?: string }> {
+  const session = getStoredSession();
+  if (!session) return { ok: false, error: "Connexion requise pour publier au Hall of Fame." };
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/submit_hof_score`, {
+      method: "POST",
+      headers: getHeaders(session.accessToken),
+      body: JSON.stringify({
+        p_name: payload.name,
+        p_account_username: payload.accountUsername,
+        p_legacy: Math.round(payload.legacy),
+        p_majors: Math.round(payload.majors),
+        p_rating: Number(payload.rating.toFixed(2)),
+        p_fans: Math.round(payload.fans),
+        p_role: payload.role,
+        p_best_tier: payload.bestTier ?? null
+      })
+    });
+    if (!res.ok) {
+      return { ok: false, error: "Envoi refusé (délai ou données hors bornes)." };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Erreur réseau." };
+  }
+}
