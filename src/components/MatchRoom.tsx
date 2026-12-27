@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Crosshair } from "lucide-react";
 import { buildMatchBriefing } from "../engine/matchBriefingEngine";
+import { buildBroadcastDesk } from "../engine/broadcastDeskEngine";
 import { MatchRoomBriefingCard } from "./match/MatchRoomBriefingCard";
+import { BroadcastDeskCard } from "./match/BroadcastDeskCard";
 import { MatchRoomBreakdownCard } from "./match/MatchRoomBreakdownCard";
 import { recordTacticalCallStat, type TacticalCallStats } from "../engine/historyFilterEngine";
 import { pickLang } from "../i18n/uiText";
@@ -1183,12 +1185,29 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
       </div>
 
       {(phase === "veto" || phase === "knife") && (
-        <MatchRoomBriefingCard
-          briefing={buildMatchBriefing({ state, hm, mapStats, oppOverrideName })}
-          lang={lang}
-          derbyLabel={derbyLabel}
-          rivalryName={activeRivalry?.rivalName}
-        />
+        <>
+          <MatchRoomBriefingCard
+            briefing={buildMatchBriefing({ state, hm, mapStats, oppOverrideName })}
+            lang={lang}
+            derbyLabel={derbyLabel}
+            rivalryName={activeRivalry?.rivalName}
+          />
+          <BroadcastDeskCard
+            desk={buildBroadcastDesk({
+              state,
+              enemyName: (oppOverrideName?.trim() || hm.oppTeamName?.trim()) ?? "Mix",
+              mapName: hm.pickedMap ?? "",
+              mapWinRatePct: hm.pickedMap ? mapStats.get(hm.pickedMap)?.winrate : undefined,
+              isMajor: Boolean(state.activeMajorBracket),
+              isDerby: Boolean(derbyLabel),
+              isRivalry: Boolean(activeRivalry),
+              lang
+            })}
+            usLabel={state.contract?.teamName ?? state.name}
+            enemyLabel={oppOverrideName?.trim() || hm.oppTeamName?.trim() || "Mix"}
+            lang={lang}
+          />
+        </>
       )}
 
       {(phase === "veto" || phase === "knife") && (

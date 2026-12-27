@@ -128,10 +128,12 @@ describe("r105: Esports Manager 2026 UX pack (Checklist, 5-axis SVG Radar, Budge
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r105");
+    const m = PATCH_REVISION.match(/^\d{4}-\d{2}-\d{2}-r(\d+)$/);
+    expect(m && Number(m[1]) >= 105).toBe(true);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r105");
+      const sm = (PATCH_NOTES[0]!.summary[l] ?? "").match(/r91–r(\d+)/);
+      expect(sm && Number(sm[1]) >= 105).toBe(true);
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r105";
+export const PATCH_REVISION = "2026-12-27-r106";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r105) : pack UX Esports Manager 2026 (checklist pré-mois cliquable sur l'Accueil, radar 5 axes SVG sur profil & HLTV, aperçu budget après achat en boutique, indice Scout/Agent en négo, et compteur Dynastie Majors) en 6 langues.",
-      en: "v0.0.1+ Update (r91–r105): Esports Manager 2026 UX pack (clickable pre-month checklist on Home, pure SVG 5-axis radar on profile & HLTV modals, after-purchase budget preview in Shop, Scout/Agent hint in contract negotiation, and Dynasty Majors tracker) in 6 languages.",
-      es: "Actualización v0.0.1+ (r91–r105): pack UX Esports Manager 2026 (checklist pre-mes en Inicio, radar SVG de 5 ejes en perfil y HLTV, vista previa de saldo en Tienda, pista Scout/Agente en negociación y contador Dinastía Majors) en 6 idiomas.",
-      pt: "Atualização v0.0.1+ (r91–r105): pacote UX Esports Manager 2026 (checklist pré-mês no Início, radar SVG de 5 eixos no perfil e HLTV, prévia de saldo na Loja, dica Scout/Agente na negociação e contador Dinastia Majors) em 6 idiomas.",
-      ru: "Обновление v0.0.1+ (r91–r105): UX-пакет в стиле Esports Manager 2026 (чек-лист месяца на Главной, SVG-радар 5 осей в профиле и HLTV, превью остатка в Магазине, подсказка Скаута/Агента и трекер Династии Major) на 6 языках.",
-      de: "Update v0.0.1+ (r91–r105): Esports-Manager-2026-UX-Paket (klickbare Monats-Checkliste auf Start, SVG-5-Achsen-Radar in Profil & HLTV, Budget-Vorschau im Shop, Scout-/Agenten-Hinweis & Dynastie-Major-Tracker) in 6 Sprachen."
+      fr: "Mise à jour v0.0.1+ (r91–r106) : Broadcast Desk pré-match dans MatchRoom (cotes décimales, % Match/Map, barres Physique/Moral/Cohésion et répliques casters dynamiques en 6 langues).",
+      en: "v0.0.1+ Update (r91–r106): Pre-match Broadcast Desk inside MatchRoom (decimal odds, Match/Map win chances, Physical/Morale/Cohesion bars & dynamic caster quotes in 6 languages).",
+      es: "Actualización v0.0.1+ (r91–r106): Broadcast Desk previo en MatchRoom (cuotas decimales, % Partido/Mapa, barras Físico/Moral/Cohesión y frases de casters en 6 idiomas).",
+      pt: "Atualização v0.0.1+ (r91–r106): Broadcast Desk pré-jogo na MatchRoom (odds decimais, % Partida/Mapa, barras Físico/Moral/Coesão e falas de casters em 6 idiomas).",
+      ru: "Обновление v0.0.1+ (r91–r106): Предматчевая студия Broadcast Desk в MatchRoom (коэффициенты, % на матч/карту, шкалы Физика/Мораль/Сыгранность и цитаты кастеров на 6 языках).",
+      de: "Update v0.0.1+ (r91–r106): Pre-Match Broadcast Desk im MatchRoom (Dezimalquoten, Match-/Map-Chancen, Physis-/Moral-/Abstimmungsbalken & dynamische Caster-Zitate in 6 Sprachen)."
     },
     items: [
+      item(
+        "new",
+        "Broadcast Desk pré-match (r106) : nouveau moteur déterministe src/engine/broadcastDeskEngine.ts et composant src/components/match/BroadcastDeskCard.tsx affichant cotes décimales, % Match/Map, comparaison 3 axes (Physique/Moral/Cohésion) et répliques casters contextuelles (Major/Derby/Rivalité/Favori/Outsider) en 6 langues dans MatchRoom.",
+        "Pre-match Broadcast Desk (r106): new deterministic src/engine/broadcastDeskEngine.ts and src/components/match/BroadcastDeskCard.tsx displaying decimal odds, Match/Map win %, 3-axis comparison (Physical/Morale/Cohesion), and contextual caster quotes (Major/Derby/Rivalry/Favorite/Underdog) in 6 languages inside MatchRoom.",
+        "Broadcast Desk previo (r106): nuevo motor determinista src/engine/broadcastDeskEngine.ts y src/components/match/BroadcastDeskCard.tsx con cuotas decimales, % Partido/Mapa, comparativa de 3 ejes y citas de casters (Major/Derbi/Rivalidad/Favorito/Tapado) en 6 idiomas.",
+        "Broadcast Desk pré-jogo (r106): novo motor determinista src/engine/broadcastDeskEngine.ts e src/components/match/BroadcastDeskCard.tsx com odds decimais, % Partida/Mapa, comparativo de 3 eixos e falas de casters (Major/Clássico/Rivalidade/Favorito/Azarão) em 6 idiomas.",
+        "Broadcast Desk перед матчем (r106): новый детерминированный модуль src/engine/broadcastDeskEngine.ts и src/components/match/BroadcastDeskCard.tsx с коэффициентами, % на матч/карту, 3 шкалами и репликами кастеров на 6 языках.",
+        "Pre-Match Broadcast Desk (r106): neue deterministische Engine src/engine/broadcastDeskEngine.ts & src/components/match/BroadcastDeskCard.tsx mit Dezimalquoten, Match-/Map-%, 3-Achsen-Vergleich & kontextbezogenen Caster-Zitaten in 6 Sprachen."
+      ),
       item(
         "new",
         "Pack UX Esports Manager 2026 (r105) : nouveau moteur src/engine/em26InsightsEngine.ts, RadarChartSvg.tsx (SVG pur 0 kB sur Accueil & HltvDetailModals), PreMonthChecklistCard.tsx (alertes cliquables effectif < 5/5, roster lock, décisions en attente, AP restants, moral), aperçu budget après achat dans ShopTab, indice Scout/Agent dans ContractsNegotiationCard et jauge Dynastie (Majors/3) dans CompsTab.",
