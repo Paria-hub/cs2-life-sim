@@ -1,5 +1,6 @@
 import type { LangCode } from "../../i18n";
 import { pickLang, tr } from "../../i18n/uiText";
+import { AnnualFinanceCard } from "../AnnualFinanceCard";
 import { INTERNET_TIERS, PC_SLOTS } from "../../data/extraData";
 import { clamp, formatMoney } from "../../engine/utils";
 import { computeBudgetPreview } from "../../engine/em26InsightsEngine";
@@ -140,7 +141,14 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <button
                 className="btn btn-primary btn-sm"
                 disabled={state.money < nextNet.price}
-                onClick={() => onUpdate({ ...state, money: Math.round((state.money - nextNet.price) * 100) / 100, internetTier: state.internetTier + 1 }, `🌐 Upgrade ${netLabel}`)}
+                onClick={() => onUpdate({ ...state, money: Math.round((state.money - nextNet.price) * 100) / 100, internetTier: state.internetTier + 1 }, pickLang(lang, {
+                  fr: `🌐 Connexion améliorée : ${netLabel}`,
+                  en: `🌐 Upgraded internet: ${netLabel}`,
+                  es: `🌐 Conexión mejorada: ${netLabel}`,
+                  pt: `🌐 Conexão atualizada: ${netLabel}`,
+                  ru: `🌐 Интернет улучшен: ${netLabel}`,
+                  de: `🌐 Internet verbessert: ${netLabel}`
+                }))}
               >
                 {pickLang(lang, {
                   fr: `Passer à ${netLabel} (${formatMoney(nextNet.price, lang)})`,
@@ -361,6 +369,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           })}
         </div>
       </div>
+      <AnnualFinanceCard state={state} lang={lang} notify={notify} />
     </div>
   );
 }

@@ -1,0 +1,219 @@
+import { pickLang } from "../i18n/uiText";
+import { clamp, formatMoney } from "./utils";
+import type { LangCode, PlayerState } from "../types/game";
+
+function safeNum(v: unknown, fallback = 0): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
+export interface SeasonObjectiveItem {
+  id: string;
+  label: string;
+  current: number;
+  target: number;
+  unit: string;
+  pct: number;
+  done: boolean;
+  rewardLabel: string;
+}
+
+export function computeSeasonObjectives(state: PlayerState, lang: LangCode = "fr"): SeasonObjectiveItem[] {
+  const played = Math.max(0, Math.round(safeNum(state.matchesPlayed, 0)));
+  const wins = Math.min(played, Math.max(0, Math.round(safeNum(state.wins, 0))));
+  const winrate = played > 0 ? Math.round((wins / played) * 100) : 0;
+  const elo = Math.round(safeNum(state.elo, 1000));
+  const eloTarget = elo >= 2800 ? 3200 : elo >= 2000 ? 2800 : 2000;
+  const lans = Math.max(0, Math.round(safeNum(state.lansPlayed, 0)));
+  const lanTarget = Math.max(2, Math.ceil((lans + 1) / 3) * 3);
+
+  return [
+    {
+      id: "winrate",
+      label: pickLang(lang, {
+        fr: "Winrate saison (≥ 60%)",
+        en: "Season Winrate (≥ 60%)",
+        es: "Winrate temporada (≥ 60%)",
+        pt: "Winrate temporada (≥ 60%)",
+        ru: "Винрейт сезона (≥ 60%)",
+        de: "Saison-Winrate (≥ 60%)"
+      }),
+      current: winrate,
+      target: 60,
+      unit: "%",
+      pct: clamp(Math.round((winrate / 60) * 100), 0, 100),
+      done: played >= 3 && winrate >= 60,
+      rewardLabel: "+1.5k fans"
+    },
+    {
+      id: "elo",
+      label: pickLang(lang, {
+        fr: `Palier Elo (${eloTarget})`,
+        en: `Elo Milestone (${eloTarget})`,
+        es: `Meta Elo (${eloTarget})`,
+        pt: `Meta Elo (${eloTarget})`,
+        ru: `Цель Elo (${eloTarget})`,
+        de: `Elo-Ziel (${eloTarget})`
+      }),
+      current: elo,
+      target: eloTarget,
+      unit: "",
+      pct: clamp(Math.round((elo / eloTarget) * 100), 0, 100),
+      done: elo >= eloTarget,
+      rewardLabel: "+3 Rep"
+    },
+    {
+      id: "lan",
+      label: pickLang(lang, {
+        fr: "Tournois LAN joués",
+        en: "LAN Events Played",
+        es: "Eventos LAN jugados",
+        pt: "Eventos LAN jogados",
+        ru: "Сыграно LAN-турниров",
+        de: "Gespielte LAN-Events"
+      }),
+      current: lans,
+      target: lanTarget,
+      unit: "",
+      pct: clamp(Math.round((lans / lanTarget) * 100), 0, 100),
+      done: lans >= lanTarget,
+      rewardLabel: "+2.5k fans"
+    }
+  ];
+}
+
+export interface NemesisSummary {
+  opponent: string;
+  wins: number;
+  losses: number;
+  total: number;
+  lastScore: string;
+  lastMap: string;
+  hypeBonusPct: number;
+  badge: string;
+  hint: string;
+}
+
+export function computeNemesisSummary(state: PlayerState, lang: LangCode = "fr"): NemesisSummary | null {
+  const list = Array.isArray(state.recentMatches) ? state.recentMatches : [];
+  if (list.length === 0) return null;
+
+  const map = new Map<string, { wins: number; losses: number; lastScore: string; lastMap: string }>();
+  for (const m of list) {
+    if (!m || typeof m.enemy !== "string" || !m.enemy.trim()) continue;
+    const key = m.enemy.trim();
+    const cur = map.get(key) ?? { wins: 0, losses: 0, lastScore: String(m.score ?? "—"), lastMap: String(m.map ?? "Mirage") };
+    if (m.won) cur.wins += 1;
+    else cur.losses += 1;
+    map.set(key, cur);
+  }
+  let bestName: string | null = null;
+  let best = { wins: 0, losses: 0, lastScore: "—", lastMap: "Mirage" };
+  for (const [name, data] of map.entries()) {
+    const score = data.losses * 10 + data.wins;
+    const bestScore = best.losses * 10 + best.wins;
+    if (!bestName || score > bestScore) {
+      bestName = name;
+      best = data;
+    }
+  }
+  if (!bestName) return null;
+  const total = best.wins + best.losses;
+  const hypeBonusPct = Math.min(12, 3 + best.losses * 2);
+  return {
+    opponent: bestName,
+    wins: best.wins,
+    losses: best.losses,
+    total,
+    lastScore: best.lastScore,
+    lastMap: best.lastMap,
+    hypeBonusPct,
+    badge: pickLang(lang, {
+      fr: `Nemesis : ${bestName}`,
+      en: `Nemesis: ${bestName}`,
+      es: `Némesis: ${bestName}`,
+      pt: `Nêmesis: ${bestName}`,
+      ru: `Немезис: ${bestName}`,
+      de: `Nemesis: ${bestName}`
+    }),
+    hint: pickLang(lang, {
+      fr: `H2H ${best.wins}V–${best.losses}D • Dernier : ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% hype`,
+      en: `H2H ${best.wins}W–${best.losses}L • Last: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% hype`,
+      es: `H2H ${best.wins}V–${best.losses}D • Últ.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% hype`,
+      pt: `H2H ${best.wins}V–${best.losses}D • Últ.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% hype`,
+      ru: `H2H ${best.wins}В–${best.losses}П • Посл.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% хайп`,
+      de: `H2H ${best.wins}S–${best.losses}N • Letzt.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% Hype`
+    })
+  };
+}
+
+export interface VrsHistoryPoint {
+  label: string;
+  elo: number;
+  estRank: number;
+}
+
+export function computeVrsEloSeries(state: PlayerState): VrsHistoryPoint[] {
+  const curElo = clamp(Math.round(safeNum(state.elo, 1200)), 100, 5000);
+  const recent = Array.isArray(state.recentMatches) ? state.recentMatches.slice(0, 12).reverse() : [];
+  const points: VrsHistoryPoint[] = [];
+  let running = curElo;
+
+  // Walk backwards deterministically using win/loss outcomes for realistic trajectory
+  const elos: number[] = new Array(12).fill(curElo);
+  for (let i = 11; i >= 0; i--) {
+    elos[i] = running;
+    const match = recent[i - (12 - recent.length)];
+    if (match) {
+      running = clamp(running + (match.won ? -24 : 22), 100, 5000);
+    } else {
+      const wave = ((i * 17 + Math.round(safeNum(state.month, 0) * 13)) % 31) - 14;
+      running = clamp(running - wave, 100, 5000);
+    }
+  }
+  const curMonth = Math.round(safeNum(state.month, 0));
+  for (let i = 0; i < 12; i++) {
+    const mIdx = ((curMonth - (11 - i)) % 12 + 12) % 12;
+    const elo = elos[i]!;
+    const estRank = clamp(Math.round(120 - (elo - 1200) / 18), 1, 150);
+    points.push({ label: `M${mIdx + 1}`, elo, estRank });
+  }
+  return points;
+}
+
+export interface AnnualFinanceRow {
+  id: string;
+  label: string;
+  amount: number;
+}
+
+export function computeAnnualFinanceRecap(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { rows: AnnualFinanceRow[]; totalIn: number; totalOut: number; net: number; csv: string } {
+  const salaryEst = Math.round(safeNum(state.contract?.salary, 0) * Math.max(1, safeNum(state.month, 0) + 1));
+  const totalEarned = Math.max(0, safeNum(state.totalEarned, 0));
+  const prizeEst = Math.max(0, Math.round(totalEarned - salaryEst * 0.6));
+  const sponsorsEst = Math.round(safeNum(state.activeBrandSponsors?.length ?? 0, 0) * 450 * Math.max(1, safeNum(state.month, 0) + 1));
+  const ledger = Array.isArray(state.orgLedger) ? state.orgLedger : [];
+  let travelOut = 0;
+  for (const l of ledger) {
+    if (l && safeNum(l.amount, 0) < 0) travelOut += Math.abs(safeNum(l.amount, 0));
+  }
+  const drinksOut = Math.round(safeNum(state.drinks, 0) * 4);
+  const rows: AnnualFinanceRow[] = [
+    { id: "salary", label: pickLang(lang, { fr: "Salaires (est.)", en: "Salaries (est.)", es: "Salarios (est.)", pt: "Salários (est.)", ru: "Зарплата (оцен.)", de: "Gehälter (est.)" }), amount: salaryEst },
+    { id: "prize", label: pickLang(lang, { fr: "Cashprizes & Revenus", en: "Prize Money & Earnings", es: "Premios e Ingresos", pt: "Premiações e Ganhos", ru: "Призовые и доход", de: "Preisgelder & Einnahmen" }), amount: prizeEst },
+    { id: "sponsors", label: pickLang(lang, { fr: "Sponsors", en: "Sponsors", es: "Patrocinadores", pt: "Patrocinadores", ru: "Спонсоры", de: "Sponsoren" }), amount: sponsorsEst },
+    { id: "travel", label: pickLang(lang, { fr: "Déplacements / Frais LAN", en: "Travel & LAN Fees", es: "Viajes / Tasas LAN", pt: "Viagens / Taxas LAN", ru: "Поездки / Взносы LAN", de: "Reisen / LAN-Gebühren" }), amount: -Math.round(travelOut) },
+    { id: "drinks", label: pickLang(lang, { fr: "Boissons stockées", en: "Stocked Drinks", es: "Bebidas en stock", pt: "Bebidas em stock", ru: "Напитки в запасе", de: "Drinks auf Lager" }), amount: -drinksOut }
+  ];
+  const totalIn = rows.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0);
+  const totalOut = rows.filter((r) => r.amount < 0).reduce((s, r) => s + Math.abs(r.amount), 0);
+  const net = totalIn - totalOut;
+  const csv = [
+    "Category,Amount,Formatted",
+    ...rows.map((r) => `"${r.label.replace(/"/g, '""')}",${r.amount},"${formatMoney(r.amount, lang)}"`),
+    `"NET",${net},"${formatMoney(net, lang)}"`
+  ].join("\n");
+  return { rows, totalIn, totalOut, net, csv };
+}

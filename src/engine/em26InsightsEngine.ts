@@ -266,7 +266,9 @@ export function computeVrsMomentum(state: PlayerState, lang: LangCode = "fr"): V
     ? pickLang(lang, { fr: "Série positive : momentum VRS relancé.", en: "Winning streak: VRS momentum restored.", es: "Racha positiva: impulso VRS recuperado.", pt: "Sequência positiva: embalo VRS retomado.", ru: "Серия побед: VRS-импульс восстановлен.", de: "Siegesserie: VRS-Momentum zurück." })
     : status === "active"
       ? pickLang(lang, { fr: "Activité régulière : classement VRS stable.", en: "Regular matches: VRS ranking protected.", es: "Actividad regular: ranking VRS protegido.", pt: "Atividade regular: ranking VRS protegido.", ru: "Регулярные матчи: VRS защищён.", de: "Regelmäßige Matches: VRS geschützt." })
-      : pickLang(lang, { fr: "Joue un match officiel pour éviter la baisse VRS.", en: "Play an official match to avoid VRS decay.", es: "Juega un partido oficial para evitar baja VRS.", pt: "Jogue uma partida oficial para evitar queda VRS.", ru: "Сыграй официальный матч, чтобы избежать падения VRS.", de: "Spiele ein offizielles Match gegen VRS-Verlust." });
+      : status === "cooling"
+        ? pickLang(lang, { fr: "Activité en baisse : rejoue bientôt pour garder ton rang VRS.", en: "Activity dipping: play soon to keep your VRS rank.", es: "Actividad en baja: juega pronto para mantener tu VRS.", pt: "Atividade em queda: jogue logo para manter seu VRS.", ru: "Активность падает: сыграй скоро, чтобы удержать VRS.", de: "Aktivität sinkt: spiele bald, um deinen VRS-Rang zu halten." })
+        : pickLang(lang, { fr: "Aucun match récent : lance un match officiel pour activer ton VRS.", en: "No recent matches: play an official match to activate VRS.", es: "Sin partidos recientes: juega un oficial para activar VRS.", pt: "Sem jogos recentes: jogue uma oficial para ativar o VRS.", ru: "Нет недавних матчей: сыграй официальный матч для активации VRS.", de: "Keine aktuellen Matches: spiele ein offizielles Match für VRS." });
   return { status, comeback, badge, hint };
 }
 

@@ -55,7 +55,8 @@ export function RadarChartSvg({ axes, size = 200, title }: Props) {
               return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
             }).join(" ")}
             fill="none"
-            stroke="var(--border)"
+            stroke="var(--text-secondary)"
+            strokeOpacity={r === 1 ? 0.45 : 0.25}
             strokeWidth={r === 1 ? 1.2 : 0.8}
           />
         ))}
@@ -92,7 +93,7 @@ export function RadarChartSvg({ axes, size = 200, title }: Props) {
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontSize={9}
-                fill="var(--gold)"
+                fill="var(--text)"
                 fontFamily="var(--mono)"
                 fontWeight={700}
               >

@@ -225,7 +225,35 @@ export function MatchReplay2D({ mapName, roundNumber, side, won = true, seed = "
         12
       );
     }
-  }, [sim, progress, mapName, roundNumber, lang]);
+
+    // Mini killfeed synced to timeline progress (P3)
+    const feedEvents = sim.dots
+      .filter((d) => d.diesAt <= 1.0)
+      .sort((a, b) => a.diesAt - b.diesAt)
+      .slice(0, 4);
+    let fy = 26;
+    for (let idx = 0; idx < feedEvents.length; idx++) {
+      const ev = feedEvents[idx]!;
+      if (t < ev.diesAt) continue;
+      const killerTeam = ev.team === "CT" ? "T" : "CT";
+      const isHs = (idx + roundNumber) % 2 === 0;
+      const tag = `${killerTeam} ${isHs ? "⌖HS" : "▸"} ${ev.team}`;
+      ctx.fillStyle = "rgba(15,23,42,0.72)";
+      ctx.fillRect(w - 86, fy - 7, 80, 12);
+      ctx.fillStyle = killerTeam === "CT" ? "#38bdf8" : "#fb923c";
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(tag, w - 9, fy + 2);
+      fy += 14;
+    }
+
+    // Subtle key-round flash on clutch/finish
+    if (!reducedMotion && won && t >= 0.85) {
+      ctx.strokeStyle = "rgba(250,204,21,0.75)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+    }
+  }, [sim, progress, mapName, roundNumber, lang, won, reducedMotion]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.code === "Space") {

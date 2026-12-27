@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r109";
+export const PATCH_REVISION = "2026-12-27-r110";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-28",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r109) : badge Momentum VRS dans CompsTab, parité plafonds Admin/Save et localisation 6 langues des derniers moteurs (PR, Market/Desk, Coach/Gear, Highlights MatchRoom).",
-      en: "v0.0.1+ Update (r91–r109): VRS Momentum badge in CompsTab, Admin/Save cap parity, and 6-language localization of remaining engines (PR, Market/Desk, Coach/Gear, MatchRoom highlights).",
-      es: "Actualización v0.0.1+ (r91–r109): insignia de Impulso VRS en CompsTab, paridad de límites Admin/Save y traducción a 6 idiomas de los últimos motores (PR, Market/Desk, Coach/Gear, highlights).",
-      pt: "Atualização v0.0.1+ (r91–r109): selo de Embalo VRS em CompsTab, paridade de limites Admin/Save e tradução em 6 idiomas dos últimos motores (PR, Market/Desk, Coach/Gear, highlights).",
-      ru: "Обновление v0.0.1+ (r91–r109): значок VRS-импульса в CompsTab, выравнивание лимитов Admin/Save и перевод оставшихся модулей на 6 языков (PR, Market/Desk, Coach/Gear, хайлайты).",
-      de: "Update v0.0.1+ (r91–r109): VRS-Momentum-Abzeichen in CompsTab, Admin/Save-Limitparität und 6-Sprachen-Lokalisierung der letzten Engines (PR, Market/Desk, Coach/Gear, Highlights)."
+      fr: "Mise à jour v0.0.1+ (r91–r110) : Objectifs de saison & Nemesis, Killfeed Replay 2D, courbe Elo/VRS 12 mois, Bilan financier CSV, split mercatoEngine/HltvTab, contraste clair Radar & correctifs S4.",
+      en: "v0.0.1+ Update (r91–r110): Season Goals & Nemesis card, 2D Replay killfeed & flash, 12-month Elo/VRS SVG chart, annual finance CSV recap, mercatoEngine/HltvTab split, light-theme Radar contrast & S4 fixes.",
+      es: "Actualización v0.0.1+ (r91–r110): Objetivos de temporada y Némesis, killfeed en Replay 2D, gráfico Elo/VRS 12 meses, balance financiero CSV, split mercatoEngine/HltvTab y contraste claro Radar.",
+      pt: "Atualização v0.0.1+ (r91–r110): Metas de temporada e Nêmesis, killfeed no Replay 2D, gráfico Elo/VRS 12 meses, balanço financeiro CSV, split mercatoEngine/HltvTab e contraste claro Radar.",
+      ru: "Обновление v0.0.1+ (r91–r110): Цели сезона и Немезис, киллфид в 2D-реплее, график Elo/VRS 12 мес., фин. итог CSV, сплит mercatoEngine/HltvTab и светлая тема Radar.",
+      de: "Update v0.0.1+ (r91–r110): Saisonziele & Nemesis, 2D-Replay-Killfeed, 12-Monats-Elo/VRS-Chart, Finanzbilanz CSV, mercatoEngine/HltvTab-Split & Hell-Kontrast im Radar."
     },
     items: [
+      item(
+        "new",
+        "Pack complet r110 (P1–P8) : fix S4 (hints cooling/decaying distincts, toasts Broadcast/Upgrade 6 langues, regex r108), split mercatoEconomyEngine.ts + HltvFantasyAndDeskCard + HltvArchivedBansCard, SeasonObjectivesCard (3 objectifs + Nemesis H2H), Killfeed HS + flash clutch dans MatchReplay2D, courbe SVG Elo/VRS 12 mois (HltvVrsHistoryCard), Bilan financier annuel + export CSV (AnnualFinanceCard) et contraste thème clair RadarChartSvg.",
+        "Full r110 pack (P1–P8): S4 fixes (distinct cooling/decaying hints, 6-lang Broadcast/Upgrade toasts, r108 regex), mercatoEconomyEngine.ts + HltvFantasyAndDeskCard + HltvArchivedBansCard split, SeasonObjectivesCard (3 goals + H2H Nemesis), MatchReplay2D HS killfeed & clutch flash, 12-month Elo/VRS SVG chart (HltvVrsHistoryCard), annual finance CSV recap (AnnualFinanceCard) and RadarChartSvg light-theme contrast.",
+        "Pack r110 (P1–P8): fixes S4, split mercatoEconomyEngine/HltvTab, Objetivos y Némesis, killfeed HS en Replay 2D, gráfico Elo/VRS 12m, balance financiero CSV y contraste claro Radar.",
+        "Pack r110 (P1–P8): fixes S4, split mercatoEconomyEngine/HltvTab, Metas e Nêmesis, killfeed HS no Replay 2D, gráfico Elo/VRS 12m, balanço financeiro CSV e contraste claro Radar.",
+        "Пак r110 (P1–P8): фиксы S4, сплит mercatoEconomyEngine/HltvTab, Цели и Немезис, киллфид HS в 2D-реплее, график Elo/VRS 12м, фин. итог CSV и контраст Radar.",
+        "r110-Paket (P1–P8): S4-Fixes, mercatoEconomyEngine/HltvTab-Split, Saisonziele & Nemesis, HS-Killfeed im 2D-Replay, 12M-Elo/VRS-Chart, Finanzbilanz CSV & Radar-Kontrast."
+      ),
       item(
         "new",
         "Momentum VRS, parité Admin & i18n 6 langues (r109) : ajout de computeVrsMomentum() (Actif/Refroidi/Inactif/Comeback) dans em26InsightsEngine.ts avec badge compact dans CompsTab, alignement des plafonds Admin/Save (skin.value 0.05–50 000, année 2013–2100, trophées 30/100/200), localisation 6 langues des moteurs hardcoreAndPrEngine, marketAndDeskEngine, coachLiveAndGearEngine et highlights/anti-cheat MatchRoom, plus formatMoney sur les boissons ShopTab.",

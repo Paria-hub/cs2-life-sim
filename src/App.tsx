@@ -12,6 +12,7 @@ import { TrophySprite } from "./components/TrophySprite";
 import { StartScreen } from "./components/StartScreen";
 import { RadarChartSvg } from "./components/RadarChartSvg";
 import { PreMonthChecklistCard } from "./components/PreMonthChecklistCard";
+import { SeasonObjectivesCard } from "./components/SeasonObjectivesCard";
 import { computePlayerRadarAxes } from "./engine/em26InsightsEngine";
 const MatchRoom = lazy(() => import("./components/MatchRoom").then((m) => ({ default: m.MatchRoom })));
 const FaceitTab = lazy(() => import("./components/tabs/FaceitTab").then((m) => ({ default: m.FaceitTab })));
@@ -1773,6 +1774,7 @@ export function App() {
                 onNavigate={(dest) => setTab(dest)}
               />
             </div>
+            <SeasonObjectivesCard state={state} lang={lang} />
 
             <div
               className="dash-kpi-strip"

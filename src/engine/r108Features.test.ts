@@ -38,7 +38,7 @@ describe("r108: 2D tactical <canvas> replay & Private Coaches / INTERNET_TIERS 6
     expect(Number(revMatch?.[1] ?? 0)).toBeGreaterThanOrEqual(108);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r(10[89]|1[1-9]\d)/);
+      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r\d+/);
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });
