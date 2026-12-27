@@ -76,13 +76,14 @@ export function SeasonSummaryModal({ state, lang, onClose }: Props) {
           </div>
           <div className="schedule-box" style={{ marginBottom: 0 }}>
             <div className="muted" style={{ fontSize: 10.5 }}>{pickLang(lang, { fr: "Gains", en: "Earned", es: "Ganancias", pt: "Ganhos", ru: "Доход", de: "Verdient" })}</div>
-            <strong style={{ fontFamily: "var(--mono)", fontSize: 14, color: "var(--green)" }}>{formatMoney(summary.totalEarned)}</strong>
+            <strong style={{ fontFamily: "var(--mono)", fontSize: 14, color: "var(--green)" }}>{formatMoney(summary.totalEarned, lang)}</strong>
           </div>
         </div>
 
         {(state.eloHistory ?? []).length >= 2 ? (
           <CareerChartSvg
             points={state.eloHistory ?? []}
+            lang={lang}
             label={pickLang(lang, { fr: "Évolution Elo & Rating", en: "Elo & Rating Progression", es: "Evolución Elo y Rating", pt: "Evolução Elo e Rating", ru: "Динамика Elo и Рейтинга", de: "Elo- & Rating-Verlauf" })}
           />
         ) : (

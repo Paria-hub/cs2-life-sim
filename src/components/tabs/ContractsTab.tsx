@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
 import { getIntlLocale, pickLang, tr } from "../../i18n/uiText";
-import { translateChemistryStatus } from "../../i18n/matchScenariosText";
 import { getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
 import { generateTeammates, pickRivalPro } from "../../engine/gameLogic";
@@ -21,9 +20,7 @@ import {
 } from "../../engine/utils";
 import {
   computeTeamChemistryV2,
-  performPublicRedemption,
-  runTeamCohesionAction,
-  startPreMajorBootcamp
+  performPublicRedemption
 } from "../../engine/chemistryAndAttitudeEngine";
 import {
   launchSignatureDrop,
@@ -70,6 +67,7 @@ import { ContractsBottomCards } from "./contracts/ContractsBottomCards";
 import { ContractsMercatoCard } from "./contracts/ContractsMercatoCard";
 import { ContractsNegotiationCard } from "./contracts/ContractsNegotiationCard";
 import { ContractsCaptainCard } from "./contracts/ContractsCaptainCard";
+import { ContractsChemistryCard } from "./contracts/ContractsChemistryCard";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -694,122 +692,17 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             );
           })()}
 
-          {/* LOT DC — Team Chemistry 2.0 */}
+          {/* LOT DC — Team Chemistry 2.0 (6 langues) */}
           {chemV2 && (
-            <div className="schedule-box" style={{ marginBottom: 12, borderLeft: `3px solid ${chemV2.statusColor}` }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                  <strong>🧪 Team Chemistry 2.0</strong>
-                  <span className="tag" style={{ borderColor: chemV2.statusColor, color: chemV2.statusColor }}>
-                    {translateChemistryStatus(chemV2.statusLabel, lang)}
-                  </span>
-                  {bootcampActiveThisMonth && (
-                    <span className="tag tag-ok">🏕️ Mini-Bootcamp (+{state.teamBootcampBuff?.bonusPct ?? 4}%)</span>
-                  )}
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                  <strong style={{ fontSize: 15, color: chemV2.statusColor }}>{chemV2.score}%</strong>
-                  {(chemV2.matchBonusPct !== 0 || chemV2.tiltShieldPct !== 0) && (
-                    <span className={`tag ${chemV2.matchBonusPct >= 0 ? "tag-ok" : "tag-ko"}`}>
-                      Match {chemV2.matchBonusPct >= 0 ? `+${chemV2.matchBonusPct}` : chemV2.matchBonusPct}% • Anti-Tilt {chemV2.tiltShieldPct >= 0 ? `+${chemV2.tiltShieldPct}` : chemV2.tiltShieldPct}%
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="stat-bar" style={{ marginBottom: 10 }}>
-                <div className="stat-fill" style={{ width: `${chemV2.score}%`, background: chemV2.statusColor }} />
-              </div>
-
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-                <span className="tag">Affinité base {chemV2.breakdown.baseAffinity}%</span>
-                <span className="tag tag-ok">+{chemV2.breakdown.roleSynergyBonus}% Synergie rôles</span>
-                <span className="tag tag-ok">+{chemV2.breakdown.tenureBonus}% Ancienneté</span>
-                {chemV2.breakdown.honeymoonBonus > 0 && (
-                  <span className="tag tag-gold">+{chemV2.breakdown.honeymoonBonus}% Honeymoon</span>
-                )}
-                <span className={`tag ${chemV2.breakdown.barrierPenalty < 0 ? "tag-ko" : ""}`}>
-                  {chemV2.breakdown.barrierPenalty}% Barrière langue
-                </span>
-              </div>
-
-              {chemV2.pairs.length > 0 && (
-                <div style={{ marginBottom: 10 }}>
-                  <div className="muted" style={{ fontSize: 11.5, marginBottom: 6 }}>Matrice des binômes</div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 6 }}>
-                    {chemV2.pairs.map((pair, idx) => {
-                      const statusTag =
-                        pair.status === "sync"
-                          ? { label: "Synchro", cls: "tag-ok" }
-                          : pair.status === "tension"
-                            ? { label: "Tension", cls: "tag-ko" }
-                            : { label: "Neutre", cls: "" };
-                      return (
-                        <div key={`${pair.pairLabel}-${idx}`} className="row" style={{ padding: "6px 9px" }}>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 12, fontWeight: 600, overflowWrap: "anywhere" }}>{pair.pairLabel}</div>
-                            <div className="muted" style={{ fontSize: 11 }}>{pair.linkTitle}</div>
-                          </div>
-                          <span className={`tag ${statusTag.cls}`}>{statusTag.label}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {(() => {
-                const dinnerCost = contract.tier === 1 ? 0 : 150;
-                const bootcampCost = contract.tier === 1 ? 150 : 300;
-                return (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div className="muted" style={{ fontSize: 11.5 }}>
-                      Actions cohésion (1×/mois){cohesionUsedThisMonth ? " — ✓ Effectuée ce mois" : ""}
-                    </div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
-                        disabled={cohesionUsedThisMonth || state.ap < 1}
-                        onClick={() => applyEngineAction(runTeamCohesionAction(state, "dinner"))}
-                      >
-                        🍽️ Dîner Équipe (-1 AP{dinnerCost > 0 ? ` • ${dinnerCost}$` : ""})
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
-                        disabled={cohesionUsedThisMonth || state.ap < 1}
-                        onClick={() => applyEngineAction(runTeamCohesionAction(state, "vod_5stack"))}
-                      >
-                        🎥 VOD Review 5-Stack (-1 AP)
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
-                        disabled={cohesionUsedThisMonth || state.ap < 1}
-                        onClick={() => applyEngineAction(runTeamCohesionAction(state, "ego_mediation"))}
-                      >
-                        ⚖️ Médiation d&apos;Ego (-1 AP)
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
-                        disabled={bootcampActiveThisMonth || state.ap < 2}
-                        onClick={() => applyEngineAction(startPreMajorBootcamp(state))}
-                      >
-                        {bootcampActiveThisMonth
-                          ? "✓ Mini-Bootcamp Actif"
-                          : `🏕️ Mini-Bootcamp 3 Jours (-2 AP • ${bootcampCost}$)`}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
+            <ContractsChemistryCard
+              state={state}
+              contract={contract}
+              chemV2={chemV2}
+              lang={lang}
+              bootcampActiveThisMonth={bootcampActiveThisMonth}
+              cohesionUsedThisMonth={cohesionUsedThisMonth}
+              applyEngineAction={applyEngineAction}
+            />
           )}
 
           {/* Actions Contrat */}

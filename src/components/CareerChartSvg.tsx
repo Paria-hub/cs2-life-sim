@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import { pickLang } from "../i18n/uiText";
+import type { LangCode } from "../types/game";
 
 interface Point {
   year: number;
@@ -7,15 +9,19 @@ interface Point {
   rating: number;
 }
 
-export function CareerChartSvg({ points, label }: { points: Point[]; label: string }) {
+export function CareerChartSvg({ points, label, lang = "fr" }: { points: Point[]; label: string; lang?: LangCode }) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [range, setRange] = useState<"12m" | "all">("all");
   const rawId = useId();
   const gradId = `cs2EloFill_${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
-  const cleanPoints = points.filter(
+  const allClean = points.filter(
     (p) => Number.isFinite(p.elo) && Number.isFinite(p.rating) && Number.isFinite(p.year) && Number.isFinite(p.month)
   );
-  if (cleanPoints.length < 2) return null;
+  if (allClean.length < 2) return null;
+
+  const canFilter = allClean.length > 12;
+  const cleanPoints = canFilter && range === "12m" ? allClean.slice(-12) : allClean;
 
   const w = 520;
   const h = 148;
@@ -26,9 +32,12 @@ export function CareerChartSvg({ points, label }: { points: Point[]; label: stri
   const plotH = h - padTop - padBot;
 
   const elos = cleanPoints.map((p) => p.elo);
-  const minElo = Math.min(...elos) - 50;
-  const maxElo = Math.max(...elos) + 50;
+  const minRaw = Math.min(...elos);
+  const peakVal = Math.max(...elos);
+  const minElo = minRaw - 50;
+  const maxElo = peakVal + 50;
   const eloSpan = Math.max(100, maxElo - minElo);
+  const netDelta = Math.round(cleanPoints[cleanPoints.length - 1]!.elo - cleanPoints[0]!.elo);
 
   const ratings = cleanPoints.map((p) => p.rating);
   const minR = Math.min(...ratings) - 0.12;
@@ -47,7 +56,6 @@ export function CareerChartSvg({ points, label }: { points: Point[]; label: stri
     `${xAt(cleanPoints.length - 1).toFixed(1)},${(padTop + plotH).toFixed(1)}`
   ].join(" ");
 
-  const peakVal = Math.max(...elos);
   const peakIdx = elos.indexOf(peakVal);
   const activeIdx = selectedIdx !== null && selectedIdx < cleanPoints.length ? selectedIdx : cleanPoints.length - 1;
   const active = cleanPoints[activeIdx]!;
@@ -56,7 +64,30 @@ export function CareerChartSvg({ points, label }: { points: Point[]; label: stri
     <div className="schedule-box" style={{ marginBottom: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12, marginBottom: 6 }}>
         <strong>📈 {label}</strong>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center" }}>
+          {canFilter && (
+            <div style={{ display: "inline-flex", gap: 3 }} role="group" aria-label={pickLang(lang, { fr: "Période du graphique", en: "Chart range", es: "Rango del gráfico", pt: "Período do gráfico", ru: "Период графика", de: "Diagramm-Zeitraum" })}>
+              <button
+                type="button"
+                className={`btn btn-sm ${range === "12m" ? "btn-primary" : ""}`}
+                style={{ padding: "2px 6px", fontSize: 10 }}
+                onClick={() => { setRange("12m"); setSelectedIdx(null); }}
+              >
+                {pickLang(lang, { fr: "12m", en: "12m", es: "12m", pt: "12m", ru: "12м", de: "12M" })}
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${range === "all" ? "btn-primary" : ""}`}
+                style={{ padding: "2px 6px", fontSize: 10 }}
+                onClick={() => { setRange("all"); setSelectedIdx(null); }}
+              >
+                {pickLang(lang, { fr: "Tout", en: "All", es: "Todo", pt: "Tudo", ru: "Все", de: "Alle" })}
+              </button>
+            </div>
+          )}
+          <span className={`tag ${netDelta > 0 ? "tag-ok" : netDelta < 0 ? "tag-ko" : ""}`} style={{ fontSize: 10, fontFamily: "var(--mono)" }}>
+            {netDelta > 0 ? `+${netDelta}` : `${netDelta}`} Elo
+          </span>
           <span className="tag" style={{ fontSize: 10, fontFamily: "var(--mono)" }}>
             {String(active.month + 1).padStart(2, "0")}/{active.year}
           </span>
@@ -68,7 +99,8 @@ export function CareerChartSvg({ points, label }: { points: Point[]; label: stri
           </span>
         </div>
       </div>
-      <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: 132, display: "block" }}>
+      <svg viewBox={`0 0 ${w} ${h}`} role="group" aria-label={label} style={{ width: "100%", height: 132, display: "block" }}>
+        <title>{label}</title>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--accent, #f59e0b)" stopOpacity="0.28" />
@@ -126,7 +158,7 @@ export function CareerChartSvg({ points, label }: { points: Point[]; label: stri
       <div className="muted" style={{ display: "flex", gap: 12, fontSize: 10.5, marginTop: 4 }}>
         <span style={{ color: "var(--accent, #f59e0b)" }}>● Elo</span>
         <span style={{ color: "#38bdf8" }}>┄ Rating</span>
-        <span>↓ {Math.min(...elos)} • ↑ {peakVal}</span>
+        <span>↓ {minRaw} • ↑ {peakVal}</span>
       </div>
     </div>
   );

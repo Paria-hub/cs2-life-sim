@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r98";
+export const PATCH_REVISION = "2026-12-27-r99";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r98) : Bureau du Capitaine 6 langues, Derby/Rivalité & Breakdown post-match CSS, Sponsors Marques négociables (1×/mois), extraction mercatoLoansEngine (629 l.), Briefing & Négociation contrat, HLTV Top 20, Utility Kit & CI Node 24.",
-      en: "v0.0.1+ Update (r91–r98): 6-language Captain's Desk, Derby/Rivalry & CSS Post-Match Breakdown, negotiable Brand Sponsors (1×/mo), mercatoLoansEngine split (629 lines), Briefing & Contract Negotiation, HLTV Top 20, Utility Kit & Node 24 CI.",
-      es: "Actualización v0.0.1+ (r91–r98): Oficina del Capitán en 6 idiomas, Derbi/Rivalidad y Breakdown CSS postpartido, Patrocinadores negociables (1×/mes), división mercatoLoansEngine (629 l.), Informe previo y Contrato, HLTV Top 20, Kit de Utilidad y CI Node 24.",
-      pt: "Atualização v0.0.1+ (r91–r98): Escritório do Capitão em 6 idiomas, Dérbi/Rivalidade e Breakdown CSS pós-jogo, Patrocinadores negociáveis (1×/mês), divisão mercatoLoansEngine (629 l.), Briefing e Contrato, HLTV Top 20, Utilitários e CI Node 24.",
-      ru: "Обновление v0.0.1+ (r91–r98): Кабинет капитана на 6 языках, Дерби/Соперничество и CSS-разбор после матча, переговоры со спонсорами (1×/мес), вынос mercatoLoansEngine (629 стр.), Брифинг и Контракт, HLTV Top 20, Гранаты и CI Node 24.",
-      de: "Update v0.0.1+ (r91–r98): Kapitäns-Büro in 6 Sprachen, Derby/Rivalität & CSS-Post-Match-Analyse, verhandelbare Marken-Sponsoren (1×/Mon.), mercatoLoansEngine ausgelagert (629 Z.), Briefing & Vertrag, HLTV Top 20, Utility-Kit & Node-24-CI."
+      fr: "Mise à jour v0.0.1+ (r91–r99) : Chimie 2.0, Awards Gala & narratif Capitaine 6 langues, StructureTab Intl, CareerChartSvg (12m/Tout + Δ Elo), extraction mercatoAiEngine (262 l.), Sponsors, Derby/Breakdown & CI Node 24.",
+      en: "v0.0.1+ Update (r91–r99): 6-language Chemistry 2.0, Awards Gala & Captain narratives, StructureTab Intl, CareerChartSvg (12m/All + Δ Elo), mercatoAiEngine split (262 lines), Sponsors, Derby/Breakdown & Node 24 CI.",
+      es: "Actualización v0.0.1+ (r91–r99): Química 2.0, Gala Awards y narrativa Capitán en 6 idiomas, StructureTab Intl, CareerChartSvg (12m/Todo + Δ Elo), división mercatoAiEngine (262 l.), Patrocinadores, Derbi/Breakdown y CI Node 24.",
+      pt: "Atualização v0.0.1+ (r91–r99): Química 2.0, Gala Awards e narrativa Capitão em 6 idiomas, StructureTab Intl, CareerChartSvg (12m/Tudo + Δ Elo), divisão mercatoAiEngine (262 l.), Patrocinadores, Dérbi/Breakdown e CI Node 24.",
+      ru: "Обновление v0.0.1+ (r91–r99): Химия 2.0, Гала Awards и тексты капитана на 6 языках, StructureTab Intl, CareerChartSvg (12м/Все + Δ Elo), вынос mercatoAiEngine (262 стр.), Спонсоры, Дерби/Разбор и CI Node 24.",
+      de: "Update v0.0.1+ (r91–r99): Teamchemie 2.0, Awards-Gala & Kapitäns-Dialoge in 6 Sprachen, StructureTab Intl, CareerChartSvg (12M/Alle + Δ Elo), mercatoAiEngine ausgelagert (262 Z.), Sponsoren, Derby/Analyse & Node-24-CI."
     },
     items: [
+      item(
+        "new",
+        "Chimie d'équipe 2.0, Gala HLTV Awards, narratif Capitaine 6 langues, filtre 12m/Tout du graphique Elo & split mercatoAiEngine : extraction de ContractsChemistryCard (FR/EN/ES/PT/RU/DE + progressbar), traduction complète des 4 scènes d'AwardsModal, des posts/DM/dialogues de crise de captainAndTryoutEngine et de tous les formatMoney de StructureTab, pluriel ES/PT dans SponsorNegotiationCard, filtre 12m/Tout + badge Δ Elo dans CareerChartSvg (role=group + title), et extraction de mercatoAiEngine.ts (262 l. extraites de mercatoEngine.ts).",
+        "6-language Team Chemistry 2.0, HLTV Awards Gala, Captain narratives, Elo chart 12m/All filter & mercatoAiEngine split: extracted ContractsChemistryCard (FR/EN/ES/PT/RU/DE + progressbar), localized all 4 AwardsModal gala scenes, captainAndTryoutEngine crisis dialogues/posts/DMs, and all StructureTab formatMoney calls, fixed ES/PT plurals in SponsorNegotiationCard, added 12m/All range filter + Δ Elo badge to CareerChartSvg (role=group + title), and split out mercatoAiEngine.ts (262 lines).",
+        "Química 2.0, Gala HLTV Awards, narrativa Capitán en 6 idiomas, filtro 12m/Todo en gráfico Elo y división mercatoAiEngine: extraído ContractsChemistryCard (FR/EN/ES/PT/RU/DE + progressbar), traducidas las 4 escenas de AwardsModal, los posts/DM/diálogos de captainAndTryoutEngine y formatMoney en StructureTab, plural ES/PT en SponsorNegotiationCard, filtro 12m/Todo + Δ Elo en CareerChartSvg y extraído mercatoAiEngine.ts (262 l.).",
+        "Química 2.0, Gala HLTV Awards, narrativa Capitão em 6 idiomas, filtro 12m/Tudo no gráfico Elo e divisão mercatoAiEngine: extraído ContractsChemistryCard (FR/EN/ES/PT/RU/DE + progressbar), traduzidas as 4 cenas de AwardsModal, posts/DM/diálogos de captainAndTryoutEngine e formatMoney em StructureTab, plural ES/PT em SponsorNegotiationCard, filtro 12m/Tudo + Δ Elo em CareerChartSvg e extraído mercatoAiEngine.ts (262 l.).",
+        "Химия команды 2.0, Гала HLTV Awards, тексты капитана на 6 языках, фильтр 12м/Все на графике Elo и вынос mercatoAiEngine: вынесен ContractsChemistryCard (FR/EN/ES/PT/RU/DE + progressbar), переведены 4 сцены AwardsModal, диалоги/посты/DM в captainAndTryoutEngine и все formatMoney в StructureTab, исправлено мн. число ES/PT в SponsorNegotiationCard, добавлены 12м/Все и Δ Elo в CareerChartSvg и вынесен mercatoAiEngine.ts (262 стр.).",
+        "Teamchemie 2.0, HLTV-Awards-Gala, Kapitäns-Story in 6 Sprachen, Elo-Diagramm 12M/Alle & mercatoAiEngine-Auslagerung: ContractsChemistryCard ausgelagert (FR/EN/ES/PT/RU/DE + progressbar), alle 4 AwardsModal-Szenen, captainAndTryoutEngine-Dialoge/Posts/DMs sowie alle StructureTab-formatMoney-Aufrufe übersetzt, ES/PT-Plural in SponsorNegotiationCard korrigiert, 12M/Alle + Δ Elo in CareerChartSvg ergänzt und mercatoAiEngine.ts (262 Z.) ausgelagert."
+      ),
       item(
         "new",
         "Bureau du Capitaine 6 langues, Derby/Rivalité & Breakdown post-match, Sponsors Marques négociables & split mercatoLoansEngine : extraction de ContractsCaptainCard (FR/EN/ES/PT/RU/DE), bannière Derby/Rivalité dans MatchRoomBriefingCard (+ H2H masqué en FACEIT-Mix), MatchRoomBreakdownCard en barres CSS (Rating CT/T, duels d'ouverture, calls tactiques), signature + négociation 3 leviers des Brand Sponsors (1×/mois, plafonnée par ère et persistée), extraction de mercatoLoansEngine.ts (629 l. extraites de mercatoEngine.ts), et correctifs S4 r97 (TOI dans AwardsModal/EseaTab, handleDeleteSlot 6 langues, formatMoney(lang) dans ShopTab/StartScreen/ContractsTab, garde-fous NaN sur accept/counter).",

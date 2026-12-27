@@ -63,34 +63,70 @@ function buildReplacementCandidate(
 function buildBoardCrisisDialogue(
   state: PlayerState,
   actionDesc: string,
-  reason: string
+  reason: string,
+  lang: LangCode = "fr"
 ): NonNullable<PlayerState["pendingCriticalDialogue"]> {
   return {
     id: `cap_crisis_${state.year}_${state.month}_${state.captainMovesCount ?? 0}`,
-    speaker: "Direction & GM",
-    title: "⚠️ Crise du Brassard de Capitaine",
-    prompt: `Ton move (${actionDesc}) est très critiqué : ${reason}. Le board menace de te retirer le capitanat — comment réagis-tu ?`,
+    speaker: pickLang(lang, { fr: "Direction & GM", en: "Board & GM", es: "Directiva y GM", pt: "Diretoria e GM", ru: "Руководство и GM", de: "Vorstand & GM" }),
+    title: pickLang(lang, { fr: "⚠️ Crise du Brassard de Capitaine", en: "⚠️ Captaincy Crisis", es: "⚠️ Crisis de la Capitanía", pt: "⚠️ Crise da Capitania", ru: "⚠️ Кризис капитанства", de: "⚠️ Kapitäns-Krise" }),
+    prompt: pickLang(lang, {
+      fr: `Ton move (${actionDesc}) est très critiqué : ${reason}. Le board menace de te retirer le capitanat — comment réagis-tu ?`,
+      en: `Your move (${actionDesc}) drew heavy backlash: ${reason}. The board may strip your captaincy — how do you respond?`,
+      es: `Tu move (${actionDesc}) recibe duras críticas: ${reason}. La directiva amenaza con quitarte la capitanía — ¿cómo reaccionas?`,
+      pt: `Sua decisão (${actionDesc}) gerou críticas: ${reason}. A diretoria pode tirar sua capitania — como você reage?`,
+      ru: `Твоё решение (${actionDesc}) критикуют: ${reason}. Клуб грозит снять капитанство — твой ответ?`,
+      de: `Dein Move (${actionDesc}) sorgt für Kritik: ${reason}. Der Vorstand droht mit dem Entzug der Binde — wie reagierst du?`
+    }),
     kind: "ultimatum",
     choices: [
       {
         id: "own_mistake",
-        label: "Assumer mon erreur et m'excuser devant le 5",
+        label: pickLang(lang, {
+          fr: "Assumer mon erreur et m'excuser devant le 5",
+          en: "Own my mistake and apologize to the roster",
+          es: "Asumir mi error y disculparme con el equipo",
+          pt: "Assumir o erro e pedir desculpas ao elenco",
+          ru: "Признать ошибку и извиниться перед командой",
+          de: "Fehler eingestehen und beim Team entschuldigen"
+        }),
         tone: "leader",
         attitudeDelta: 8,
         chemDelta: 5,
         trustDelta: 4,
         repDelta: 0,
-        summary: "Le brassard passe en sursis, mais ta place dans l'équipe est sauvée."
+        summary: pickLang(lang, {
+          fr: "Le brassard passe en sursis, mais ta place dans l'équipe est sauvée.",
+          en: "Your captaincy is on probation, but your roster spot is safe.",
+          es: "Tu capitanía queda en duda, pero conservas tu puesto.",
+          pt: "A capitania fica sob avaliação, mas sua vaga está salva.",
+          ru: "Капитанство под вопросом, но место в составе сохранено.",
+          de: "Das Amt steht auf Bewährung, aber dein Platz ist sicher."
+        })
       },
       {
         id: "blame_others",
-        label: "« Ils n'avaient qu'à suivre mes calls »",
+        label: pickLang(lang, {
+          fr: "« Ils n'avaient qu'à suivre mes calls »",
+          en: "\"They just needed to follow my calls\"",
+          es: "«Solo tenían que seguir mis calls»",
+          pt: "«Eles só tinham que seguir minhas calls»",
+          ru: "«Им нужно было просто слушать мои коллы»",
+          de: "„Sie hätten nur meinen Calls folgen müssen“"
+        }),
         tone: "toxic",
         attitudeDelta: -20,
         chemDelta: -12,
         trustDelta: -22,
         repDelta: -6,
-        summary: "La direction explose : risque immédiat de Bench ou Kick (Mutiny) !"
+        summary: pickLang(lang, {
+          fr: "La direction explose : risque immédiat de Bench ou Kick (Mutiny) !",
+          en: "The board erupts: immediate risk of benching or kick (mutiny)!",
+          es: "¡La directiva estalla: riesgo inmediato de banquillo o expulsión!",
+          pt: "A diretoria explode: risco imediato de banco ou demissão!",
+          ru: "Руководство в ярости: риск немедленного кика или запаса!",
+          de: "Der Vorstand explodiert: akute Bank-/Kick-Gefahr!"
+        })
       }
     ]
   };
@@ -179,8 +215,22 @@ export function executeCaptainRosterMove(
     verified: true,
     category: isBadMove ? "drama" : "mercato",
     text: isBadMove
-      ? `🔥 DRAMA : Le capitaine ${state.name} force le ${moveLabel} malgré ${target.rating.toFixed(2)} R — le vestiaire de ${contract.teamName} est choqué !`
-      : `🔄 ROSTER : ${state.name} valide le ${moveLabel} chez ${contract.teamName} pour relancer la synergie du 5.`,
+      ? pickLang(lang, {
+          fr: `🔥 DRAMA : Le capitaine ${state.name} force le ${moveLabel} malgré ${target.rating.toFixed(2)} R — le vestiaire de ${contract.teamName} est choqué !`,
+          en: `🔥 DRAMA: Captain ${state.name} forces ${moveLabel} despite ${target.rating.toFixed(2)} R — ${contract.teamName} locker room shocked!`,
+          es: `🔥 DRAMA: El capitán ${state.name} fuerza ${moveLabel} pese a ${target.rating.toFixed(2)} R — ¡el vestuario de ${contract.teamName} en shock!`,
+          pt: `🔥 DRAMA: Capitão ${state.name} força ${moveLabel} apesar de ${target.rating.toFixed(2)} R — elenco de ${contract.teamName} em choque!`,
+          ru: `🔥 ДРАМА: Капитан ${state.name} форсит ${moveLabel} при ${target.rating.toFixed(2)} R — раздевалка ${contract.teamName} в шоке!`,
+          de: `🔥 DRAMA: Kapitän ${state.name} erzwingt ${moveLabel} trotz ${target.rating.toFixed(2)} R — Kabine von ${contract.teamName} geschockt!`
+        })
+      : pickLang(lang, {
+          fr: `🔄 ROSTER : ${state.name} valide le ${moveLabel} chez ${contract.teamName} pour relancer la synergie du 5.`,
+          en: `🔄 ROSTER: ${state.name} greenlights ${moveLabel} at ${contract.teamName} to spark fresh synergy.`,
+          es: `🔄 ROSTER: ${state.name} aprueba ${moveLabel} en ${contract.teamName} para renovar la sinergia.`,
+          pt: `🔄 ELENCO: ${state.name} aprova ${moveLabel} na ${contract.teamName} para renovar a sinergia.`,
+          ru: `🔄 СОСТАВ: ${state.name} одобряет ${moveLabel} в ${contract.teamName} ради новой синергии.`,
+          de: `🔄 KADER: ${state.name} gibt ${moveLabel} bei ${contract.teamName} für neue Synergie frei.`
+        }),
     likes: isBadMove ? 2450 : 980,
     retweets: isBadMove ? 610 : 190,
     date: dateStr
@@ -189,11 +239,25 @@ export function executeCaptainRosterMove(
   const dm = {
     id: `nem_${target.name}_${state.year}_${state.month}`,
     name: target.name,
-    teamName: "Agent Libre",
+    teamName: pickLang(lang, { fr: "Agent Libre", en: "Free Agent", es: "Agente Libre", pt: "Agente Livre", ru: "Свободный агент", de: "Free Agent" }),
     stars: Math.min(5, Math.max(2, Math.round(target.rating * 3.5))),
     text: isBadMove
-      ? `Tu m'as trahi malgré mes ${target.rating.toFixed(2)} R. On se recroisera sur le serveur.`
-      : `Ok, bon vent avec ${replacement.mate.name}. Je retiens le move.`,
+      ? pickLang(lang, {
+          fr: `Tu m'as trahi malgré mes ${target.rating.toFixed(2)} R. On se recroisera sur le serveur.`,
+          en: `You betrayed me despite my ${target.rating.toFixed(2)} R. See you on the server.`,
+          es: `Me traicionaste pese a mi ${target.rating.toFixed(2)} R. Nos vemos en el servidor.`,
+          pt: `Você me traiu apesar do meu ${target.rating.toFixed(2)} R. A gente se vê no servidor.`,
+          ru: `Ты предал меня несмотря на ${target.rating.toFixed(2)} R. Увидимся на сервере.`,
+          de: `Du hast mich trotz ${target.rating.toFixed(2)} R verraten. Wir sehen uns auf dem Server.`
+        })
+      : pickLang(lang, {
+          fr: `Ok, bon vent avec ${replacement.mate.name}. Je retiens le move.`,
+          en: `Alright, good luck with ${replacement.mate.name}. I won't forget this move.`,
+          es: `Vale, suerte con ${replacement.mate.name}. Me quedo con este move.`,
+          pt: `Beleza, boa sorte com ${replacement.mate.name}. Vou lembrar disso.`,
+          ru: `Окей, удачи с ${replacement.mate.name}. Я запомню этот шаг.`,
+          de: `Okay, viel Glück mit ${replacement.mate.name}. Ich merke mir diesen Move.`
+        }),
     resolved: false
   };
 
@@ -228,7 +292,19 @@ export function executeCaptainRosterMove(
     attitudeScore: clamp((state.attitudeScore ?? 78) + attDelta, 0, 100),
     captainRank: stripCaptain ? false : state.captainRank,
     pendingCriticalDialogue: isBadMove
-      ? buildBoardCrisisDialogue(state, moveLabel, `${target.name} avait ${target.rating.toFixed(2)} R et une forte entente avec le 5`)
+      ? buildBoardCrisisDialogue(
+          state,
+          moveLabel,
+          pickLang(lang, {
+            fr: `${target.name} avait ${target.rating.toFixed(2)} R et une forte entente avec le 5`,
+            en: `${target.name} posted ${target.rating.toFixed(2)} R with strong team synergy`,
+            es: `${target.name} tenía ${target.rating.toFixed(2)} R y gran química con el 5`,
+            pt: `${target.name} tinha ${target.rating.toFixed(2)} R e ótima química com o time`,
+            ru: `${target.name} показывал ${target.rating.toFixed(2)} R и отличную химию`,
+            de: `${target.name} hatte ${target.rating.toFixed(2)} R und starke Team-Synergie`
+          }),
+          lang
+        )
       : state.pendingCriticalDialogue,
     stats: { ...state.stats, rep: clamp(state.stats.rep + repDelta, 0, 100) },
     contract: {
@@ -323,8 +399,22 @@ export function requestCaptainCoachChange(state: PlayerState, lang: LangCode = "
     verified: true,
     category: isBadMove ? "drama" : "mercato",
     text: isBadMove
-      ? `🚨 SHOCK : ${state.name} réclame le départ du Coach de ${contract.teamName} malgré des résultats solides !`
-      : `🧠 STAFF : ${contract.teamName} écoute son capitaine ${state.name} et recrute ${newCoach}.`,
+      ? pickLang(lang, {
+          fr: `🚨 SHOCK : ${state.name} réclame le départ du Coach de ${contract.teamName} malgré des résultats solides !`,
+          en: `🚨 SHOCK: ${state.name} demands a coach change at ${contract.teamName} despite solid results!`,
+          es: `🚨 SHOCK: ¡${state.name} pide cambiar al Coach de ${contract.teamName} pese a buenos resultados!`,
+          pt: `🚨 SHOCK: ${state.name} pede a saída do Coach da ${contract.teamName} apesar dos bons resultados!`,
+          ru: `🚨 ШОК: ${state.name} требует сменить тренера ${contract.teamName} при хороших результатах!`,
+          de: `🚨 SCHOCK: ${state.name} fordert trotz starker Ergebnisse den Rauswurf des Coaches von ${contract.teamName}!`
+        })
+      : pickLang(lang, {
+          fr: `🧠 STAFF : ${contract.teamName} écoute son capitaine ${state.name} et recrute ${newCoach}.`,
+          en: `🧠 STAFF: ${contract.teamName} backs captain ${state.name} and signs ${newCoach}.`,
+          es: `🧠 STAFF: ${contract.teamName} apoya a su capitán ${state.name} y ficha a ${newCoach}.`,
+          pt: `🧠 STAFF: ${contract.teamName} apoia o capitão ${state.name} e contrata ${newCoach}.`,
+          ru: `🧠 ШТАБ: ${contract.teamName} поддерживает капитана ${state.name} и подписывает ${newCoach}.`,
+          de: `🧠 STAFF: ${contract.teamName} folgt Kapitän ${state.name} und holt ${newCoach}.`
+        }),
     likes: isBadMove ? 1850 : 790,
     retweets: isBadMove ? 410 : 120,
     date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
@@ -343,7 +433,19 @@ export function requestCaptainCoachChange(state: PlayerState, lang: LangCode = "
       attitudeScore: clamp((state.attitudeScore ?? 78) + (isBadMove ? -12 : 4), 0, 100),
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
       pendingCriticalDialogue: isBadMove
-        ? buildBoardCrisisDialogue(state, `Kick Coach → ${newCoach}`, "le Coach affichait de bons résultats avec le groupe")
+        ? buildBoardCrisisDialogue(
+            state,
+            `Kick Coach → ${newCoach}`,
+            pickLang(lang, {
+              fr: "le Coach affichait de bons résultats avec le groupe",
+              en: "the coach delivered solid results with the roster",
+              es: "el Coach tenía buenos resultados con el grupo",
+              pt: "o Coach tinha bons resultados com o elenco",
+              ru: "тренер показывал хорошие результаты с командой",
+              de: "der Coach lieferte starke Ergebnisse mit dem Team"
+            }),
+            lang
+          )
         : state.pendingCriticalDialogue,
       contract: {
         ...contract,

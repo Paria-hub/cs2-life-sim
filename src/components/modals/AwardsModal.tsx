@@ -104,10 +104,44 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
 
     const bestTeam =
       state.majorsWon >= 2 && state.contract?.tier === 1
-        ? { name: state.contract.teamName, country: state.contract.country, note: "Domination Major & régularité Tier 1" }
+        ? {
+            name: state.contract.teamName,
+            country: state.contract.country,
+            note: pickLang(lang, {
+              fr: "Domination Major & régularité Tier 1",
+              en: "Major dominance & Tier 1 consistency",
+              es: "Dominio en Majors y regularidad Tier 1",
+              pt: "Domínio em Majors e consistência Tier 1",
+              ru: "Доминация на Мейджорах и стабильность в Tier 1",
+              de: "Major-Dominanz & Tier-1-Konstanz"
+            })
+          }
         : canonical
-          ? canonical.teamOfTheYear
-          : { name: eraTeams[0]?.name ?? "Team Vitality", country: eraTeams[0]?.country ?? "🇫🇷", note: "N°1 mondial HLTV sur la saison" };
+          ? {
+              ...canonical.teamOfTheYear,
+              note: lang === "fr"
+                ? canonical.teamOfTheYear.note
+                : pickLang(lang, {
+                    fr: canonical.teamOfTheYear.note,
+                    en: `HLTV #1 Team of the Year (${state.year})`,
+                    es: `Equipo #1 HLTV del año (${state.year})`,
+                    pt: `Time #1 HLTV do ano (${state.year})`,
+                    ru: `Команда года #1 HLTV (${state.year})`,
+                    de: `HLTV-Team des Jahres #1 (${state.year})`
+                  })
+            }
+          : {
+              name: eraTeams[0]?.name ?? "Team Vitality",
+              country: eraTeams[0]?.country ?? "🇫🇷",
+              note: pickLang(lang, {
+                fr: "N°1 mondial HLTV sur la saison",
+                en: "HLTV World #1 over the season",
+                es: "N.º 1 mundial HLTV en la temporada",
+                pt: "N.º 1 mundial HLTV na temporada",
+                ru: "Топ-1 мира HLTV по итогам сезона",
+                de: "HLTV-Weltrangliste #1 der Saison"
+              })
+            };
 
     const pickByRole = (role: string) => rosterPool.find((p) => p.role === role) ?? rosterPool[0]!;
     const backboneLabel = getHltvBackboneAwardTitle(state.year);
@@ -170,7 +204,7 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
       playerWinsIgl,
       playerWinsRookie
     };
-  }, [state]);
+  }, [state, lang]);
 
   const finishGala = () => {
     onRecord?.({
@@ -198,11 +232,37 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 14 }}>
           <div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.14em", color: "var(--gold)", fontWeight: 700 }}>
-              {state.year >= 2025 ? "BELGRADE • CÉRÉMONIE ANNUELLE" : "HLTV.ORG • BILAN ANNUEL"} • SCÈNE {scene}/4
+              {state.year >= 2025
+                ? pickLang(lang, {
+                    fr: "BELGRADE • CÉRÉMONIE ANNUELLE",
+                    en: "BELGRADE • ANNUAL CEREMONY",
+                    es: "BELGRADO • CEREMONIA ANUAL",
+                    pt: "BELGRADO • CERIMÔNIA ANUAL",
+                    ru: "БЕЛГРАД • ЕЖЕГОДНАЯ ЦЕРЕМОНИЯ",
+                    de: "BELGRAD • JAHRESGALA"
+                  })
+                : pickLang(lang, {
+                    fr: "HLTV.ORG • BILAN ANNUEL",
+                    en: "HLTV.ORG • YEAR-IN-REVIEW",
+                    es: "HLTV.ORG • RESUMEN ANUAL",
+                    pt: "HLTV.ORG • RESUMO ANUAL",
+                    ru: "HLTV.ORG • ИТОГИ ГОДА",
+                    de: "HLTV.ORG • JAHRESRÜCKBLICK"
+                  })}{" "}
+              • {pickLang(lang, { fr: "SCÈNE", en: "SCENE", es: "ESCENA", pt: "CENA", ru: "СЦЕНА", de: "SZENE" })} {scene}/4
             </div>
             <h2 style={{ margin: "2px 0 0" }}>HLTV Awards {state.year}</h2>
           </div>
-          <span className="tag tag-gold">En direct (non skippable)</span>
+          <span className="tag tag-gold">
+            {pickLang(lang, {
+              fr: "En direct (non skippable)",
+              en: "Live (unskippable)",
+              es: "En directo (obligatorio)",
+              pt: "Ao vivo (obrigatório)",
+              ru: "Прямой эфир",
+              de: "Live (nicht überspringbar)"
+            })}
+          </span>
         </div>
 
         {/* Scene progress bar */}
@@ -215,7 +275,16 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
         {/* SCENE 1: Opening & Team of the Year + Season Recap */}
         {scene === 1 && (
           <div key="gala-1" className="gala-scene">
-            <div className="dash-label">Ouverture du Gala &amp; Bilan de saison</div>
+            <div className="dash-label">
+              {pickLang(lang, {
+                fr: "Ouverture du Gala & Bilan de saison",
+                en: "Gala Opening & Season Recap",
+                es: "Apertura de la Gala y Resumen",
+                pt: "Abertura da Gala e Resumo",
+                ru: "Открытие гала и итоги сезона",
+                de: "Gala-Eröffnung & Saisonbilanz"
+              })}
+            </div>
             <div className="dash-kpi-strip" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", marginTop: 0 }}>
               <div className="dash-kpi-item">
                 <span>Winrate</span>
@@ -226,7 +295,7 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
                 <strong>{state.elo}</strong>
               </div>
               <div className="dash-kpi-item">
-                <span>Gains</span>
+                <span>{pickLang(lang, { fr: "Gains", en: "Earnings", es: "Ganancias", pt: "Ganhos", ru: "Призовые", de: "Einnahmen" })}</span>
                 <strong>{formatMoney(state.totalEarned, lang)}</strong>
               </div>
               <div className="dash-kpi-item">
@@ -252,7 +321,16 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
         {/* SCENE 2: Official HLTV Panel Awards */}
         {scene === 2 && (
           <div key="gala-2" className="gala-scene">
-            <div className="dash-label">Panel Awards officiels HLTV ({state.year})</div>
+            <div className="dash-label">
+              {pickLang(lang, {
+                fr: `Panel Awards officiels HLTV (${state.year})`,
+                en: `Official HLTV Panel Awards (${state.year})`,
+                es: `Panel Awards oficiales HLTV (${state.year})`,
+                pt: `Panel Awards oficiais HLTV (${state.year})`,
+                ru: `Официальные награды HLTV (${state.year})`,
+                de: `Offizielle HLTV-Panel-Awards (${state.year})`
+              })}
+            </div>
             <div className="grid-2" style={{ gap: 8 }}>
               {ceremony.panelAwards.map((aw) => (
                 <div
@@ -280,7 +358,16 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
         {/* SCENE 3: Top 20 Countdown (#20 -> #4) + No.1 Prediction */}
         {scene === 3 && (
           <div key="gala-3" className="gala-scene">
-            <div className="dash-label">Top 20 HLTV {state.year} — Positions #20 à #4</div>
+            <div className="dash-label">
+              {pickLang(lang, {
+                fr: `Top 20 HLTV ${state.year} — Positions #20 à #4`,
+                en: `HLTV Top 20 ${state.year} — Ranks #20 to #4`,
+                es: `Top 20 HLTV ${state.year} — Puestos #20 al #4`,
+                pt: `Top 20 HLTV ${state.year} — Posições #20 ao #4`,
+                ru: `Топ-20 HLTV ${state.year} — Места #20–#4`,
+                de: `HLTV Top 20 ${state.year} — Plätze #20 bis #4`
+              })}
+            </div>
             <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4, marginBottom: 14 }}>
               {[...ceremony.top20].slice(3).reverse().map((p) => (
                 <div
@@ -300,7 +387,16 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
               ))}
             </div>
             <div className="schedule-box" style={{ marginBottom: 0 }}>
-              <div className="dash-label" style={{ marginBottom: 6 }}>Prédiction Top 1 avant la révélation finale</div>
+              <div className="dash-label" style={{ marginBottom: 6 }}>
+                {pickLang(lang, {
+                  fr: "Prédiction Top 1 avant la révélation finale",
+                  en: "Predict #1 before the grand reveal",
+                  es: "Predicción Top 1 antes del final",
+                  pt: "Previsão Top 1 antes da revelação",
+                  ru: "Прогноз Топ-1 перед финалом",
+                  de: "Tipp für Platz #1 vor der Enthüllung"
+                })}
+              </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {ceremony.podium.map((cand) => (
                   <button
@@ -320,7 +416,16 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
         {/* SCENE 4: Grand Podium (#3 -> #2 -> #1 Player of the Year) */}
         {scene === 4 && (
           <div key="gala-4" className="gala-scene">
-            <div className="dash-label">Révélation Finale — Player of the Year {state.year}</div>
+            <div className="dash-label">
+              {pickLang(lang, {
+                fr: `Révélation Finale — Player of the Year ${state.year}`,
+                en: `Final Reveal — Player of the Year ${state.year}`,
+                es: `Revelación Final — Player of the Year ${state.year}`,
+                pt: `Revelação Final — Player of the Year ${state.year}`,
+                ru: `Финал — Игрок года ${state.year}`,
+                de: `Finale — Spieler des Jahres ${state.year}`
+              })}
+            </div>
             <div className="grid-3" style={{ alignItems: "end", gap: 10, marginBottom: 14 }}>
               {ceremony.podium.map((p) => {
                 const isNo1 = p.rank === 1;
@@ -352,13 +457,26 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
 
             <div className="row" style={{ marginBottom: 6 }}>
               <span>
-                Ton classement estimé :{" "}
-                <strong>{ceremony.playerRank !== null ? `#${ceremony.playerRank} Mondial` : "Hors Top 20"}</strong>
+                {pickLang(lang, {
+                  fr: "Ton classement estimé :",
+                  en: "Your estimated rank:",
+                  es: "Tu puesto estimado:",
+                  pt: "Seu ranking estimado:",
+                  ru: "Твой прогноз места:",
+                  de: "Dein geschätzter Rang:"
+                })}{" "}
+                <strong>
+                  {ceremony.playerRank !== null
+                    ? `#${ceremony.playerRank} ${pickLang(lang, { fr: "Mondial", en: "World", es: "Mundial", pt: "Mundial", ru: "в мире", de: "Welt" })}`
+                    : pickLang(lang, { fr: "Hors Top 20", en: "Outside Top 20", es: "Fuera del Top 20", pt: "Fora do Top 20", ru: "Вне Топ-20", de: "Außerhalb Top 20" })}
+                </strong>
                 <span className="muted"> ({ceremony.rating.toFixed(2)} R {formatStars(ceremony.stars)})</span>
               </span>
               {predictedNo1 && (
                 <span className={`tag ${predictionHit ? "tag-ok" : "tag-ko"}`}>
-                  {predictionHit ? `Pronostic #1 réussi (${predictedNo1}) !` : `Pronostic #1 : ${predictedNo1}`}
+                  {predictionHit
+                    ? `${pickLang(lang, { fr: "Pronostic #1 réussi", en: "#1 Pick hit", es: "Acierto #1", pt: "Acerto #1", ru: "Прогноз #1 точен", de: "Tipp #1 richtig" })} (${predictedNo1}) !`
+                    : `${pickLang(lang, { fr: "Pronostic #1", en: "#1 Pick", es: "Pronóstico #1", pt: "Palpite #1", ru: "Прогноз #1", de: "Tipp #1" })}: ${predictedNo1}`}
                 </span>
               )}
             </div>
@@ -372,11 +490,15 @@ export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
               className="btn btn-primary"
               onClick={() => setScene((s) => (s + 1) as 1 | 2 | 3 | 4)}
             >
-              {scene === 1 ? "Révéler les Panel Awards →" : scene === 2 ? "Révéler le Top 20 →" : "Révéler le Podium #3 → #1 →"}
+              {scene === 1
+                ? pickLang(lang, { fr: "Révéler les Panel Awards →", en: "Reveal Panel Awards →", es: "Revelar Panel Awards →", pt: "Revelar Panel Awards →", ru: "Показать Panel Awards →", de: "Panel-Awards enthüllen →" })
+                : scene === 2
+                  ? pickLang(lang, { fr: "Révéler le Top 20 →", en: "Reveal Top 20 →", es: "Revelar Top 20 →", pt: "Revelar Top 20 →", ru: "Показать Топ-20 →", de: "Top 20 enthüllen →" })
+                  : pickLang(lang, { fr: "Révéler le Podium #3 → #1 →", en: "Reveal Podium #3 → #1 →", es: "Revelar Podio #3 → #1 →", pt: "Revelar Pódio #3 → #1 →", ru: "Показать подиум #3 → #1 →", de: "Podium #3 → #1 enthüllen →" })}
             </button>
           ) : (
             <button type="button" className="btn btn-primary" onClick={finishGala}>
-              Terminer la cérémonie
+              {pickLang(lang, { fr: "Terminer la cérémonie", en: "Finish Ceremony", es: "Finalizar ceremonia", pt: "Encerrar cerimônia", ru: "Завершить церемонию", de: "Zeremonie beenden" })}
             </button>
           )}
         </div>

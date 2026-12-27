@@ -90,7 +90,7 @@ export function SponsorNegotiationCard({ state, lang, onUpdate, notify }: Props)
                     {sp.name} {sp.isRisky && <span className="tag tag-ko" style={{ fontSize: 9.5 }}>⚠️</span>}
                   </strong>
                   <span className="tag tag-gold" style={{ fontSize: 10, fontFamily: "var(--mono)" }}>
-                    {formatMoney(safeCash, lang)}{perMonth} • {safeMonths} {pickLang(lang, { fr: "m", en: "mo", es: "mes", pt: "mês", ru: "мес.", de: "Mon." })} • ≥{safeStreams} {pickLang(lang, { fr: "str.", en: "str.", es: "str.", pt: "str.", ru: "стр.", de: "Str." })}
+                    {formatMoney(safeCash, lang)}{perMonth} • {safeMonths} {pickLang(lang, { fr: "m", en: "mo", es: safeMonths === 1 ? "mes" : "meses", pt: safeMonths === 1 ? "mês" : "meses", ru: "мес.", de: "Mon." })} • ≥{safeStreams} {pickLang(lang, { fr: "str.", en: "str.", es: "str.", pt: "str.", ru: "стр.", de: "Str." })}
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

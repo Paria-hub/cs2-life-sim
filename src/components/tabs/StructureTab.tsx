@@ -88,7 +88,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     const playerPays = !state.contract;
     const totalCost = playerPays ? prop.entryFee + prop.travelCost : 0;
     if (state.money < totalCost) {
-      notify(`Budget insuffisant (${formatMoney(totalCost)} requis).`);
+      notify(`Budget insuffisant (${formatMoney(totalCost, lang)} requis).`);
       return;
     }
 
@@ -165,7 +165,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     if (wonSTier) {
       const spikeRes = triggerSignatureTitleSpike(finalNext, prop.eventName);
       finalNext = spikeRes.next;
-      if (spikeRes.bonus > 0) extraTag += ` • 🛍️ Merch +${formatMoney(spikeRes.bonus)}`;
+      if (spikeRes.bonus > 0) extraTag += ` • 🛍️ Merch +${formatMoney(spikeRes.bonus, lang)}`;
     }
     if (isSTier) {
       const teamLabel = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
@@ -191,8 +191,8 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
     onUpdate(
       finalNext,
       won
-        ? `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut)} perso, +${formatMoney(orgCut)} structure)${extraTag}`
-        : `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut)}).${extraTag}`
+        ? `🏆 Coach [${prop.eventName}] : Victoire ! (+${formatMoney(playerCut, lang)} perso, +${formatMoney(orgCut, lang)} structure)${extraTag}`
+        : `📉 Coach [${prop.eventName}] : Éliminé (+${formatMoney(playerCut, lang)}).${extraTag}`
     );
     notify(won ? `🏆 Victoire : ${prop.eventName} !` : `Éliminé de ${prop.eventName}.`);
   };
@@ -238,7 +238,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="schedule-box" style={{ marginBottom: 0, padding: "8px 14px", textAlign: "right" }}>
             <div className="muted" style={{ fontSize: 10.5, textTransform: "uppercase" }}>{pickLang(lang, { fr: "Trésorerie Structure", en: "Org Treasury", es: "Tesorería del Club", pt: "Tesouraria da Org", ru: "Казна клуба", de: "Org-Kasse" })}</div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 20, fontWeight: 900, color: treasury >= 0 ? "var(--green)" : "var(--red)" }}>
-              {formatMoney(treasury)}
+              {formatMoney(treasury, lang)}
             </div>
           </div>
           <button className="btn btn-primary btn-sm" disabled={!state.contract && !state.academy && !state.ownTeam} onClick={handleRefreshProposals}>
@@ -265,12 +265,12 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             {(state.totalOrgPrizeMoney ?? 0) > 0 && (
               <span className="tag tag-ok" style={{ fontFamily: "var(--mono)" }}>
                 {pickLang(lang, {
-                  fr: `Dotations : +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
-                  en: `Prizes: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
-                  es: `Premios: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
-                  pt: `Prêmios: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
-                  ru: `Призовые: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`,
-                  de: `Preisgeld: +${formatMoney(state.totalOrgPrizeMoney ?? 0)}`
+                  fr: `Dotations : +${formatMoney(state.totalOrgPrizeMoney ?? 0, lang)}`,
+                  en: `Prizes: +${formatMoney(state.totalOrgPrizeMoney ?? 0, lang)}`,
+                  es: `Premios: +${formatMoney(state.totalOrgPrizeMoney ?? 0, lang)}`,
+                  pt: `Prêmios: +${formatMoney(state.totalOrgPrizeMoney ?? 0, lang)}`,
+                  ru: `Призовые: +${formatMoney(state.totalOrgPrizeMoney ?? 0, lang)}`,
+                  de: `Preisgeld: +${formatMoney(state.totalOrgPrizeMoney ?? 0, lang)}`
                 })}
               </span>
             )}
@@ -283,7 +283,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               {pickLang(lang, { fr: "Valeur totale du 5", en: "Total roster value", es: "Valor total del 5", pt: "Valor total do 5", ru: "Стоимость состава", de: "Kader-Gesamtwert" })}
             </div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: "var(--gold)" }}>
-              {formatMoney(valuation.totalValue)}
+              {formatMoney(valuation.totalValue, lang)}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
@@ -291,7 +291,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               {pickLang(lang, { fr: "Masse salariale / mois", en: "Monthly payroll", es: "Masa salarial / mes", pt: "Folha salarial / mês", ru: "Зарплаты / месяц", de: "Gehälter / Monat" })}
             </div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: valuation.ffpStatus === "red" ? "var(--red)" : valuation.ffpStatus === "tight" ? "var(--gold)" : "var(--green)" }}>
-              {formatMoney(valuation.monthlyPayroll)}
+              {formatMoney(valuation.monthlyPayroll, lang)}
             </div>
             <div style={{ marginTop: 4 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontWeight: 700 }}>
@@ -314,7 +314,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               {pickLang(lang, { fr: "Salary Cap Structure", en: "Org Salary Cap", es: "Salary Cap Club", pt: "Salary Cap Clube", ru: "Потолок зарплат", de: "Salary Cap Verein" })}
             </div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 13, fontWeight: 900, color: valuation.capStatus === "crunch" ? "var(--red)" : valuation.capStatus === "luxury" ? "var(--gold)" : "var(--green)" }}>
-              {formatMoney(valuation.monthlyPayroll)} / {formatMoney(valuation.salaryCap)}
+              {formatMoney(valuation.monthlyPayroll, lang)} / {formatMoney(valuation.salaryCap, lang)}
             </div>
             <div style={{ marginTop: 4 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontWeight: 700 }}>
@@ -355,7 +355,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               {pickLang(lang, { fr: "Balance nette mercato", en: "Net transfer balance", es: "Balance neto mercato", pt: "Balanço líquido mercato", ru: "Чистый баланс трансферов", de: "Netto-Transferbilanz" })}
             </div>
             <div style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 900, color: valuation.netMercatoBalance >= 0 ? "var(--green)" : "var(--red)" }}>
-              {valuation.netMercatoBalance >= 0 ? `+${formatMoney(valuation.netMercatoBalance)}` : formatMoney(valuation.netMercatoBalance)}
+              {valuation.netMercatoBalance >= 0 ? `+${formatMoney(valuation.netMercatoBalance, lang)}` : formatMoney(valuation.netMercatoBalance, lang)}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, flex: "1 1 150px", minWidth: 0, padding: "8px 10px" }}>
@@ -406,12 +406,12 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         {valuation.pendingInstallmentDebt > 0 && (
           <div className="schedule-box" style={{ marginBottom: 0, borderLeft: "3px solid #f59e0b", background: "rgba(245,158,11,0.08)", fontSize: 12, overflowWrap: "anywhere" }}>
             {pickLang(lang, {
-              fr: `💳 Dette échelonnée : ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/mois)`,
-              en: `💳 Installment debt: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/mo)`,
-              es: `💳 Deuda a plazos: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/mes)`,
-              pt: `💳 Dívida parcelada: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/mês)`,
-              ru: `💳 Долг рассрочки: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/мес)`,
-              de: `💳 Ratenschuld: ${formatMoney(valuation.pendingInstallmentDebt)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))))}/Mon.)`
+              fr: `💳 Dette échelonnée : ${formatMoney(valuation.pendingInstallmentDebt, lang)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))), lang)}/mois)`,
+              en: `💳 Installment debt: ${formatMoney(valuation.pendingInstallmentDebt, lang)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))), lang)}/mo)`,
+              es: `💳 Deuda a plazos: ${formatMoney(valuation.pendingInstallmentDebt, lang)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))), lang)}/mes)`,
+              pt: `💳 Dívida parcelada: ${formatMoney(valuation.pendingInstallmentDebt, lang)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))), lang)}/mês)`,
+              ru: `💳 Долг рассрочки: ${formatMoney(valuation.pendingInstallmentDebt, lang)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))), lang)}/мес)`,
+              de: `💳 Ratenschuld: ${formatMoney(valuation.pendingInstallmentDebt, lang)} (~${formatMoney(Math.min(valuation.pendingInstallmentDebt, Math.max(10_000, Math.round(valuation.pendingInstallmentDebt / 6))), lang)}/Mon.)`
             })}
           </div>
         )}
@@ -574,7 +574,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     </div>
                   )}
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
-                    Frais : <strong>{cost === 0 ? "Pris en charge / Gratuit" : formatMoney(cost)}</strong> • Cashprize : <strong style={{ color: "var(--green)" }}>{formatMoney(p.prize)}</strong>
+                    Frais : <strong>{cost === 0 ? "Pris en charge / Gratuit" : formatMoney(cost, lang)}</strong> • Cashprize : <strong style={{ color: "var(--green)" }}>{formatMoney(p.prize, lang)}</strong>
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
                     <button className="btn btn-primary btn-sm" disabled={!canAccept} onClick={() => handleAcceptProposal(p)}>
@@ -630,7 +630,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           </div>
           {state.ownTeam?.org && (
             <span className="tag tag-gold">
-              Prestige {state.ownTeam.org.prestige}/100 • Trésorerie {formatMoney(state.ownTeam.org.treasury)}
+              Prestige {state.ownTeam.org.prestige}/100 • Trésorerie {formatMoney(state.ownTeam.org.treasury, lang)}
             </span>
           )}
         </div>
@@ -661,8 +661,8 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 onClick={() => {
                   const res = playOrgTeamMatch(state, false);
                   if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, res.won ? `🏆 Victoire Org (+${formatMoney(res.prize)})` : `📉 Défaite Org (+${formatMoney(res.prize)})`);
-                  notify(res.won ? `🏆 Victoire Org ! (+${formatMoney(res.prize)})` : "Défaite en tournoi Org");
+                  onUpdate(res.next, res.won ? `🏆 Victoire Org (+${formatMoney(res.prize, lang)})` : `📉 Défaite Org (+${formatMoney(res.prize, lang)})`);
+                  notify(res.won ? `🏆 Victoire Org ! (+${formatMoney(res.prize, lang)})` : "Défaite en tournoi Org");
                 }}
               >
                 🎮 Match Tournoi Org (-1 AP)
@@ -673,7 +673,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 onClick={() => {
                   const res = playOrgTeamMatch(state, true);
                   if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, res.won ? `🏆 MAJOR ORG GAGNÉ ! (+${formatMoney(res.prize)})` : `Circuit Major Org terminé`);
+                  onUpdate(res.next, res.won ? `🏆 MAJOR ORG GAGNÉ ! (+${formatMoney(res.prize, lang)})` : `Circuit Major Org terminé`);
                   notify(res.won ? "🏆 TON ORG EST CHAMPIONNE DU MAJOR !" : "Éliminé du Circuit Major");
                 }}
               >
@@ -711,7 +711,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       <span className="tag">{cand.role} • {cand.elo}</span>
                     </div>
                     <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>
-                      Salaire demandé : {formatMoney(cand.askSalary)}/mois
+                      Salaire demandé : {formatMoney(cand.askSalary, lang)}/mois
                     </div>
                     <div style={{ display: "flex", gap: 6 }}>
                       <button
@@ -845,7 +845,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div key={re.id} className="schedule-box" style={{ marginBottom: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
                   <strong>{re.name}</strong>
-                  <span className="tag tag-gold">{formatMoney(re.cost)}</span>
+                  <span className="tag tag-gold">{formatMoney(re.cost, lang)}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>{re.desc}</div>
                 <button
@@ -854,7 +854,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   onClick={() => {
                     const res = buyRealEstate(state, re.id);
                     if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                    onUpdate(res.next, `🏠 Achat : ${re.name} (${formatMoney(re.cost)}) !`);
+                    onUpdate(res.next, `🏠 Achat : ${re.name} (${formatMoney(re.cost, lang)}) !`);
                     notify(`${re.name} acheté !`);
                   }}
                 >
@@ -876,7 +876,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div key={u.id} className="schedule-box" style={{ marginBottom: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <strong>{u.name}</strong>
-                  <span className="tag tag-gold">{formatMoney(u.cost)}</span>
+                  <span className="tag tag-gold">{formatMoney(u.cost, lang)}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>{u.desc}</div>
                 <button
@@ -913,7 +913,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   <span className="tag" style={{ fontSize: 9.5 }}>{entry.kind.toUpperCase()}</span>
                 </div>
                 <span style={{ fontFamily: "var(--mono)", fontWeight: 800, color: entry.amount >= 0 ? "var(--green)" : "var(--red)" }}>
-                  {entry.amount >= 0 ? `+${formatMoney(entry.amount)}` : formatMoney(entry.amount)}
+                  {entry.amount >= 0 ? `+${formatMoney(entry.amount, lang)}` : formatMoney(entry.amount, lang)}
                 </span>
               </div>
             ))}

@@ -532,6 +532,7 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
 
       <CareerChartSvg
         points={state.eloHistory ?? []}
+        lang={lang}
         label={pickLang(lang, { fr: "Courbe Elo & Rating", en: "Elo & Rating Curve", es: "Curva Elo y Rating", pt: "Curva Elo e Rating", ru: "График Elo и Рейтинга", de: "Elo & Rating-Kurve" })}
       />
 
