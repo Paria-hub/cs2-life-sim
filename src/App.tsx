@@ -1035,13 +1035,13 @@ export function App() {
                 : nextMajor
                   ? nextMajor.isOngoing
                     ? `🏆 ${nextMajor.name} (LIVE)`
-                    : `🏆 ${nextMajor.name} (${nextMajor.daysUntil}${lang === "fr" ? "j" : lang === "de" ? "T" : "d"})`
+                    : `🏆 ${nextMajor.name} (${nextMajor.daysUntil}${pickLang(lang, { fr: "j", en: "d", es: "d", pt: "d", ru: "д", de: "T" })})`
                   : `🏆 ${tr(lang, "Hors Major")}`;
             const contractLabel = state.contract
-              ? `📝 T${state.contract.tier} ${state.contract.teamName}${state.contract.benched ? (lang === "fr" ? " [Banc]" : " [Bench]") : ""}`
+              ? `📝 T${state.contract.tier} ${state.contract.teamName}${state.contract.benched ? ` [${pickLang(lang, { fr: "Banc", en: "Bench", es: "Banquillo", pt: "Banco", ru: "Запас", de: "Bank" })}]` : ""}`
               : state.academy
                 ? `🎓 ${state.academy.name}`
-                : "🆓 Free Agent";
+                : `🆓 ${pickLang(lang, { fr: "Agent Libre", en: "Free Agent", es: "Agente Libre", pt: "Agente Livre", ru: "Свободный агент", de: "Free Agent" })}`;
             const fatigue = state.seasonFatigue ?? 0;
             const attitude = state.attitudeScore ?? 78;
             const canNextMonth = state.ap === 0 && (state.workedToday >= 1 || Boolean(state.contract));
@@ -1079,7 +1079,7 @@ export function App() {
                     onClick={nextMonth}
                   >
                     {state.ap > 0
-                      ? `⏭ ${lang === "fr" ? "Mois" : lang === "es" ? "Mes" : lang === "pt" ? "Mês" : lang === "ru" ? "Мес." : lang === "de" ? "Monat" : "Month"} (${state.ap} AP)`
+                      ? `⏭ ${pickLang(lang, { fr: "Mois", en: "Month", es: "Mes", pt: "Mês", ru: "Мес.", de: "Monat" })} (${state.ap} AP)`
                       : state.workedToday < 1 && !state.contract
                         ? `💼 ${tr(lang, "Bosser")}`
                         : `⏭ ${tr(lang, "Mois suivant")}`}
@@ -1375,7 +1375,7 @@ export function App() {
                         ru: `Юниор (${state.age} лет): подработки • Открой вкладку `,
                         de: `Minderjährig (${state.age} J.): Nebenjobs • Schau in den Tab `
                       })}
-                      <strong>{t.tabs.academy}</strong>{lang === "fr" ? " !" : "!"}
+                      <strong>{t.tabs.academy}</strong>!
                     </div>
                   )}
                   <div className="fm-action-grid">
@@ -1470,7 +1470,7 @@ export function App() {
             <div className="dash-section">
               <div className="dash-label">
                 <span>🎯 {pickLang(lang, { fr: "Missions du Jour", en: "Daily Missions", es: "Misiones Diarias", pt: "Missões Diárias", ru: "Ежедневные задания", de: "Tagesmissionen" })}</span>
-                <span className="tag tag-gold">🔥 Streak {ensureDailyMissions(state).streak}{lang === "fr" ? "j" : "d"}</span>
+                <span className="tag tag-gold">🔥 {pickLang(lang, { fr: "Série", en: "Streak", es: "Racha", pt: "Sequência", ru: "Серия", de: "Serie" })} {ensureDailyMissions(state).streak}{pickLang(lang, { fr: "j", en: "d", es: "d", pt: "d", ru: "д", de: "T" })}</span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {ensureDailyMissions(state).missions.map((m) => (
@@ -1729,12 +1729,36 @@ export function App() {
                 <>
                   {ageCaps.stage !== "prime" && (
                     <div className={`tag ${ageCaps.stage === "decline" ? "tag-ko" : "tag-gold"}`} style={{ display: "inline-block", marginBottom: 8, marginRight: 6 }}>
-                      {ageCaps.stage === "decline" ? `⏳ Déclin rapide (${state.age} ans)` : `🕰️ Vétéran (${state.age} ans)`} • Plafond Aim {ageCaps.aim} / Clutch {ageCaps.clutch}
+                      {ageCaps.stage === "decline"
+                        ? pickLang(lang, {
+                            fr: `⏳ Déclin rapide (${state.age} ans)`,
+                            en: `⏳ Rapid decline (${state.age} y/o)`,
+                            es: `⏳ Declive rápido (${state.age} años)`,
+                            pt: `⏳ Declínio rápido (${state.age} anos)`,
+                            ru: `⏳ Быстрый спад (${state.age} лет)`,
+                            de: `⏳ Schneller Abbau (${state.age} J.)`
+                          })
+                        : pickLang(lang, {
+                            fr: `🕰️ Vétéran (${state.age} ans)`,
+                            en: `🕰️ Veteran (${state.age} y/o)`,
+                            es: `🕰️ Veterano (${state.age} años)`,
+                            pt: `🕰️ Veterano (${state.age} anos)`,
+                            ru: `🕰️ Ветеран (${state.age} лет)`,
+                            de: `🕰️ Veteran (${state.age} J.)`
+                          })}{" "}
+                      • {pickLang(lang, { fr: "Plafond Aim", en: "Aim Cap", es: "Tope Aim", pt: "Teto Aim", ru: "Предел Aim", de: "Aim-Limit" })} {ageCaps.aim} / Clutch {ageCaps.clutch}
                     </div>
                   )}
                   {(state.injuryMonthsLeft ?? 0) > 0 && (
                     <div className="tag tag-ko" style={{ display: "inline-block", marginBottom: 8, marginRight: 6 }}>
-                      🩹 Tendinite / Burnout (-1 AP)
+                      {pickLang(lang, {
+                        fr: "🩹 Tendinite / Burnout (-1 AP)",
+                        en: "🩹 Tendonitis / Burnout (-1 AP)",
+                        es: "🩹 Tendinitis / Burnout (-1 AP)",
+                        pt: "🩹 Tendinite / Burnout (-1 AP)",
+                        ru: "🩹 Тендинит / Выгорание (-1 AP)",
+                        de: "🩹 Sehnenentzündung / Burnout (-1 AP)"
+                      })}
                     </div>
                   )}
                 </>
@@ -1750,7 +1774,7 @@ export function App() {
                 return (
                   <>
                     <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
-                      Hackusations : <strong style={{ fontFamily: "var(--mono)", color: hackStage.color }}>{state.hackusations ?? 0}%</strong>{" "}
+                      {pickLang(lang, { fr: "Hackusations", en: "Hackusations", es: "Hackusations", pt: "Hackusations", ru: "Подозрения", de: "Hackusations" })} : <strong style={{ fontFamily: "var(--mono)", color: hackStage.color }}>{state.hackusations ?? 0}%</strong>{" "}
                       <span className="tag" style={{ fontSize: 9.5, borderColor: hackStage.color, color: hackStage.color }}>{hackStage.label}</span>
                     </span>
                     <button

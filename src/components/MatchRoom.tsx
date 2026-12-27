@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Crosshair } from "lucide-react";
+import { recordTacticalCallStat, type TacticalCallStats } from "../engine/historyFilterEngine";
 import { pickLang } from "../i18n/uiText";
 import { localizeMatchScenario, translateChemistryStatus } from "../i18n/matchScenariosText";
 import { MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
@@ -129,6 +131,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const pressLockedRef = useRef(false);
   const [showLiveBoard, setShowLiveBoard] = useState(false);
   const [lastCallInfo, setLastCallInfo] = useState<{ text: string; outcome: TacticalOutcomeKind } | null>(null);
+  const [tacticalStats, setTacticalStats] = useState<TacticalCallStats>({ reads: 0, countered: 0, total: 0 });
   const [weaponId, setWeaponId] = useState<WeaponLoadoutId>("rifle");
   const [utilityId, setUtilityId] = useState<UtilityKitId>("none");
   const [enemyCash, setEnemyCash] = useState(800);
@@ -324,7 +327,14 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       navigator.clipboard.writeText(SERVER_CONNECT_CMD).catch(() => {});
     }
-    setIpToast(`Copié : ${SERVER_CONNECT_CMD}`);
+    setIpToast(pickLang(lang, {
+      fr: `Copié : ${SERVER_CONNECT_CMD}`,
+      en: `Copied: ${SERVER_CONNECT_CMD}`,
+      es: `Copiado: ${SERVER_CONNECT_CMD}`,
+      pt: `Copiado: ${SERVER_CONNECT_CMD}`,
+      ru: `Скопировано: ${SERVER_CONNECT_CMD}`,
+      de: `Kopiert: ${SERVER_CONNECT_CMD}`
+    }));
     setLog((prev) => [`📋 ${SERVER_CONNECT_CMD}`, ...prev].slice(0, 6));
     window.setTimeout(() => setIpToast(null), 2600);
   };
@@ -333,7 +343,14 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     if (timeoutUsed) return;
     setTimeoutUsed(true);
     setTimeoutRounds(2);
-    setLog((prev) => ["⏸ Timeout tactique activé (+6% morale/round pendant 2 rounds)", ...prev].slice(0, 6));
+    setLog((prev) => [pickLang(lang, {
+      fr: "⏸ Timeout tactique activé (+6% morale/round pendant 2 rounds)",
+      en: "⏸ Tactical timeout called (+6% morale/round for 2 rounds)",
+      es: "⏸ Timeout táctico activado (+6% moral/ronda durante 2 rondas)",
+      pt: "⏸ Timeout tático ativado (+6% moral/round por 2 rounds)",
+      ru: "⏸ Тактический таймаут (+6% мораль/раунд на 2 раунда)",
+      de: "⏸ Taktisches Timeout aktiviert (+6% Moral/Runde für 2 Runden)"
+    }), ...prev].slice(0, 6));
   };
 
   const formatHalftimeMsg = (swap?: { from: "CT" | "T"; to: "CT" | "T" }) =>
@@ -471,7 +488,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     setLog((prev) => [
       ...(otMsg ? [otMsg] : []),
       ...(swapMsg ? [swapMsg] : []),
-      ...(res.highlight ? [`🌟 HIGHLIGHT [${res.highlight.kind}] : ${res.highlight.label}`] : []),
+      ...(res.highlight ? [`🌟 ${pickLang(lang, { fr: "HIGHLIGHT", en: "HIGHLIGHT", es: "JUGADA", pt: "DESTAQUE", ru: "ХАЙЛАЙТ", de: "HIGHLIGHT" })} [${res.highlight.kind}] : ${res.highlight.label}`] : []),
       `${res.wonRound ? "✅" : "❌"} ${label}${utilTag}${cheatActive ? " [TOGGLE]" : ""}${timeoutBonus > 0 ? " [TO +6%]" : ""} (${res.pct}%) → ${nextHm.us}-${nextHm.them}`,
       ...prev
     ].slice(0, 6));
@@ -728,7 +745,17 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           }}
           role="status"
         >
-          <strong>⚔️ RIVALITÉ ACTIVE : vs {activeRivalry.rivalName} (+2 Rép / +400 Fans si victoire)</strong>
+          <strong>
+            ⚔️{" "}
+            {pickLang(lang, {
+              fr: `RIVALITÉ ACTIVE : vs ${activeRivalry.rivalName} (+2 Rép / +400 Fans si victoire)`,
+              en: `ACTIVE RIVALRY: vs ${activeRivalry.rivalName} (+2 Rep / +400 Fans on win)`,
+              es: `RIVALIDAD ACTIVA: vs ${activeRivalry.rivalName} (+2 Rep / +400 Fans si ganas)`,
+              pt: `RIVALIDADE ATIVA: vs ${activeRivalry.rivalName} (+2 Rep / +400 Fãs na vitória)`,
+              ru: `АКТИВНОЕ СОПЕРНИЧЕСТВО: vs ${activeRivalry.rivalName} (+2 Реп / +400 Фан. за победу)`,
+              de: `AKTIVE RIVALITÄT: vs ${activeRivalry.rivalName} (+2 Rep / +400 Fans bei Sieg)`
+            })}
+          </strong>
         </div>
       )}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
@@ -1052,9 +1079,28 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           }}
         >
           <span style={{ fontSize: 12 }}>
-            <strong>⚙️ Équipement Marché Noir ({state.bmOwned.length})</strong>
+            <strong>
+              ⚙️{" "}
+              {pickLang(lang, {
+                fr: `Équipement Marché Noir (${state.bmOwned.length})`,
+                en: `Black Market Gear (${state.bmOwned.length})`,
+                es: `Equipo Mercado Negro (${state.bmOwned.length})`,
+                pt: `Equipamento Mercado Negro (${state.bmOwned.length})`,
+                ru: `Софт тёмного рынка (${state.bmOwned.length})`,
+                de: `Schwarzmarkt-Gear (${state.bmOwned.length})`
+              })}
+            </strong>
             <span className="muted" style={{ marginLeft: 6 }}>
-              {them - us >= 3 ? "Tu es mené — toggle tentant mais risque de ban élevé !" : `Risque ${context === "lan" ? "LAN 2.2×" : context === "esea" ? "ESEA 1.35×" : "Online 1.0×"}`}
+              {them - us >= 3
+                ? pickLang(lang, {
+                    fr: "Tu es mené — toggle tentant mais risque de ban élevé !",
+                    en: "You are behind — tempting toggle, high ban risk!",
+                    es: "Vas perdiendo — tentador, ¡pero alto riesgo de ban!",
+                    pt: "Você está atrás — tentador, mas alto risco de ban!",
+                    ru: "Ты проигрываешь — соблазн велик, но риск бана высокий!",
+                    de: "Du liegst hinten — verlockend, aber hohes Ban-Risiko!"
+                  })
+                : `${pickLang(lang, { fr: "Risque", en: "Risk", es: "Riesgo", pt: "Risco", ru: "Риск", de: "Risiko" })} ${context === "lan" ? "LAN 2.2×" : context === "esea" ? "ESEA 1.35×" : "Online 1.0×"}`}
             </span>
           </span>
           <button
@@ -1062,7 +1108,9 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             className={`btn btn-sm ${cheatActive ? "btn-danger" : ""}`}
             onClick={() => setCheatActive((v) => !v)}
           >
-            {cheatActive ? "🔴 Désactiver Toggle" : "⚠️ Activer Toggle"}
+            {cheatActive
+              ? `🔴 ${pickLang(lang, { fr: "Désactiver Toggle", en: "Disable Toggle", es: "Desactivar Toggle", pt: "Desativar Toggle", ru: "Выкл. Toggle", de: "Toggle deaktivieren" })}`
+              : `⚠️ ${pickLang(lang, { fr: "Activer Toggle", en: "Enable Toggle", es: "Activar Toggle", pt: "Ativar Toggle", ru: "Вкл. Toggle", de: "Toggle aktivieren" })}`}
           </button>
         </div>
       )}
@@ -1349,7 +1397,26 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           </div>
           {/* LOT IZ — Side-Specific Tactical Playbook (CT <-> T Mindgames) */}
           <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
-            <span className="tag" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>{side === "CT" ? "🛡️ CT" : "💣 T"} CALLS</span>
+            <span className="tag" style={{ fontSize: 10.5, fontFamily: "var(--mono)", display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <Crosshair size={11} aria-hidden="true" />
+              {side === "CT" ? "🛡️ CT" : "💣 T"} CALLS
+            </span>
+            {tacticalStats.total > 0 && (
+              <span
+                className={`tag ${tacticalStats.reads > tacticalStats.countered ? "tag-ok" : tacticalStats.countered > tacticalStats.reads ? "tag-ko" : ""}`}
+                style={{ fontSize: 10, fontFamily: "var(--mono)" }}
+                title={pickLang(lang, {
+                  fr: "Efficacité des calls tactiques ce match (lus / contrés)",
+                  en: "Tactical call efficiency this match (reads / countered)",
+                  es: "Eficacia de llamadas tácticas (leídas / contrarrestadas)",
+                  pt: "Eficácia das calls táticas (lidas / anuladas)",
+                  ru: "Эффективность коллов (прочитано / контр)",
+                  de: "Taktik-Call-Bilanz (gelesen / gekontert)"
+                })}
+              >
+                ✓{tacticalStats.reads} / ✕{tacticalStats.countered} ({tacticalStats.total})
+              </span>
+            )}
             {TACTICAL_CALLS_BY_SIDE[side].map((call: TacticalCallDef) => {
               const awpLocked = call.id === "double_awp" && (isPistolWindowAvailable(hm) !== null || hm.teamCash < 3800);
               return (
@@ -1369,6 +1436,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                     }
                     const detail = `${call.label[lang]} vs ${res.enemyCallLabel}${res.badge ? ` → ${res.badge}` : ` (${res.bonusPct >= 0 ? `+${res.bonusPct}` : res.bonusPct}%)`}`;
                     setLastCallInfo({ text: detail, outcome: res.outcome });
+                    setTacticalStats((prev) => recordTacticalCallStat(prev, res.outcome));
                     playRound(res.bonusPct, `${call.icon} ${detail}`);
                   }}
                 >

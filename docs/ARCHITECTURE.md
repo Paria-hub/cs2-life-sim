@@ -59,7 +59,7 @@ flowchart LR
 | | `mercatoExports.ts` | Safe CSV/Markdown/JSON career exports and comparison parser. |
 | | `mercatoFeedEngine.ts` | Deduplicated HLTV mercato feed built from real moves, loans, and era rumors. |
 | | `mercatoRosterGuard.ts` | Strict 5/5 active roster enforcement, Academy fillers, and emergency signings. |
-| | `historyFilterEngine.ts` | Pure Career Timeline and Mercato History filter helpers. |
+| | `historyFilterEngine.ts` | Career Timeline, Mercato History filters, net balance recap, and tactical call stats. |
 | | `proCareerEngine.ts` | Sponsors, Roster Mania, fatigue, buyouts, PNG card export. |
 | | `grandSlamAndCareerProEngine.ts` | Grand Slam tracking, roster lock, franchise clause, scrims. |
 | | `captainAndTryoutEngine.ts` | Captain kick/trade/coach power, tryouts, rivalries, timeline. |
@@ -98,7 +98,7 @@ flowchart LR
 | | `supabaseStats.ts` | Global counters, `version.json` check, and presence ping. |
 | | `telemetry.ts` | Production-only anonymous device UUID deduplication. |
 | | `sound.ts` | Web Audio SFX and LAN arena cues. |
-| | `*.test.ts` | Vitest suites (`game.test.ts`, `gameRegression.test.ts`, `security.test.ts`, `r90Features.test.ts`, `r91Features.test.ts`, `r92Features.test.ts`). |
+| | `*.test.ts` | Vitest suites (`game.test.ts`, `gameRegression.test.ts`, `security.test.ts`, `r90Features.test.ts`, `r91Features.test.ts`, `r92Features.test.ts`, `r93Features.test.ts`). |
 
 ## Invariants not to break
 
@@ -116,5 +116,5 @@ flowchart LR
 
 ## Known technical debt
 
-- Large files: `src/engine/mercatoEngine.ts` (`~3,095` lines; exports/feed/5-man guard split out), `src/components/tabs/ContractsTab.tsx` (`~2,193` lines; map pool, agent & bottom cards in `contracts/`), `src/App.tsx` (`2,038` lines; update overlays & dialogue modal extracted, tabs/modals lazy-loaded).
-- Split test suites: `src/engine/game.test.ts` (`3,364` lines) and `src/engine/gameRegression.test.ts` (`2,710` lines) alongside `security.test.ts`, `r90Features.test.ts`, `r91Features.test.ts`, and `r92Features.test.ts`.
+- Large files: `src/engine/mercatoEngine.ts` (`~3,095` lines; exports/feed/5-man guard split out), `src/components/tabs/ContractsTab.tsx` (`~1,900` lines; Mercato desk, history, map pool, agent & bottom cards in `contracts/`), `src/App.tsx` (`~2,100` lines; update overlays & dialogue modal extracted, tabs/modals lazy-loaded).
+- Split test suites: `src/engine/game.test.ts` (`3,364` lines) and `src/engine/gameRegression.test.ts` (`2,710` lines) alongside `security.test.ts`, `r90Features.test.ts`–`r93Features.test.ts`.

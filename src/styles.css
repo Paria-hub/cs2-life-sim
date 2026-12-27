@@ -1486,7 +1486,10 @@ html, body {
   .btn-sm {
     min-height: 32px;
   }
-  /* Prevent iOS Safari auto-zoom on input/select focus */
+}
+
+/* Prevent iOS Safari / iPadOS auto-zoom on input/select focus (<= 768px) */
+@media (max-width: 768px) {
   .input,
   .select,
   .aaa-underline-input,

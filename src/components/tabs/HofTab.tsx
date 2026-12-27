@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Calendar } from "lucide-react";
 import { pickLang } from "../../i18n/uiText";
 import { LazyErrorBoundary } from "../LazyErrorBoundary";
 const SeasonSummaryModal = lazy(() => import("../modals/SeasonSummaryModal").then((m) => ({ default: m.SeasonSummaryModal })));
@@ -137,12 +138,19 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   });
 
   const shareCareer = async () => {
-    const txt = `🏆 CS2 Life Sim — ${state.name} (${state.year})\nLegacy: ${legacyScore} pts | Rating: ${rating.toFixed(2)} | Elo: ${state.elo} | Majors: ${state.majorsWon} | MVPs: ${state.mvps} | Gains: ${formatMoney(state.totalEarned)}`;
+    const txt = `🏆 CS2 Life Sim — ${state.name} (${state.year})\nLegacy: ${legacyScore} pts | Rating: ${rating.toFixed(2)} | Elo: ${state.elo} | Majors: ${state.majorsWon} | MVPs: ${state.mvps} | ${pickLang(lang, { fr: "Gains", en: "Earnings", es: "Ganancias", pt: "Ganhos", ru: "Заработано", de: "Einnahmen" })}: ${formatMoney(state.totalEarned)}`;
     try {
       await navigator.clipboard.writeText(txt);
-      setRetiredMsg("📋 Résumé de carrière copié dans le presse-papiers !");
+      setRetiredMsg(pickLang(lang, {
+        fr: "📋 Résumé de carrière copié dans le presse-papiers !",
+        en: "📋 Career summary copied to clipboard!",
+        es: "📋 ¡Resumen de carrera copiado al portapapeles!",
+        pt: "📋 Resumo da carreira copiado!",
+        ru: "📋 Сводка карьеры скопирована в буфер!",
+        de: "📋 Karriere-Zusammenfassung kopiert!"
+      }));
     } catch {
-      setRetiredMsg(`📋 Copie manuelle : ${txt.replace(/\n/g, " — ")}`);
+      setRetiredMsg(`📋 ${pickLang(lang, { fr: "Copie manuelle", en: "Manual copy", es: "Copia manual", pt: "Cópia manual", ru: "Ручное копирование", de: "Manuell kopieren" })} : ${txt.replace(/\n/g, " — ")}`);
     }
   };
 
@@ -151,12 +159,19 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         await navigator.clipboard.writeText(summary);
-        setRetiredMsg("📋 Résumé partageable (𝕏 / Discord) copié !");
+        setRetiredMsg(pickLang(lang, {
+          fr: "📋 Résumé partageable (𝕏 / Discord) copié !",
+          en: "📋 Shareable summary (𝕏 / Discord) copied!",
+          es: "📋 ¡Resumen compartible (𝕏 / Discord) copiado!",
+          pt: "📋 Resumo compartilhável (𝕏 / Discord) copiado!",
+          ru: "📋 Сводка для 𝕏 / Discord скопирована!",
+          de: "📋 Teilbare Zusammenfassung (𝕏 / Discord) kopiert!"
+        }));
         return;
       }
       throw new Error("Clipboard API unavailable");
     } catch {
-      setRetiredMsg(`📋 Copie manuelle : ${summary.replace(/\n/g, " — ")}`);
+      setRetiredMsg(`📋 ${pickLang(lang, { fr: "Copie manuelle", en: "Manual copy", es: "Copia manual", pt: "Cópia manual", ru: "Ручное копирование", de: "Manuell kopieren" })} : ${summary.replace(/\n/g, " — ")}`);
     }
   };
 
@@ -304,15 +319,34 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
   }, [state]);
   const archetype = getCareerArchetype(state);
 
+  const guestTag = `@${pickLang(lang, { fr: "Invité", en: "Guest", es: "Invitado", pt: "Convidado", ru: "Гость", de: "Gast" })}`;
   const shameEntries: Array<{ id: string; name: string; accountTag: string; suspicion: number; reason: string; badge: string }> = [];
   if (state.suspicion >= 50 || state.bmOwned.length > 0) {
     shameEntries.push({
       id: "current_player",
-      name: `${state.name} (actuel)`,
-      accountTag: state.accountUsername ? `@${state.accountUsername}` : "@Invité",
+      name: `${state.name} (${pickLang(lang, { fr: "actuel", en: "current", es: "actual", pt: "atual", ru: "текущий", de: "aktuell" })})`,
+      accountTag: state.accountUsername ? `@${state.accountUsername}` : guestTag,
       suspicion: state.suspicion,
-      reason: state.suspicion >= 80 ? "Suspicion critique Anti-Cheat / Risque ban LAN" : "Objets suspects détectés / Surveillance AC",
-      badge: state.suspicion >= 80 ? "BAN IMMINENT" : "SUSPECT"
+      reason: state.suspicion >= 80
+        ? pickLang(lang, {
+            fr: "Suspicion critique Anti-Cheat / Risque ban LAN",
+            en: "Critical Anti-Cheat suspicion / LAN ban risk",
+            es: "Sospecha crítica Anti-Cheat / Riesgo de ban LAN",
+            pt: "Suspeita crítica Anti-Cheat / Risco de ban LAN",
+            ru: "Критическое подозрение античита / риск бана LAN",
+            de: "Kritischer Anti-Cheat-Verdacht / LAN-Ban-Risiko"
+          })
+        : pickLang(lang, {
+            fr: "Objets suspects détectés / Surveillance AC",
+            en: "Suspicious gear detected / AC watch",
+            es: "Objetos sospechosos detectados / Vigilancia AC",
+            pt: "Itens suspeitos detectados / Vigilância AC",
+            ru: "Подозрительные предметы / надзор античита",
+            de: "Verdächtiges Gear erkannt / AC-Überwachung"
+          }),
+      badge: state.suspicion >= 80
+        ? pickLang(lang, { fr: "BAN IMMINENT", en: "BAN IMMINENT", es: "BAN INMINENTE", pt: "BAN IMINENTE", ru: "СКОРО БАН", de: "BAN DROHT" })
+        : pickLang(lang, { fr: "SUSPECT", en: "SUSPECT", es: "SOSPECHOSO", pt: "SUSPEITO", ru: "ПОДОЗРЕНИЕ", de: "VERDÄCHTIG" })
     });
   }
   for (const entry of localRows) {
@@ -320,12 +354,28 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
       shameEntries.push({
         id: entry.id,
         name: entry.name,
-        accountTag: entry.accountUsername ? `@${entry.accountUsername}` : "@Invité",
+        accountTag: entry.accountUsername ? `@${entry.accountUsername}` : guestTag,
         suspicion: entry.suspicion,
         reason: entry.banned
-          ? `Banni définitivement (${entry.banType ?? "AC / ESIC"})`
-          : `Retraite sous suspicion AC (${entry.suspicion}%)`,
-        badge: entry.banned ? (entry.banType ?? "BANNI") : "SUSPECT"
+          ? pickLang(lang, {
+              fr: `Banni définitivement (${entry.banType ?? "AC / ESIC"})`,
+              en: `Permanently banned (${entry.banType ?? "AC / ESIC"})`,
+              es: `Baneado permanentemente (${entry.banType ?? "AC / ESIC"})`,
+              pt: `Banido permanentemente (${entry.banType ?? "AC / ESIC"})`,
+              ru: `Постоянный бан (${entry.banType ?? "AC / ESIC"})`,
+              de: `Dauerhaft gesperrt (${entry.banType ?? "AC / ESIC"})`
+            })
+          : pickLang(lang, {
+              fr: `Retraite sous suspicion AC (${entry.suspicion}%)`,
+              en: `Retired under AC suspicion (${entry.suspicion}%)`,
+              es: `Retirado bajo sospecha AC (${entry.suspicion}%)`,
+              pt: `Aposentado sob suspeita AC (${entry.suspicion}%)`,
+              ru: `Завершил под подозрением AC (${entry.suspicion}%)`,
+              de: `Unter AC-Verdacht zurückgetreten (${entry.suspicion}%)`
+            }),
+        badge: entry.banned
+          ? (entry.banType ?? pickLang(lang, { fr: "BANNI", en: "BANNED", es: "BANEADO", pt: "BANIDO", ru: "БАН", de: "GESPERRT" }))
+          : pickLang(lang, { fr: "SUSPECT", en: "SUSPECT", es: "SOSPECHOSO", pt: "SUSPEITO", ru: "ПОДОЗРЕНИЕ", de: "VERDÄCHTIG" })
       });
     }
   }
@@ -337,14 +387,26 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
       return;
     }
     if (state.ended) {
-      setRetiredMsg("Cette carrière est déjà retraitée.");
+      setRetiredMsg(pickLang(lang, {
+        fr: "Cette carrière est déjà retraitée.",
+        en: "This career is already retired.",
+        es: "Esta carrera ya está retirada.",
+        pt: "Esta carreira já foi aposentada.",
+        ru: "Эта карьера уже завершена.",
+        de: "Diese Karriere ist bereits beendet."
+      }));
       return;
     }
     const prestigeAwarded = Math.max(10, Math.round(legacyScore / 50));
     const ok = window.confirm(
-      `Prendre la retraite DÉFINITIVE de ${state.name} ?\n` +
-      `Legacy Score : ${legacyScore} pts\n` +
-      `Points de Prestige gagnés : +${prestigeAwarded}`
+      pickLang(lang, {
+        fr: `Prendre la retraite DÉFINITIVE de ${state.name} ?\nLegacy Score : ${legacyScore} pts\nPoints de Prestige gagnés : +${prestigeAwarded}`,
+        en: `Permanently retire ${state.name}?\nLegacy Score: ${legacyScore} pts\nPrestige earned: +${prestigeAwarded}`,
+        es: `¿Retirar definitivamente a ${state.name}?\nLegacy Score: ${legacyScore} pts\nPrestigio ganado: +${prestigeAwarded}`,
+        pt: `Aposentar definitivamente ${state.name}?\nLegacy Score: ${legacyScore} pts\nPrestígio ganho: +${prestigeAwarded}`,
+        ru: `Окончательно завершить карьеру ${state.name}?\nLegacy Score: ${legacyScore} очк.\nПрестиж: +${prestigeAwarded}`,
+        de: `${state.name} endgültig in den Ruhestand schicken?\nLegacy Score: ${legacyScore} Pkt.\nPrestige erhalten: +${prestigeAwarded}`
+      })
     );
     if (!ok) return;
 
@@ -352,7 +414,14 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
       onRetire();
       return;
     }
-    setRetiredMsg("Retraite indisponible hors carrière active.");
+    setRetiredMsg(pickLang(lang, {
+      fr: "Retraite indisponible hors carrière active.",
+      en: "Retirement unavailable outside an active career.",
+      es: "Retiro no disponible fuera de una carrera activa.",
+      pt: "Aposentadoria indisponível fora de uma carreira ativa.",
+      ru: "Завершение недоступно вне активной карьеры.",
+      de: "Ruhestand außerhalb einer aktiven Karriere nicht verfügbar."
+    }));
   };
 
   return (
@@ -400,7 +469,14 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
             className="btn btn-sm btn-primary"
             onClick={() => {
               if (downloadHltvCareerCardPng(state)) {
-                setRetiredMsg("🖼️ Carte HLTV (.png) téléchargée !");
+                setRetiredMsg(pickLang(lang, {
+                  fr: "🖼️ Carte HLTV (.png) téléchargée !",
+                  en: "🖼️ HLTV Card (.png) downloaded!",
+                  es: "🖼️ ¡Tarjeta HLTV (.png) descargada!",
+                  pt: "🖼️ Cartão HLTV (.png) baixado!",
+                  ru: "🖼️ Карта HLTV (.png) скачана!",
+                  de: "🖼️ HLTV-Karte (.png) heruntergeladen!"
+                }));
               }
             }}
           >
@@ -515,7 +591,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
                 <span><strong>{ch.icon} {getChallengeTitle(ch, lang)}</strong> — {getChallengeGoal(ch, lang)}</span>
                 <span className={`tag ${state.challengeStatus === "won" ? "tag-ok" : state.challengeStatus === "failed" ? "tag-ko" : "tag-gold"}`}>
-                  {state.challengeStatus === "won" ? "✅ RÉUSSI" : state.challengeStatus === "failed" ? "❌ ÉCHOUÉ" : "⏳ EN COURS"}
+                  {state.challengeStatus === "won"
+                    ? `✅ ${pickLang(lang, { fr: "RÉUSSI", en: "PASSED", es: "SUPERADO", pt: "CONCLUÍDO", ru: "ПРОЙДЕНО", de: "BESTANDEN" })}`
+                    : state.challengeStatus === "failed"
+                      ? `❌ ${pickLang(lang, { fr: "ÉCHOUÉ", en: "FAILED", es: "FALLIDO", pt: "FALHOU", ru: "ПРОВАЛЕНО", de: "GESCHEITERT" })}`
+                      : `⏳ ${pickLang(lang, { fr: "EN COURS", en: "IN PROGRESS", es: "EN CURSO", pt: "EM ANDAMENTO", ru: "В ПРОЦЕССЕ", de: "LÄUFT" })}`}
                 </span>
               </div>
             );
@@ -770,8 +850,8 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         return (
           <div className="schedule-box" style={{ marginBottom: 14, minWidth: 0, overflowX: "hidden" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-              <strong>
-                📅{" "}
+              <strong style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                <Calendar size={14} aria-hidden="true" />
                 {pickLang(lang, {
                   fr: "Frise Chronologique de Carrière",
                   en: "Career Timeline",
@@ -856,7 +936,11 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
                 >
                   <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
                     <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>{row.year}</span>
-                    <strong style={{ wordBreak: "break-word" }}>{row.team}</strong>
+                    <strong style={{ wordBreak: "break-word" }}>
+                      {row.team === "Agent Libre"
+                        ? pickLang(lang, { fr: "Agent Libre", en: "Free Agent", es: "Agente Libre", pt: "Agente Livre", ru: "Свободный агент", de: "Free Agent" })
+                        : row.team}
+                    </strong>
                     <span className="muted">{row.role}</span>
                     <span className="tag tag-ok" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>{row.rating.toFixed(2)} R</span>
                   </div>
@@ -953,7 +1037,9 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
                   <span className="tag tag-gold">🦸 Stand-in Champion ×{state.standInChampionCount}</span>
                 )}
                 {(state.seasonDerbyWins ?? 0) > 0 && (
-                  <span className="tag">⚔️ Derbies : {state.seasonDerbyWins}</span>
+                  <span className="tag">
+                    ⚔️ {pickLang(lang, { fr: "Derbies", en: "Derbies", es: "Derbis", pt: "Clássicos", ru: "Дерби", de: "Derbys" })} : {state.seasonDerbyWins}
+                  </span>
                 )}
                 {state.franchiseTeam && <span className="tag tag-ok">🛡️ Franchise: {state.franchiseTeam}</span>}
                 <span className={`tag ${eraCmp.beatsTop1 ? "tag-ok" : ""}`}>⚔️ vs {eraCmp.top1Name}: {eraCmp.playerRating.toFixed(2)} / {eraCmp.top1Rating.toFixed(2)} R</span>

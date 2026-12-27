@@ -20,6 +20,14 @@ export function isTimelineTransferRow(row: CareerTimelineRow, nextChronoOlder?: 
   );
 }
 
+const FREE_AGENT_ALIASES = [
+  "agent libre",
+  "free agent",
+  "agente libre",
+  "agente livre",
+  "свободный агент"
+];
+
 export function filterCareerTimeline(
   rows: ReadonlyArray<CareerTimelineRow>,
   filter: TimelineFilterId,
@@ -31,9 +39,11 @@ export function filterCareerTimeline(
     if (filter === "titles" && row.titles.length === 0) return false;
     if (filter === "transfers" && !isTimelineTransferRow(row, olderRow)) return false;
     if (!q) return true;
+    const isFreeAgent = row.team.trim().toLowerCase() === "agent libre";
     const haystack = [
       String(row.year),
       row.team,
+      ...(isFreeAgent ? FREE_AGENT_ALIASES : []),
       row.role,
       ...row.titles,
       ...row.milestones
@@ -63,4 +73,32 @@ export function filterMercatoHistory(
   const safeLimit = Number.isFinite(limit) ? limit : 12;
   const cap = Math.max(1, Math.min(24, Math.floor(safeLimit)));
   return history.filter((item) => matchesMercatoHistoryFilter(item, filter)).slice(0, cap);
+}
+
+export function sumMercatoNetBalance(items: ReadonlyArray<MercatoHistoryItem> | undefined): number {
+  if (!items || items.length === 0) return 0;
+  let total = 0;
+  for (const item of items) {
+    if (typeof item.cashDelta === "number" && Number.isFinite(item.cashDelta)) {
+      total += item.cashDelta;
+    }
+  }
+  return Math.round(total);
+}
+
+export interface TacticalCallStats {
+  reads: number;
+  countered: number;
+  total: number;
+}
+
+export function recordTacticalCallStat(
+  prev: TacticalCallStats,
+  outcome: "read" | "countered" | "neutral"
+): TacticalCallStats {
+  return {
+    reads: prev.reads + (outcome === "read" ? 1 : 0),
+    countered: prev.countered + (outcome === "countered" ? 1 : 0),
+    total: prev.total + 1
+  };
 }

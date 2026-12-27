@@ -1,7 +1,13 @@
 import { useState } from "react";
+import { Download, Filter } from "lucide-react";
 import type { LangCode } from "../../../types/game";
-import type { MercatoHistoryItem } from "../../../engine/mercatoExports";
-import { filterMercatoHistory, type MercatoHistoryFilterId } from "../../../engine/historyFilterEngine";
+import { buildMercatoCsv, type MercatoHistoryItem } from "../../../engine/mercatoExports";
+import {
+  filterMercatoHistory,
+  sumMercatoNetBalance,
+  type MercatoHistoryFilterId
+} from "../../../engine/historyFilterEngine";
+import { formatMoney } from "../../../engine/utils";
 import { pickLang } from "../../../i18n/uiText";
 
 interface Props {
@@ -24,6 +30,7 @@ export function ContractsHistoryCard({ history, lang }: Props) {
   if (total === 0) return null;
 
   const filtered = filterMercatoHistory(history, filter, 12);
+  const filteredNet = sumMercatoNetBalance(filtered);
   const pills: Array<{ id: MercatoHistoryFilterId; label: string }> = [
     { id: "all", label: pickLang(lang, { fr: "Tout", en: "All", es: "Todo", pt: "Tudo", ru: "Все", de: "Alle" }) },
     { id: "transfers", label: pickLang(lang, { fr: "Transferts", en: "Transfers", es: "Fichajes", pt: "Transferências", ru: "Трансферы", de: "Transfers" }) },
@@ -31,39 +38,90 @@ export function ContractsHistoryCard({ history, lang }: Props) {
     { id: "ai", label: pickLang(lang, { fr: "IA", en: "AI", es: "IA", pt: "IA", ru: "ИИ", de: "KI" }) }
   ];
 
+  const exportCsv = () => {
+    const csv = buildMercatoCsv(filtered);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mercato-${filter}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
-    <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 6, minWidth: 0, maxWidth: "100%" }}>
+    <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6, minWidth: 0, maxWidth: "100%" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-        <div className="muted" style={{ fontSize: 11.5 }}>
-          {pickLang(lang, {
-            fr: "Historique Mercato",
-            en: "Mercato History",
-            es: "Historial de Mercato",
-            pt: "Histórico do Mercato",
-            ru: "История меркато",
-            de: "Mercato-Verlauf"
-          })} ({filtered.length}/{total})
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+          <span className="muted" style={{ fontSize: 11.5, display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <Filter size={12} aria-hidden="true" />
+            {pickLang(lang, {
+              fr: "Historique Mercato",
+              en: "Mercato History",
+              es: "Historial de Mercato",
+              pt: "Histórico do Mercato",
+              ru: "История меркато",
+              de: "Mercato-Verlauf"
+            })} ({filtered.length}/{total})
+          </span>
+          <span
+            className={`tag ${filteredNet > 0 ? "tag-ok" : filteredNet < 0 ? "tag-ko" : ""}`}
+            style={{ fontSize: 10, fontFamily: "var(--mono)" }}
+            title={pickLang(lang, {
+              fr: "Solde net des mouvements affichés",
+              en: "Net balance across shown moves",
+              es: "Saldo neto de los movimientos mostrados",
+              pt: "Saldo líquido dos movimentos exibidos",
+              ru: "Чистый баланс показанных сделок",
+              de: "Nettosaldo der angezeigten Deals"
+            })}
+          >
+            {pickLang(lang, { fr: "Net", en: "Net", es: "Neto", pt: "Líq.", ru: "Итого", de: "Netto" })}:{" "}
+            {filteredNet > 0 ? `+${formatMoney(filteredNet)}` : formatMoney(filteredNet)}
+          </span>
         </div>
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }} role="group" aria-label={pickLang(lang, {
-          fr: "Filtrer l'historique Mercato",
-          en: "Filter Mercato history",
-          es: "Filtrar historial de Mercato",
-          pt: "Filtrar histórico do Mercato",
-          ru: "Фильтр истории меркато",
-          de: "Mercato-Verlauf filtern"
-        })}>
-          {pills.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={`btn btn-sm ${filter === p.id ? "btn-primary" : ""}`}
-              style={{ fontSize: 10.5, padding: "2px 7px" }}
-              aria-pressed={filter === p.id}
-              onClick={() => setFilter(p.id)}
-            >
-              {p.label}
-            </button>
-          ))}
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }} role="group" aria-label={pickLang(lang, {
+            fr: "Filtrer l'historique Mercato",
+            en: "Filter Mercato history",
+            es: "Filtrar historial de Mercato",
+            pt: "Filtrar histórico do Mercato",
+            ru: "Фильтр истории меркато",
+            de: "Mercato-Verlauf filtern"
+          })}>
+            {pills.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`btn btn-sm ${filter === p.id ? "btn-primary" : ""}`}
+                style={{ fontSize: 10.5, padding: "2px 7px" }}
+                aria-pressed={filter === p.id}
+                onClick={() => setFilter(p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={filtered.length === 0}
+            onClick={exportCsv}
+            style={{ fontSize: 10.5, padding: "2px 7px", display: "inline-flex", alignItems: "center", gap: 4 }}
+            title={pickLang(lang, {
+              fr: "Exporter les mouvements filtrés en CSV",
+              en: "Export filtered moves to CSV",
+              es: "Exportar movimientos filtrados a CSV",
+              pt: "Exportar movimentos filtrados em CSV",
+              ru: "Экспортировать сделки в CSV",
+              de: "Gefilterte Deals als CSV exportieren"
+            })}
+          >
+            <Download size={12} aria-hidden="true" />
+            CSV
+          </button>
         </div>
       </div>
 

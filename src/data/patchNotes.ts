@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r92";
+export const PATCH_REVISION = "2026-12-27-r93";
 
 const item = (
   type: PatchItemType,
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Bureau Mercato 6 langues, Solde net & CSV, Suivi Calls Tactiques, Icônes Lucide & Finition mobile : extraction de ContractsMercatoCard (-290 l. dans ContractsTab), solde net filtré + export CSV direct dans l'historique Mercato, compteur d'efficacité des calls tactiques CT/T en Match Room (✓ lus / ✕ contrés), icônes vectorielles Lucide (ISC, créditées dans CREDITS.md), règle anti-zoom 16px étendue aux tablettes (<= 768px), fin des derniers textes FR/binaires S4 dans App/MatchRoom/HoF et nouveau test Playwright E2E dédié.",
+        "6-Language Mercato Desk, Filtered Net Recap & CSV, Tactical Call Tracker, Lucide Icons & Tablet Polish: extracted ContractsMercatoCard (-290 lines from ContractsTab), filtered net balance badge + direct CSV export in Mercato History, live CT/T tactical call efficiency badge in Match Room (✓ reads / ✕ countered), tree-shaken Lucide vector icons (ISC, credited in CREDITS.md), 16px anti-zoom rule extended to tablets (<= 768px), remaining S4 FR/binary strings cleaned up in App/MatchRoom/HoF and a dedicated Playwright E2E spec.",
+        "Oficina Mercato 6 idiomas, Saldo neto y CSV, Eficacia táctica, Iconos Lucide y Pulido tablet: extracción de ContractsMercatoCard (-290 líneas), saldo neto filtrado + exportación CSV directa en el historial Mercato, contador de llamadas tácticas CT/T en Match Room, iconos vectoriales Lucide (ISC), regla anti-zoom 16px hasta 768px, limpieza de textos S4 en App/MatchRoom/HoF y nuevo spec Playwright E2E.",
+        "Escritório Mercato 6 idiomas, Saldo líquido e CSV, Eficácia tática, Ícones Lucide e Polimento tablet: extração de ContractsMercatoCard (-290 linhas), saldo líquido filtrado + exportação CSV direta no histórico Mercato, contador de calls táticas CT/T na Match Room, ícones vetoriais Lucide (ISC), regra anti-zoom 16px até 768px, limpeza de textos S4 em App/MatchRoom/HoF e novo spec Playwright E2E.",
+        "Офис меркато на 6 языках, Чистый баланс и CSV, Статистика коллов, Иконки Lucide и Планшеты: вынесен ContractsMercatoCard (-290 строк), чистый баланс + экспорт CSV в истории меркато, счётчик эффективности коллов CT/T в Match Room, векторные иконки Lucide (ISC), правило 16px без зума до 768px, дочистка строк S4 в App/MatchRoom/HoF и новый Playwright E2E тест.",
+        "6-Sprachen-Mercato-Büro, Nettosaldo & CSV, Taktik-Call-Bilanz, Lucide-Icons & Tablet-Feinschliff: ContractsMercatoCard ausgelagert (-290 Zeilen), gefilterter Nettosaldo + direkter CSV-Export im Mercato-Verlauf, Live-Bilanz für CT/T-Taktik-Calls im Match Room, Lucide-Vektoricons (ISC, in CREDITS.md), 16px-Anti-Zoom-Regel bis 768px, verbleibende S4-Texte in App/MatchRoom/HoF bereinigt sowie eigener Playwright-E2E-Test."
+      ),
       item(
         "new",
         "Kit Utilitaire Match Room, Filtres Interactifs (Frise & Mercato) & Finition 6 Langues : sélection d'utilitaires en buy phase (Smoke, Flash, Molotov, Kit désamorçage réservé CT, verrouillés en pistol round ou sans budget, déduction réelle & SFX Web Audio), frise chronologique filtrable (Tout / Titres / Transferts + recherche équipe/année), historique Mercato filtrable (Tout / Transferts / Trades / IA, jusqu'à 12 entrées) et suppression des derniers raccourcis binaires FR/EN (isFr) dans Match Room, Hall of Fame et filtres/notifications App (FR, EN, ES, PT, RU, DE).",

@@ -49,14 +49,10 @@ import {
   activateCaptainRosterGoal,
   buildProMarketProfile,
   claimCaptainRosterGoal,
-  computeTeamMercatoNeeds,
   computeTeamValuationSummary,
   counterLoanBuyOption,
   ensureOrgBudget,
-  executeBuyoutOr2TeamTrade,
-  execute3TeamTrade,
   fillPlayerRosterEmergency,
-  findCompatibleThirdTeam,
   getCaptainRosterGoalProgress,
   getDeadlineDayStatus,
   getEraProspects,
@@ -77,7 +73,7 @@ import {
 import { ContractsAgentCard } from "./contracts/ContractsAgentCard";
 import { ContractsMapPoolCard } from "./contracts/ContractsMapPoolCard";
 import { ContractsBottomCards } from "./contracts/ContractsBottomCards";
-import { ContractsHistoryCard } from "./contracts/ContractsHistoryCard";
+import { ContractsMercatoCard } from "./contracts/ContractsMercatoCard";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -1104,326 +1100,29 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       })()}
 
       {/* LOT DU — Bureau Mercato FM / NBA 2K (Buyout, 2 & 3 Équipes) */}
-      {contract && state.captainRank && (() => {
-        const market = buildProMarketProfile(state);
-        const orgBudget = ensureOrgBudget(state);
-        const targets = Object.values(market)
-          .filter((p) => p.teamName !== contract.teamName && p.teamName !== "Agent Libre")
-          .sort((a, b) => b.buyout - a.buyout);
-        const selectedTarget =
-          targets.find((p) => p.name === mercatoTarget) ?? targets[0] ?? null;
-        const activeSellIds = mercatoSellIds.filter((id) =>
-          contract.teammates.some((m) => m.id === id)
-        );
-        const sellerNeeds = selectedTarget
-          ? computeTeamMercatoNeeds(state, selectedTarget.teamName, market)
-          : null;
-        const thirdTeamOptions = getEraTeams(state.year).filter(
-          (t) => t.name !== contract.teamName && t.name !== selectedTarget?.teamName
-        );
-        const trendLabel =
-          selectedTarget?.formTrend === "rising"
-            ? "📈 rising"
-            : selectedTarget?.formTrend === "declining"
-              ? "📉 declining"
-              : "➖ prime";
-
-        return (
-          <div
-            className="card"
-            style={{
-              borderLeft: "3px solid var(--accent, #38bdf8)",
-              minWidth: 0,
-              maxWidth: "100%",
-              boxSizing: "border-box"
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-              <h3 style={{ margin: 0, fontSize: 15, overflowWrap: "anywhere" }}>
-                🏢{" "}
-                {pickLang(lang, {
-                  fr: "Mercato FM / NBA 2K (Buyout, 2 & 3 Équipes)",
-                  en: "FM / NBA 2K Mercato (Buyout, 2 & 3 Teams)",
-                  es: "Mercato FM / NBA 2K (Buyout, 2 y 3 Equipos)",
-                  pt: "Mercato FM / NBA 2K (Buyout, 2 e 3 Times)",
-                  ru: "Меркато FM / NBA 2K (Выкуп, 2 и 3 команды)",
-                  de: "FM / NBA 2K Mercato (Buyout, 2 & 3 Teams)"
-                })}
-              </h3>
-              <span className="tag tag-ok" style={{ maxWidth: "100%", boxSizing: "border-box" }}>
-                {pickLang(lang, {
-                  fr: "Trésorerie Org",
-                  en: "Org Treasury",
-                  es: "Tesorería Org",
-                  pt: "Caixa da Org",
-                  ru: "Бюджет орги",
-                  de: "Org-Kasse"
-                })}{" "}
-                : {formatMoney(orgBudget)}
-              </span>
-            </div>
-
-            {selectedTarget ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                  <label className="muted" style={{ fontSize: 11.5 }}>Joueur cible</label>
-                  <select
-                    value={selectedTarget.name}
-                    onChange={(e) => setMercatoTarget(e.target.value)}
-                    style={{
-                      width: "100%",
-                      maxWidth: "100%",
-                      boxSizing: "border-box",
-                      padding: "6px 8px",
-                      borderRadius: 6,
-                      fontSize: 12.5
-                    }}
-                  >
-                    {targets.map((p) => (
-                      <option key={`${p.name}-${p.teamName}`} value={p.name}>
-                        {`${p.name} (${p.teamName} · ${p.role} · ${p.stars}★ · ${p.contractMonthsLeft}m · Pot ${p.potential.toFixed(2)} · Buyout ${formatMoney(p.buyout)})`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {sellerNeeds && (
-                  <div className="schedule-box" style={{ marginBottom: 0, padding: "8px 10px", boxSizing: "border-box", maxWidth: "100%" }}>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 12 }}>
-                      <span style={{ overflowWrap: "anywhere" }}>
-                        Besoins <strong>{selectedTarget.teamName}</strong> :{" "}
-                        <strong>{sellerNeeds.neededRoles.join(" / ") || "—"}</strong>
-                      </span>
-                      <span className="tag">{trendLabel}</span>
-                      <span className="muted">Déclin : {selectedTarget.declineAge} ans</span>
-                    </div>
-                  </div>
-                )}
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-                  <div className="muted" style={{ fontSize: 11.5 }}>
-                    Inclure 1 ou 2 coéquipiers dans le package ({activeSellIds.length}/2)
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxWidth: "100%", boxSizing: "border-box" }}>
-                    {contract.teammates.map((mate) => {
-                      const checked = activeSellIds.includes(mate.id);
-                      const disabled = !checked && activeSellIds.length >= 2;
-                      return (
-                        <label
-                          key={mate.id}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 6,
-                            padding: "5px 8px",
-                            borderRadius: 6,
-                            border: "1px solid rgba(255,255,255,0.14)",
-                            fontSize: 12,
-                            cursor: disabled ? "not-allowed" : "pointer",
-                            opacity: disabled ? 0.55 : 1,
-                            maxWidth: "100%",
-                            boxSizing: "border-box"
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={disabled}
-                            onChange={() => {
-                              setMercatoSellIds((prev) => {
-                                const cleaned = prev.filter((id) =>
-                                  contract.teammates.some((m) => m.id === id)
-                                );
-                                if (cleaned.includes(mate.id)) {
-                                  return cleaned.filter((id) => id !== mate.id);
-                                }
-                                if (cleaned.length >= 2) return cleaned;
-                                return [...cleaned, mate.id];
-                              });
-                            }}
-                          />
-                          <span style={{ overflowWrap: "anywhere" }}>
-                            {mate.flag} {mate.name} ({mate.role} · {mate.rating.toFixed(2)} R)
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", maxWidth: "100%", boxSizing: "border-box" }}>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 140, flex: "1 1 160px", maxWidth: "100%", boxSizing: "border-box" }}>
-                    <label className="muted" style={{ fontSize: 11.5 }}>
-                      {pickLang(lang, { fr: "Cash offert ($)", en: "Cash offer ($)", es: "Oferta en efectivo ($)", pt: "Oferta em dinheiro ($)", ru: "Доплата ($)", de: "Barangebot ($)" })}
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      step={10000}
-                      value={mercatoCashOffer}
-                      onChange={(e) => setMercatoCashOffer(Math.max(0, Number(e.target.value) || 0))}
-                      style={{
-                        width: "100%",
-                        maxWidth: "100%",
-                        boxSizing: "border-box",
-                        padding: "6px 8px",
-                        borderRadius: 6,
-                        fontSize: 12.5
-                      }}
-                    />
-                  </div>
-                  <div style={{ flex: "1 1 170px", minWidth: 0 }}>
-                    <label className="muted" style={{ fontSize: 11.5 }}>
-                      {pickLang(lang, { fr: "Type de deal", en: "Deal type", es: "Tipo de trato", pt: "Tipo de acordo", ru: "Тип сделки", de: "Deal-Typ" })}
-                    </label>
-                    <select
-                      className="select"
-                      aria-label={pickLang(lang, { fr: "Type de deal", en: "Deal type", es: "Tipo de trato", pt: "Tipo de acordo", ru: "Тип сделки", de: "Deal-Typ" })}
-                      value={mercatoDealType}
-                      onChange={(e) => setMercatoDealType(e.target.value as BuyoutDealType)}
-                      style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", fontSize: 12, padding: "6px 8px" }}
-                    >
-                      <option value="full">{pickLang(lang, { fr: "Buyout sec (100% cash)", en: "Full buyout (100% cash)", es: "Buyout total (100%)", pt: "Buyout total (100%)", ru: "Полный выкуп (100%)", de: "Voll-Buyout (100%)" })}</option>
-                      <option value="installment">{pickLang(lang, { fr: "Échelonné (-15% cash, +5% sal.)", en: "Installments (-15% cash, +5% sal.)", es: "A plazos (-15%, +5% sal.)", pt: "Parcelado (-15%, +5% sal.)", ru: "Рассрочка (-15%, +5% ЗП)", de: "Raten (-15%, +5% Geh.)" })}</option>
-                      <option value="resale_clause">{pickLang(lang, { fr: "Clause revente (-16/-20/-25% cash)", en: "Sell-on clause (-16/-20/-25% cash)", es: "Cláusula reventa (-16/-20/-25%)", pt: "Cláusula revenda (-16/-20/-25%)", ru: "Клаузула перепродажи (-16/-20/-25%)", de: "Weiterverkauf (-16/-20/-25%)" })}</option>
-                    </select>
-                  </div>
-                  {mercatoDealType === "resale_clause" && (
-                    <div style={{ flex: "1 1 175px", minWidth: 165, maxWidth: "100%" }}>
-                      <label className="muted" style={{ fontSize: 11.5 }}>
-                        {pickLang(lang, { fr: "Sell-on %", en: "Sell-on %", es: "Sell-on %", pt: "Sell-on %", ru: "Клаузула %", de: "Sell-on %" })}
-                      </label>
-                      <select
-                        className="select"
-                        aria-label={pickLang(lang, { fr: "Sell-on %", en: "Sell-on %", es: "Sell-on %", pt: "Sell-on %", ru: "Клаузула %", de: "Sell-on %" })}
-                        value={mercatoSellOnPct}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          setMercatoSellOnPct(v === 10 || v === 25 ? v : 15);
-                        }}
-                        style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", fontSize: 12, padding: "6px 8px" }}
-                      >
-                        <option value={10}>10% (-16% / +7% sal.)</option>
-                        <option value={15}>15% (-20% / +10% sal.)</option>
-                        <option value={25}>25% (-25% / +15% sal.)</option>
-                      </select>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
-                    onClick={() => {
-                      const res = executeBuyoutOr2TeamTrade(
-                        state,
-                        selectedTarget.name,
-                        activeSellIds,
-                        mercatoCashOffer,
-                        mercatoDealType,
-                        mercatoSellOnPct
-                      );
-                      applyEngineAction(res);
-                      if (res.ok) {
-                        setMercatoSellIds([]);
-                        setMercatoCashOffer(0);
-                      }
-                    }}
-                  >
-                    💸 {pickLang(lang, { fr: "Buyout / Trade 2 Équipes", en: "Buyout / 2-Team Trade", es: "Buyout / Trade 2 Equipos", pt: "Buyout / Trade 2 Times", ru: "Выкуп / Трейд 2 команд", de: "Buyout / 2-Team-Trade" })}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
-                    onClick={() => {
-                      setShowThirdTeam(true);
-                      const found = findCompatibleThirdTeam(
-                        state,
-                        selectedTarget.name,
-                        activeSellIds
-                      );
-                      if (found) {
-                        setMercatoThirdTeam(found.teamName);
-                        notify(
-                          `🔗 3e équipe compatible : ${found.teamName} (pont : ${found.sendToB.name})`
-                        );
-                      } else {
-                        notify("Aucune 3e équipe auto-compatible trouvée — choisis-la manuellement.");
-                      }
-                    }}
-                  >
-                    🔗 + Ajouter 3e équipe
-                  </button>
-                </div>
-
-                {(showThirdTeam || mercatoThirdTeam) && (
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", maxWidth: "100%", boxSizing: "border-box" }}>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: "1 1 180px", minWidth: 160, maxWidth: "100%", boxSizing: "border-box" }}>
-                      <label className="muted" style={{ fontSize: 11.5 }}>Équipe C (optionnel)</label>
-                      <select
-                        value={mercatoThirdTeam}
-                        onChange={(e) => setMercatoThirdTeam(e.target.value)}
-                        style={{
-                          width: "100%",
-                          maxWidth: "100%",
-                          boxSizing: "border-box",
-                          padding: "6px 8px",
-                          borderRadius: 6,
-                          fontSize: 12.5
-                        }}
-                      >
-                        <option value="">— Choisir Équipe C —</option>
-                        {thirdTeamOptions.map((t) => (
-                          <option key={t.name} value={t.name}>
-                            {t.country} {t.name} (T{t.tier})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
-                      disabled={!mercatoThirdTeam}
-                      onClick={() => {
-                        const res = execute3TeamTrade(
-                          state,
-                          selectedTarget.name,
-                          mercatoThirdTeam,
-                          activeSellIds,
-                          mercatoCashOffer
-                        );
-                        applyEngineAction(res);
-                        if (res.ok) {
-                          setMercatoSellIds([]);
-                          setMercatoCashOffer(0);
-                          setMercatoThirdTeam("");
-                          setShowThirdTeam(false);
-                        }
-                      }}
-                    >
-                      💣 Boucler Trade 3 Équipes
-                    </button>
-                  </div>
-                )}
-
-              </div>
-            ) : (
-              <div className="muted" style={{ fontSize: 12 }}>
-                {pickLang(lang, {
-                  fr: "Aucune cible disponible sur le marché.",
-                  en: "No targets available on the market.",
-                  es: "Sin objetivos disponibles en el mercado.",
-                  pt: "Nenhum alvo disponível no mercado.",
-                  ru: "Нет доступных целей на рынке.",
-                  de: "Keine Ziele auf dem Markt verfügbar."
-                })}
-              </div>
-            )}
-            <ContractsHistoryCard history={state.mercatoHistory} lang={lang} />
-          </div>
-        );
-      })()}
+      {contract && state.captainRank && (
+        <ContractsMercatoCard
+          state={state}
+          contract={contract}
+          lang={lang}
+          mercatoTarget={mercatoTarget}
+          setMercatoTarget={setMercatoTarget}
+          mercatoSellIds={mercatoSellIds}
+          setMercatoSellIds={setMercatoSellIds}
+          mercatoCashOffer={mercatoCashOffer}
+          setMercatoCashOffer={setMercatoCashOffer}
+          mercatoDealType={mercatoDealType}
+          setMercatoDealType={setMercatoDealType}
+          mercatoSellOnPct={mercatoSellOnPct}
+          setMercatoSellOnPct={setMercatoSellOnPct}
+          mercatoThirdTeam={mercatoThirdTeam}
+          setMercatoThirdTeam={setMercatoThirdTeam}
+          showThirdTeam={showThirdTeam}
+          setShowThirdTeam={setShowThirdTeam}
+          applyEngineAction={applyEngineAction}
+          notify={notify}
+        />
+      )}
 
       {/* LOT ID — Alerte Effectif incomplet (4/5) + 3 actions d'urgence */}
       {isPlayerRosterIncomplete(state) && state.contract && (

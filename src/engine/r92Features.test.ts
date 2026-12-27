@@ -152,7 +152,7 @@ describe("r92: Utility Kit, Interactive Filters & 6-Language Sweep", () => {
     expect(hofTabRaw).toContain("filterCareerTimeline");
     expect(contractsHistoryRaw).toContain("filterMercatoHistory");
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r92");
+    expect(PATCH_REVISION).toMatch(/^2026-12-27-r\d+$/);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     const firstNote = PATCH_NOTES[0]!;
     for (const l of ALL_LANGS) {
