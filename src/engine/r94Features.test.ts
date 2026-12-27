@@ -44,9 +44,13 @@ describe("r94: Zero binary isFr/lang==='fr' across UI screens, HLTV splits & rel
   it("extracts HLTV subcards, formats all 6 Intl locales, keeps pre-alpha locks & syncs r94", () => {
     expect(hltvTabRaw).toContain("HltvDefunctMuseumCard");
     expect(hltvTabRaw).toContain("HltvCalendarModal");
-    for (const loc of ["fr-FR", "en-US", "es-ES", "pt-BR", "ru-RU", "de-DE"]) {
-      expect(youtubeTabRaw).toContain(loc);
-    }
+    expect(youtubeTabRaw).toContain("getIntlLocale");
+    expect(startScreenRaw).toContain("getIntlLocale");
+    expect(contractsTabRaw).toContain("getIntlLocale");
+    expect(youtubeTabRaw).not.toContain('toLocaleString("fr-FR")');
+    expect(startScreenRaw).not.toContain('toLocaleString("fr-FR")');
+    expect(contractsTabRaw).not.toContain('toLocaleString("fr-FR")');
+    expect(contractsTabRaw).not.toContain('toLocaleString("en-US")');
     expect(startScreenRaw).toContain('<option value="hard" disabled>');
     expect(startScreenRaw).toContain('const isCoachRole = r.id === "Coach";');
     expect(startScreenRaw).toContain('id="cs2-challenge"');
@@ -54,11 +58,11 @@ describe("r94: Zero binary isFr/lang==='fr' across UI screens, HLTV splits & rel
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r95");
+    expect(PATCH_REVISION).toBe("2026-12-27-r96");
     expect(versionJson.revision).toBe(PATCH_REVISION);
     expect(appUpdateOverlaysRaw).not.toContain(".reverse()");
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r95");
+      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r96");
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });

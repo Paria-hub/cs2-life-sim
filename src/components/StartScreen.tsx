@@ -17,7 +17,7 @@ import { loadFromSlot } from "../engine/saveManager";
 import { APP_VERSION } from "../data/patchNotes";
 import { ERA_OPTIONS, getFamilyText, getRoleDesc, getTraitText } from "../i18n/creatorText";
 import { getChallengeGoal, getChallengeTitle, HISTORICAL_CHALLENGES, type ChallengeId } from "../engine/challengesEngine";
-import { pickLang } from "../i18n/uiText";
+import { getIntlLocale, pickLang } from "../i18n/uiText";
 
 const RARITY_BORDER: Record<Rarity, string> = {
   common: "var(--rarity-common)",
@@ -270,14 +270,14 @@ export function StartScreen({
                 <>
                   <span className="aaa-sep">•</span>
                   <span style={{ color: "var(--green)", fontWeight: 700 }}>
-                    {globalStats.onlineNow.toLocaleString("fr-FR")} {pickLang(lang, { fr: "en ligne", en: "online", es: "en línea", pt: "online", ru: "в сети", de: "online" })}
+                    {globalStats.onlineNow.toLocaleString(getIntlLocale(lang))} {pickLang(lang, { fr: "en ligne", en: "online", es: "en línea", pt: "online", ru: "в сети", de: "online" })}
                   </span>
                 </>
               )}
               <span className="aaa-sep">•</span>
-              <span>{globalStats.totalPlayers.toLocaleString("fr-FR")} {pickLang(lang, { fr: "appareils uniques", en: "unique devices", es: "dispositivos", pt: "dispositivos", ru: "игроков", de: "Geräte" })}</span>
+              <span>{globalStats.totalPlayers.toLocaleString(getIntlLocale(lang))} {pickLang(lang, { fr: "appareils uniques", en: "unique devices", es: "dispositivos", pt: "dispositivos", ru: "игроков", de: "Geräte" })}</span>
               <span className="aaa-sep">•</span>
-              <span>{globalStats.totalCareers.toLocaleString("fr-FR")} {pickLang(lang, { fr: "carrières", en: "careers", es: "carreras", pt: "carreiras", ru: "карьер", de: "Karrieren" })}</span>
+              <span>{globalStats.totalCareers.toLocaleString(getIntlLocale(lang))} {pickLang(lang, { fr: "carrières", en: "careers", es: "carreras", pt: "carreiras", ru: "карьер", de: "Karrieren" })}</span>
             </>
           )}
         </div>
@@ -406,7 +406,7 @@ export function StartScreen({
                       <>
                         <strong>{s.name}</strong>
                         <span className="aaa-slot-meta">
-                          {s.team} • {s.elo.toLocaleString("fr-FR")} Elo • {formatMoney(s.money)}
+                          {s.team} • {s.elo.toLocaleString(getIntlLocale(lang))} Elo • {formatMoney(s.money)}
                         </span>
                       </>
                     ) : (

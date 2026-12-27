@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LangCode } from "../../i18n";
-import { pickLang, tr } from "../../i18n/uiText";
+import { getIntlLocale, pickLang, tr } from "../../i18n/uiText";
 import { translateChemistryStatus } from "../../i18n/matchScenariosText";
 import { getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../../data/gameData";
 import { getTeamRosterForYear } from "../../data/rostersByEra";
@@ -1689,7 +1689,14 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h3 style={{ margin: 0 }}>🛍️ {pickLang(lang, { fr: "Drop Merch Signature", en: "Signature Merch Drop", es: "Drop Merch Signature", pt: "Drop Merch Signature", ru: "Именной мерч-дроп", de: "Signature-Merch-Drop" })}</h3>
                 <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
-                  {pickLang(lang, { fr: `Disponible dès Tier 1 / Tier 2 avec ≥ 15 000 fans (${state.fans.toLocaleString("fr-FR")} fans • 1×/an • 1 AP`, en: `Available at Tier 1 / Tier 2 with ≥ 15,000 fans (${state.fans.toLocaleString("en-US")} fans • 1×/yr • 1 AP`, es: `Disponible desde Tier 1/2 con ≥ 15,000 fans (${state.fans.toLocaleString("en-US")} fans • 1×/año • 1 AP`, pt: `Disponível em Tier 1/2 com ≥ 15,000 fãs (${state.fans.toLocaleString("en-US")} fãs • 1×/ano • 1 AP`, ru: `Доступно в Tier 1/2 с ≥ 15,000 фан. (${state.fans.toLocaleString("en-US")} • 1×/год • 1 AP`, de: `Ab Tier 1/2 mit ≥ 15,000 Fans (${state.fans.toLocaleString("en-US")} Fans • 1×/J • 1 AP` })}{contract && contract.tier <= 2 ? ` • ${formatMoney(setupCost)}` : ""})
+                  {pickLang(lang, {
+                    fr: `Disponible dès Tier 1 / Tier 2 avec ≥ 15 000 fans (${state.fans.toLocaleString(getIntlLocale(lang))} fans • 1×/an • 1 AP`,
+                    en: `Available at Tier 1 / Tier 2 with ≥ 15,000 fans (${state.fans.toLocaleString(getIntlLocale(lang))} fans • 1×/yr • 1 AP`,
+                    es: `Disponible desde Tier 1/2 con ≥ 15,000 fans (${state.fans.toLocaleString(getIntlLocale(lang))} fans • 1×/año • 1 AP`,
+                    pt: `Disponível em Tier 1/2 com ≥ 15,000 fãs (${state.fans.toLocaleString(getIntlLocale(lang))} fãs • 1×/ano • 1 AP`,
+                    ru: `Доступно в Tier 1/2 с ≥ 15,000 фан. (${state.fans.toLocaleString(getIntlLocale(lang))} • 1×/год • 1 AP`,
+                    de: `Ab Tier 1/2 mit ≥ 15,000 Fans (${state.fans.toLocaleString(getIntlLocale(lang))} Fans • 1×/J • 1 AP`
+                  })}{contract && contract.tier <= 2 ? ` • ${formatMoney(setupCost)}` : ""})
                 </div>
               </div>
               <span className={`tag ${drop ? "tag-gold" : eligible ? "tag-ok" : ""}`}>

@@ -18,6 +18,19 @@ export function pickLang<T>(lang: LangCode, pack: MultiLangPack<T>): T {
   return pack[lang] ?? pack.en;
 }
 
+const INTL_LOCALES: Record<LangCode, string> = {
+  fr: "fr-FR",
+  en: "en-US",
+  es: "es-ES",
+  pt: "pt-BR",
+  ru: "ru-RU",
+  de: "de-DE"
+};
+
+export function getIntlLocale(lang: LangCode): string {
+  return INTL_LOCALES[lang] ?? "en-US";
+}
+
 export const UI_PHRASES: Record<string, Omit<MultiLangPack, "fr">> = {
   // Sidebar & Navigation
   "CARRIÈRE": { en: "CAREER", es: "CARRERA", pt: "CARREIRA", ru: "КАРЬЕРА", de: "KARRIERE" },

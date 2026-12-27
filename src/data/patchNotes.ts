@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r95";
+export const PATCH_REVISION = "2026-12-27-r96";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r95) : Kit Utilitaire Match Room, Suivi des Calls CT/T, Filtres Frise & Mercato (Solde Net + CSV), Icônes Lucide, 6 langues complètes (0 isFr), CI Node 24 & Patch Notes remis à l'endroit.",
-      en: "v0.0.1+ Update (r91–r95): Match Room Utility Kit, CT/T Tactical Call Tracker, Career Timeline & Mercato Filters (Net Balance + CSV), Lucide Icons, Full 6-Language UI (zero isFr), Node 24 CI & Patch Notes order fixed.",
-      es: "Actualización v0.0.1+ (r91–r95): Kit de Utilidad Match Room, Eficacia táctica CT/T, Filtros de Línea Temporal y Mercato (Saldo Neto + CSV), Iconos Lucide, 6 idiomas completos (0 isFr), CI Node 24 y orden de Patch Notes corregido.",
-      pt: "Atualização v0.0.1+ (r91–r95): Kit de Utilitários Match Room, Eficácia tática CT/T, Filtros de Linha do Tempo e Mercato (Saldo Líquido + CSV), Ícones Lucide, 6 idiomas completos (0 isFr), CI Node 24 e ordem das Patch Notes corrigida.",
-      ru: "Обновление v0.0.1+ (r91–r95): Набор гранат Match Room, Статистика коллов CT/T, Фильтры хронологии и меркато (Баланс + CSV), Иконки Lucide, 6 языков (0 isFr), CI Node 24 и порядок Patch Notes исправлен.",
-      de: "Update v0.0.1+ (r91–r95): Match-Room-Utility-Kit, CT/T-Call-Bilanz, Zeitachsen- & Mercato-Filter (Nettosaldo + CSV), Lucide-Icons, 6 Sprachen komplett (0 isFr), Node-24-CI & Patch-Notes-Reihenfolge korrigiert."
+      fr: "Mise à jour v0.0.1+ (r91–r96) : Kit Utilitaire Match Room, Suivi des Calls CT/T, Filtres Frise & Mercato (Solde Net + CSV), Icônes Lucide, 6 langues et locales Intl complètes, CI Node 24 & Patch Notes remis à l'endroit.",
+      en: "v0.0.1+ Update (r91–r96): Match Room Utility Kit, CT/T Tactical Call Tracker, Career Timeline & Mercato Filters (Net Balance + CSV), Lucide Icons, Full 6-Language UI & Intl Locales, Node 24 CI & Patch Notes order fixed.",
+      es: "Actualización v0.0.1+ (r91–r96): Kit de Utilidad Match Room, Eficacia táctica CT/T, Filtros de Línea Temporal y Mercato (Saldo Neto + CSV), Iconos Lucide, 6 idiomas y locales Intl completos, CI Node 24 y orden de Patch Notes corregido.",
+      pt: "Atualização v0.0.1+ (r91–r96): Kit de Utilitários Match Room, Eficácia tática CT/T, Filtros de Linha do Tempo e Mercato (Saldo Líquido + CSV), Ícones Lucide, 6 idiomas e locales Intl completos, CI Node 24 e ordem das Patch Notes corrigida.",
+      ru: "Обновление v0.0.1+ (r91–r96): Набор гранат Match Room, Статистика коллов CT/T, Фильтры хронологии и меркато (Баланс + CSV), Иконки Lucide, 6 языков и локали Intl, CI Node 24 и порядок Patch Notes исправлен.",
+      de: "Update v0.0.1+ (r91–r96): Match-Room-Utility-Kit, CT/T-Call-Bilanz, Zeitachsen- & Mercato-Filter (Nettosaldo + CSV), Lucide-Icons, 6 Sprachen & Intl-Locales komplett, Node-24-CI & Patch-Notes-Reihenfolge korrigiert."
     },
     items: [
+      item(
+        "fix",
+        "Formatage numérique natif (getIntlLocale) et toasts médias 6 langues : suppression des derniers toLocaleString(\"fr-FR\" / \"en-US\") dans StartScreen, YoutubeTab et ContractsTab, et traduction des notifications/logs YouTube, Twitch, Sponsors et Collabs en FR/EN/ES/PT/RU/DE.",
+        "Native Intl number formatting (getIntlLocale) and 6-language media toasts: removed leftover toLocaleString(\"fr-FR\" / \"en-US\") calls in StartScreen, YoutubeTab, and ContractsTab, and localized YouTube, Twitch, Sponsor, and Collab notifications/logs across FR/EN/ES/PT/RU/DE.",
+        "Formato numérico nativo (getIntlLocale) y avisos de medios en 6 idiomas: eliminados los últimos toLocaleString(\"fr-FR\" / \"en-US\") en StartScreen, YoutubeTab y ContractsTab, y traducidos avisos/logs de YouTube, Twitch, patrocinios y collabs en FR/EN/ES/PT/RU/DE.",
+        "Formatação numérica nativa (getIntlLocale) e avisos de mídia em 6 idiomas: removidos os últimos toLocaleString(\"fr-FR\" / \"en-US\") em StartScreen, YoutubeTab e ContractsTab, e traduzidos avisos/logs de YouTube, Twitch, patrocínios e collabs em FR/EN/ES/PT/RU/DE.",
+        "Нативное форматирование чисел (getIntlLocale) и уведомления медиа на 6 языках: убраны оставшиеся toLocaleString(\"fr-FR\" / \"en-US\") в StartScreen, YoutubeTab и ContractsTab, переведены уведомления YouTube, Twitch, спонсоров и коллабов на FR/EN/ES/PT/RU/DE.",
+        "Natives Intl-Zahlenformat (getIntlLocale) & 6-Sprachen-Medienmeldungen: letzte toLocaleString(\"fr-FR\" / \"en-US\")-Aufrufe in StartScreen, YoutubeTab und ContractsTab entfernt sowie YouTube-, Twitch-, Sponsor- und Collab-Meldungen in FR/EN/ES/PT/RU/DE übersetzt."
+      ),
       item(
         "fix",
         "Modale Patch Notes remise dans le bon ordre (nouveautés vraiment en haut : r95, r94, r93, r92…) et résumé v0.0.1+ actualisé dans les 6 langues.",

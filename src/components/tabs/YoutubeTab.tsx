@@ -1,5 +1,5 @@
 import type { LangCode } from "../../i18n";
-import { pickLang, tr } from "../../i18n/uiText";
+import { getIntlLocale, pickLang, tr } from "../../i18n/uiText";
 import { CS_SPONSORS, STREAMERS } from "../../data/gameData";
 import { getMonthKey } from "../../engine/socialEngine";
 import { clamp, formatMoney, rand } from "../../engine/utils";
@@ -88,14 +88,7 @@ function getStreamerChecklist(state: PlayerState, st: StreamerDef, lang: LangCod
   const sponsorsDone = CS_SPONSORS.every((s) => state.completedSponsors.includes(s.id));
   const tierOk =
     st.maxTier === null || (state.contract !== null && state.contract.tier <= st.maxTier);
-  const loc = pickLang(lang, {
-    fr: "fr-FR",
-    en: "en-US",
-    es: "es-ES",
-    pt: "pt-BR",
-    ru: "ru-RU",
-    de: "de-DE"
-  });
+  const loc = getIntlLocale(lang);
   const repLbl = pickLang(lang, { fr: "Rép", en: "Rep", es: "Rep", pt: "Rep", ru: "Реп", de: "Rep" });
   const tierLbl = pickLang(lang, {
     fr: `Contrat Tier ≤ ${st.maxTier}`,
@@ -159,16 +152,38 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const isMajorWatchParty = activeWatchPartyEvents.length > 0;
 
   const publishVideo = (v: VideoType) => {
+    const numLoc = getIntlLocale(lang);
     if (videosLeft <= 0) {
-      notify(`Quota mensuel atteint (${MAX_VIDEOS_PER_MONTH} vidéos/mois). Passe au mois suivant !`);
+      notify(pickLang(lang, {
+        fr: `Quota mensuel atteint (${MAX_VIDEOS_PER_MONTH} vidéos/mois). Passe au mois suivant !`,
+        en: `Monthly quota reached (${MAX_VIDEOS_PER_MONTH} videos/month). Advance to next month!`,
+        es: `Cuota mensual alcanzada (${MAX_VIDEOS_PER_MONTH} vídeos/mes). ¡Pasa al mes siguiente!`,
+        pt: `Cota mensal atingida (${MAX_VIDEOS_PER_MONTH} vídeos/mês). Avance para o próximo mês!`,
+        ru: `Месячный лимит исчерпан (${MAX_VIDEOS_PER_MONTH} видео/мес). Перейди к следующему месяцу!`,
+        de: `Monatslimit erreicht (${MAX_VIDEOS_PER_MONTH} Videos/Monat). Weiter zum nächsten Monat!`
+      }));
       return;
     }
     if (state.ap <= 0) {
-      notify("Plus d'AP disponible aujourd'hui.");
+      notify(pickLang(lang, {
+        fr: "Plus d'AP disponible aujourd'hui.",
+        en: "No AP left today.",
+        es: "Sin AP disponible hoy.",
+        pt: "Sem AP disponível hoje.",
+        ru: "Сегодня больше нет AP.",
+        de: "Heute keine AP mehr verfügbar."
+      }));
       return;
     }
     if (state.stats.energy < v.energyCost) {
-      notify(`Énergie insuffisante (${v.energyCost} requis).`);
+      notify(pickLang(lang, {
+        fr: `Énergie insuffisante (${v.energyCost} requis).`,
+        en: `Not enough energy (${v.energyCost} required).`,
+        es: `Energía insuficiente (${v.energyCost} requerida).`,
+        pt: `Energia insuficiente (${v.energyCost} necessária).`,
+        ru: `Недостаточно энергии (нужно ${v.energyCost}).`,
+        de: `Zu wenig Energie (${v.energyCost} benötigt).`
+      }));
       return;
     }
     const mult = 1 + Math.min(1.6, state.fans / 60000) + state.stats.rep * 0.005;
@@ -191,22 +206,43 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep + v.repGain)
         }
       },
-      `${v.icon} Vidéo YouTube « ${v.label} » (+${subsGain} YT, +${fansGain} fans, +${formatMoney(cashGain)}) — ${videosLeft - 1}/${MAX_VIDEOS_PER_MONTH} restantes ce mois`
+      `${v.icon} ${pickLang(lang, { fr: "Vidéo YouTube", en: "YouTube video", es: "Vídeo YouTube", pt: "Vídeo YouTube", ru: "Видео YouTube", de: "YouTube-Video" })} « ${v.label} » (+${subsGain} YT, +${fansGain} fans, +${formatMoney(cashGain)}) — ${videosLeft - 1}/${MAX_VIDEOS_PER_MONTH}`
     );
-    notify(`${v.icon} ${v.label} publiée : +${subsGain.toLocaleString("fr-FR")} abonnés YT !`);
+    notify(`${v.icon} ${v.label}: +${subsGain.toLocaleString(numLoc)} YT!`);
   };
 
   const launchTwitchLive = () => {
     if (streamsLeft <= 0) {
-      notify(`Quota mensuel atteint (${MAX_STREAMS_PER_MONTH} lives/mois). Passe au mois suivant !`);
+      notify(pickLang(lang, {
+        fr: `Quota mensuel atteint (${MAX_STREAMS_PER_MONTH} lives/mois). Passe au mois suivant !`,
+        en: `Monthly quota reached (${MAX_STREAMS_PER_MONTH} streams/month). Advance to next month!`,
+        es: `Cuota mensual alcanzada (${MAX_STREAMS_PER_MONTH} directos/mes). ¡Pasa al mes siguiente!`,
+        pt: `Cota mensal atingida (${MAX_STREAMS_PER_MONTH} lives/mês). Avance para o próximo mês!`,
+        ru: `Месячный лимит исчерпан (${MAX_STREAMS_PER_MONTH} стримов/мес). Перейди к следующему месяцу!`,
+        de: `Monatslimit erreicht (${MAX_STREAMS_PER_MONTH} Streams/Monat). Weiter zum nächsten Monat!`
+      }));
       return;
     }
     if (state.ap <= 0) {
-      notify("Plus d'AP disponible aujourd'hui.");
+      notify(pickLang(lang, {
+        fr: "Plus d'AP disponible aujourd'hui.",
+        en: "No AP left today.",
+        es: "Sin AP disponible hoy.",
+        pt: "Sem AP disponível hoje.",
+        ru: "Сегодня больше нет AP.",
+        de: "Heute keine AP mehr verfügbar."
+      }));
       return;
     }
     if (state.stats.energy < 12) {
-      notify("Énergie insuffisante (12 requis).");
+      notify(pickLang(lang, {
+        fr: "Énergie insuffisante (12 requis).",
+        en: "Not enough energy (12 required).",
+        es: "Energía insuficiente (12 requerida).",
+        pt: "Energia insuficiente (12 necessária).",
+        ru: "Недостаточно энергии (нужно 12).",
+        de: "Zu wenig Energie (12 benötigt)."
+      }));
       return;
     }
     const mult = 1 + Math.min(1.5, state.fans / 65000) + state.stats.rep * 0.004;
@@ -231,15 +267,22 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep + repGain)
         }
       },
-      `🟣 Live Twitch (+${twitchGain} subs, +${fansGain} fans, +${formatMoney(cashGain)}, +${repGain} Rép) — ${streamsLeft - 1}/${MAX_STREAMS_PER_MONTH} restants ce mois`
+      `🟣 Twitch Live (+${twitchGain} subs, +${fansGain} fans, +${formatMoney(cashGain)}, +${repGain} Rep) — ${streamsLeft - 1}/${MAX_STREAMS_PER_MONTH}`
     );
-    notify(`🟣 Live Twitch terminé : +${twitchGain} subs Twitch !`);
+    notify(`🟣 Twitch Live: +${twitchGain} subs!`);
   };
 
   const signSponsor = (sp: SponsorDef) => {
     if (state.completedSponsors.includes(sp.id)) return;
     if (!checkSponsorUnlocked(state, sp)) {
-      notify(`Conditions non remplies pour ${sp.name}.`);
+      notify(pickLang(lang, {
+        fr: `Conditions non remplies pour ${sp.name}.`,
+        en: `Requirements not met for ${sp.name}.`,
+        es: `Requisitos no cumplidos para ${sp.name}.`,
+        pt: `Requisitos não atendidos para ${sp.name}.`,
+        ru: `Условия для ${sp.name} не выполнены.`,
+        de: `Anforderungen für ${sp.name} nicht erfüllt.`
+      }));
       return;
     }
 
@@ -255,28 +298,57 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep + 2)
         }
       },
-      `🤝 Sponsor signé : ${sp.name} (+${formatMoney(sp.cash)}, +${sp.fansGain} fans)`
+      `🤝 ${pickLang(lang, { fr: "Sponsor signé", en: "Sponsor signed", es: "Patrocinador firmado", pt: "Patrocinador assinado", ru: "Спонсор подписан", de: "Sponsor unterzeichnet" })}: ${sp.name} (+${formatMoney(sp.cash)}, +${sp.fansGain} fans)`
     );
-    notify(`🤝 Sponsor ${sp.name} validé !`);
+    notify(`🤝 ${sp.name} ✓`);
   };
 
   const runCollab = (st: StreamerDef) => {
-    const check = getStreamerChecklist(state, st);
+    const numLoc = getIntlLocale(lang);
+    const check = getStreamerChecklist(state, st, lang);
     if (!check.unlocked) {
-      notify(`Prérequis incomplets pour collaborer avec ${st.name}.`);
+      notify(pickLang(lang, {
+        fr: `Prérequis incomplets pour collaborer avec ${st.name}.`,
+        en: `Incomplete requirements to collab with ${st.name}.`,
+        es: `Requisitos incompletos para colaborar con ${st.name}.`,
+        pt: `Requisitos incompletos para collab com ${st.name}.`,
+        ru: `Условия для коллаба с ${st.name} не выполнены.`,
+        de: `Voraussetzungen für Collab mit ${st.name} fehlen.`
+      }));
       return;
     }
     if (state.ap < 1) {
-      notify("AP insuffisant (-1 AP requis pour une collab).");
+      notify(pickLang(lang, {
+        fr: "AP insuffisant (-1 AP requis pour une collab).",
+        en: "Not enough AP (-1 AP required for a collab).",
+        es: "AP insuficiente (-1 AP requerido).",
+        pt: "AP insuficiente (-1 AP necessário).",
+        ru: "Недостаточно AP (нужен -1 AP).",
+        de: "Zu wenig AP (-1 AP benötigt)."
+      }));
       return;
     }
     if (state.stats.energy < 12) {
-      notify("Énergie insuffisante (-12 ⚡ requis pour une collab).");
+      notify(pickLang(lang, {
+        fr: "Énergie insuffisante (-12 ⚡ requis pour une collab).",
+        en: "Not enough energy (-12 ⚡ required for a collab).",
+        es: "Energía insuficiente (-12 ⚡ requerida).",
+        pt: "Energia insuficiente (-12 ⚡ necessária).",
+        ru: "Недостаточно энергии (нужно -12 ⚡).",
+        de: "Zu wenig Energie (-12 ⚡ benötigt)."
+      }));
       return;
     }
     const alreadyDone = doneCollabs.includes(st.id);
     if (alreadyDone) {
-      notify(`Collab déjà réalisée avec ${st.name} (non spammable).`);
+      notify(pickLang(lang, {
+        fr: `Collab déjà réalisée avec ${st.name} (non spammable).`,
+        en: `Collab already completed with ${st.name}.`,
+        es: `Collab ya realizada con ${st.name}.`,
+        pt: `Collab já realizada com ${st.name}.`,
+        ru: `Коллаб с ${st.name} уже выполнен.`,
+        de: `Collab mit ${st.name} bereits abgeschlossen.`
+      }));
       return;
     }
     const cashGain = st.cash;
@@ -302,9 +374,9 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           rep: clamp(state.stats.rep + 3)
         }
       },
-      `🔥 Collab avec ${st.name} (${st.region}) (+${formatMoney(cashGain)}, +${fansGain.toLocaleString("fr-FR")} fans, -1 AP)`
+      `🔥 Collab ${st.name} (${st.region}) (+${formatMoney(cashGain)}, +${fansGain.toLocaleString(numLoc)} fans, -1 AP)`
     );
-    notify(`🔥 Collab énorme avec ${st.name} !`);
+    notify(`🔥 Collab ${st.name}!`);
   };
 
   return (
@@ -391,19 +463,19 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div className="schedule-box" style={{ marginBottom: 0 }}>
             <div className="muted">{pickLang(lang, { fr: "Fans totaux", en: "Total Fans", es: "Fans totales", pt: "Fãs totais", ru: "Всего фанатов", de: "Fans gesamt" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.fans.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))}
+              {state.fans.toLocaleString(getIntlLocale(lang))}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--red)" }}>
             <div className="muted">{pickLang(lang, { fr: "Abonnés YT", en: "YT Subscribers", es: "Subs YT", pt: "Inscritos YT", ru: "Подписчики YT", de: "YT-Abos" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.ytSubs.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))}
+              {state.ytSubs.toLocaleString(getIntlLocale(lang))}
             </div>
           </div>
           <div className="schedule-box ev" style={{ marginBottom: 0 }}>
             <div className="muted">{pickLang(lang, { fr: "Subs Twitch", en: "Twitch Subs", es: "Subs Twitch", pt: "Subs Twitch", ru: "Подп. Twitch", de: "Twitch-Abos" })}</div>
             <div style={{ fontSize: 22, fontWeight: 900, fontFamily: "var(--mono)" }}>
-              {state.twitchSubs.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))}
+              {state.twitchSubs.toLocaleString(getIntlLocale(lang))}
             </div>
           </div>
           <div className="schedule-box" style={{ marginBottom: 0, borderLeftColor: "var(--green)" }}>
@@ -537,10 +609,10 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     {repOk ? "✅" : "❌"} Rep {sp.minRep}+ ({state.stats.rep})
                   </span>
                   <span style={{ color: fansOk ? "#86efac" : "#fca5a5" }}>
-                    {fansOk ? "✅" : "❌"} {sp.minFans.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))} Fans ({state.fans.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))})
+                    {fansOk ? "✅" : "❌"} {sp.minFans.toLocaleString(getIntlLocale(lang))} Fans ({state.fans.toLocaleString(getIntlLocale(lang))})
                   </span>
                   <span className="muted">
-                    Bonus: +{formatMoney(sp.cash)} • +{sp.fansGain.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))} fans
+                    Bonus: +{formatMoney(sp.cash)} • +{sp.fansGain.toLocaleString(getIntlLocale(lang))} fans
                   </span>
                 </div>
                 <button
@@ -618,7 +690,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="muted" style={{ fontSize: 12 }}>
-                    {pickLang(lang, { fr: "Récompense :", en: "Reward:", es: "Recompensa:", pt: "Recompensa:", ru: "Награда:", de: "Belohnung:" })} +{formatMoney(st.cash)} • +{st.fansGain.toLocaleString(pickLang(lang, { fr: "fr-FR", en: "en-US", es: "es-ES", pt: "pt-BR", ru: "ru-RU", de: "de-DE" }))} fans
+                    {pickLang(lang, { fr: "Récompense :", en: "Reward:", es: "Recompensa:", pt: "Recompensa:", ru: "Награда:", de: "Belohnung:" })} +{formatMoney(st.cash)} • +{st.fansGain.toLocaleString(getIntlLocale(lang))} fans
                   </span>
                   <button
                     className={`btn ${unlocked ? "btn-primary" : ""} btn-sm`}
@@ -658,8 +730,15 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 disabled={state.twitchSubs < 1500 && state.fans < 6000}
                 onClick={() => {
                   const res = signExclusiveStreamDeal(state, "Twitch");
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, "📺 Contrat exclusif Twitch signé (1 400 $/mois, 6 mois) !");
+                  if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht möglich" })); return; }
+                  onUpdate(res.next, pickLang(lang, {
+                    fr: "📺 Contrat exclusif Twitch signé (1 400 $/mois, 6 mois) !",
+                    en: "📺 Exclusive Twitch deal signed ($1,400/mo, 6 mo)!",
+                    es: "📺 ¡Acuerdo exclusivo Twitch firmado ($1,400/mes, 6 meses)!",
+                    pt: "📺 Acordo exclusivo Twitch assinado ($1,400/mês, 6 meses)!",
+                    ru: "📺 Эксклюзив Twitch подписан ($1,400/мес, 6 мес.)!",
+                    de: "📺 Exklusiv-Deal mit Twitch unterzeichnet ($1,400/Mon., 6 Mon.)!"
+                  }));
                 }}
               >
                 {(state.twitchSubs < 1500 && state.fans < 6000) ? "🔒 " : ""}Twitch (1 400 $/m)
@@ -669,8 +748,15 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 disabled={state.twitchSubs < 3000 && state.fans < 12000}
                 onClick={() => {
                   const res = signExclusiveStreamDeal(state, "Kick");
-                  if (!res.ok) { notify(res.reason ?? "Impossible"); return; }
-                  onUpdate(res.next, "📺 Contrat exclusif Kick signé (2 200 $/mois, 6 mois) !");
+                  if (!res.ok) { notify(res.reason ?? pickLang(lang, { fr: "Impossible", en: "Unavailable", es: "No disponible", pt: "Indisponível", ru: "Недоступно", de: "Nicht möglich" })); return; }
+                  onUpdate(res.next, pickLang(lang, {
+                    fr: "📺 Contrat exclusif Kick signé (2 200 $/mois, 6 mois) !",
+                    en: "📺 Exclusive Kick deal signed ($2,200/mo, 6 mo)!",
+                    es: "📺 ¡Acuerdo exclusivo Kick firmado ($2,200/mes, 6 meses)!",
+                    pt: "📺 Acordo exclusivo Kick assinado ($2,200/mês, 6 meses)!",
+                    ru: "📺 Эксклюзив Kick подписан ($2,200/мес, 6 мес.)!",
+                    de: "📺 Exklusiv-Deal mit Kick unterzeichnet ($2,200/Mon., 6 Mon.)!"
+                  }));
                 }}
               >
                 {(state.twitchSubs < 3000 && state.fans < 12000) ? "🔒 " : ""}Kick (2 200 $/m)
