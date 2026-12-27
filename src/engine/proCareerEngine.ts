@@ -1,3 +1,4 @@
+import { getIntlLocale, pickLang } from "../i18n/uiText";
 import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getActiveMapPoolForDate } from "../data/mapPoolsByEra";
 import { getTeamRosterForYear } from "../data/rostersByEra";
@@ -8,6 +9,7 @@ import { applyRosterLockOnTransfer } from "./grandSlamAndCareerProEngine";
 import { ensureWorldState } from "./worldSim";
 import type {
   BrandSponsorContract,
+  LangCode,
   MajorStickerEntry,
   PlayerState,
   SocialPost,
@@ -190,21 +192,97 @@ export const BRAND_SPONSORS: readonly BrandSponsorDef[] = [
 
 export function signBrandSponsor(
   state: PlayerState,
-  sponsorId: string
+  sponsorId: string,
+  lang: LangCode = "en"
 ): { ok: boolean; next: PlayerState; reason?: string } {
-  if (state.banType || (state.hackusations ?? 0) > 0) {
-    return { ok: false, next: state, reason: "Sponsors refuse players with active bans or hackusations." };
+  if (state.ended || state.banType || (state.hackusations ?? 0) > 0) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Les sponsors refusent un joueur banni, suspect ou retraité.",
+        en: "Sponsors refuse players with active bans, hackusations, or ended careers.",
+        es: "Los patrocinadores rechazan jugadores baneados, sospechosos o retirados.",
+        pt: "Patrocinadores recusam jogadores banidos, suspeitos ou aposentados.",
+        ru: "Спонсоры отказывают забаненным, подозреваемым или завершившим карьеру.",
+        de: "Sponsoren lehnen gesperrte, verdächtigte oder zurückgetretene Spieler ab."
+      })
+    };
   }
   const active = state.activeBrandSponsors ?? [];
-  if (active.length >= 2) return { ok: false, next: state, reason: "Max 2 active brand sponsors." };
-  if (active.some((s) => s.id === sponsorId)) return { ok: false, next: state, reason: "Sponsor already active." };
+  if (active.length >= 2) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Maximum 2 sponsors marques actifs.",
+        en: "Max 2 active brand sponsors.",
+        es: "Máximo 2 patrocinadores activos.",
+        pt: "Máximo 2 patrocinadores ativos.",
+        ru: "Максимум 2 активных бренд-спонсора.",
+        de: "Maximal 2 aktive Marken-Sponsoren."
+      })
+    };
+  }
+  if (active.some((s) => s.id === sponsorId)) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Sponsor déjà actif.",
+        en: "Sponsor already active.",
+        es: "Patrocinador ya activo.",
+        pt: "Patrocinador já ativo.",
+        ru: "Спонсор уже активен.",
+        de: "Sponsor bereits aktiv."
+      })
+    };
+  }
   const def = BRAND_SPONSORS.find((s) => s.id === sponsorId);
-  if (!def) return { ok: false, next: state, reason: "Unknown sponsor." };
-  if (state.fans < def.minFans) return { ok: false, next: state, reason: `Requires ${def.minFans.toLocaleString()} fans.` };
+  if (!def) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Sponsor inconnu.",
+        en: "Unknown sponsor.",
+        es: "Patrocinador desconocido.",
+        pt: "Patrocinador desconhecido.",
+        ru: "Неизвестный спонсор.",
+        de: "Unbekannter Sponsor."
+      })
+    };
+  }
+  if (!Number.isFinite(state.fans) || state.fans < def.minFans) {
+    const fTxt = def.minFans.toLocaleString(getIntlLocale(lang));
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `Requiert ${fTxt} fans.`,
+        en: `Requires ${fTxt} fans.`,
+        es: `Requiere ${fTxt} fans.`,
+        pt: `Requer ${fTxt} fãs.`,
+        ru: `Нужно ${fTxt} фанатов.`,
+        de: `Benötigt ${fTxt} Fans.`
+      })
+    };
+  }
   if (def.minRank !== null) {
     const teamRank = state.contract ? state.worldState?.teams[state.contract.teamName]?.rank : undefined;
     if (!teamRank || teamRank > def.minRank) {
-      return { ok: false, next: state, reason: `Requires HLTV Top ${def.minRank} team.` };
+      return {
+        ok: false,
+        next: state,
+        reason: pickLang(lang, {
+          fr: `Requiert une équipe Top ${def.minRank} HLTV.`,
+          en: `Requires HLTV Top ${def.minRank} team.`,
+          es: `Requiere equipo Top ${def.minRank} HLTV.`,
+          pt: `Requer time Top ${def.minRank} HLTV.`,
+          ru: `Нужна команда Топ-${def.minRank} HLTV.`,
+          de: `Benötigt HLTV-Top-${def.minRank}-Team.`
+        })
+      };
     }
   }
 

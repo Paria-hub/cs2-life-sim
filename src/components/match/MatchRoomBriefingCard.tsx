@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Crosshair, Shield } from "lucide-react";
+import { ChevronDown, ChevronUp, Crosshair, Shield, Swords } from "lucide-react";
 import type { MatchBriefing } from "../../engine/matchBriefingEngine";
 import { pickLang } from "../../i18n/uiText";
 import type { LangCode } from "../../types/game";
@@ -7,9 +7,11 @@ import type { LangCode } from "../../types/game";
 interface Props {
   briefing: MatchBriefing;
   lang: LangCode;
+  derbyLabel?: string;
+  rivalryName?: string;
 }
 
-export function MatchRoomBriefingCard({ briefing, lang }: Props) {
+export function MatchRoomBriefingCard({ briefing, lang, derbyLabel, rivalryName }: Props) {
   const [open, setOpen] = useState(true);
   const diffStr = briefing.eloDiff > 0 ? `+${briefing.eloDiff}` : `${briefing.eloDiff}`;
   const sideText =
@@ -19,6 +21,8 @@ export function MatchRoomBriefingCard({ briefing, lang }: Props) {
         ? pickLang(lang, { fr: "Solide T", en: "T-favored", es: "Fuerte en T", pt: "Forte no T", ru: "Сильны за T", de: "T-stark" })
         : pickLang(lang, { fr: "Équilibré", en: "Balanced", es: "Equilibrado", pt: "Equilibrado", ru: "Равный баланс", de: "Ausgeglichen" });
 
+  const hasStakes = Boolean(derbyLabel || rivalryName);
+
   return (
     <div
       className="schedule-box"
@@ -26,7 +30,7 @@ export function MatchRoomBriefingCard({ briefing, lang }: Props) {
         marginBottom: 8,
         padding: "7px 10px",
         fontSize: 11.5,
-        borderLeft: "3px solid var(--accent)",
+        borderLeft: hasStakes ? "3px solid var(--red)" : "3px solid var(--accent)",
         minWidth: 0,
         maxWidth: "100%",
         boxSizing: "border-box"
@@ -74,6 +78,30 @@ export function MatchRoomBriefingCard({ briefing, lang }: Props) {
 
       {open && (
         <div style={{ marginTop: 7, display: "flex", flexDirection: "column", gap: 6 }}>
+          {hasStakes && (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              {derbyLabel && (
+                <span className="tag tag-gold" style={{ fontSize: 10, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <Swords size={11} aria-hidden="true" />
+                  {pickLang(lang, { fr: "DERBY", en: "DERBY", es: "DERBI", pt: "DÉRBI", ru: "ДЕРБИ", de: "DERBY" })}: {derbyLabel}
+                </span>
+              )}
+              {rivalryName && (
+                <span className="tag tag-ko" style={{ fontSize: 10, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <Swords size={11} aria-hidden="true" />
+                  {pickLang(lang, {
+                    fr: `Rivalité : ${rivalryName} (enjeu mental)`,
+                    en: `Rivalry: ${rivalryName} (mental stakes)`,
+                    es: `Rivalidad: ${rivalryName} (presión mental)`,
+                    pt: `Rivalidade: ${rivalryName} (pressão mental)`,
+                    ru: `Принципиальный матч: ${rivalryName}`,
+                    de: `Rivalität: ${rivalryName} (Mental-Einsatz)`
+                  })}
+                </span>
+              )}
+            </div>
+          )}
+
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <span className="tag" style={{ fontSize: 10, fontFamily: "var(--mono)", display: "inline-flex", alignItems: "center", gap: 3 }}>
               <Shield size={10} aria-hidden="true" /> CT {briefing.ctStrengthPct}%
@@ -82,9 +110,11 @@ export function MatchRoomBriefingCard({ briefing, lang }: Props) {
               <Crosshair size={10} aria-hidden="true" /> T {briefing.tStrengthPct}%
             </span>
             <span className="tag tag-gold" style={{ fontSize: 10 }}>{sideText}</span>
-            <span className="muted" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>
-              H2H: {briefing.h2hWins}{pickLang(lang, { fr: "V", en: "W", es: "V", pt: "V", ru: "В", de: "S" })}–{briefing.h2hLosses}{pickLang(lang, { fr: "D", en: "L", es: "D", pt: "D", ru: "П", de: "N" })}
-            </span>
+            {briefing.isTeamMatch && (
+              <span className="muted" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>
+                H2H: {briefing.h2hWins}{pickLang(lang, { fr: "V", en: "W", es: "V", pt: "V", ru: "В", de: "S" })}–{briefing.h2hLosses}{pickLang(lang, { fr: "D", en: "L", es: "D", pt: "D", ru: "П", de: "N" })}
+              </span>
+            )}
           </div>
 
           {briefing.mapIntel.length > 0 && (

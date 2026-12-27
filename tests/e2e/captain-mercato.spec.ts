@@ -138,11 +138,11 @@ test.describe("Captain Mercato E2E (Deal Types, Scout, Free Agents, Loans & Rene
     await expect(page.getByText(/\(0 \/ 3\)/)).toBeVisible();
     await page.getByLabel(/Option achat \(85%\)|Buy option \(85%\)/i).check();
     await page.getByRole("button", { name: /Prêter \(6m\)|Loan out \(6m\)/i }).click();
-    await expect(page.getByText(/Option [\d\s\u202f\u00a0]+\$/i).first()).toBeVisible();
-    const recallBtn = page.getByRole("button", { name: /Rappeler \(15[\s\u202f\u00a0]000 \$\)|Recall \(15[\s\u202f\u00a0]000 \$\)/i }).first();
+    await expect(page.getByText(/Option [\d\s\u202f\u00a0,]+\$/i).first()).toBeVisible();
+    const recallBtn = page.getByRole("button", { name: /Rappeler \(15[\s\u202f\u00a0]000 \$\)|Recall \(15[\s\u202f\u00a0,]000 \$\)/i }).first();
     await expect(recallBtn).toBeVisible();
     await recallBtn.click();
-    await expect(page.getByRole("button", { name: /Rappeler \(15[\s\u202f\u00a0]000 \$\)|Recall \(15[\s\u202f\u00a0]000 \$\)/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Rappeler \(15[\s\u202f\u00a0]000 \$\)|Recall \(15[\s\u202f\u00a0,]000 \$\)/i })).toHaveCount(0);
     await expect(page.getByText(/Valeur \/ Salaire|Value \/ Salary/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
 

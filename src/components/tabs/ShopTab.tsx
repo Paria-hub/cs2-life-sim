@@ -110,7 +110,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             })}
           </div>
         </div>
-        <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money)}</span>
+        <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money, lang)}</span>
       </div>
 
       <div className="row" style={{ marginBottom: 12 }}>
@@ -264,7 +264,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 >
                   {owned
                     ? `✓ ${tr(lang, "Possédé")}`
-                    : `${tr(lang, "Acheter")} (${formatMoney(g.cost)})`}
+                    : `${tr(lang, "Acheter")} (${formatMoney(g.cost, lang)})`}
                 </button>
               </div>
             );
@@ -278,7 +278,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <strong style={{ margin: 0 }}>🛍️ {pickLang(lang, { fr: "Drop Gear Signature", en: "Signature Gear Drop", es: "Drop Gear Signature", pt: "Drop Gear Signature", ru: "Именной дроп девайсов", de: "Signature-Gear-Drop" })}</strong>
           {signatureDrop ? (
             <span className="tag tag-gold" style={{ maxWidth: "100%", overflowWrap: "anywhere" }}>
-              +{formatMoney(signatureDrop.baseMonthlyPay)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })}
+              +{formatMoney(signatureDrop.baseMonthlyPay, lang)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })}
             </span>
           ) : (
             <span className="tag" style={{ maxWidth: "100%", whiteSpace: "normal" }}>T1/T2 • 15k+ fans</span>
@@ -290,7 +290,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
         {signatureDrop ? (
           <div className="muted" style={{ fontSize: 11.5, marginBottom: 8, overflowWrap: "anywhere" }}>
-            {pickLang(lang, { fr: "Actif :", en: "Active:", es: "Activo:", pt: "Ativo:", ru: "Активно:", de: "Aktiv:" })} <strong>{signatureDrop.itemName}</strong> • Royalties : <strong>+{formatMoney(signatureDrop.baseMonthlyPay)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })}</strong>
+            {pickLang(lang, { fr: "Actif :", en: "Active:", es: "Activo:", pt: "Ativo:", ru: "Активно:", de: "Aktiv:" })} <strong>{signatureDrop.itemName}</strong> • Royalties : <strong>+{formatMoney(signatureDrop.baseMonthlyPay, lang)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })}</strong>
             {signatureDrop.lastSpikeEvent ? ` • 🔥 ${signatureDrop.lastSpikeEvent}` : ""}
           </div>
         ) : (

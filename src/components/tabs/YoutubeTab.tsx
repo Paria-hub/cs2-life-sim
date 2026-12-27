@@ -9,6 +9,7 @@ import { canRunCharityShowmatch, runCharityShowmatch } from "../../engine/charit
 import { claimTwitchPartnerPayout } from "../../engine/replayAnalysisEngine";
 import { canHostWatchParty, hostMajorWatchParty } from "../../engine/captainAndTryoutEngine";
 import { getFullYearEvents } from "../../data/eventCalendar";
+import { SponsorNegotiationCard } from "./youtube/SponsorNegotiationCard";
 import type { PlayerState, SponsorDef, StreamerDef } from "../../types/game";
 
 interface Props {
@@ -741,7 +742,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   }));
                 }}
               >
-                {(state.twitchSubs < 1500 && state.fans < 6000) ? "🔒 " : ""}Twitch (1 400 $/m)
+                {(state.twitchSubs < 1500 && state.fans < 6000) ? "🔒 " : ""}Twitch ({formatMoney(1400, lang)}{pickLang(lang, { fr: "/m", en: "/mo", es: "/mes", pt: "/mês", ru: "/мес", de: "/Mon." })})
               </button>
               <button
                 className={`btn btn-sm ${(state.twitchSubs >= 3000 || state.fans >= 12000) ? "btn-primary" : ""}`}
@@ -759,12 +760,14 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   }));
                 }}
               >
-                {(state.twitchSubs < 3000 && state.fans < 12000) ? "🔒 " : ""}Kick (2 200 $/m)
+                {(state.twitchSubs < 3000 && state.fans < 12000) ? "🔒 " : ""}Kick ({formatMoney(2200, lang)}{pickLang(lang, { fr: "/m", en: "/mo", es: "/mes", pt: "/mês", ru: "/мес", de: "/Mon." })})
               </button>
             </div>
           )}
         </div>
       </div>
+
+      <SponsorNegotiationCard state={state} lang={lang} onUpdate={onUpdate} notify={notify} />
     </div>
   );
 }

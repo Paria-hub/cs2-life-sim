@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Crosshair } from "lucide-react";
 import { buildMatchBriefing } from "../engine/matchBriefingEngine";
 import { MatchRoomBriefingCard } from "./match/MatchRoomBriefingCard";
+import { MatchRoomBreakdownCard } from "./match/MatchRoomBreakdownCard";
 import { recordTacticalCallStat, type TacticalCallStats } from "../engine/historyFilterEngine";
 import { pickLang } from "../i18n/uiText";
 import { localizeMatchScenario, translateChemistryStatus } from "../i18n/matchScenariosText";
@@ -780,7 +781,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
           )}
           {derbyLabel && (
             <span className="tag tag-gold" style={{ fontSize: 11 }}>
-              ⚔️ CLASSICO DERBY : {derbyLabel}
+              ⚔️ {pickLang(lang, { fr: "DERBY", en: "DERBY", es: "DERBI", pt: "DÉRBI", ru: "ДЕРБИ", de: "DERBY" })} : {derbyLabel}
             </span>
           )}
         </div>
@@ -1126,6 +1127,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
         <MatchRoomBriefingCard
           briefing={buildMatchBriefing({ state, hm, mapStats, oppOverrideName })}
           lang={lang}
+          derbyLabel={derbyLabel}
+          rivalryName={activeRivalry?.rivalName}
         />
       )}
 
@@ -1558,11 +1561,21 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             const me = liveBoard.find((r) => r.isYou);
             const sides = computeSideRatings(roundSidesRef.current, me?.rating ?? 1.0);
             return (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                {mvp && <span className="tag tag-gold" style={{ fontSize: 10.5 }}>⭐ MVP: {mvp.name} ({mvp.rating.toFixed(2)} R)</span>}
-                <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>CT {sides.ctRating.toFixed(2)} R • T {sides.tRating.toFixed(2)} R</span>
-                {me && <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>{me.adr} ADR • {me.hsPct}% HS • {me.openingWon}W/{me.openingLost}L OP</span>}
-              </div>
+              <>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                  {mvp && <span className="tag tag-gold" style={{ fontSize: 10.5 }}>⭐ MVP: {mvp.name} ({mvp.rating.toFixed(2)} R)</span>}
+                  <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>CT {sides.ctRating.toFixed(2)} R • T {sides.tRating.toFixed(2)} R</span>
+                  {me && <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>{me.adr} ADR • {me.hsPct}% HS • {me.openingWon}W/{me.openingLost}L OP</span>}
+                </div>
+                <MatchRoomBreakdownCard
+                  ctRating={sides.ctRating}
+                  tRating={sides.tRating}
+                  openingWon={me?.openingWon ?? 0}
+                  openingLost={me?.openingLost ?? 0}
+                  tacticalStats={tacticalStats}
+                  lang={lang}
+                />
+              </>
             );
           })()}
           <div style={{ display: "flex", flexDirection: "column", gap: 4, margin: "8px 0" }}>

@@ -49,7 +49,7 @@ flowchart LR
 | **Matches & Leagues** | `matchRoomEngine.ts` | Headless Match Room state, veto, knife, pistol, OT, ESEA league. |
 | | `matchRoomV4Engine.ts` | 5v5 live scoreboard, `CT`/`T` playbook, Elo breakdown, ESEA playoffs. |
 | | `matchRoom2Engine.ts` | Buy-phase loadouts, utility kits, teammate drop, enemy economy read, round killfeed. |
-| | `matchBriefingEngine.ts` | Pre-match opponent CT/T bias, H2H record, and per-map veto intel. |
+| | `matchBriefingEngine.ts` | Pre-match opponent CT/T bias, exact team H2H record, derby/rivalry banner, and per-map veto intel. |
 | | `trainingMinigamesEngine.ts` | Interactive Aim, Reaction, and Smoke lineup Map Pool scoring. |
 | | `matchEconAndHardeningEngine.ts` | Loss bonuses, save checksum, and cloud envelope wrapping. |
 | | `majorBracketEngine.ts` | Live Major Swiss and playoff bracket simulation. |
@@ -61,7 +61,9 @@ flowchart LR
 | | `mercatoFeedEngine.ts` | Deduplicated HLTV mercato feed built from real moves, loans, and era rumors. |
 | | `mercatoRosterGuard.ts` | Strict 5/5 active roster enforcement, Academy fillers, and emergency signings. |
 | | `historyFilterEngine.ts` | Career Timeline, Mercato History filters, net balance recap, and tactical call stats. |
-| | `contractNegotiationEngine.ts` | Monthly 3-lever contract negotiation (`max_salary`, `mvp_bonus`, `low_buyout`) with cap/floor guards. |
+| | `contractNegotiationEngine.ts` | Monthly 3-lever contract negotiation (`max_salary`, `mvp_bonus`, `low_buyout`) with era/trade-block/budget guards. |
+| | `sponsorNegotiationEngine.ts` | Monthly 3-lever brand sponsor negotiation (`raise_pay`, `extend_term`, `reduce_streams`) with era caps and cooldown. |
+| | `mercatoLoansEngine.ts` | Cohesive loan module extracted from `mercatoEngine.ts` (`loanPlayerOut`, `tickActiveLoans`, buy options, recalls). |
 | | `proCareerEngine.ts` | Sponsors, Roster Mania, fatigue, buyouts, PNG card export. |
 | | `grandSlamAndCareerProEngine.ts` | Grand Slam tracking, roster lock, franchise clause, scrims. |
 | | `captainAndTryoutEngine.ts` | Captain kick/trade/coach power, tryouts, rivalries, timeline. |
@@ -100,7 +102,7 @@ flowchart LR
 | | `supabaseStats.ts` | Global counters, `version.json` check, and presence ping. |
 | | `telemetry.ts` | Production-only anonymous device UUID deduplication. |
 | | `sound.ts` | Web Audio SFX and LAN arena cues. |
-| | `*.test.ts` | Vitest suites (`game.test.ts`, `gameRegression.test.ts`, `security.test.ts`, `r90Features.test.ts`–`r97Features.test.ts`). |
+| | `*.test.ts` | Vitest suites (`game.test.ts`, `gameRegression.test.ts`, `security.test.ts`, `r90Features.test.ts`–`r98Features.test.ts`). |
 
 ## Invariants not to break
 
@@ -118,5 +120,5 @@ flowchart LR
 
 ## Known technical debt
 
-- Large files: `src/engine/mercatoEngine.ts` (`~3,095` lines; exports/feed/5-man guard split out), `src/components/tabs/HltvTab.tsx` (`~1,935` lines; museum, calendar & Top 20 in `hltv/`), `src/components/tabs/ContractsTab.tsx` (`~1,920` lines; Mercato desk, negotiation, history, map pool, agent & bottom cards in `contracts/`), `src/App.tsx` (`~2,128` lines; update overlays & dialogue modal extracted, tabs/modals lazy-loaded).
-- Split test suites: `src/engine/game.test.ts` (`3,364` lines) and `src/engine/gameRegression.test.ts` (`2,710` lines) alongside `security.test.ts`, `r90Features.test.ts`–`r97Features.test.ts`.
+- Large files: `src/engine/mercatoEngine.ts` (`~2,710` lines; exports/feed/5-man guard/loans split out), `src/components/tabs/HltvTab.tsx` (`~1,936` lines; museum, calendar & Top 20 in `hltv/`), `src/components/tabs/ContractsTab.tsx` (`~1,753` lines; Captain desk, Mercato desk, negotiation, history, map pool, agent & bottom cards in `contracts/`), `src/App.tsx` (`~2,162` lines; update overlays & dialogue modal extracted, tabs/modals lazy-loaded).
+- Split test suites: `src/engine/game.test.ts` (`3,364` lines) and `src/engine/gameRegression.test.ts` (`2,710` lines) alongside `security.test.ts`, `r90Features.test.ts`–`r98Features.test.ts`.

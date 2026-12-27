@@ -1,11 +1,12 @@
 import { getFullYearEvents } from "../data/eventCalendar";
 import { getEraTeams, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getTeamRosterForYear } from "../data/rostersByEra";
+import { pickLang } from "../i18n/uiText";
 import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
 import { clamp, formatMoney, getCareerRating, getEraScaledSalaryRange } from "./utils";
-import type { PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
+import type { LangCode, PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
 
 // ── LOT DN — Captain Power: Kick/Trade Teammates & Coach + Backlash ──────────
 export function getCaptainQuarterKey(year: number, month: number): string {
@@ -98,21 +99,68 @@ function buildBoardCrisisDialogue(
 export function executeCaptainRosterMove(
   state: PlayerState,
   mode: "kick" | "trade",
-  teammateId: string
+  teammateId: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; badMove?: boolean; msg: string } {
   const contract = state.contract;
   if (!contract || !state.captainRank) {
-    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour décider du roster." };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Le rôle de Capitaine est requis pour décider du roster.",
+        en: "Captain role is required to make roster moves.",
+        es: "Se requiere el rol de Capitán para decidir el roster.",
+        pt: "O papel de Capitão é necessário para mexer no elenco.",
+        ru: "Для решений по составу нужна роль капитана.",
+        de: "Für Kader-Entscheidungen ist die Kapitänsrolle nötig."
+      })
+    };
   }
   if (contract.benched || state.banType || state.ended) {
-    return { ok: false, next: state, msg: "Indisponible tant que tu es sur le banc ou banni." };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Indisponible tant que tu es sur le banc ou banni.",
+        en: "Unavailable while benched, banned, or retired.",
+        es: "No disponible en el banquillo o baneado.",
+        pt: "Indisponível no banco ou banido.",
+        ru: "Недоступно в запасе или при бане.",
+        de: "Nicht verfügbar auf der Bank oder bei Sperre."
+      })
+    };
   }
   const qKey = getCaptainQuarterKey(state.year, state.month);
   if (state.lastCaptainMoveKey === qKey) {
-    return { ok: false, next: state, msg: `Cooldown : 1 décision de roster max par trimestre (${qKey}).` };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: `Cooldown : 1 décision de roster max par trimestre (${qKey}).`,
+        en: `Cooldown: max 1 roster move per quarter (${qKey}).`,
+        es: `Cooldown: máximo 1 decisión por trimestre (${qKey}).`,
+        pt: `Cooldown: máximo 1 decisão por trimestre (${qKey}).`,
+        ru: `Откат: не более 1 решения за квартал (${qKey}).`,
+        de: `Cooldown: max. 1 Kader-Entscheidung pro Quartal (${qKey}).`
+      })
+    };
   }
   const target = contract.teammates.find((m) => m.id === teammateId);
-  if (!target) return { ok: false, next: state, msg: "Coéquipier introuvable." };
+  if (!target) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Coéquipier introuvable.",
+        en: "Teammate not found.",
+        es: "Compañero no encontrado.",
+        pt: "Companheiro não encontrado.",
+        ru: "Тиммейт не найден.",
+        de: "Teamkollege nicht gefunden."
+      })
+    };
+  }
 
   const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 23 + (state.captainMovesCount ?? 0) * 11);
   const existingNames = new Set([state.name.toLowerCase(), ...contract.teammates.map((m) => m.name.toLowerCase())]);
@@ -195,22 +243,69 @@ export function executeCaptainRosterMove(
     badMove: isBadMove,
     next: nextState,
     msg: isBadMove
-      ? `⚠️ ${moveLabel} contesté ! Malus Trust/Chimie/Attitude, ${target.name} devient Némésis${stripCaptain ? " et le brassard est retiré" : ""} !`
-      : `✅ ${moveLabel} approuvé (+6 Trust, +5% synergie 5 majeur) !`
+      ? pickLang(lang, {
+          fr: `⚠️ ${moveLabel} contesté ! Malus Trust/Chimie/Attitude, ${target.name} devient Némésis${stripCaptain ? " et le brassard est retiré" : ""} !`,
+          en: `⚠️ ${moveLabel} met backlash! Trust/Chem/Attitude penalty, ${target.name} becomes a Nemesis${stripCaptain ? " and captaincy stripped" : ""}!`,
+          es: `⚠️ ¡${moveLabel} contestado! Penalización y ${target.name} es Némesis${stripCaptain ? " (sin capitanía)" : ""}!`,
+          pt: `⚠️ ${moveLabel} contestado! Penalidade e ${target.name} vira Nêmesis${stripCaptain ? " (sem capitania)" : ""}!`,
+          ru: `⚠️ ${moveLabel} вызвал конфликт! ${target.name} стал врагом${stripCaptain ? ", капитанство снято" : ""}!`,
+          de: `⚠️ ${moveLabel} sorgt für Backlash! ${target.name} wird Rivale${stripCaptain ? ", Kapitänsamt entzogen" : ""}!`
+        })
+      : pickLang(lang, {
+          fr: `✅ ${moveLabel} approuvé (+6 Trust, +5% synergie 5 majeur) !`,
+          en: `✅ ${moveLabel} approved (+6 Trust, +5% core synergy)!`,
+          es: `✅ ¡${moveLabel} aprobado (+6 Trust, +5% sinergia)!`,
+          pt: `✅ ${moveLabel} aprovado (+6 Trust, +5% sinergia)!`,
+          ru: `✅ ${moveLabel} одобрен (+6 Дов., +5% синергия)!`,
+          de: `✅ ${moveLabel} genehmigt (+6 Vertr., +5% Synergie)!`
+        })
   };
 }
 
-export function requestCaptainCoachChange(state: PlayerState): { ok: boolean; next: PlayerState; badMove?: boolean; msg: string } {
+export function requestCaptainCoachChange(state: PlayerState, lang: LangCode = "fr"): { ok: boolean; next: PlayerState; badMove?: boolean; msg: string } {
   const contract = state.contract;
   if (!contract || !state.captainRank) {
-    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour demander un changement de Coach." };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Le rôle de Capitaine est requis pour demander un changement de Coach.",
+        en: "Captain role is required to request a coach change.",
+        es: "Se requiere el rol de Capitán para cambiar de Coach.",
+        pt: "O papel de Capitão é necessário para trocar o Coach.",
+        ru: "Для смены тренера нужна роль капитана.",
+        de: "Für einen Coach-Wechsel ist die Kapitänsrolle nötig."
+      })
+    };
   }
   if (contract.benched || state.banType || state.ended) {
-    return { ok: false, next: state, msg: "Action impossible sur le banc." };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Action impossible sur le banc.",
+        en: "Action unavailable while benched, banned, or retired.",
+        es: "Acción no disponible en el banquillo.",
+        pt: "Ação indisponível no banco.",
+        ru: "Действие недоступно в запасе.",
+        de: "Auf der Bank nicht möglich."
+      })
+    };
   }
   const qKey = getCaptainQuarterKey(state.year, state.month);
   if (state.lastCaptainMoveKey === qKey) {
-    return { ok: false, next: state, msg: `Cooldown : 1 décision de roster max par trimestre (${qKey}).` };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: `Cooldown : 1 décision de roster max par trimestre (${qKey}).`,
+        en: `Cooldown: max 1 roster move per quarter (${qKey}).`,
+        es: `Cooldown: máximo 1 decisión por trimestre (${qKey}).`,
+        pt: `Cooldown: máximo 1 decisão por trimestre (${qKey}).`,
+        ru: `Откат: не более 1 решения за квартал (${qKey}).`,
+        de: `Cooldown: max. 1 Kader-Entscheidung pro Quartal (${qKey}).`
+      })
+    };
   }
 
   const chem = computeTeamChemistryV2(state).score;
@@ -257,8 +352,22 @@ export function requestCaptainCoachChange(state: PlayerState): { ok: boolean; ne
       }
     },
     msg: isBadMove
-      ? `⚠️ Changement de Coach contesté (${newCoach}) : malus direction & vestiaire${stripCaptain ? ", brassard retiré" : ""} !`
-      : `🧠 Nouveau Coach recruté (${newCoach}) : le vestiaire salue ton call !`
+      ? pickLang(lang, {
+          fr: `⚠️ Changement de Coach contesté (${newCoach}) : malus direction & vestiaire${stripCaptain ? ", brassard retiré" : ""} !`,
+          en: `⚠️ Coach change questioned (${newCoach}): board & locker penalty${stripCaptain ? ", captaincy stripped" : ""}!`,
+          es: `⚠️ Cambio de Coach criticado (${newCoach}): penalización${stripCaptain ? ", sin capitanía" : ""}!`,
+          pt: `⚠️ Troca de Coach criticada (${newCoach}): penalidade${stripCaptain ? ", sem capitania" : ""}!`,
+          ru: `⚠️ Смена тренера вызвала недовольство (${newCoach})${stripCaptain ? ", капитанство снято" : ""}!`,
+          de: `⚠️ Coach-Wechsel umstritten (${newCoach}): Malus${stripCaptain ? ", Kapitänsamt entzogen" : ""}!`
+        })
+      : pickLang(lang, {
+          fr: `🧠 Nouveau Coach recruté (${newCoach}) : le vestiaire salue ton call !`,
+          en: `🧠 New Coach signed (${newCoach}): locker room backs your call!`,
+          es: `🧠 Nuevo Coach fichado (${newCoach}): ¡el vestuario te apoya!`,
+          pt: `🧠 Novo Coach contratado (${newCoach}): o elenco apoia sua escolha!`,
+          ru: `🧠 Новый тренер (${newCoach}): команда поддерживает решение!`,
+          de: `🧠 Neuer Coach verpflichtet (${newCoach}): das Team steht hinter dir!`
+        })
   };
 }
 

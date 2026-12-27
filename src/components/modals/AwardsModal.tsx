@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
+import { pickLang } from "../../i18n/uiText";
 import { getEraTeams, isRealHltvPro, PRO_PLAYERS } from "../../data/gameData";
 import { getHltvBackboneAwardTitle, getTeamRosterForYear } from "../../data/rostersByEra";
 import { HISTORICAL_HLTV_AWARDS } from "../../data/teamHistory";
 import { formatMoney, formatStars, getCareerRating, getPlayerStars } from "../../engine/utils";
 import { PickemCoin } from "../PickemCoin";
 import { ProPortrait } from "../ProPortrait";
-import type { PlayerState } from "../../types/game";
+import type { LangCode, PlayerState } from "../../types/game";
 
 interface Props {
   state: PlayerState;
+  lang?: LangCode;
   onRecord?: (entry: { year: number; rank: number | null; awper: boolean; igl: boolean; rookie: boolean }) => void;
   onClose: () => void;
 }
@@ -34,7 +36,7 @@ const OFFICIAL_TOP3_2025: readonly Omit<Top20Entry, "rank">[] = [
   { name: "ropz", team: "Team Vitality", flag: "🇪🇪", rating: 1.20 }
 ];
 
-export function AwardsModal({ state, onRecord, onClose }: Props) {
+export function AwardsModal({ state, lang = "fr", onRecord, onClose }: Props) {
   // Unskippable annual ceremony: player progresses through all 4 gala scenes
   const [scene, setScene] = useState<1 | 2 | 3 | 4>(1);
   const [predictedNo1, setPredictedNo1] = useState<string | null>(null);
@@ -225,7 +227,7 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
               </div>
               <div className="dash-kpi-item">
                 <span>Gains</span>
-                <strong>{formatMoney(state.totalEarned)}</strong>
+                <strong>{formatMoney(state.totalEarned, lang)}</strong>
               </div>
               <div className="dash-kpi-item">
                 <span>Pick&apos;Em</span>
@@ -268,7 +270,7 @@ export function AwardsModal({ state, onRecord, onClose }: Props) {
                     <strong style={{ fontSize: 13 }}>{aw.winner.flag} {aw.winner.name}</strong>
                     <div className="muted" style={{ fontSize: 11 }}>{aw.winner.team}</div>
                   </div>
-                  {aw.isPlayer && <span className="tag tag-gold">TOI</span>}
+                  {aw.isPlayer && <span className="tag tag-gold">{pickLang(lang, { fr: "TOI", en: "YOU", es: "TÚ", pt: "VC", ru: "ВЫ", de: "DU" })}</span>}
                 </div>
               ))}
             </div>

@@ -38,7 +38,9 @@ export function getEraMaxMvpBonus(tier: 1 | 2 | 3, year: number): number {
 }
 
 export function getContractNegCooldownKey(year: number, month: number): string {
-  return `${year}-${String(month + 1).padStart(2, "0")}`;
+  const y = Number.isFinite(year) ? Math.max(1999, Math.min(2199, Math.round(year))) : 2024;
+  const m = Number.isFinite(month) ? Math.max(0, Math.min(11, Math.round(month))) : 0;
+  return `${y}-${String(m + 1).padStart(2, "0")}`;
 }
 
 export function negotiateContractLever(
@@ -215,7 +217,7 @@ export function negotiateContractLever(
     return {
       ok: true,
       outcome,
-      next: { ...state, contract: { ...c, salary: nextSalary, trust: clamp(safeTrust + trustDelta), lastContractNegKey: key } },
+      next: { ...state, contract: { ...c, salary: nextSalary, mvpBonus: curBonus, buyoutClause: curBuyout, trust: clamp(safeTrust + trustDelta), lastContractNegKey: key } },
       msg: pickLang(lang, {
         fr: `${outcome === "accept" ? "✅" : "🤝"} ${c.teamName} : salaire → ${formatMoney(nextSalary, lang)}/m.`,
         en: `${outcome === "accept" ? "✅" : "🤝"} ${c.teamName}: salary → ${formatMoney(nextSalary, lang)}/mo.`,
@@ -230,12 +232,13 @@ export function negotiateContractLever(
   if (lever === "mvp_bonus") {
     const eraMult = computeEraSalaryMultiplier(eraYear);
     const stepBase = c.tier === 1 ? 1000 : c.tier === 2 ? 500 : 250;
-    const inc = Math.max(100, Math.round(stepBase * eraMult * ratio));
+    const rawInc = Math.round(stepBase * eraMult * ratio);
+    const inc = Math.max(outcome === "accept" ? 100 : 50, rawInc);
     const nextBonus = Math.min(bonusCap, curBonus + inc);
     return {
       ok: true,
       outcome,
-      next: { ...state, contract: { ...c, mvpBonus: nextBonus, trust: clamp(safeTrust + trustDelta), lastContractNegKey: key } },
+      next: { ...state, contract: { ...c, salary: curSalary, mvpBonus: nextBonus, buyoutClause: curBuyout, trust: clamp(safeTrust + trustDelta), lastContractNegKey: key } },
       msg: pickLang(lang, {
         fr: `${outcome === "accept" ? "✅" : "🤝"} ${c.teamName} : prime MVP → ${formatMoney(nextBonus, lang)}.`,
         en: `${outcome === "accept" ? "✅" : "🤝"} ${c.teamName}: MVP bonus → ${formatMoney(nextBonus, lang)}.`,
@@ -252,7 +255,7 @@ export function negotiateContractLever(
   return {
     ok: true,
     outcome,
-    next: { ...state, contract: { ...c, buyoutClause: nextBuyout, trust: clamp(safeTrust + trustDelta), lastContractNegKey: key } },
+    next: { ...state, contract: { ...c, salary: curSalary, mvpBonus: curBonus, buyoutClause: nextBuyout, trust: clamp(safeTrust + trustDelta), lastContractNegKey: key } },
     msg: pickLang(lang, {
       fr: `${outcome === "accept" ? "✅" : "🤝"} ${c.teamName} : clause buyout → ${formatMoney(nextBuyout, lang)}.`,
       en: `${outcome === "accept" ? "✅" : "🤝"} ${c.teamName}: buyout clause → ${formatMoney(nextBuyout, lang)}.`,

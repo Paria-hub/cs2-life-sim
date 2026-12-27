@@ -62,7 +62,7 @@ describe("r94: Zero binary isFr/lang==='fr' across UI screens, HLTV splits & rel
     expect(versionJson.revision).toBe(PATCH_REVISION);
     expect(appUpdateOverlaysRaw).not.toContain(".reverse()");
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r9\d+/);
+      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r\d+/);
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });

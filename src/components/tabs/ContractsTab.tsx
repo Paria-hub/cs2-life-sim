@@ -39,21 +39,15 @@ import { applyRosterLockOnTransfer, claimFranchisePlayerClause, getMajorRosterLo
 import { getDerbyRivalForTeam, resolveStandInTournament, rollStandInOffer } from "../../engine/standInDerbyPinsEngine";
 import {
   claimAnnualLoyaltyBonus,
-  executeCaptainRosterMove,
-  getCaptainQuarterKey,
   playTryoutMatch,
-  requestCaptainCoachChange,
   startProTryout
 } from "../../engine/captainAndTryoutEngine";
 import {
-  activateCaptainRosterGoal,
   buildProMarketProfile,
-  claimCaptainRosterGoal,
   computeTeamValuationSummary,
   counterLoanBuyOption,
   ensureOrgBudget,
   fillPlayerRosterEmergency,
-  getCaptainRosterGoalProgress,
   getDeadlineDayStatus,
   getEraProspects,
   getLoanRecallFee,
@@ -75,6 +69,7 @@ import { ContractsMapPoolCard } from "./contracts/ContractsMapPoolCard";
 import { ContractsBottomCards } from "./contracts/ContractsBottomCards";
 import { ContractsMercatoCard } from "./contracts/ContractsMercatoCard";
 import { ContractsNegotiationCard } from "./contracts/ContractsNegotiationCard";
+import { ContractsCaptainCard } from "./contracts/ContractsCaptainCard";
 import { TeamLogo } from "../TeamLogo";
 
 interface Props {
@@ -335,7 +330,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
     onUpdate(
       lockRes.next,
-      `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
+      `✍️ Signature chez ${team.name} (Tier ${team.tier}) : ${formatMoney(salary, lang)}/mois pour ${yearsTotal} an${yearsTotal > 1 ? "s" : ""}${
         isBetrayal ? ` — TRAHISON de ${state.ownTeam!.name} (-20 Loyauté, rivalité Nemesis activée !)` : ""
       }${
         replacedTeamPro && relocatedTo
@@ -393,7 +388,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               })()} ({playerStars}★)
             </span>
             <span className="tag tag-ok" style={{ fontSize: 13 }}>
-              {pickLang(lang, { fr: "Valeur :", en: "Value:", es: "Valor:", pt: "Valor:", ru: "Цена:", de: "Wert:" })} {formatMoney(marketValue)}
+              {pickLang(lang, { fr: "Valeur :", en: "Value:", es: "Valor:", pt: "Valor:", ru: "Цена:", de: "Wert:" })} {formatMoney(marketValue, lang)}
             </span>
             <span
               className={`tag ${attitudeScore >= 70 ? "tag-ok" : attitudeScore < 48 ? "tag-ko" : "tag-gold"}`}
@@ -456,12 +451,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div className="card" style={{ borderLeft: "3px solid var(--gold, #f59e0b)", background: "rgba(245,158,11,0.09)", minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 700, overflowWrap: "anywhere" }}>
             {pickLang(lang, {
-              fr: `⚔️ ENCHÈRE : ${state.pendingBiddingWar.rivalTeam} surenchérit (+${state.pendingBiddingWar.boostPct}%) sur ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash)})`,
-              en: `⚔️ BIDDING WAR: ${state.pendingBiddingWar.rivalTeam} bids (+${state.pendingBiddingWar.boostPct}%) for ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash)})`,
-              es: `⚔️ PUJA: ${state.pendingBiddingWar.rivalTeam} sube (+${state.pendingBiddingWar.boostPct}%) por ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash)})`,
-              pt: `⚔️ LEILÃO: ${state.pendingBiddingWar.rivalTeam} sobe (+${state.pendingBiddingWar.boostPct}%) por ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash)})`,
-              ru: `⚔️ ТОРГИ: ${state.pendingBiddingWar.rivalTeam} перебивает (+${state.pendingBiddingWar.boostPct}%) за ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash)})`,
-              de: `⚔️ BIETERGEFECHT: ${state.pendingBiddingWar.rivalTeam} bietet (+${state.pendingBiddingWar.boostPct}%) für ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash)})`
+              fr: `⚔️ ENCHÈRE : ${state.pendingBiddingWar.rivalTeam} surenchérit (+${state.pendingBiddingWar.boostPct}%) sur ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash, lang)})`,
+              en: `⚔️ BIDDING WAR: ${state.pendingBiddingWar.rivalTeam} bids (+${state.pendingBiddingWar.boostPct}%) for ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash, lang)})`,
+              es: `⚔️ PUJA: ${state.pendingBiddingWar.rivalTeam} sube (+${state.pendingBiddingWar.boostPct}%) por ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash, lang)})`,
+              pt: `⚔️ LEILÃO: ${state.pendingBiddingWar.rivalTeam} sobe (+${state.pendingBiddingWar.boostPct}%) por ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash, lang)})`,
+              ru: `⚔️ ТОРГИ: ${state.pendingBiddingWar.rivalTeam} перебивает (+${state.pendingBiddingWar.boostPct}%) за ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash, lang)})`,
+              de: `⚔️ BIETERGEFECHT: ${state.pendingBiddingWar.rivalTeam} bietet (+${state.pendingBiddingWar.boostPct}%) für ${state.pendingBiddingWar.targetName} (${formatMoney(state.pendingBiddingWar.matchCash, lang)})`
             })}
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
@@ -580,7 +575,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   })()}
                 </div>
                 <div className="muted" style={{ overflowWrap: "anywhere" }}>
-                  Salaire : <strong>{formatMoney(contract.salary)}/mois</strong> • Restant : <strong>{formatDuration(contract.monthsLeft)}</strong> ({contract.yearsTotal} an{contract.yearsTotal > 1 ? "s" : ""}) • Joué : <strong>{contract.monthsPlayed} mois</strong>
+                  Salaire : <strong>{formatMoney(contract.salary, lang)}/mois</strong> • Restant : <strong>{formatDuration(contract.monthsLeft)}</strong> ({contract.yearsTotal} an{contract.yearsTotal > 1 ? "s" : ""}) • Joué : <strong>{contract.monthsPlayed} mois</strong>
                 </div>
               </div>
             </div>
@@ -899,177 +894,15 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         </div>
       )}
 
-      {/* LOT DN — Bureau du Capitaine */}
-      {contract && state.captainRank && (() => {
-        const qKey = getCaptainQuarterKey(state.year, state.month);
-        const onCooldown = state.lastCaptainMoveKey === qKey;
-        const moveBlocked = onCooldown || contract.benched || Boolean(state.banType || state.ended);
-        const currentCoach = state.teamCoachName ?? "Coach Titulaire";
-        const nemesisList = state.nemesisNames ?? [];
-        return (
-          <div className="card" style={{ borderLeft: "3px solid var(--gold, #f59e0b)", minWidth: 0 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <h3 style={{ margin: 0 }}>🎖️ Bureau du Capitaine</h3>
-                <div className="muted" style={{ fontSize: 12, overflowWrap: "anywhere" }}>
-                  Coach actuel : <strong>{currentCoach}</strong> • Cooldown trimestriel : <strong>{qKey}</strong>
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                <span className={`tag ${onCooldown ? "tag-ko" : "tag-ok"}`}>
-                  {onCooldown ? `⏳ Cooldown ${qKey}` : `✅ Action dispo (${qKey})`}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{ whiteSpace: "normal", maxWidth: "100%" }}
-                  disabled={moveBlocked}
-                  onClick={() => applyEngineAction(requestCaptainCoachChange(state))}
-                >
-                  🧠 Changer le Coach
-                </button>
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 8 }}>
-              {contract.teammates.map((mate) => {
-                const backlashRisk = mate.rating >= 1.12 || mate.affinity >= 70;
-                return (
-                  <div key={mate.id} className="schedule-box" style={{ marginBottom: 0, minWidth: 0 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
-                      <div style={{ minWidth: 0 }}>
-                        <strong style={{ overflowWrap: "anywhere" }}>{mate.flag} {mate.name}</strong>
-                        <div className="muted" style={{ fontSize: 11.5 }}>
-                          {mate.role} • {mate.rating.toFixed(2)} R • Affinité {mate.affinity}%
-                        </div>
-                      </div>
-                      {backlashRisk && (
-                        <span className="tag tag-ko" style={{ whiteSpace: "normal", maxWidth: "100%" }}>
-                          ⚠️ Risque Backlash
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
-                        disabled={moveBlocked}
-                        onClick={() => applyEngineAction(executeCaptainRosterMove(state, "kick", mate.id))}
-                      >
-                        Kick
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        style={{ whiteSpace: "normal", maxWidth: "100%" }}
-                        disabled={moveBlocked}
-                        onClick={() => applyEngineAction(executeCaptainRosterMove(state, "trade", mate.id))}
-                      >
-                        Trade
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {nemesisList.length > 0 && (
-              <div style={{ marginTop: 10 }}>
-                <div className="muted" style={{ fontSize: 11.5, marginBottom: 4 }}>Nemesis déclarés</div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {nemesisList.map((name) => (
-                    <span key={name} className="tag tag-ko" style={{ maxWidth: "100%", overflowWrap: "anywhere" }}>
-                      ⚔️ {name}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* LOT HA — Objectif mensuel du roster Capitaine */}
-            {(() => {
-              const rGoal = getCaptainRosterGoalProgress(state);
-              const goalDisabled = contract.benched || Boolean(state.banType || state.ended);
-              const goalKindLabel = (k: "chem" | "rating" | "matches") =>
-                k === "chem"
-                  ? pickLang(lang, { fr: "Chimie ≥ 75%", en: "Chem ≥ 75%", es: "Química ≥ 75%", pt: "Química ≥ 75%", ru: "Химия ≥ 75%", de: "Chemie ≥ 75%" })
-                  : k === "rating"
-                    ? pickLang(lang, { fr: "Rating ≥ 1.12", en: "Rating ≥ 1.12", es: "Rating ≥ 1.12", pt: "Rating ≥ 1.12", ru: "Рейтинг ≥ 1.12", de: "Rating ≥ 1.12" })
-                    : pickLang(lang, { fr: "3 matchs joués", en: "3 matches played", es: "3 partidos jugados", pt: "3 jogos feitos", ru: "3 матча сыграно", de: "3 Spiele absolviert" });
-              return (
-                <div className="schedule-box" style={{ marginTop: 10, marginBottom: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12 }}>
-                    <strong>
-                      🎯 {pickLang(lang, {
-                        fr: "Objectif mensuel du roster",
-                        en: "Monthly roster objective",
-                        es: "Objetivo mensual del roster",
-                        pt: "Objetivo mensal do elenco",
-                        ru: "Цель состава на месяц",
-                        de: "Monatsziel des Kaders"
-                      })} ({rGoal.monthKey})
-                    </strong>
-                    <span className="muted" style={{ fontSize: 11, display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
-                      {rGoal.isExemplaryLeader ? (
-                        <span className="tag tag-gold" style={{ fontSize: 10 }}>
-                          🎖️ {pickLang(lang, { fr: "Leader Exemplaire (+10%)", en: "Exemplary Leader (+10%)", es: "Líder Ejemplar (+10%)", pt: "Líder Exemplar (+10%)", ru: "Лидер (+10%)", de: "Vorbild-Leader (+10%)" })}
-                        </span>
-                      ) : (
-                        <span className="tag" style={{ fontSize: 10 }}>
-                          {rGoal.goalsCompleted}/3 {pickLang(lang, { fr: "validés", en: "done", es: "hechos", pt: "feitos", ru: "готово", de: "erledigt" })}
-                        </span>
-                      )}
-                      <span>
-                        +{rGoal.trustBonus} {pickLang(lang, { fr: "Trust", en: "Trust", es: "Trust", pt: "Trust", ru: "Доверие", de: "Vertrauen" })} • +{formatMoney(rGoal.bonusBudget)} {pickLang(lang, { fr: "org", en: "org", es: "club", pt: "org", ru: "орг", de: "Org" })}
-                      </span>
-                    </span>
-                  </div>
-                  {!rGoal.active || !rGoal.goal ? (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {(["chem", "rating", "matches"] as const).map((k) => (
-                        <button
-                          key={k}
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={goalDisabled}
-                          onClick={() => applyEngineAction(activateCaptainRosterGoal(state, k))}
-                        >
-                          {goalKindLabel(k)}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12 }}>
-                      <span>
-                        <strong>{goalKindLabel(rGoal.goal.kind)}</strong>{" "}
-                        <span className="muted">
-                          ({rGoal.current} / {rGoal.target}
-                          {rGoal.goal.kind !== "matches" && !rGoal.matchesOk
-                            ? ` • ${pickLang(lang, { fr: "+1 match req.", en: "+1 match req.", es: "+1 partido req.", pt: "+1 jogo req.", ru: "+1 матч", de: "+1 Spiel nötig" })}`
-                            : ""})
-                        </span>
-                      </span>
-                      {rGoal.claimed ? (
-                        <span className="tag tag-ok">✓ {pickLang(lang, { fr: "Validé", en: "Claimed", es: "Cobrado", pt: "Resgatado", ru: "Получено", de: "Eingelöst" })}</span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          disabled={!rGoal.met || goalDisabled}
-                          onClick={() => applyEngineAction(claimCaptainRosterGoal(state))}
-                        >
-                          🎁 {pickLang(lang, { fr: "Valider", en: "Claim", es: "Cobrar", pt: "Resgatar", ru: "Забрать", de: "Einlösen" })}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-        );
-      })()}
+      {/* LOT DN — Bureau du Capitaine (6 langues) */}
+      {contract && state.captainRank && (
+        <ContractsCaptainCard
+          state={state}
+          contract={contract}
+          lang={lang}
+          applyEngineAction={applyEngineAction}
+        />
+      )}
 
       {/* LOT EB — DEADLINE DAY pré-Major */}
       {(() => {
@@ -1225,7 +1058,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       <span className="muted">{p.ageNow}a • {p.role} • {p.team}</span>
                       {isScouted && (
                         <div style={{ marginTop: 2, fontSize: 11.5, color: "#4ade80", overflowWrap: "anywhere" }}>
-                          ✅ Pot {p.potential.toFixed(2)} • {formatMoney(p.estimatedBuyout)}
+                          ✅ Pot {p.potential.toFixed(2)} • {formatMoney(p.estimatedBuyout, lang)}
                         </div>
                       )}
                     </div>
@@ -1294,7 +1127,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div key={fa.name} className="schedule-box" style={{ marginBottom: 0, padding: "7px 10px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
                   <div style={{ fontSize: 12, minWidth: 0, overflowWrap: "anywhere" }}>
                     <strong>{fa.name}</strong> <span className="muted">{fa.role} · {fa.stars}★ · {fa.age}a</span>
-                    <div className="muted" style={{ fontSize: 11 }}>Prime : {formatMoney(Math.round(fa.salary * 1.5))} · $0 buyout</div>
+                    <div className="muted" style={{ fontSize: 11 }}>Prime : {formatMoney(Math.round(fa.salary * 1.5), lang)} · $0 buyout</div>
                   </div>
                   <button
                     type="button"
@@ -1404,12 +1237,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div className="schedule-box" style={{ marginTop: 8, marginBottom: 0, borderLeft: "3px solid var(--gold, #f59e0b)" }}>
                 <div style={{ fontSize: 12, fontWeight: 700, overflowWrap: "anywhere" }}>
                   {pickLang(lang, {
-                    fr: `💰 ${state.pendingLoanBuyOption.toTeam} lève l'option (${formatMoney(state.pendingLoanBuyOption.price)}) pour ${state.pendingLoanBuyOption.playerName}`,
-                    en: `💰 ${state.pendingLoanBuyOption.toTeam} triggers the ${formatMoney(state.pendingLoanBuyOption.price)} buy option for ${state.pendingLoanBuyOption.playerName}`,
-                    es: `💰 ${state.pendingLoanBuyOption.toTeam} activa la opción (${formatMoney(state.pendingLoanBuyOption.price)}) por ${state.pendingLoanBuyOption.playerName}`,
-                    pt: `💰 ${state.pendingLoanBuyOption.toTeam} ativa a opção (${formatMoney(state.pendingLoanBuyOption.price)}) por ${state.pendingLoanBuyOption.playerName}`,
-                    ru: `💰 ${state.pendingLoanBuyOption.toTeam} активирует опцию (${formatMoney(state.pendingLoanBuyOption.price)}) за ${state.pendingLoanBuyOption.playerName}`,
-                    de: `💰 ${state.pendingLoanBuyOption.toTeam} zieht die Option (${formatMoney(state.pendingLoanBuyOption.price)}) für ${state.pendingLoanBuyOption.playerName}`
+                    fr: `💰 ${state.pendingLoanBuyOption.toTeam} lève l'option (${formatMoney(state.pendingLoanBuyOption.price, lang)}) pour ${state.pendingLoanBuyOption.playerName}`,
+                    en: `💰 ${state.pendingLoanBuyOption.toTeam} triggers the ${formatMoney(state.pendingLoanBuyOption.price, lang)} buy option for ${state.pendingLoanBuyOption.playerName}`,
+                    es: `💰 ${state.pendingLoanBuyOption.toTeam} activa la opción (${formatMoney(state.pendingLoanBuyOption.price, lang)}) por ${state.pendingLoanBuyOption.playerName}`,
+                    pt: `💰 ${state.pendingLoanBuyOption.toTeam} ativa a opção (${formatMoney(state.pendingLoanBuyOption.price, lang)}) por ${state.pendingLoanBuyOption.playerName}`,
+                    ru: `💰 ${state.pendingLoanBuyOption.toTeam} активирует опцию (${formatMoney(state.pendingLoanBuyOption.price, lang)}) за ${state.pendingLoanBuyOption.playerName}`,
+                    de: `💰 ${state.pendingLoanBuyOption.toTeam} zieht die Option (${formatMoney(state.pendingLoanBuyOption.price, lang)}) für ${state.pendingLoanBuyOption.playerName}`
                   })}
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
@@ -1437,12 +1270,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     }}
                   >
                     {pickLang(lang, {
-                      fr: `✅ Vendre (+${formatMoney(effSellPrice)})`,
-                      en: `✅ Sell (+${formatMoney(effSellPrice)})`,
-                      es: `✅ Vender (+${formatMoney(effSellPrice)})`,
-                      pt: `✅ Vender (+${formatMoney(effSellPrice)})`,
-                      ru: `✅ Продать (+${formatMoney(effSellPrice)})`,
-                      de: `✅ Verkaufen (+${formatMoney(effSellPrice)})`
+                      fr: `✅ Vendre (+${formatMoney(effSellPrice, lang)})`,
+                      en: `✅ Sell (+${formatMoney(effSellPrice, lang)})`,
+                      es: `✅ Vender (+${formatMoney(effSellPrice, lang)})`,
+                      pt: `✅ Vender (+${formatMoney(effSellPrice, lang)})`,
+                      ru: `✅ Продать (+${formatMoney(effSellPrice, lang)})`,
+                      de: `✅ Verkaufen (+${formatMoney(effSellPrice, lang)})`
                     })}
                   </button>
                   <button
@@ -1495,7 +1328,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       </span>
                       {(l.buyOptionPrice ?? 0) > 0 && (
                         <span className="tag tag-gold" style={{ fontSize: 10 }}>
-                          {pickLang(lang, { fr: "Option", en: "Option", es: "Opción", pt: "Opção", ru: "Опция", de: "Option" })} {formatMoney(l.buyOptionPrice!)}
+                          {pickLang(lang, { fr: "Option", en: "Option", es: "Opción", pt: "Opção", ru: "Опция", de: "Option" })} {formatMoney(l.buyOptionPrice!, lang)}
                         </span>
                       )}
                     </span>
@@ -1507,12 +1340,12 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       onClick={() => applyEngineAction(recallLoanEarly(state, l.playerName))}
                     >
                       {pickLang(lang, {
-                        fr: `🔙 Rappeler (${formatMoney(getLoanRecallFee(state.year))})`,
-                        en: `🔙 Recall (${formatMoney(getLoanRecallFee(state.year))})`,
-                        es: `🔙 Recuperar (${formatMoney(getLoanRecallFee(state.year))})`,
-                        pt: `🔙 Chamar (${formatMoney(getLoanRecallFee(state.year))})`,
-                        ru: `🔙 Отозвать (${formatMoney(getLoanRecallFee(state.year))})`,
-                        de: `🔙 Rückhol. (${formatMoney(getLoanRecallFee(state.year))})`
+                        fr: `🔙 Rappeler (${formatMoney(getLoanRecallFee(state.year), lang)})`,
+                        en: `🔙 Recall (${formatMoney(getLoanRecallFee(state.year), lang)})`,
+                        es: `🔙 Recuperar (${formatMoney(getLoanRecallFee(state.year), lang)})`,
+                        pt: `🔙 Chamar (${formatMoney(getLoanRecallFee(state.year), lang)})`,
+                        ru: `🔙 Отозвать (${formatMoney(getLoanRecallFee(state.year), lang)})`,
+                        de: `🔙 Rückhol. (${formatMoney(getLoanRecallFee(state.year), lang)})`
                       })}
                     </button>
                   </div>
@@ -1714,11 +1547,11 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     pt: `Disponível em Tier 1/2 com ≥ 15,000 fãs (${state.fans.toLocaleString(getIntlLocale(lang))} fãs • 1×/ano • 1 AP`,
                     ru: `Доступно в Tier 1/2 с ≥ 15,000 фан. (${state.fans.toLocaleString(getIntlLocale(lang))} • 1×/год • 1 AP`,
                     de: `Ab Tier 1/2 mit ≥ 15,000 Fans (${state.fans.toLocaleString(getIntlLocale(lang))} Fans • 1×/J • 1 AP`
-                  })}{contract && contract.tier <= 2 ? ` • ${formatMoney(setupCost)}` : ""})
+                  })}{contract && contract.tier <= 2 ? ` • ${formatMoney(setupCost, lang)}` : ""})
                 </div>
               </div>
               <span className={`tag ${drop ? "tag-gold" : eligible ? "tag-ok" : ""}`}>
-                {drop ? `Royalties : +${formatMoney(drop.baseMonthlyPay)}/mois` : eligible ? "✅ Éligible" : "🔒 T1/T2 & 15k+ fans"}
+                {drop ? `Royalties : +${formatMoney(drop.baseMonthlyPay, lang)}/mois` : eligible ? "✅ Éligible" : "🔒 T1/T2 & 15k+ fans"}
               </span>
             </div>
 
@@ -1726,7 +1559,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <div className="schedule-box" style={{ marginBottom: 10, borderLeft: "3px solid var(--gold, #f59e0b)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
                   <strong style={{ overflowWrap: "anywhere" }}>{drop.itemName}</strong>
-                  <span className="tag tag-gold">+{formatMoney(drop.baseMonthlyPay)}/mois</span>
+                  <span className="tag tag-gold">+{formatMoney(drop.baseMonthlyPay, lang)}/mois</span>
                 </div>
                 <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
                   Lancé en {String(drop.launchMonth + 1).padStart(2, "0")}/{drop.launchYear}
@@ -1865,7 +1698,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       {isTop5 && <span className="tag tag-gold">#{team.rank}</span>}
                     </div>
                     <div className="muted" style={{ fontSize: 12 }}>
-                      {formatMoney(eraSalRange[0])} – {formatMoney(eraSalRange[1])}/mois • {rules.minYears}–{rules.maxYears} ans
+                      {formatMoney(eraSalRange[0], lang)} – {formatMoney(eraSalRange[1], lang)}/mois • {rules.minYears}–{rules.maxYears} ans
                     </div>
                   </div>
                 </div>

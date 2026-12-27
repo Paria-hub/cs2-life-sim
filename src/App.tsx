@@ -484,14 +484,40 @@ export function App() {
   };
 
   const handleDeleteSlot = (n: number) => {
-    if (!window.confirm(`Supprimer le Slot ${n} ?`)) return;
+    const confirmMsg = pickLang(lang, {
+      fr: `Supprimer le Slot ${n} ?`,
+      en: `Delete Slot ${n}?`,
+      es: `¿Eliminar la ranura ${n}?`,
+      pt: `Excluir o Slot ${n}?`,
+      ru: `Удалить слот ${n}?`,
+      de: `Slot ${n} löschen?`
+    });
+    if (!window.confirm(confirmMsg)) return;
     const existing = loadFromSlot(n);
     if (existing && (existing.banType || (existing.ended && existing.suspicion >= 100))) {
       recordBannedCareerInShame(existing, existing.banType ?? "VAC BAN");
     }
     const rpcPromise = deleteSlot(n);
     setSlots(listSaveSlots());
-    notify(existing?.banType ? `Slot ${n} supprimé (ban conservé dans le Mur de la Honte).` : `Slot ${n} supprimé (compteur carrières mis à jour).`);
+    notify(
+      existing?.banType
+        ? pickLang(lang, {
+            fr: `Slot ${n} supprimé (ban conservé dans le Mur de la Honte).`,
+            en: `Slot ${n} deleted (ban kept on the Wall of Shame).`,
+            es: `Ranura ${n} eliminada (ban guardado en el Muro de la Vergüenza).`,
+            pt: `Slot ${n} excluído (ban mantido no Mural da Vergonha).`,
+            ru: `Слот ${n} удалён (бан сохранён на Стене Позора).`,
+            de: `Slot ${n} gelöscht (Ban bleibt an der Wall of Shame).`
+          })
+        : pickLang(lang, {
+            fr: `Slot ${n} supprimé (compteur carrières mis à jour).`,
+            en: `Slot ${n} deleted (career counter updated).`,
+            es: `Ranura ${n} eliminada (contador de carreras actualizado).`,
+            pt: `Slot ${n} excluído (contador de carreiras atualizado).`,
+            ru: `Слот ${n} удалён (счётчик карьер обновлён).`,
+            de: `Slot ${n} gelöscht (Karrierezähler aktualisiert).`
+          })
+    );
     void rpcPromise.then(() => {
       setStatsRefreshKey((k) => k + 1);
     });
@@ -2068,6 +2094,7 @@ export function App() {
       {showAwards && (
         <AwardsModal
           state={{ ...state, year: state.month === 0 ? state.year - 1 : state.year }}
+          lang={lang}
           onRecord={(entry) => {
             const exists = (state.awardsHistory ?? []).some((a) => a.year === entry.year);
             if (exists) return;

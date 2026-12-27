@@ -406,7 +406,7 @@ export function StartScreen({
                       <>
                         <strong>{s.name}</strong>
                         <span className="aaa-slot-meta">
-                          {s.team} • {s.elo.toLocaleString(getIntlLocale(lang))} Elo • {formatMoney(s.money)}
+                          {s.team} • {s.elo.toLocaleString(getIntlLocale(lang))} Elo • {formatMoney(s.money, lang)}
                         </span>
                       </>
                     ) : (

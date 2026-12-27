@@ -315,7 +315,7 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
       if (!raw.contract || typeof raw.contract !== "object" || Array.isArray(raw.contract)) return null;
       const cObj = raw.contract as PlayerState["contract"] & { lastContractNegKey?: unknown };
       const { lastContractNegKey, ...rest } = cObj;
-      if (typeof lastContractNegKey === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(lastContractNegKey)) {
+      if (typeof lastContractNegKey === "string" && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(lastContractNegKey)) {
         return { ...rest, lastContractNegKey } as PlayerState["contract"];
       }
       return rest as PlayerState["contract"];
@@ -493,6 +493,9 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
         })()
       : undefined,
     agentTier: raw.agentTier === 1 || raw.agentTier === 2 || raw.agentTier === 3 ? raw.agentTier : 0,
+    lastSponsorNegKey: typeof raw.lastSponsorNegKey === "string" && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(raw.lastSponsorNegKey)
+      ? raw.lastSponsorNegKey
+      : undefined,
     activeBrandSponsors: Array.isArray(raw.activeBrandSponsors)
       ? (raw.activeBrandSponsors as Array<Record<string, unknown>>)
           .slice(0, 2)

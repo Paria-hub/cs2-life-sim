@@ -651,7 +651,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
                     </td>
                     <td style={{ padding: "8px 10px" }}>
                       {team.flag} {team.isPlayer ? playerTeamName : team.name}{" "}
-                      {team.isPlayer && <span className="tag tag-gold" style={{ marginLeft: 4 }}>TOI</span>}
+                      {team.isPlayer && <span className="tag tag-gold" style={{ marginLeft: 4 }}>{pickLang(lang, { fr: "TOI", en: "YOU", es: "TÚ", pt: "VC", ru: "ВЫ", de: "DU" })}</span>}
                     </td>
                     <td style={{ padding: "8px 10px" }}>
                       <span className="tag">{team.region}</span>

@@ -272,6 +272,7 @@ export interface PlayerState {
   };
   _savedAt?: number;
   agentTier?: 0 | 1 | 2 | 3;
+  lastSponsorNegKey?: string;
   activeBrandSponsors?: BrandSponsorContract[];
   majorStickers?: MajorStickerEntry[];
   rosterManiaLog?: Array<{ date: string; summary: string }>;
