@@ -648,6 +648,24 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
           }
         : null,
     mediaDayMonthKey: typeof raw.mediaDayMonthKey === "string" ? raw.mediaDayMonthKey.slice(0, 12) : undefined,
+    careerArcCooldownMonthKey: typeof raw.careerArcCooldownMonthKey === "string" ? raw.careerArcCooldownMonthKey.slice(0, 12) : undefined,
+    activeCareerArc:
+      raw.activeCareerArc && typeof raw.activeCareerArc === "object" && !Array.isArray(raw.activeCareerArc)
+        ? (() => {
+            const a = raw.activeCareerArc as Record<string, unknown>;
+            const kind = a.kind;
+            if (kind !== "bench_revenge" && kind !== "igl_star_clash" && kind !== "transfer_saga" && kind !== "post_major_press") return null;
+            const ep = safeInt(a.episode, 1, 1, 3) as 1 | 2 | 3;
+            return {
+              id: safeStr(a.id, `arc-${kind}`, 48),
+              kind,
+              episode: ep,
+              opponentOrTeam: typeof a.opponentOrTeam === "string" ? safeStr(a.opponentOrTeam, "Vitality", 40) : undefined,
+              momentum: safeInt(a.momentum, 0, 0, 10),
+              startedMonthKey: safeStr(a.startedMonthKey, "", 12)
+            };
+          })()
+        : null,
     fantasyTeam:
       raw.fantasyTeam && typeof raw.fantasyTeam === "object" && !Array.isArray(raw.fantasyTeam)
         ? {

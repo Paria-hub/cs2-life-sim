@@ -433,11 +433,11 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
               marginBottom: 10
             }}
           >
-            Moments forts de la carrière
+            {pickLang(lang, { fr: "Moments forts de la carrière", en: "Career Highlights", es: "Momentos clave", pt: "Momentos marcantes", ru: "Главные моменты", de: "Karriere-Highlights" })}
           </div>
           {highlights.length === 0 ? (
             <div className="muted" style={{ fontSize: 13 }}>
-              Aucun fait marquant enregistré pour cette carrière.
+              {pickLang(lang, { fr: "Aucun fait marquant enregistré pour cette carrière.", en: "No highlights recorded for this career.", es: "No hay momentos destacados registrados.", pt: "Nenhum destaque registrado.", ru: "Ключевых событий пока нет.", de: "Keine Highlights für diese Karriere." })}
             </div>
           ) : (
             <div
@@ -471,7 +471,7 @@ export function EndScreen({ state, badge, summary, onReplay, lang = "fr" }: EndS
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button type="button" className="btn btn-primary" onClick={onReplay}>
-            {pickLang(lang, { fr: "Nouvelle carrière", en: "New career", es: "Nueva carrera", pt: "Nova carreira", ru: "Новая карьера" })}
+            {pickLang(lang, { fr: "Nouvelle carrière", en: "New career", es: "Nueva carrera", pt: "Nova carreira", ru: "Новая карьера", de: "Neue Karriere" })}
           </button>
         </div>
       </div>

@@ -358,6 +358,15 @@ export interface PlayerState {
   schemaVersion?: number;
   grandSlamProgress?: Array<{ year: number; month: number; eventName: string; teamName: string; won: boolean }>;
   grandSlamWins?: number;
+  activeCareerArc?: {
+    id: string;
+    kind: "bench_revenge" | "igl_star_clash" | "transfer_saga" | "post_major_press";
+    episode: 1 | 2 | 3;
+    opponentOrTeam?: string;
+    momentum: number;
+    startedMonthKey: string;
+  } | null;
+  careerArcCooldownMonthKey?: string;
   namedMvpMedals?: Array<{ year: number; eventName: string; rating: number }>;
   franchiseTeam?: string;
   seasonFatigue?: number;

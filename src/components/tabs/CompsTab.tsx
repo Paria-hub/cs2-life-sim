@@ -273,9 +273,9 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <strong>🎙️ Interview Post-Match — {state.pendingInterview.opponent} ({state.pendingInterview.won ? "Victoire" : "Défaite"})</strong>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "humble"), "🎙️ Interview humble (+Rép, +Fans)")}>🤝 Humble</button>
-              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "analytical"), "🎙️ Interview analytique (+Rép, +Fans)")}>🧠 Analytique</button>
-              <button className="btn btn-sm btn-danger" onClick={() => onUpdate(resolvePostMatchInterview(state, "trashtalk"), "🔥 Trashtalk en interview (+Buzz 𝕏 Pulse !)")}>🔥 Trashtalk</button>
+              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "humble"), "🎙️ Interview humble (+Rép, +Fans)")}>🤝 {pickLang(lang, { fr: "Humble", en: "Humble", es: "Humilde", pt: "Humilde", ru: "Скромно", de: "Bescheiden" })}</button>
+              <button className="btn btn-sm" onClick={() => onUpdate(resolvePostMatchInterview(state, "analytical"), "🎙️ Interview analytique (+Rép, +Fans)")}>🧠 {pickLang(lang, { fr: "Analytique", en: "Analytical", es: "Analítico", pt: "Analítico", ru: "Аналитика", de: "Analytisch" })}</button>
+              <button className="btn btn-sm btn-danger" onClick={() => onUpdate(resolvePostMatchInterview(state, "trashtalk"), "🔥 Trashtalk en interview (+Buzz 𝕏 Pulse !)")}>🔥 {pickLang(lang, { fr: "Trashtalk", en: "Trash talk", es: "Provocar", pt: "Provocar", ru: "Трэш-ток", de: "Trash Talk" })}</button>
             </div>
           </div>
         </div>
@@ -285,7 +285,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
         {(["ALL", "ONLINE", "LAN"] as const).map((m) => (
           <button key={m} className={`btn btn-sm ${modeFilter === m ? "btn-primary" : ""}`} onClick={() => setModeFilter(m)}>
-            {m === "ALL" ? pickLang(lang, { fr: "Tous formats", en: "All formats", es: "Todos los formatos", pt: "Todos os formatos", ru: "Все форматы" }) : m === "ONLINE" ? "🌐 Online" : "🏟️ LAN Offline"}
+            {m === "ALL" ? pickLang(lang, { fr: "Tous formats", en: "All formats", es: "Todos los formatos", pt: "Todos os formatos", ru: "Все форматы", de: "Alle Formate" }) : m === "ONLINE" ? "🌐 Online" : "🏟️ LAN Offline"}
           </button>
         ))}
         <span className="muted" style={{ alignSelf: "center" }}>•</span>

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-26-r88";
+export const PATCH_REVISION = "2026-12-27-r90";
 
 const item = (
   type: PatchItemType,
@@ -41,7 +41,7 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
-    date: "2026-12-26",
+    date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
       fr: "Mise à jour majeure v0.0.1+ : Mercato FM / NBA 2K (Buyout, Besoins IA, Trades à 2 & 3 Équipes, IA↔IA autonome, Potentiel & Déclin), Pacte Duo, Export Bilan .md & Pouvoir du Capitaine.",
@@ -52,6 +52,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       de: "Großes Update v0.0.1+: FM / NBA 2K Mercato (Buyouts, KI-Bedarf, 2- & 3-Team-Trades, Autonome KI↔KI, Potenzial & Verfall), Duo-Pakt & .md-Export."
     },
     items: [
+      item(
+        "new",
+        "Match Room 2.0, Arcs Narratifs (3 épisodes) & Mini-jeux Map Pool : choix d'arme & Drop équipier en buy phase (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Drop Rifle), lecture live de l'éco adverse (Full Buy / Force / Eco) et mini killfeed round par round ; 4 arcs narratifs multi-épisodes (Banc & Revanche, Tension IGL/Star, Saga Mercato, Conférence Post-Major) ; 3 mini-jeux interactifs d'entraînement (Aim Reflex, Test Réaction AWP, Smoke Lineup) pour booster le Map Pool ciblé ; Hall of Fame mondial connecté, buffer 40 matchs, scénarios Match Room complets en 6 langues et finitions DE/EndScreen.",
+        "Match Room 2.0, 3-Part Career Arcs & Map Pool Minigames: buy-phase loadout & teammate drop (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Drop Rifle), live enemy economy read (Full Buy / Force / Eco) and round-by-round killfeed; 4 multi-step narrative arcs (Bench & Revenge, IGL/Star Clash, Transfer Saga, Post-Major Press); 3 interactive training minigames (Aim Reflex, AWP Reaction Test, Smoke Lineup) boosting targeted Map Pool mastery; connected Global Hall of Fame submission, 40-match buffer, full 6-language Match Room scenarios and DE/EndScreen polish.",
+        "Match Room 2.0, Arcos Narrativos (3 episodios) y Minijuegos Map Pool: elección de arma y Drop (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Drop Rifle), lectura de eco rival (Full Buy / Force / Eco) y killfeed ronda a ronda; 4 arcos narrativos de 3 episodios; 3 minijuegos interactivos (Aim, Reacción, Humos) para mejorar tu Map Pool; envío al Hall of Fame global, buffer de 40 partidos y escenarios en 6 idiomas.",
+        "Match Room 2.0, Arcos Narrativos (3 episódios) e Minijogos Map Pool: escolha de arma e Drop (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Drop Rifle), leitura de eco rival (Full Buy / Force / Eco) e killfeed round a round; 4 arcos narrativos de 3 episódios; 3 minijogos interativos (Aim, Reação, Smokes) para evoluir o Map Pool; envio ao Hall of Fame global, buffer de 40 partidas e cenários em 6 idiomas.",
+        "Match Room 2.0, Сюжетные арки (3 эпизода) и Мини-игры мап-пула: выбор оружия и дроп тиммейту (AK/M4, AWP, MP9/MAC-10, Deagle, Эко, Дроп винтовки), чтение экономики соперника (Фулл-бай / Форс / Эко) и киллфид по раундам; 4 сюжетные арки; 3 интерактивные мини-игры (Аим, Реакция, Смоки) для прокачки карт; отправка в глобальный Зал славы, буфер 40 матчей и сценарии на 6 языках.",
+        "Match Room 2.0, Karriere-Arcs (3 Folgen) & Map-Pool-Minispiele: Waffenwahl & Team-Drop (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Rifle-Drop), Gegner-Eco-Read (Full Buy / Force / Eco) & Runden-Killfeed; 4 dreiteilige Story-Arcs (Bank & Revanche, IGL/Star, Transfer-Saga, Post-Major-Presse); 3 interaktive Trainings-Minispiele (Aim, Reaktion, Smokes) für deinen Map-Pool; globale Hall-of-Fame-Einreichung, 40-Match-Puffer & Szenarien in 6 Sprachen."
+      ),
       item(
         "new",
         "Bonus 5-Stack FACEIT réel, vraie séparation FACEIT / ESEA & finitions MatchRoom : jouer en 5-Stack avec 4 amis donne maintenant vraiment +3 Elo en victoire (-2 en défaite), et les libellés Solo/Duo/5-Stack reflètent les vrais gains ; vos matchs de ligue et Playoffs ESEA ne polluent plus votre série, alerte anti-tilt, profil CT/T ni l'historique FACEIT (les Playoffs ESEA ne touchent plus votre Elo FACEIT) ; badge CAP 5000 avec le vrai total plafonné, coût en énergie affiché sur chaque bouton ESEA (-16⚡ MatchRoom / -12⚡ Ligue / -6⚡ Sim), plancher Elo cohérent à 100, et fin de match + interview traduites dans les 6 langues.",
@@ -246,6 +255,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       ru: "CS2 Life Sim — симулятор киберспортивной карьеры CS:GO → CS2 (2013–2027+) на React 18 + TypeScript."
     },
     items: [
+      item(
+        "new",
+        "Match Room 2.0, Arcs Narratifs (3 épisodes) & Mini-jeux Map Pool : choix d'arme & Drop équipier en buy phase (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Drop Rifle), lecture live de l'éco adverse (Full Buy / Force / Eco) et mini killfeed round par round ; 4 arcs narratifs multi-épisodes (Banc & Revanche, Tension IGL/Star, Saga Mercato, Conférence Post-Major) ; 3 mini-jeux interactifs d'entraînement (Aim Reflex, Test Réaction AWP, Smoke Lineup) pour booster le Map Pool ciblé ; Hall of Fame mondial connecté, buffer 40 matchs, scénarios Match Room complets en 6 langues et finitions DE/EndScreen.",
+        "Match Room 2.0, 3-Part Career Arcs & Map Pool Minigames: buy-phase loadout & teammate drop (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Drop Rifle), live enemy economy read (Full Buy / Force / Eco) and round-by-round killfeed; 4 multi-step narrative arcs (Bench & Revenge, IGL/Star Clash, Transfer Saga, Post-Major Press); 3 interactive training minigames (Aim Reflex, AWP Reaction Test, Smoke Lineup) boosting targeted Map Pool mastery; connected Global Hall of Fame submission, 40-match buffer, full 6-language Match Room scenarios and DE/EndScreen polish.",
+        "Match Room 2.0, Arcos Narrativos (3 episodios) y Minijuegos Map Pool: elección de arma y Drop (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Drop Rifle), lectura de eco rival (Full Buy / Force / Eco) y killfeed ronda a ronda; 4 arcos narrativos de 3 episodios; 3 minijuegos interactivos (Aim, Reacción, Humos) para mejorar tu Map Pool; envío al Hall of Fame global, buffer de 40 partidos y escenarios en 6 idiomas.",
+        "Match Room 2.0, Arcos Narrativos (3 episódios) e Minijogos Map Pool: escolha de arma e Drop (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Drop Rifle), leitura de eco rival (Full Buy / Force / Eco) e killfeed round a round; 4 arcos narrativos de 3 episódios; 3 minijogos interativos (Aim, Reação, Smokes) para evoluir o Map Pool; envio ao Hall of Fame global, buffer de 40 partidas e cenários em 6 idiomas.",
+        "Match Room 2.0, Сюжетные арки (3 эпизода) и Мини-игры мап-пула: выбор оружия и дроп тиммейту (AK/M4, AWP, MP9/MAC-10, Deagle, Эко, Дроп винтовки), чтение экономики соперника (Фулл-бай / Форс / Эко) и киллфид по раундам; 4 сюжетные арки; 3 интерактивные мини-игры (Аим, Реакция, Смоки) для прокачки карт; отправка в глобальный Зал славы, буфер 40 матчей и сценарии на 6 языках.",
+        "Match Room 2.0, Karriere-Arcs (3 Folgen) & Map-Pool-Minispiele: Waffenwahl & Team-Drop (AK/M4, AWP, MP9/MAC-10, Deagle, Eco, Rifle-Drop), Gegner-Eco-Read (Full Buy / Force / Eco) & Runden-Killfeed; 4 dreiteilige Story-Arcs (Bank & Revanche, IGL/Star, Transfer-Saga, Post-Major-Presse); 3 interaktive Trainings-Minispiele (Aim, Reaktion, Smokes) für deinen Map-Pool; globale Hall-of-Fame-Einreichung, 40-Match-Puffer & Szenarien in 6 Sprachen."
+      ),
       item(
         "new",
         "Architecture modulaire Vite + React 18 + TypeScript strict avec ErrorBoundary, accessibilité, PWA installable, code-splitting propre (0 warning Vite) et 50+ tests Vitest.",

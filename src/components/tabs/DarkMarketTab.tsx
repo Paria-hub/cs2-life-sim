@@ -17,7 +17,7 @@ export function DarkMarketTab({ state, onUpdate, onBanned, notify, lang = "fr" }
     <div className="card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
         <h2>{tr(lang, "☠️ Marché Noir (Arc fictif risqué)")}</h2>
-        <span className={`tag ${state.suspicion >= 60 ? "tag-ko" : "tag-gold"}`}>{pickLang(lang, { fr: "Suspicion :", en: "Suspicion:", es: "Sospecha:", pt: "Suspeita:", ru: "Подозрение:" })} {state.suspicion}%</span>
+        <span className={`tag ${state.suspicion >= 60 ? "tag-ko" : "tag-gold"}`}>{pickLang(lang, { fr: "Suspicion :", en: "Suspicion:", es: "Sospecha:", pt: "Suspeita:", ru: "Подозрение:", de: "Verdacht:" })} {state.suspicion}%</span>
       </div>
       <div className="stat-bar" style={{ marginBottom: 12 }}>
         <div className="stat-fill" style={{ width: `${state.suspicion}%`, background: "var(--red)" }} />

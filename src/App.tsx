@@ -20,6 +20,11 @@ const EseaTab = lazy(() => import("./components/tabs/EseaTab").then((m) => ({ de
 const HltvTab = lazy(() => import("./components/tabs/HltvTab").then((m) => ({ default: m.HltvTab })));
 const YoutubeTab = lazy(() => import("./components/tabs/YoutubeTab").then((m) => ({ default: m.YoutubeTab })));
 const SocialFeedTab = lazy(() => import("./components/tabs/SocialFeedTab").then((m) => ({ default: m.SocialFeedTab })));
+const CareerArcCard = lazy(() => import("./components/CareerArcCard").then((m) => ({ default: m.CareerArcCard })));
+const TrainingMinigameModal = lazy(() => import("./components/TrainingMinigameModal").then((m) => ({ default: m.TrainingMinigameModal })));
+import { advanceCareerArc, maybeRollCareerArc } from "./engine/careerArcsEngine";
+import { applyTrainingMinigameResult, type TrainingMinigameKind } from "./engine/trainingMinigamesEngine";
+import { getActiveMapPoolForDate } from "./data/mapPoolsByEra";
 import { getHackusationStage, getPovCleanupDelta, recordBannedCareerInShame } from "./engine/integrityEngine";
 import { applyEseaLeagueResult } from "./engine/matchRoomEngine";
 import { resolveEseaPlayoffResult } from "./engine/matchRoomV4Engine";
@@ -168,6 +173,7 @@ export function App() {
   const [tab, setTab] = useState<TabId>("play");
   const [toast, setToast] = useState<string | null>(null);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
+  const [trainingGame, setTrainingGame] = useState<TrainingMinigameKind | null>(null);
   const [remoteRevision, setRemoteRevision] = useState<string | null>(null);
   const [showUpdateBanner, setShowUpdateBanner] = useState(() => {
     try {
@@ -886,20 +892,21 @@ export function App() {
     const streamApPenalty = afterChallenge.exclusiveStreamDeal ? 1 : 0;
     const finalAp = Math.max(2, (finalInjury > 0 && nextInjury === 0 ? afterChallenge.ap - 1 : afterChallenge.ap) - streamApPenalty);
     const baseLogs = coachLog ? [coachLog, ...afterChallenge.logs] : afterChallenge.logs;
+    const withArc = maybeRollCareerArc({
+      ...afterChallenge,
+      eloHistory: nextHistory,
+      newgenPool: nextNewgens,
+      languageBarrierMonths: nextBarrier,
+      seasonFatigue: Math.max(0, (nextWithHistory.seasonFatigue ?? 0) - 10),
+      ap: finalAp,
+      injuryMonthsLeft: finalInjury,
+      ended: nextWithHistory.suspicion >= 100 ? true : afterChallenge.ended,
+      banType: nextWithHistory.suspicion >= 100 ? "VAC BAN" : afterChallenge.banType,
+      pendingEventId: nextPendingEventId,
+      logs: [...proExtraLogs, ...baseLogs].slice(0, 60)
+    });
     commit(
-      {
-        ...afterChallenge,
-        eloHistory: nextHistory,
-        newgenPool: nextNewgens,
-        languageBarrierMonths: nextBarrier,
-        seasonFatigue: Math.max(0, (nextWithHistory.seasonFatigue ?? 0) - 10),
-        ap: finalAp,
-        injuryMonthsLeft: finalInjury,
-        ended: nextWithHistory.suspicion >= 100 ? true : afterChallenge.ended,
-        banType: nextWithHistory.suspicion >= 100 ? "VAC BAN" : afterChallenge.banType,
-        pendingEventId: nextPendingEventId,
-        logs: [...proExtraLogs, ...baseLogs].slice(0, 60)
-      },
+      withArc,
       { text: `📅 ${t.months[newMonth]} ${newYear} — +${totalPay} $ (discipline +2 Forme, +1 Mental)`, kind: "major" },
       true
     );
@@ -1428,6 +1435,26 @@ export function App() {
               </div>
               <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
                 <div className="muted" style={{ fontSize: 10.5, marginBottom: 6 }}>
+                  🎮 {pickLang(lang, { fr: "Mini-jeux Map Pool (-1 AP, -12⚡)", en: "Map Pool Minigames (-1 AP, -12⚡)", es: "Minijuegos Map Pool (-1 AP, -12⚡)", pt: "Minijogos Map Pool (-1 AP, -12⚡)", ru: "Мини-игры мап-пула (-1 AP, -12⚡)", de: "Map-Pool-Minispiele (-1 AP, -12⚡)" })}
+                </div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                  {(["aim", "reaction", "smoke"] as const).map((gk) => (
+                    <button
+                      key={gk}
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={state.ap <= 0 || state.stats.energy < 12}
+                      onClick={() => setTrainingGame(gk)}
+                    >
+                      {gk === "aim"
+                        ? pickLang(lang, { fr: "🎯 Aim", en: "🎯 Aim", es: "🎯 Aim", pt: "🎯 Aim", ru: "🎯 Аим", de: "🎯 Aim" })
+                        : gk === "reaction"
+                          ? pickLang(lang, { fr: "⚡ Réaction", en: "⚡ Reaction", es: "⚡ Reacción", pt: "⚡ Reação", ru: "⚡ Реакция", de: "⚡ Reaktion" })
+                          : pickLang(lang, { fr: "💨 Smokes", en: "💨 Smokes", es: "💨 Humos", pt: "💨 Smokes", ru: "💨 Смоки", de: "💨 Smokes" })}
+                    </button>
+                  ))}
+                </div>
+                <div className="muted" style={{ fontSize: 10.5, marginBottom: 6 }}>
                   🗺️ {pickLang(lang, { fr: "Maps Workshop (Bonus Rôle)", en: "Workshop Maps (Role Bonus)", es: "Mapas Workshop (Bonus Rol)", pt: "Mapas Workshop (Bónus Função)", ru: "Карты Workshop (Бонус роли)", de: "Workshop-Maps (Rollen-Bonus)" })}
                 </div>
                 <div className="fm-action-grid">
@@ -1458,6 +1485,19 @@ export function App() {
               </div>
             </div>
 
+            {state.activeCareerArc && (
+              <Suspense fallback={null}>
+                <CareerArcCard
+                  state={state}
+                  lang={lang}
+                  onChoose={(idx) => {
+                    const res = advanceCareerArc(state, idx, lang);
+                    commit(res.next, { text: res.log, kind: res.finished ? "major" : "good" });
+                    notify(res.log);
+                  }}
+                />
+              </Suspense>
+            )}
             <div className="dash-section">
               <div className="dash-label">
                 <span>🎯 {pickLang(lang, { fr: "Missions du Jour", en: "Daily Missions", es: "Misiones Diarias", pt: "Missões Diárias", ru: "Ежедневные задания", de: "Tagesmissionen" })}</span>
@@ -1527,14 +1567,14 @@ export function App() {
               <div className="dash-label"><span>{t.home.quickActions}</span></div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                 <select className="select" style={{ padding: "6px 10px", fontSize: 12, flex: 1 }} value={autoFocus} onChange={(e) => setAutoFocus(e.target.value as typeof autoFocus)} aria-label="Focus skip">
-                  <option value="balanced">{pickLang(lang, { fr: "Focus : Équilibré", en: "Focus: Balanced", es: "Enfoque: Equilibrado", pt: "Foco: Equilibrado", ru: "Фокус: Баланс" })}</option>
-                  <option value="aim">{pickLang(lang, { fr: "Focus : Aim / DM", en: "Focus: Aim / DM", es: "Enfoque: Aim / DM", pt: "Foco: Aim / DM", ru: "Фокус: Aim / DM" })}</option>
-                  <option value="sense">{pickLang(lang, { fr: "Focus : Démos & Maps", en: "Focus: Demos & Maps", es: "Enfoque: Demos y Mapas", pt: "Foco: Demos e Mapas", ru: "Фокус: Демо и Карты" })}</option>
-                  <option value="stream">{pickLang(lang, { fr: "Focus : Stream & Rep", en: "Focus: Stream & Rep", es: "Enfoque: Stream y Rep", pt: "Foco: Stream e Rep", ru: "Фокус: Стрим и Реп" })}</option>
-                  <option value="rest">{pickLang(lang, { fr: "Focus : Récup & Mental", en: "Focus: Recovery & Mental", es: "Enfoque: Descanso y Mental", pt: "Foco: Recuperação e Mental", ru: "Фокус: Отдых и Ментал" })}</option>
+                  <option value="balanced">{pickLang(lang, { fr: "Focus : Équilibré", en: "Focus: Balanced", es: "Enfoque: Equilibrado", pt: "Foco: Equilibrado", ru: "Фокус: Баланс", de: "Fokus: Ausgewogen" })}</option>
+                  <option value="aim">{pickLang(lang, { fr: "Focus : Aim / DM", en: "Focus: Aim / DM", es: "Enfoque: Aim / DM", pt: "Foco: Aim / DM", ru: "Фокус: Aim / DM", de: "Fokus: Aim / DM" })}</option>
+                  <option value="sense">{pickLang(lang, { fr: "Focus : Démos & Maps", en: "Focus: Demos & Maps", es: "Enfoque: Demos y Mapas", pt: "Foco: Demos e Mapas", ru: "Фокус: Демо и Карты", de: "Fokus: Demos & Maps" })}</option>
+                  <option value="stream">{pickLang(lang, { fr: "Focus : Stream & Rep", en: "Focus: Stream & Rep", es: "Enfoque: Stream y Rep", pt: "Foco: Stream e Rep", ru: "Фокус: Стрим и Реп", de: "Fokus: Stream & Ruf" })}</option>
+                  <option value="rest">{pickLang(lang, { fr: "Focus : Récup & Mental", en: "Focus: Recovery & Mental", es: "Enfoque: Descanso y Mental", pt: "Foco: Recuperação e Mental", ru: "Фокус: Отдых и Ментал", de: "Fokus: Erholung & Mental" })}</option>
                 </select>
                 <button className="btn btn-sm" disabled={state.skipAp.month <= 0} onClick={() => handleSkip("month")}>Skip ({state.skipAp.month}/1)</button>
-                <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>{pickLang(lang, { fr: "+1 An", en: "+1 Year", es: "+1 Año", pt: "+1 Ano", ru: "+1 Год" })} ({state.skipAp.year}/1)</button>
+                <button className="btn btn-sm" disabled={state.skipAp.year <= 0} onClick={() => handleSkip("year")}>{pickLang(lang, { fr: "+1 An", en: "+1 Year", es: "+1 Año", pt: "+1 Ano", ru: "+1 Год", de: "+1 Jahr" })} ({state.skipAp.year}/1)</button>
                 <button
                   className="btn btn-sm"
                   disabled={state.drinks <= 0 || caffeine >= 2}
@@ -2094,6 +2134,23 @@ export function App() {
           onClose={() => setShowFeedback(false)}
           onSent={() => notify("Merci pour ton feedback !")}
         />
+      )}
+      {trainingGame && (
+        <Suspense fallback={null}>
+          <TrainingMinigameModal
+            kind={trainingGame}
+            mapPoolNames={[...getActiveMapPoolForDate(state.year, state.month)]}
+            lang={lang}
+            onClose={() => setTrainingGame(null)}
+            onFinish={(mapName, scorePct) => {
+              const res = applyTrainingMinigameResult(state, trainingGame, mapName, scorePct, lang);
+              setTrainingGame(null);
+              if (!res.ok) { notify(res.msg); return; }
+              commit(res.next, { text: res.msg, kind: "good" });
+              notify(res.msg);
+            }}
+          />
+        </Suspense>
       )}
       {patchNotesModalNode}
       {toast && <div className="toast">{toast}</div>}

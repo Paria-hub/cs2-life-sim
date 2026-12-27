@@ -38,6 +38,15 @@ import {
   type TacticalCallDef,
   type TacticalOutcomeKind
 } from "../engine/matchRoomV4Engine";
+import {
+  buildRoundKillfeed,
+  estimateEnemyEconomy,
+  getWeaponBonusForRole,
+  stepEnemyEconomy,
+  WEAPON_LOADOUTS,
+  type KillfeedLine,
+  type WeaponLoadoutId
+} from "../engine/matchRoom2Engine";
 import { stepSeededRng } from "../engine/seedRngEngine";
 import type { LangCode, MatchRecord, PlayerState, SocialPost } from "../types/game";
 
@@ -117,6 +126,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const pressLockedRef = useRef(false);
   const [showLiveBoard, setShowLiveBoard] = useState(false);
   const [lastCallInfo, setLastCallInfo] = useState<{ text: string; outcome: TacticalOutcomeKind } | null>(null);
+  const [weaponId, setWeaponId] = useState<WeaponLoadoutId>("rifle");
+  const [enemyCash, setEnemyCash] = useState(800);
+  const [enemyLossStreak, setEnemyLossStreak] = useState(0);
+  const [killfeed, setKillfeed] = useState<KillfeedLine[]>([]);
   const liveBoardRef = useRef<LiveScoreboardRow[] | null>(null);
   if (liveBoardRef.current === null) {
     liveBoardRef.current = createInitialScoreboard5v5(hm.allies, hm.opps, state.role);
@@ -321,10 +334,16 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
 
     const safeBuyType: BuyType =
       buyType === "save" && isSaveDisabledNow ? "full" : buyType;
+    const isPistolNow = isPistolWindowAvailable(hm) !== null;
+    const activeWepDef = WEAPON_LOADOUTS.find((w) => w.id === weaponId);
+    const effectiveWeapon: WeaponLoadoutId = isPistolNow
+      ? "pistol"
+      : (activeWepDef && hm.teamCash >= activeWepDef.minCash ? weaponId : "pistol");
+    const wepBonus = isPistolNow ? 0 : getWeaponBonusForRole(effectiveWeapon, state.role);
     const res = resolveHeadlessMatchRound(
       hm,
       state,
-      { bonus, label, buyType: safeBuyType, cheatActive, context, timeoutBonus },
+      { bonus: bonus + wepBonus, label, buyType: safeBuyType, cheatActive, context, timeoutBonus },
       getRng()
     );
 
@@ -381,6 +400,19 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     roundSidesRef.current.push({ side: hm.side, won: res.wonRound });
     liveBoardRef.current = tickScoreboardRound(liveBoardRef.current!, res.wonRound, getRng());
     setLiveBoard(liveBoardRef.current);
+    const kfLines = buildRoundKillfeed(liveBoardRef.current, res.wonRound, res.next.us + res.next.them, effectiveWeapon, getRng());
+    if (kfLines.length > 0) setKillfeed((prev) => [...kfLines, ...prev].slice(0, 6));
+    if (res.halftimeSwap) {
+      setEnemyCash(800);
+      setEnemyLossStreak(0);
+    } else if (res.overtimeStarted || res.overtimeSwap) {
+      setEnemyCash(10000);
+      setEnemyLossStreak(0);
+    } else {
+      const nextEco = stepEnemyEconomy(enemyCash, enemyLossStreak, !res.wonRound);
+      setEnemyCash(nextEco.cash);
+      setEnemyLossStreak(nextEco.lossStreak);
+    }
     setHm(res.next);
     setLog((prev) => [
       ...(otMsg ? [otMsg] : []),
@@ -690,6 +722,18 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
           <div className="row" style={{ fontSize: 12, gap: 6, flexWrap: "wrap", marginBottom: 0 }}>
             <span>💰 ${teamCash} • Loss Bonus: ${getLossBonusAmount(lossStreak)}</span>
+            {(() => {
+              const eRead = estimateEnemyEconomy(enemyCash, enemyLossStreak);
+              return (
+                <span
+                  className="tag"
+                  style={{ fontSize: 10.5, borderColor: eRead.color, color: eRead.color, fontFamily: "var(--mono)" }}
+                  title={`Enemy loss bonus: $${eRead.lossBonus}`}
+                >
+                  👁️ {pickLang(lang, { fr: "Éco adv.", en: "Opp Eco", es: "Eco rival", pt: "Eco rival", ru: "Эко врага", de: "Gegner-Eco" })}: {eRead.label[lang]} (~${eRead.cash})
+                </span>
+              );
+            })()}
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
               {(["full", "force", "eco", "save"] as const).map((bt) => {
                 const saveLocked = bt === "save" && isSaveDisabledNow;
@@ -714,6 +758,29 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                 );
               })}
             </div>
+          </div>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+            <span className="muted" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>
+              {pickLang(lang, { fr: "Arme:", en: "Loadout:", es: "Arma:", pt: "Arma:", ru: "Оружие:", de: "Waffe:" })}
+            </span>
+            {WEAPON_LOADOUTS.map((w) => {
+              const isPistol = isPistolWindowAvailable(hm) !== null;
+              const locked = (isPistol && !w.pistolAllowed) || (!isPistol && teamCash < w.minCash);
+              const bonus = getWeaponBonusForRole(w.id, state.role);
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  disabled={locked}
+                  className={`btn btn-sm ${weaponId === w.id && !locked ? "btn-primary" : ""}`}
+                  style={{ fontSize: 10.5, padding: "3px 7px" }}
+                  onClick={() => setWeaponId(w.id)}
+                  title={`Min $${w.minCash} • ${bonus >= 0 ? `+${bonus}` : bonus}%`}
+                >
+                  {w.icon} {w.label[lang]}
+                </button>
+              );
+            })}
           </div>
           {(() => {
             const pistolTag = isPistolWindowAvailable(hm);
@@ -1047,6 +1114,16 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                     ))}
                 </tbody>
               </table>
+            </div>
+          )}
+          {killfeed.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 3, marginBottom: 8, padding: "5px 8px", background: "rgba(0,0,0,0.28)", borderRadius: 6, border: "1px solid var(--border)", fontFamily: "var(--mono)", fontSize: 10.5 }}>
+              {killfeed.slice(0, 4).map((kf) => (
+                <div key={kf.id} style={{ display: "flex", justifyContent: "space-between", gap: 6, flexWrap: "wrap", color: kf.youInvolved ? "var(--gold)" : kf.allyKill ? "var(--text)" : "var(--muted)" }}>
+                  <span>R{kf.round} · <strong>{kf.killer}</strong></span>
+                  <span style={{ opacity: 0.8 }}>[{kf.weapon}{kf.hs ? " HS" : ""}] → {kf.victim}</span>
+                </div>
+              ))}
             </div>
           )}
           <div className="log-list" style={{ maxHeight: 100 }}>

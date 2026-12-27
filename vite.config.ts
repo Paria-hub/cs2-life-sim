@@ -30,7 +30,10 @@ export default defineConfig({
             "./src/engine/bountiesPickemAudioEngine.ts",
             "./src/engine/coachLiveAndGearEngine.ts",
             "./src/engine/regionalAndNewgenEngine.ts",
-            "./src/engine/realismMissionsExportEngine.ts"
+            "./src/engine/realismMissionsExportEngine.ts",
+            "./src/engine/matchRoom2Engine.ts",
+            "./src/engine/careerArcsEngine.ts",
+            "./src/engine/trainingMinigamesEngine.ts"
           ],
           "i18n-pack": ["./src/i18n/index.ts", "./src/i18n/uiText.ts", "./src/i18n/creatorText.ts", "./src/i18n/matchScenariosText.ts"]
         }
