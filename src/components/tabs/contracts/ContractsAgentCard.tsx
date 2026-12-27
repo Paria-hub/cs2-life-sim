@@ -90,7 +90,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
           })}
         </div>
         {(() => {
-          const agGoal = getAgentAnnualGoal(state);
+          const agGoal = getAgentAnnualGoal(state, lang);
           if (!agGoal.active) return null;
           const goalText =
             agGoal.code === "t3"
@@ -111,7 +111,7 @@ export function ContractsAgentCard({ state, lang, onUpdate, applyEngineAction, n
                   type="button"
                   className="btn btn-primary btn-sm"
                   disabled={!agGoal.met}
-                  onClick={() => applyEngineAction(claimAgentAnnualGoal(state))}
+                  onClick={() => applyEngineAction(claimAgentAnnualGoal(state, lang))}
                 >
                   🎁 {pickLang(lang, { fr: "Réclamer", en: "Claim", es: "Reclamar", pt: "Resgatar", ru: "Забрать", de: "Abholen" })}
                 </button>

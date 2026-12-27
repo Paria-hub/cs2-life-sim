@@ -537,7 +537,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               className={`tag ${attitudeScore >= 70 ? "tag-ok" : attitudeScore < 48 ? "tag-ko" : "tag-gold"}`}
               style={{ fontSize: 12 }}
             >
-              Attitude {attitudeScore}%
+              {pickLang(lang, { fr: "Attitude", en: "Attitude", es: "Actitud", pt: "Atitude", ru: "Настрой", de: "Einstellung" })} {attitudeScore}%
             </span>
             {state.captainRank && (
               <span className="tag tag-gold">
@@ -616,13 +616,13 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             })}
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveBiddingWar(state, "match"))}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveBiddingWar(state, "match", lang))}>
               {pickLang(lang, { fr: "🤝 Matcher", en: "🤝 Match", es: "🤝 Igualar", pt: "🤝 Igualar", ru: "🤝 Повторить", de: "🤝 Gleichziehen" })}
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveBiddingWar(state, "overpay"))}>
+            <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveBiddingWar(state, "overpay", lang))}>
               {pickLang(lang, { fr: "🔥 Surenchérir (+12%)", en: "🔥 Overpay (+12%)", es: "🔥 Sobrepuja (+12%)", pt: "🔥 Cobrir (+12%)", ru: "🔥 Перебить (+12%)", de: "🔥 Überbieten (+12%)" })}
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveBiddingWar(state, "walk_away"))}>
+            <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveBiddingWar(state, "walk_away", lang))}>
               {pickLang(lang, { fr: "🚪 Laisser filer", en: "🚪 Walk away", es: "🚪 Dejar ir", pt: "🚪 Desistir", ru: "🚪 Отпустить", de: "🚪 Aussteigen" })}
             </button>
           </div>
@@ -676,7 +676,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   type="button"
                   className="btn btn-primary btn-sm"
                   style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
-                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "accept"))}
+                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "accept", lang))}
                 >
                   ✅ {pickLang(lang, { fr: "Accepter", en: "Accept", es: "Aceptar", pt: "Aceitar", ru: "Принять", de: "Annehmen" })}
                 </button>
@@ -684,7 +684,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   type="button"
                   className="btn btn-sm"
                   style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
-                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "counter"))}
+                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "counter", lang))}
                 >
                   💰 {pickLang(lang, { fr: "Contre-offrir (+80k)", en: "Counter (+80k)", es: "Contraoferta (+80k)", pt: "Contraproposta (+80k)", ru: "Контроффер (+80k)", de: "Gegenangebot (+80k)" })}
                 </button>
@@ -692,7 +692,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   type="button"
                   className="btn btn-danger btn-sm"
                   style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
-                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "decline"))}
+                  onClick={() => applyEngineAction(resolvePendingMercatoProposal(state, "decline", lang))}
                 >
                   ❌ {pickLang(lang, { fr: "Refuser", en: "Decline", es: "Rechazar", pt: "Recusar", ru: "Отклонить", de: "Ablehnen" })}
                 </button>
@@ -904,7 +904,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       style={{ whiteSpace: "normal", maxWidth: "100%", boxSizing: "border-box" }}
                       disabled={state.ap < 1 || isScouted || (!state.contract && !state.isCoach && !state.ownTeam)}
                       title={!state.contract && !state.isCoach && !state.ownTeam ? pickLang(lang, { fr: "Pro, Coach ou Structure requis", en: "Pro, Coach or Org required", es: "Pro, Coach u Org requerido", pt: "Pro, Coach ou Org necessário", ru: "Нужен про-клуб, тренер или орг", de: "Pro, Coach oder Org nötig" }) : undefined}
-                      onClick={() => applyEngineAction(scoutPlayerReport(state, p.name))}
+                      onClick={() => applyEngineAction(scoutPlayerReport(state, p.name, lang))}
                     >
                       {isScouted ? pickLang(lang, { fr: "✓ Scouté", en: "✓ Scouted", es: "✓ Ojeado", pt: "✓ Observado", ru: "✓ Разведан", de: "✓ Gescoutet" }) : (!state.contract && !state.isCoach && !state.ownTeam) ? "🔒 Pro / Org" : `Scout (${formatMoney(500, lang)} · 1 AP)`}
                     </button>
@@ -969,7 +969,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     type="button"
                     className="btn btn-primary btn-sm"
                     onClick={() => {
-                      const res = signFreeAgent(state, fa.name, freeAgentReplaceId || undefined);
+                      const res = signFreeAgent(state, fa.name, freeAgentReplaceId || undefined, lang);
                       applyEngineAction(res);
                       if (res.ok) setFreeAgentReplaceId("");
                     }}
@@ -1056,7 +1056,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 className="btn btn-sm"
                 disabled={!selMate || !selDest}
                 onClick={() => {
-                  const res = loanPlayerOut(state, selMate, selDest, 6, loanWithBuyOpt);
+                  const res = loanPlayerOut(state, selMate, selDest, 6, loanWithBuyOpt, lang);
                   applyEngineAction(res);
                   if (res.ok) {
                     setLoanMateName("");
@@ -1100,7 +1100,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     type="button"
                     className="btn btn-primary btn-sm"
                     onClick={() => {
-                      const res = resolveLoanBuyOption(state, true, loanSaleSellOnPct);
+                      const res = resolveLoanBuyOption(state, true, loanSaleSellOnPct, lang);
                       applyEngineAction(res);
                       if (res.ok) setLoanSaleSellOnPct(10);
                     }}
@@ -1118,7 +1118,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     type="button"
                     className="btn btn-sm"
                     onClick={() => {
-                      const res = counterLoanBuyOption(state);
+                      const res = counterLoanBuyOption(state, undefined, lang);
                       applyEngineAction(res);
                       if (res.ok) setLoanSaleSellOnPct(10);
                     }}
@@ -1136,7 +1136,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     type="button"
                     className="btn btn-sm"
                     onClick={() => {
-                      const res = resolveLoanBuyOption(state, false);
+                      const res = resolveLoanBuyOption(state, false, undefined, lang);
                       applyEngineAction(res);
                       if (res.ok) setLoanSaleSellOnPct(10);
                     }}
@@ -1173,7 +1173,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       className="btn btn-sm"
                       style={{ padding: "2px 7px", fontSize: 10.5 }}
                       disabled={getMajorRosterLockStatus(state.year, state.month).locked || ensureOrgBudget(state) < getLoanRecallFee(state.year)}
-                      onClick={() => applyEngineAction(recallLoanEarly(state, l.playerName))}
+                      onClick={() => applyEngineAction(recallLoanEarly(state, l.playerName, lang))}
                     >
                       {pickLang(lang, {
                         fr: `🔙 Rappeler (${formatMoney(getLoanRecallFee(state.year), lang)})`,
@@ -1210,10 +1210,10 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             </div>
             {!state.onTradeBlock && !state.contract.benched && (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(renegotiatePlayerContract(state, "raise"))}>
+                <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(renegotiatePlayerContract(state, "raise", lang))}>
                   {pickLang(lang, { fr: "💰 +15% Salaire", en: "💰 +15% Raise", es: "💰 +15% Salario", pt: "💰 +15% Salário", ru: "💰 +15% ЗП", de: "💰 +15% Gehalt" })}
                 </button>
-                <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(renegotiatePlayerContract(state, "extend"))}>
+                <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(renegotiatePlayerContract(state, "extend", lang))}>
                   {pickLang(lang, { fr: "✍️ +24m & Prime", en: "✍️ +24m & Bonus", es: "✍️ +24m y Prima", pt: "✍️ +24m e Bônus", ru: "✍️ +24м и Бонус", de: "✍️ +24M & Bonus" })}
                 </button>
               </div>
@@ -1225,22 +1225,22 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                   {drama.kind === "trade_block" ? (
                     <>
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "paycut"))}>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "paycut", lang))}>
                         {pickLang(lang, { fr: "🤝 Baisse salaire (-20%)", en: "🤝 Take -20% paycut", es: "🤝 Bajar salario (-20%)", pt: "🤝 Reduzir salário (-20%)", ru: "🤝 Снизить зп (-20%)", de: "🤝 Gehalt -20%" })}
                       </button>
-                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "force_trade"))}>
+                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "force_trade", lang))}>
                         {pickLang(lang, { fr: "🚨 Trade forcé", en: "🚨 Force trade", es: "🚨 Traspaso forzado", pt: "🚨 Troca forçada", ru: "🚨 Принуд. трейд", de: "🚨 Zwangs-Trade" })}
                       </button>
                     </>
                   ) : (
                     <>
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "reassure"))}>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "reassure", lang))}>
                         {pickLang(lang, { fr: "🤝 Rassurer vestiaire", en: "🤝 Reassure team", es: "🤝 Calmar vestuario", pt: "🤝 Acalmar elenco", ru: "🤝 Успокоить состав", de: "🤝 Team beruhigen" })}
                       </button>
-                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "trophies"))}>
+                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "trophies", lang))}>
                         {pickLang(lang, { fr: "🏆 Prioriser titres", en: "🏆 Focus trophies", es: "🏆 Priorizar títulos", pt: "🏆 Focar títulos", ru: "🏆 Фокус на трофеи", de: "🏆 Titel-Fokus" })}
                       </button>
-                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "defend"))}>
+                      <button type="button" className="btn btn-sm" onClick={() => applyEngineAction(resolveMercatoDrama(state, "defend", lang))}>
                         {pickLang(lang, { fr: "🎙️ Défendre interview", en: "🎙️ Defend publicly", es: "🎙️ Defender en prensa", pt: "🎙️ Defender na mídia", ru: "🎙️ Защитить в СМИ", de: "🎙️ Im Interview verteidigen" })}
                       </button>
                     </>
@@ -1329,7 +1329,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     className="btn btn-primary btn-sm"
                     style={{ whiteSpace: "normal", maxWidth: "100%" }}
                     disabled={state.ap < 1 || Boolean(state.banType || state.ended)}
-                    onClick={() => applyEngineAction(playTryoutMatch(state))}
+                    onClick={() => applyEngineAction(playTryoutMatch(state, undefined, lang))}
                   >
                     ▶ {pickLang(lang, { fr: "Jouer Match Tryout", en: "Play Tryout Match", es: "Jugar Tryout", pt: "Jogar Tryout", ru: "Играть трай-аут", de: "Tryout spielen" })} ({pending.matchesPlayed}/3)
                   </button>
@@ -1347,7 +1347,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       className={`btn btn-sm ${locked ? "" : "btn-primary"}`}
                       style={{ whiteSpace: "normal", maxWidth: "100%" }}
                       disabled={locked}
-                      onClick={() => applyEngineAction(startProTryout(state, team.name))}
+                      onClick={() => applyEngineAction(startProTryout(state, team.name, lang))}
                     >
                       {team.country} {team.name} (T{team.tier}{locked ? ` • ${minElo} Elo` : ""})
                     </button>
@@ -1414,7 +1414,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     className={`btn btn-sm ${isCurrent ? "" : eligible && !launchedThisSeason ? "btn-primary" : ""}`}
                     style={{ whiteSpace: "normal", maxWidth: "100%" }}
                     disabled={!eligible || isCurrent || launchedThisSeason || state.ap < 1 || state.money < setupCost}
-                    onClick={() => applyEngineAction(launchSignatureDrop(state, it.kind))}
+                    onClick={() => applyEngineAction(launchSignatureDrop(state, it.kind, lang))}
                   >
                     {isCurrent ? `✓ ${it.label} (${pickLang(lang, { fr: "Actif", en: "Active", es: "Activo", pt: "Ativo", ru: "Активно", de: "Aktiv" })})` : it.label}
                   </button>

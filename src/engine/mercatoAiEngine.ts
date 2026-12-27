@@ -1,10 +1,11 @@
 import { getEraTeams } from "../data/gameData";
+import { pickLang } from "../i18n/uiText";
 import { getProtectedLoanNames } from "./mercatoRosterGuard";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
 import { clamp, formatMoney } from "./utils";
 import { safeNonNegFinite, type MercatoHistoryItem } from "./mercatoExports";
-import type { PlayerState, RoleId, SocialPost } from "../types/game";
+import type { LangCode, PlayerState, RoleId, SocialPost } from "../types/game";
 
 type ProMarketEntry = NonNullable<PlayerState["proMarket"]>[string];
 
@@ -13,14 +14,14 @@ export interface MercatoAiDeps {
   appendHistory: (state: PlayerState, mode: MercatoHistoryItem["mode"], summary: string, cashDelta?: number) => MercatoHistoryItem[];
   buildProMarketProfile: (state: PlayerState) => Record<string, ProMarketEntry>;
   ensureOrgBudget: (state: PlayerState) => number;
-  evaluateSalaryCapCrunchMonthly: (state: PlayerState, customRng?: () => number) => { next: PlayerState; log: string | null };
+  evaluateSalaryCapCrunchMonthly: (state: PlayerState, customRng?: () => number, lang?: LangCode) => { next: PlayerState; log: string | null };
   getAgentMercatoPerks: (tier: number | undefined) => { commissionPct: number; salaryBonusPct: number; tradeBlockShield: number; proposalBoost: number };
   getDeadlineDayStatus: (state: PlayerState) => { active: boolean; majorName?: string; daysLeft: number; key: string };
-  getEraInflationNewsForDate: (year: number, month: number) => string | null;
-  settleIncomingSellOnBonus: (state: PlayerState, playerName: string, resaleBase: number) => { bonus: number; note: string; nextIncoming: Record<string, { buyerClub: string; pct: number }> };
+  getEraInflationNewsForDate: (year: number, month: number, lang?: LangCode) => string | null;
+  settleIncomingSellOnBonus: (state: PlayerState, playerName: string, resaleBase: number, lang?: LangCode) => { bonus: number; note: string; nextIncoming: Record<string, { buyerClub: string; pct: number }> };
   syncWorldRosterMove: (worldState: PlayerState["worldState"], playerName: string, fromTeam: string, toTeam: string, fallbackRole: RoleId, fallbackRating: number) => PlayerState["worldState"];
-  tickActiveLoans: (state: PlayerState) => { next: PlayerState; returnedNames: string[] };
-  tickProPlayerDevelopment: (state: PlayerState, customRng?: () => number) => PlayerState;
+  tickActiveLoans: (state: PlayerState, lang?: LangCode) => { next: PlayerState; returnedNames: string[] };
+  tickProPlayerDevelopment: (state: PlayerState, customRng?: () => number, lang?: LangCode) => PlayerState;
 }
 
 export function createMercatoAiEngine(deps: MercatoAiDeps) {
@@ -41,15 +42,24 @@ export function createMercatoAiEngine(deps: MercatoAiDeps) {
 
   function tickAutonomousAiMercato(
     state: PlayerState,
-    customRng?: () => number
+    customRng?: () => number,
+    lang: LangCode = "fr"
   ): { next: PlayerState; news: string[] } {
     const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 29 + state.month * 7);
     // 0. LOT EP: Progress active 6-month loans & auto-return completed ones
-    const loanTick = tickActiveLoans(state);
-    let working: PlayerState = { ...tickProPlayerDevelopment(loanTick.next, rng), rngStep: (state.rngStep ?? 0) + 1 };
-    const news: string[] = loanTick.returnedNames.map((n) => `RETOUR PRÊT : ${n}`);
+    const loanTick = tickActiveLoans(state, lang);
+    let working: PlayerState = { ...tickProPlayerDevelopment(loanTick.next, rng, lang), rngStep: (state.rngStep ?? 0) + 1 };
+    const retLabel = pickLang(lang, {
+      fr: "RETOUR PRÊT",
+      en: "LOAN RETURN",
+      es: "FIN DE PRÉSTAMO",
+      pt: "RETORNO EMPRÉSTIMO",
+      ru: "ВОЗВРАТ ИЗ АРЕНДЫ",
+      de: "LEIHRÜCKKEHR"
+    });
+    const news: string[] = loanTick.returnedNames.map((n) => `${retLabel}: ${n}`);
     // 0a. LOT FX/GA: Historical esport inflation pulse (persistent eraInflationShownYears flag)
-    const inflationNews = getEraInflationNewsForDate(working.year, working.month);
+    const inflationNews = getEraInflationNewsForDate(working.year, working.month, lang);
     const shownYears = working.eraInflationShownYears ?? [];
     if (inflationNews && !shownYears.includes(working.year)) {
       news.push(inflationNews);
@@ -78,7 +88,14 @@ export function createMercatoAiEngine(deps: MercatoAiDeps) {
       const paid = Math.min(curBudget, installmentDue);
       if (paid > 0) {
         const rem = Math.max(0, debt - paid);
-        const debtMsg = `💳 Mensualité échelonnée prélevée : -${formatMoney(paid)} (reste ${formatMoney(rem)})`;
+        const debtMsg = pickLang(lang, {
+          fr: `💳 Mensualité échelonnée prélevée : -${formatMoney(paid, lang)} (reste ${formatMoney(rem, lang)})`,
+          en: `💳 Installment payment deducted: -${formatMoney(paid, lang)} (remaining ${formatMoney(rem, lang)})`,
+          es: `💳 Cuota descontada: -${formatMoney(paid, lang)} (resta ${formatMoney(rem, lang)})`,
+          pt: `💳 Parcela debitada: -${formatMoney(paid, lang)} (resta ${formatMoney(rem, lang)})`,
+          ru: `💳 Списан платёж рассрочки: -${formatMoney(paid, lang)} (остаток ${formatMoney(rem, lang)})`,
+          de: `💳 Ratenzahlung abgebucht: -${formatMoney(paid, lang)} (Rest ${formatMoney(rem, lang)})`
+        });
         news.push(debtMsg);
         working = {
           ...working,
@@ -101,7 +118,7 @@ export function createMercatoAiEngine(deps: MercatoAiDeps) {
       }
     }
     // 0c. LOT FL: Evaluate Salary Cap Crunch (Trade Block / Salary Dump)
-    const capTick = evaluateSalaryCapCrunchMonthly(working, rng);
+    const capTick = evaluateSalaryCapCrunchMonthly(working, rng, lang);
     working = capTick.next;
     if (capTick.log) news.push(capTick.log);
     const market = working.proMarket ?? buildProMarketProfile(working);
@@ -148,7 +165,7 @@ export function createMercatoAiEngine(deps: MercatoAiDeps) {
           if (working.contract) {
             for (const moved of [pA, pB]) {
               const resaleBase = Math.max(moved.buyout, Math.round(moved.salary * 12));
-              const settled = settleIncomingSellOnBonus(working, moved.name, resaleBase);
+              const settled = settleIncomingSellOnBonus(working, moved.name, resaleBase, lang);
               if (settled.bonus > 0) {
                 const prevOrgAi = ensureOrgBudget(working);
                 const nextOrgAi = clamp(prevOrgAi + settled.bonus, 0, 50_000_000);
@@ -157,7 +174,16 @@ export function createMercatoAiEngine(deps: MercatoAiDeps) {
                   // Consume clause quietly when org treasury is already capped at 50M (avoid spurious +0 $ post)
                   working = { ...working, incomingSellOnClauses: settled.nextIncoming };
                 } else {
-                  const noteAi = actualBonusAi === settled.bonus ? settled.note : `💰 Clause sell-on encaissée sur ${moved.name} (+${formatMoney(actualBonusAi)}) !`;
+                  const noteAi = actualBonusAi === settled.bonus
+                    ? settled.note
+                    : pickLang(lang, {
+                        fr: `💰 Clause sell-on encaissée sur ${moved.name} (+${formatMoney(actualBonusAi, lang)}) !`,
+                        en: `💰 Sell-on clause collected on ${moved.name} (+${formatMoney(actualBonusAi, lang)})!`,
+                        es: `💰 ¡Cláusula sell-on cobrada por ${moved.name} (+${formatMoney(actualBonusAi, lang)})!`,
+                        pt: `💰 Cláusula sell-on recebida por ${moved.name} (+${formatMoney(actualBonusAi, lang)})!`,
+                        ru: `💰 Получена доля от перепродажи ${moved.name} (+${formatMoney(actualBonusAi, lang)})!`,
+                        de: `💰 Weiterverkaufsklausel für ${moved.name} kassiert (+${formatMoney(actualBonusAi, lang)})!`
+                      });
                   news.push(noteAi);
                   working = {
                     ...working,
@@ -195,7 +221,14 @@ export function createMercatoAiEngine(deps: MercatoAiDeps) {
         const p = curMarket[wName];
         if (!p) continue;
         if (p.teamName !== working.contract?.teamName && p.contractMonthsLeft <= 6) {
-          const alertText = `👀 WATCHLIST : ${p.name} (${p.teamName}) arrive en fin de contrat (${p.contractMonthsLeft}m restants) — buyout abaissé à ${formatMoney(p.buyout)} !`;
+          const alertText = pickLang(lang, {
+            fr: `👀 WATCHLIST : ${p.name} (${p.teamName}) arrive en fin de contrat (${p.contractMonthsLeft}m restants) — buyout abaissé à ${formatMoney(p.buyout, lang)} !`,
+            en: `👀 WATCHLIST: ${p.name} (${p.teamName}) contract expiring (${p.contractMonthsLeft}m left) — buyout dropped to ${formatMoney(p.buyout, lang)}!`,
+            es: `👀 WATCHLIST: ${p.name} (${p.teamName}) termina contrato (${p.contractMonthsLeft}m) — buyout en ${formatMoney(p.buyout, lang)}!`,
+            pt: `👀 WATCHLIST: ${p.name} (${p.teamName}) em fim de contrato (${p.contractMonthsLeft}m) — buyout em ${formatMoney(p.buyout, lang)}!`,
+            ru: `👀 WATCHLIST: у ${p.name} (${p.teamName}) истекает контракт (${p.contractMonthsLeft} мес.) — выкуп ${formatMoney(p.buyout, lang)}!`,
+            de: `👀 WATCHLIST: Vertrag von ${p.name} (${p.teamName}) läuft aus (${p.contractMonthsLeft}M) — Buyout bei ${formatMoney(p.buyout, lang)}!`
+          });
           news.push(alertText);
           working = {
             ...working,
@@ -245,9 +278,30 @@ export function createMercatoAiEngine(deps: MercatoAiDeps) {
             askFromPlayerNames: [askMate.name],
             cashDelta: is3Team ? 120_000 : 0,
             summary: is3Team
-              ? `3-Team Deal : ${targetTeam.name} & ${thirdTeam!.name} proposent ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) contre ${askMate.name}`
-              : `2-Team Deal : ${targetTeam.name} propose ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) contre ${askMate.name}`,
-            reason: `Besoins IA détectés (${targetPlayer.role})`,
+              ? pickLang(lang, {
+                  fr: `3-Team Deal : ${targetTeam.name} & ${thirdTeam!.name} proposent ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) contre ${askMate.name}`,
+                  en: `3-Team Deal: ${targetTeam.name} & ${thirdTeam!.name} offer ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) for ${askMate.name}`,
+                  es: `Traspaso a 3: ${targetTeam.name} y ${thirdTeam!.name} ofrecen ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) por ${askMate.name}`,
+                  pt: `Troca de 3 times: ${targetTeam.name} e ${thirdTeam!.name} oferecem ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) por ${askMate.name}`,
+                  ru: `Сделка 3 команд: ${targetTeam.name} и ${thirdTeam!.name} предлагают ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) за ${askMate.name}`,
+                  de: `3-Team-Deal: ${targetTeam.name} & ${thirdTeam!.name} bieten ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}M) für ${askMate.name}`
+                })
+              : pickLang(lang, {
+                  fr: `2-Team Deal : ${targetTeam.name} propose ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) contre ${askMate.name}`,
+                  en: `2-Team Deal: ${targetTeam.name} offers ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) for ${askMate.name}`,
+                  es: `Traspaso a 2: ${targetTeam.name} ofrece ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) por ${askMate.name}`,
+                  pt: `Troca direta: ${targetTeam.name} oferece ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) por ${askMate.name}`,
+                  ru: `Сделка 2 команд: ${targetTeam.name} предлагает ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}m) за ${askMate.name}`,
+                  de: `2-Team-Deal: ${targetTeam.name} bietet ${targetPlayer.name} (${targetPlayer.stars}★, ${targetPlayer.contractMonthsLeft}M) für ${askMate.name}`
+                }),
+            reason: pickLang(lang, {
+              fr: `Besoins IA détectés (${targetPlayer.role})`,
+              en: `AI roster need (${targetPlayer.role})`,
+              es: `Necesidad de IA (${targetPlayer.role})`,
+              pt: `Necessidade da IA (${targetPlayer.role})`,
+              ru: `Потребность состава (${targetPlayer.role})`,
+              de: `KI-Kaderbedarf (${targetPlayer.role})`
+            }),
             createdMonthKey: `${working.year}-${String(working.month + 1).padStart(2, "0")}`
           }
         };

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r102";
+export const PATCH_REVISION = "2026-12-27-r103";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r102) : 10 moteurs traduits en 6 langues (FR/EN/ES/PT/RU/DE + câblage UI complet), extraction de HltvDetailModals (HltvTab à 1 549 l.), et gardes Vitest r100–r102 durcies.",
-      en: "v0.0.1+ Update (r91–r102): 10 gameplay engines localized in 6 languages (FR/EN/ES/PT/RU/DE + full UI caller wiring), HltvDetailModals extracted (HltvTab down to 1,549 lines), and hardened r100–r102 Vitest guards.",
-      es: "Actualización v0.0.1+ (r91–r102): 10 motores traducidos en 6 idiomas (FR/EN/ES/PT/RU/DE + cableado UI completo), HltvDetailModals extraído (HltvTab a 1.549 l.) y guardias Vitest r100–r102 reforzadas.",
-      pt: "Atualização v0.0.1+ (r91–r102): 10 motores traduzidos em 6 idiomas (FR/EN/ES/PT/RU/DE + ligação UI completa), HltvDetailModals extraído (HltvTab com 1.549 l.) e guardas Vitest r100–r102 reforçadas.",
-      ru: "Обновление v0.0.1+ (r91–r102): 10 движков переведены на 6 языков (FR/EN/ES/PT/RU/DE + передача lang в UI), вынесен HltvDetailModals (HltvTab — 1 549 стр.) и усилены тесты r100–r102.",
-      de: "Update v0.0.1+ (r91–r102): 10 Engines in 6 Sprachen übersetzt (FR/EN/ES/PT/RU/DE + vollständige UI-Verdrahtung), HltvDetailModals ausgelagert (HltvTab auf 1.549 Z.) und gehärtete r100–r102-Guards."
+      fr: "Mise à jour v0.0.1+ (r91–r103) : 10 derniers moteurs mercato/carrière traduits en 6 langues (mercatoEngine ramené à 1 875 l. via mercatoEngineText.ts), 60 appelants UI câblés, toast Pick'Em, CLIP VIRAL & badge Match/Anti-Tilt localisés.",
+      en: "v0.0.1+ Update (r91–r103): Final 10 mercato/career engines localized in 6 languages (mercatoEngine down to 1,875 lines via mercatoEngineText.ts), 60 UI callers wired, Pick'Em toast, CLIP VIRAL & Match/Anti-Tilt badge localized.",
+      es: "Actualización v0.0.1+ (r91–r103): últimos 10 motores de mercado/carrera traducidos en 6 idiomas (mercatoEngine baja a 1.875 l. con mercatoEngineText.ts), 60 llamadas UI conectadas, aviso Pick'Em, CLIP VIRAL y etiqueta Match/Anti-Tilt.",
+      pt: "Atualização v0.0.1+ (r91–r103): últimos 10 motores de mercado/carreira em 6 idiomas (mercatoEngine reduzido para 1.875 l. com mercatoEngineText.ts), 60 chamadas UI ligadas, aviso Pick'Em, CLIP VIRAL e badge Match/Anti-Tilt.",
+      ru: "Обновление v0.0.1+ (r91–r103): последние 10 движков меркато/карьеры переведены на 6 языков (mercatoEngine снижен до 1 875 стр. через mercatoEngineText.ts), подключены 60 вызовов UI, тост Pick'Em, CLIP VIRAL и значок Match/Anti-Tilt.",
+      de: "Update v0.0.1+ (r91–r103): letzte 10 Mercato-/Karriere-Engines in 6 Sprachen (mercatoEngine auf 1.875 Z. dank mercatoEngineText.ts), 60 UI-Aufrufe verdrahtet, Pick'Em-Toast, CLIP VIRAL & Match-/Anti-Tilt-Badge lokalisiert."
     },
     items: [
+      item(
+        "new",
+        "Localisation complète des 10 moteurs Mercato & Carrière (r103) : traduction FR/EN/ES/PT/RU/DE + formatMoney(lang) dans mercatoEngine (externalisé dans src/i18n/mercatoEngineText.ts, 1 875 l.), mercatoTradesEngine, mercatoLoansEngine, mercatoAiEngine, mercatoFeedEngine, captainAndTryoutEngine, signatureAndAwardsEngine, mentorsAndCraftEngine, orgOwnerEngine et regionalAndNewgenEngine + câblage des 60 appels UI, toast/log Pick'Em, posts CLIP VIRAL/highlight dans App.tsx et badge Match/Anti-Tilt dans ContractsChemistryCard.",
+        "Complete 6-language localization of 10 Mercato & Career engines (r103): localized FR/EN/ES/PT/RU/DE + formatMoney(lang) across mercatoEngine (externalized to src/i18n/mercatoEngineText.ts, 1,875 lines), mercatoTradesEngine, mercatoLoansEngine, mercatoAiEngine, mercatoFeedEngine, captainAndTryoutEngine, signatureAndAwardsEngine, mentorsAndCraftEngine, orgOwnerEngine, and regionalAndNewgenEngine + 60 UI callers wired, Pick'Em toast/log, CLIP VIRAL/highlight posts in App.tsx, and Match/Anti-Tilt badge in ContractsChemistryCard.",
+        "Localización completa de 10 motores de Mercado y Carrera (r103): FR/EN/ES/PT/RU/DE + formatMoney(lang) en mercatoEngine (extraído a src/i18n/mercatoEngineText.ts, 1.875 l.), mercatoTradesEngine, mercatoLoansEngine, mercatoAiEngine, mercatoFeedEngine, captainAndTryoutEngine, signatureAndAwardsEngine, mentorsAndCraftEngine, orgOwnerEngine y regionalAndNewgenEngine + 60 llamadas UI conectadas, aviso Pick'Em, CLIP VIRAL/highlight en App.tsx y badge Match/Anti-Tilt.",
+        "Localização completa de 10 motores de Mercado e Carreira (r103): FR/EN/ES/PT/RU/DE + formatMoney(lang) em mercatoEngine (extraído para src/i18n/mercatoEngineText.ts, 1.875 l.), mercatoTradesEngine, mercatoLoansEngine, mercatoAiEngine, mercatoFeedEngine, captainAndTryoutEngine, signatureAndAwardsEngine, mentorsAndCraftEngine, orgOwnerEngine e regionalAndNewgenEngine + 60 chamadas UI ligadas, aviso Pick'Em, CLIP VIRAL/highlight em App.tsx e badge Match/Anti-Tilt.",
+        "Полная локализация 10 движков меркато и карьеры (r103): FR/EN/ES/PT/RU/DE + formatMoney(lang) в mercatoEngine (вынесен в src/i18n/mercatoEngineText.ts, 1 875 стр.), mercatoTradesEngine, mercatoLoansEngine, mercatoAiEngine, mercatoFeedEngine, captainAndTryoutEngine, signatureAndAwardsEngine, mentorsAndCraftEngine, orgOwnerEngine и regionalAndNewgenEngine + 60 вызовов UI, тост Pick'Em, CLIP VIRAL/хайлайт в App.tsx и значок Match/Anti-Tilt.",
+        "Vollständige Lokalisierung von 10 Mercato- & Karriere-Engines (r103): FR/EN/ES/PT/RU/DE + formatMoney(lang) in mercatoEngine (ausgelagert nach src/i18n/mercatoEngineText.ts, 1.875 Z.), mercatoTradesEngine, mercatoLoansEngine, mercatoAiEngine, mercatoFeedEngine, captainAndTryoutEngine, signatureAndAwardsEngine, mentorsAndCraftEngine, orgOwnerEngine & regionalAndNewgenEngine + 60 UI-Aufrufe, Pick'Em-Toast, CLIP VIRAL/Highlight in App.tsx & Match-/Anti-Tilt-Badge."
+      ),
       item(
         "new",
         "Localisation moteur 6 langues & extraction HltvDetailModals (r102) : traduction FR/EN/ES/PT/RU/DE de 10 modules moteur (coachRosterMgmtEngine, academyScholarshipEngine, overwatchAndUpgradesEngine, merchAndFanClubEngine, mentalCoachEngine, replayAnalysisEngine, charityAndPortfolioEngine, grandSlamAndCareerProEngine, chemistryAndAttitudeEngine, standInDerbyPinsEngine) + câblage de lang sur tous les appels UI et logs mensuels, extraction de HltvDetailModals.tsx (526 l., HltvTab.tsx ramené de 1 994 à 1 549 l. avec badges/aria-label 6 langues), et durcissement des gardes Vitest r100/r101 + nouvelle suite r102Features.test.ts.",

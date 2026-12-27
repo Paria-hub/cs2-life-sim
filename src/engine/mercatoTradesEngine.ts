@@ -1,11 +1,12 @@
 import { getEraTeams } from "../data/gameData";
+import { pickLang } from "../i18n/uiText";
 import { getMajorRosterLockStatus } from "./grandSlamAndCareerProEngine";
 import { getProtectedLoanNames, normalizeWorldRosterToFive } from "./mercatoRosterGuard";
 import { safeNonNegFinite, type MercatoHistoryItem } from "./mercatoExports";
 import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
 import { clamp, computeEraSalaryMultiplier, formatMoney } from "./utils";
-import type { PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
+import type { LangCode, PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
 
 type ProMarketEntry = NonNullable<PlayerState["proMarket"]>[string];
 type BuyoutDealType = "full" | "installment" | "resale_clause";
@@ -23,8 +24,8 @@ export interface MercatoTradesDeps {
   makeFillerMate: (state: PlayerState, role: RoleId, idx: number) => Teammate;
   mateToValue: (m: Teammate, market: Record<string, ProMarketEntry>, year: number) => number;
   normClauseKey: (name: string) => string;
-  settleIncomingSellOnBonus: (state: PlayerState, playerName: string, resaleBase: number) => { bonus: number; note: string; nextIncoming: Record<string, { buyerClub: string; pct: number }> };
-  settleSellOnClause: (state: PlayerState, playerName: string, grossPrice: number) => { netPrice: number; clauseCut: number; note: string; nextClauses: Record<string, { club: string; pct: number }> };
+  settleIncomingSellOnBonus: (state: PlayerState, playerName: string, resaleBase: number, lang?: LangCode) => { bonus: number; note: string; nextIncoming: Record<string, { buyerClub: string; pct: number }> };
+  settleSellOnClause: (state: PlayerState, playerName: string, grossPrice: number, lang?: LangCode) => { netPrice: number; clauseCut: number; note: string; nextClauses: Record<string, { club: string; pct: number }> };
   syncWorldRosterMove: (worldState: PlayerState["worldState"], playerName: string, fromTeam: string, toTeam: string, fallbackRole: RoleId, fallbackRating: number) => PlayerState["worldState"];
 }
 
@@ -54,36 +55,117 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
     cashOffer: number,
     dealType: BuyoutDealType = "full",
     sellOnPct: 10 | 15 | 25 = 15,
-    options?: { skipBiddingWar?: boolean; customRng?: () => number }
+    options?: { skipBiddingWar?: boolean; customRng?: () => number },
+    lang: LangCode = "fr"
   ): { ok: boolean; next: PlayerState; refusedForNeed?: boolean; msg: string } {
     const contract = state.contract;
     if (!contract || !state.captainRank) {
-      return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour piloter le mercato." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Le rôle de Capitaine est requis pour piloter le mercato.",
+          en: "Captain role is required to run the mercato.",
+          es: "Se requiere el rol de Capitán para gestionar el mercato.",
+          pt: "O papel de Capitão é necessário para gerir o mercato.",
+          ru: "Для управления трансферами нужна роль капитана.",
+          de: "Für Transfers ist die Kapitänsrolle nötig."
+        })
+      };
     }
     const lock = getMajorRosterLockStatus(state.year, state.month);
     if (lock.locked) {
-      return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
+      const mj = lock.upcomingMajorName ?? pickLang(lang, { fr: "pré-Major", en: "pre-Major", es: "pre-Major", pt: "pré-Major", ru: "до Major", de: "Vor-Major" });
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Valve Roster Lock actif (${mj}).`,
+          en: `Valve Roster Lock active (${mj}).`,
+          es: `Valve Roster Lock activo (${mj}).`,
+          pt: `Valve Roster Lock ativo (${mj}).`,
+          ru: `Действует Valve Roster Lock (${mj}).`,
+          de: `Valve Roster Lock aktiv (${mj}).`
+        })
+      };
     }
 
     const market = buildProMarketProfile(state);
     const target = market[targetName.toLowerCase()];
     if (!target || target.teamName === contract.teamName || target.teamName === "Agent Libre") {
-      return { ok: false, next: state, msg: "Joueur cible introuvable dans une autre équipe (utilise la carte Agents Libres pour les $0 buyout)." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Joueur cible introuvable dans une autre équipe (utilise la carte Agents Libres pour les ${formatMoney(0, lang)} buyout).`,
+          en: `Target not found on another team (use Free Agents for ${formatMoney(0, lang)} buyouts).`,
+          es: `Jugador objetivo no encontrado en otro equipo (usa Agentes Libres para ${formatMoney(0, lang)}).`,
+          pt: `Alvo não encontrado em outro time (use Agentes Livres para ${formatMoney(0, lang)}).`,
+          ru: `Цель не найдена в другой команде (используй Свободных агентов за ${formatMoney(0, lang)}).`,
+          de: `Zielspieler nicht in anderem Team gefunden (Free Agents für ${formatMoney(0, lang)} nutzen).`
+        })
+      };
     }
     if (getProtectedLoanNames(state).has(target.name.toLowerCase())) {
-      return { ok: false, next: state, msg: `${target.name} est actuellement en prêt ou en option d'achat — utilise Rappel / Décision.` };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `${target.name} est actuellement en prêt ou en option d'achat — utilise Rappel / Décision.`,
+          en: `${target.name} is currently on loan or buy option — use Recall / Decide.`,
+          es: `${target.name} está cedido o con opción — usa Repesca / Decidir.`,
+          pt: `${target.name} está emprestado ou em opção — use Retorno / Decidir.`,
+          ru: `${target.name} сейчас в аренде или опции — используй Отзыв / Решение.`,
+          de: `${target.name} ist derzeit verliehen / mit Option — Rückruf / Entscheidung nutzen.`
+        })
+      };
     }
 
     const budget = ensureOrgBudget(state);
     const cleanCash = Number.isFinite(cashOffer) ? Math.max(0, Math.round(cashOffer)) : 0;
     if (cleanCash > budget) {
-      return { ok: false, next: state, msg: `Budget insuffisant (${formatMoney(budget)} dispo < ${formatMoney(cleanCash)}).` };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Budget insuffisant (${formatMoney(budget, lang)} dispo < ${formatMoney(cleanCash, lang)}).`,
+          en: `Insufficient budget (${formatMoney(budget, lang)} available < ${formatMoney(cleanCash, lang)}).`,
+          es: `Presupuesto insuficiente (${formatMoney(budget, lang)} disp. < ${formatMoney(cleanCash, lang)}).`,
+          pt: `Orçamento insuficiente (${formatMoney(budget, lang)} disp. < ${formatMoney(cleanCash, lang)}).`,
+          ru: `Недостаточно бюджета (${formatMoney(budget, lang)} < ${formatMoney(cleanCash, lang)}).`,
+          de: `Budget zu niedrig (${formatMoney(budget, lang)} verfügbar < ${formatMoney(cleanCash, lang)}).`
+        })
+      };
     }
 
     const departing = contract.teammates.filter((m) => sellIds.includes(m.id));
-    if (departing.length > 2) return { ok: false, next: state, msg: "Max 2 joueurs inclus par package." };
+    if (departing.length > 2) {
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Max 2 joueurs inclus par package.",
+          en: "Max 2 players per package.",
+          es: "Máx. 2 jugadores por paquete.",
+          pt: "Máx. 2 jogadores por pacote.",
+          ru: "Макс. 2 игрока в пакете.",
+          de: "Max. 2 Spieler pro Paket."
+        })
+      };
+    }
     if (departing.length === 0 && contract.teammates.length >= 4) {
-      return { ok: false, next: state, msg: "Effectif 5/5 plein : vends ou trade 1–2 joueurs pour faire de la place." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Effectif 5/5 plein : vends ou trade 1–2 joueurs pour faire de la place.",
+          en: "Roster 5/5 full: sell or trade 1–2 players to free a slot.",
+          es: "Plantilla 5/5 llena: vende o traspasa 1–2 jugadores.",
+          pt: "Elenco 5/5 cheio: venda ou troque 1–2 jogadores.",
+          ru: "Состав 5/5 полон: продай или обменяй 1–2 игроков.",
+          de: "Kader 5/5 voll: verkaufe oder tausche 1–2 Spieler."
+        })
+      };
     }
     if (departing.length === 0 && cleanCash > 0) {
       const curVal = computeTeamValuationSummary(state);
@@ -92,7 +174,14 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
         return {
           ok: false,
           next: state,
-          msg: `Salary Cap atteint (${formatMoney(projectedCapPayroll)} / ${formatMoney(curVal.salaryCap)} projeté). Trade/prête un joueur avant tout buyout sans départ.`
+          msg: pickLang(lang, {
+            fr: `Salary Cap atteint (${formatMoney(projectedCapPayroll, lang)} / ${formatMoney(curVal.salaryCap, lang)} projeté). Trade/prête un joueur avant tout buyout sans départ.`,
+            en: `Salary Cap hit (${formatMoney(projectedCapPayroll, lang)} / ${formatMoney(curVal.salaryCap, lang)} projected). Trade/loan a player first.`,
+            es: `Tope salarial alcanzado (${formatMoney(projectedCapPayroll, lang)} / ${formatMoney(curVal.salaryCap, lang)}). Traspasa/cede primero.`,
+            pt: `Teto salarial atingido (${formatMoney(projectedCapPayroll, lang)} / ${formatMoney(curVal.salaryCap, lang)}). Troque/empreste antes.`,
+            ru: `Потолок зарплат (${formatMoney(projectedCapPayroll, lang)} / ${formatMoney(curVal.salaryCap, lang)}). Сначала обменяй/отдай в аренду.`,
+            de: `Salary Cap erreicht (${formatMoney(projectedCapPayroll, lang)} / ${formatMoney(curVal.salaryCap, lang)}). Erst tauschen/verleihen.`
+          })
         };
       }
     }
@@ -108,7 +197,14 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
         return {
           ok: false,
           next: state,
-          msg: `Fair-Play Financier : buyout sec bloqué (masse salariale projetée ${projectedRatioPct}% du budget restant > 90%). Vends/prête 1 joueur ou choisis un deal échelonné.`
+          msg: pickLang(lang, {
+            fr: `Fair-Play Financier : buyout sec bloqué (masse salariale projetée ${projectedRatioPct}% du budget restant > 90%). Vends/prête 1 joueur ou choisis un deal échelonné.`,
+            en: `Financial Fair Play: upfront buyout blocked (projected payroll ${projectedRatioPct}% of remaining budget > 90%). Move 1 player or pick installments.`,
+            es: `Fair-Play Financiero: buyout directo bloqueado (nómina ${projectedRatioPct}% > 90%). Vende/cede 1 jugador o elige plazos.`,
+            pt: `Fair-Play Financeiro: buyout à vista bloqueado (folha ${projectedRatioPct}% > 90%). Venda/empreste 1 ou parcele.`,
+            ru: `Финансовый фейр-плей: прямой выкуп закрыт (ФОТ ${projectedRatioPct}% > 90%). Выбери рассрочку или отпусти игрока.`,
+            de: `Financial Fair Play: Direkt-Buyout blockiert (Gehaltsquote ${projectedRatioPct}% > 90%). Spieler abgeben oder Raten wählen.`
+          })
         };
       }
     }
@@ -130,24 +226,60 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
     const effectiveThreshold = Math.round(target.buyout * combinedFactor);
     const dealLabel =
       dealType === "installment"
-        ? "Paiement échelonné (-15%)"
+        ? pickLang(lang, {
+            fr: "Paiement échelonné (-15%)",
+            en: "Installments (-15%)",
+            es: "Pago a plazos (-15%)",
+            pt: "Parcelado (-15%)",
+            ru: "Рассрочка (-15%)",
+            de: "Ratenzahlung (-15%)"
+          })
         : dealType === "resale_clause"
-          ? `Clause revente ${safeSellOnPct}% (-${Math.round((1 - resaleFactor) * 100)}%, +${Math.round((resaleSalMult - 1) * 100)}% salaire)`
-          : "Buyout sec";
+          ? pickLang(lang, {
+              fr: `Clause revente ${safeSellOnPct}% (-${Math.round((1 - resaleFactor) * 100)}%, +${Math.round((resaleSalMult - 1) * 100)}% salaire)`,
+              en: `Sell-on clause ${safeSellOnPct}% (-${Math.round((1 - resaleFactor) * 100)}%, +${Math.round((resaleSalMult - 1) * 100)}% salary)`,
+              es: `Cláusula reventa ${safeSellOnPct}% (-${Math.round((1 - resaleFactor) * 100)}%, +${Math.round((resaleSalMult - 1) * 100)}% sal.)`,
+              pt: `Cláusula revenda ${safeSellOnPct}% (-${Math.round((1 - resaleFactor) * 100)}%, +${Math.round((resaleSalMult - 1) * 100)}% sal.)`,
+              ru: `Sell-on ${safeSellOnPct}% (-${Math.round((1 - resaleFactor) * 100)}%, +${Math.round((resaleSalMult - 1) * 100)}% ЗП)`,
+              de: `Weiterverkauf ${safeSellOnPct}% (-${Math.round((1 - resaleFactor) * 100)}%, +${Math.round((resaleSalMult - 1) * 100)}% Geh.)`
+            })
+          : pickLang(lang, {
+              fr: "Buyout sec",
+              en: "Direct buyout",
+              es: "Buyout directo",
+              pt: "Buyout direto",
+              ru: "Прямой выкуп",
+              de: "Direkt-Buyout"
+            });
 
     if (departing.length > 0 && !needMatched && totalOffer < target.buyout * 1.18 * capCrunchMult) {
       return {
         ok: false,
         next: state,
         refusedForNeed: true,
-        msg: `${target.teamName} refuse : ils cherchent ${needsB.neededRoles.join("/")} — essaie un Trade à 3 Équipes !`
+        msg: pickLang(lang, {
+          fr: `${target.teamName} refuse : ils cherchent ${needsB.neededRoles.join("/")} — essaie un Trade à 3 Équipes !`,
+          en: `${target.teamName} declines: they need ${needsB.neededRoles.join("/")} — try a 3-Team Trade!`,
+          es: `${target.teamName} rechaza: buscan ${needsB.neededRoles.join("/")} — ¡prueba un Trade a 3!`,
+          pt: `${target.teamName} recusa: buscam ${needsB.neededRoles.join("/")} — tente uma troca de 3!`,
+          ru: `${target.teamName} отказал: нужен ${needsB.neededRoles.join("/")} — попробуй сделку 3 команд!`,
+          de: `${target.teamName} lehnt ab: sie suchen ${needsB.neededRoles.join("/")} — probiere einen 3-Team-Trade!`
+        })
       };
     }
     if (totalOffer < effectiveThreshold) {
+      const crunchNote = actualCrunchPct > 0 ? ` / Cap Crunch -${actualCrunchPct}%` : "";
       return {
         ok: false,
         next: state,
-        msg: `Offre trop basse (${formatMoney(totalOffer)} < seuil ${formatMoney(effectiveThreshold)} en ${dealLabel}${actualCrunchPct > 0 ? ` / rabais Cap Crunch -${actualCrunchPct}%` : ""}).`
+        msg: pickLang(lang, {
+          fr: `Offre trop basse (${formatMoney(totalOffer, lang)} < seuil ${formatMoney(effectiveThreshold, lang)} en ${dealLabel}${crunchNote}).`,
+          en: `Offer too low (${formatMoney(totalOffer, lang)} < ${formatMoney(effectiveThreshold, lang)} threshold for ${dealLabel}${crunchNote}).`,
+          es: `Oferta baja (${formatMoney(totalOffer, lang)} < umbral ${formatMoney(effectiveThreshold, lang)} en ${dealLabel}${crunchNote}).`,
+          pt: `Proposta baixa (${formatMoney(totalOffer, lang)} < mínimo ${formatMoney(effectiveThreshold, lang)} em ${dealLabel}${crunchNote}).`,
+          ru: `Слишком мало (${formatMoney(totalOffer, lang)} < порог ${formatMoney(effectiveThreshold, lang)} для ${dealLabel}${crunchNote}).`,
+          de: `Angebot zu niedrig (${formatMoney(totalOffer, lang)} < Schwelle ${formatMoney(effectiveThreshold, lang)} für ${dealLabel}${crunchNote}).`
+        })
       };
     }
 
@@ -163,7 +295,14 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
           // Subtract tradeValue so 2-team deals never double-bill departed teammates
           const boostedTotal = Math.round(Math.max(effectiveThreshold, totalOffer) * (1 + boostPct / 100));
           const matchCash = clamp(Math.max(cleanCash + 10_000, boostedTotal - tradeValue), 1, 50_000_000);
-          const warMsg = `⚔️ ENCHÈRE DEADLINE DAY : ${rival.name} surenchérit (+${boostPct}%) pour ${target.name} ! Offre à matcher : ${formatMoney(matchCash)}.`;
+          const warMsg = pickLang(lang, {
+            fr: `⚔️ ENCHÈRE DEADLINE DAY : ${rival.name} surenchérit (+${boostPct}%) pour ${target.name} ! Offre à matcher : ${formatMoney(matchCash, lang)}.`,
+            en: `⚔️ DEADLINE DAY BIDDING WAR: ${rival.name} outbids (+${boostPct}%) for ${target.name}! Match offer: ${formatMoney(matchCash, lang)}.`,
+            es: `⚔️ PUJA DEADLINE DAY: ¡${rival.name} sube (+${boostPct}%) por ${target.name}! Igualar: ${formatMoney(matchCash, lang)}.`,
+            pt: `⚔️ LEILÃO DEADLINE DAY: ${rival.name} cobre (+${boostPct}%) por ${target.name}! Cobrir: ${formatMoney(matchCash, lang)}.`,
+            ru: `⚔️ ТОРГИ DEADLINE DAY: ${rival.name} поднял ставку (+${boostPct}%) за ${target.name}! Повторить: ${formatMoney(matchCash, lang)}.`,
+            de: `⚔️ DEADLINE-DAY-BIETGEFECHT: ${rival.name} bietet (+${boostPct}%) für ${target.name}! Gleichziehen: ${formatMoney(matchCash, lang)}.`
+          });
           return {
             ok: true,
             next: {
@@ -239,11 +378,21 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
 
     const mode: MercatoHistoryItem["mode"] = departing.length > 0 ? "2team" : "buyout";
     const yearsLeft = Math.max(1, Math.round(target.contractMonthsLeft / 12));
-    const crunchTag = actualCrunchPct > 0 ? ` [rabais Cap Crunch -${actualCrunchPct}%]` : "";
+    const yrUnit = pickLang(lang, { fr: "a", en: "y", es: "a", pt: "a", ru: "г", de: "J" });
+    const crunchTag = actualCrunchPct > 0
+      ? pickLang(lang, {
+          fr: ` [rabais Cap Crunch -${actualCrunchPct}%]`,
+          en: ` [Cap Crunch discount -${actualCrunchPct}%]`,
+          es: ` [descuento Cap Crunch -${actualCrunchPct}%]`,
+          pt: ` [desconto Cap Crunch -${actualCrunchPct}%]`,
+          ru: ` [скидка Cap Crunch -${actualCrunchPct}%]`,
+          de: ` [Cap-Crunch-Rabatt -${actualCrunchPct}%]`
+        })
+      : "";
     const summary =
       departing.length > 0
-        ? `2-Team Trade (${dealLabel}${crunchTag}) : ${target.name} (${target.stars}★, contrat hérité ${yearsLeft}a / ${target.contractMonthsLeft}m) ↔ ${sacrificedNames.join(" + ")} + ${formatMoney(cleanCash)}`
-        : `${dealLabel}${crunchTag} : ${target.name} (${target.stars}★, ${formatMoney(cleanCash)}, contrat hérité ${target.contractMonthsLeft}m)`;
+        ? `2-Team Trade (${dealLabel}${crunchTag}) : ${target.name} (${target.stars}★, ${yearsLeft}${yrUnit} / ${target.contractMonthsLeft}m) ↔ ${sacrificedNames.join(" + ")} + ${formatMoney(cleanCash, lang)}`
+        : `${dealLabel}${crunchTag} : ${target.name} (${target.stars}★, ${formatMoney(cleanCash, lang)}, ${target.contractMonthsLeft}m)`;
 
     const post: SocialPost = {
       id: `mercato-2t-${state.year}-${state.month}-${target.name}-${state.fans}`,
@@ -252,7 +401,14 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
       role: "insider",
       verified: true,
       category: "mercato",
-      text: `🚨 SOURCES : ${contract.teamName} boucle ${summary} !`,
+      text: pickLang(lang, {
+        fr: `🚨 SOURCES : ${contract.teamName} boucle ${summary} !`,
+        en: `🚨 SOURCES: ${contract.teamName} completes ${summary}!`,
+        es: `🚨 FUENTES: ¡${contract.teamName} cierra ${summary}!`,
+        pt: `🚨 FONTES: ${contract.teamName} fecha ${summary}!`,
+        ru: `🚨 ИСТОЧНИКИ: ${contract.teamName} закрывает ${summary}!`,
+        de: `🚨 QUELLEN: ${contract.teamName} macht ${summary} fix!`
+      }),
       likes: 2800,
       retweets: 740,
       date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
@@ -272,21 +428,53 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
     const upfrontCash = dealType === "installment" ? Math.round(cleanCash * 0.5) : cleanCash;
     const deferredDebt = dealType === "installment" ? cleanCash - upfrontCash : 0;
     const cashDelta = cashBack - upfrontCash;
-    const fullSummary = cashBack > 0 ? `${summary} (cashback +${formatMoney(cashBack)})` : dealType === "installment" ? `${summary} (50% comptant: ${formatMoney(upfrontCash)}, solde ${formatMoney(deferredDebt)} échelonné)` : summary;
+    const fullSummary = cashBack > 0
+      ? `${summary} (cashback +${formatMoney(cashBack, lang)})`
+      : dealType === "installment"
+        ? `${summary} (50% : ${formatMoney(upfrontCash, lang)} / ${formatMoney(deferredDebt, lang)})`
+        : summary;
     const starDeparted = departing.find((d) => d.rating >= 1.12);
     const drama =
       !state.pendingMercatoDrama && starDeparted
         ? {
             kind: "star_exit" as const,
-            title: `💔 Départ de ${starDeparted.name}`,
-            detail: `Le vestiaire s'inquiète après le départ de ${starDeparted.name} (${starDeparted.rating.toFixed(2)} R). Quelle ligne défends-tu ?`,
+            title: pickLang(lang, {
+              fr: `💔 Départ de ${starDeparted.name}`,
+              en: `💔 Exit of ${starDeparted.name}`,
+              es: `💔 Salida de ${starDeparted.name}`,
+              pt: `💔 Saída de ${starDeparted.name}`,
+              ru: `💔 Уход ${starDeparted.name}`,
+              de: `💔 Abgang von ${starDeparted.name}`
+            }),
+            detail: pickLang(lang, {
+              fr: `Le vestiaire s'inquiète après le départ de ${starDeparted.name} (${starDeparted.rating.toFixed(2)} R). Quelle ligne défends-tu ?`,
+              en: `Locker room is uneasy after ${starDeparted.name} (${starDeparted.rating.toFixed(2)} R) left. What stance do you take?`,
+              es: `El vestuario se inquieta tras irse ${starDeparted.name} (${starDeparted.rating.toFixed(2)} R). ¿Qué postura tomas?`,
+              pt: `O vestiário fica tenso após a saída de ${starDeparted.name} (${starDeparted.rating.toFixed(2)} R). Qual postura você assume?`,
+              ru: `Раздевалка встревожена уходом ${starDeparted.name} (${starDeparted.rating.toFixed(2)} R). Какую позицию займёшь?`,
+              de: `Die Kabine ist nach dem Abgang von ${starDeparted.name} (${starDeparted.rating.toFixed(2)} R) unruhig. Wie reagierst du?`
+            }),
             targetName: starDeparted.name
           }
         : !state.pendingMercatoDrama && cleanCash >= 250_000
           ? {
               kind: "big_buyout" as const,
-              title: `💰 Buyout massif : ${target.name}`,
-              detail: `Arrivée à ${formatMoney(cleanCash)} (${target.name}). Les coéquipiers craignent pour leurs places.`,
+              title: pickLang(lang, {
+                fr: `💰 Buyout massif : ${target.name}`,
+                en: `💰 Blockbuster buyout: ${target.name}`,
+                es: `💰 Buyout millonario: ${target.name}`,
+                pt: `💰 Buyout gigante: ${target.name}`,
+                ru: `💰 Громкий выкуп: ${target.name}`,
+                de: `💰 Mega-Buyout: ${target.name}`
+              }),
+              detail: pickLang(lang, {
+                fr: `Arrivée à ${formatMoney(cleanCash, lang)} (${target.name}). Les coéquipiers craignent pour leurs places.`,
+                en: `${formatMoney(cleanCash, lang)} arrival (${target.name}). Teammates fear for their spots.`,
+                es: `Fichaje de ${formatMoney(cleanCash, lang)} (${target.name}). Los compañeros temen por su puesto.`,
+                pt: `Chegada de ${formatMoney(cleanCash, lang)} (${target.name}). Companheiros temem pela vaga.`,
+                ru: `Трансфер за ${formatMoney(cleanCash, lang)} (${target.name}). Игроки переживают за места.`,
+                de: `${formatMoney(cleanCash, lang)}-Zugang (${target.name}). Teamkollegen bangen um ihre Plätze.`
+              }),
               targetName: target.name
             }
           : undefined;
@@ -364,15 +552,39 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
     targetName: string,
     thirdTeamName: string,
     sendIdsToThird: string[],
-    cashOffer: number
+    cashOffer: number,
+    lang: LangCode = "fr"
   ): { ok: boolean; next: PlayerState; msg: string } {
     const contract = state.contract;
     if (!contract || !state.captainRank) {
-      return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour négocier un Trade à 3 équipes." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Le rôle de Capitaine est requis pour négocier un Trade à 3 équipes.",
+          en: "Captain role is required to negotiate a 3-team trade.",
+          es: "Se requiere ser Capitán para negociar un trade a 3 equipos.",
+          pt: "É necessário ser Capitão para negociar troca de 3 times.",
+          ru: "Для сделки 3 команд нужна роль капитана.",
+          de: "Kapitänsrolle für 3-Team-Trade erforderlich."
+        })
+      };
     }
     const lock = getMajorRosterLockStatus(state.year, state.month);
     if (lock.locked) {
-      return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
+      const mj = lock.upcomingMajorName ?? pickLang(lang, { fr: "pré-Major", en: "pre-Major", es: "pre-Major", pt: "pré-Major", ru: "до Major", de: "Vor-Major" });
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Valve Roster Lock actif (${mj}).`,
+          en: `Valve Roster Lock active (${mj}).`,
+          es: `Valve Roster Lock activo (${mj}).`,
+          pt: `Valve Roster Lock ativo (${mj}).`,
+          ru: `Действует Valve Roster Lock (${mj}).`,
+          de: `Valve Roster Lock aktiv (${mj}).`
+        })
+      };
     }
     const market = buildProMarketProfile(state);
     const target = market[targetName.toLowerCase()];
@@ -384,20 +596,64 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
       thirdTeamName === contract.teamName ||
       thirdTeamName === target.teamName
     ) {
-      return { ok: false, next: state, msg: "Les 3 équipes doivent être distinctes et valides." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Les 3 équipes doivent être distinctes et valides.",
+          en: "All 3 teams must be distinct and valid.",
+          es: "Los 3 equipos deben ser distintos y válidos.",
+          pt: "Os 3 times devem ser distintos e válidos.",
+          ru: "Все 3 команды должны быть разными.",
+          de: "Alle 3 Teams müssen unterschiedlich und gültig sein."
+        })
+      };
     }
     if (getProtectedLoanNames(state).has(target.name.toLowerCase())) {
-      return { ok: false, next: state, msg: `${target.name} est actuellement en prêt ou en option d'achat — impossible de l'inclure dans un trade.` };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `${target.name} est actuellement en prêt ou en option d'achat — impossible de l'inclure dans un trade.`,
+          en: `${target.name} is on loan or buy option — cannot be traded.`,
+          es: `${target.name} está cedido o con opción — no puede entrar en un trade.`,
+          pt: `${target.name} está emprestado ou em opção — fora da troca.`,
+          ru: `${target.name} в аренде или опции — обмен невозможен.`,
+          de: `${target.name} ist verliehen / mit Option — Trade gesperrt.`
+        })
+      };
     }
     const budget = ensureOrgBudget(state);
     const cleanCash = Number.isFinite(cashOffer) ? Math.max(0, Math.round(cashOffer)) : 0;
     if (cleanCash > budget) {
-      return { ok: false, next: state, msg: `Budget insuffisant (${formatMoney(budget)} dispo).` };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Budget insuffisant (${formatMoney(budget, lang)} dispo).`,
+          en: `Insufficient budget (${formatMoney(budget, lang)} available).`,
+          es: `Presupuesto insuficiente (${formatMoney(budget, lang)} disp.).`,
+          pt: `Orçamento insuficiente (${formatMoney(budget, lang)} disp.).`,
+          ru: `Недостаточно бюджета (${formatMoney(budget, lang)}).`,
+          de: `Budget zu niedrig (${formatMoney(budget, lang)} verfügbar).`
+        })
+      };
     }
 
     const departing = contract.teammates.filter((m) => sendIdsToThird.includes(m.id));
     if (departing.length === 0 || departing.length > 2) {
-      return { ok: false, next: state, msg: "Sélectionne 1 ou 2 joueurs à envoyer vers l'Équipe C." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Sélectionne 1 ou 2 joueurs à envoyer vers l'Équipe C.",
+          en: "Select 1 or 2 players to send to Team C.",
+          es: "Selecciona 1 o 2 jugadores para enviar al Equipo C.",
+          pt: "Selecione 1 ou 2 jogadores para enviar ao Time C.",
+          ru: "Выбери 1 или 2 игроков для отправки в команду C.",
+          de: "Wähle 1 oder 2 Spieler für Team C."
+        })
+      };
     }
 
     const needsB = computeTeamMercatoNeeds(state, target.teamName, market);
@@ -405,11 +661,35 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
     const bridge = Object.values(market).find(
       (p) => p.teamName === thirdTeamName && needsB.neededRoles.includes(p.role) && p.name !== target.name && !loanedNames3.has(p.name.toLowerCase())
     ) ?? Object.values(market).find((p) => p.teamName === thirdTeamName && p.name !== target.name && !loanedNames3.has(p.name.toLowerCase()));
-    if (!bridge) return { ok: false, next: state, msg: `${thirdTeamName} n'a aucun joueur compatible pour ${target.teamName}.` };
+    if (!bridge) {
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `${thirdTeamName} n'a aucun joueur compatible pour ${target.teamName}.`,
+          en: `${thirdTeamName} has no compatible player for ${target.teamName}.`,
+          es: `${thirdTeamName} no tiene ningún jugador compatible para ${target.teamName}.`,
+          pt: `${thirdTeamName} não tem jogador compatível para ${target.teamName}.`,
+          ru: `У ${thirdTeamName} нет подходящего игрока для ${target.teamName}.`,
+          de: `${thirdTeamName} hat keinen passenden Spieler für ${target.teamName}.`
+        })
+      };
+    }
 
     const tradeValue = departing.reduce((sum, m) => sum + mateToValue(m, market, state.year), 0);
     if (tradeValue + cleanCash < target.buyout * 0.85) {
-      return { ok: false, next: state, msg: `Package insuffisant pour boucler les 3 équipes (${formatMoney(tradeValue + cleanCash)} < ${formatMoney(Math.round(target.buyout * 0.85))}).` };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Package insuffisant pour boucler les 3 équipes (${formatMoney(tradeValue + cleanCash, lang)} < ${formatMoney(Math.round(target.buyout * 0.85), lang)}).`,
+          en: `Package too small to close all 3 teams (${formatMoney(tradeValue + cleanCash, lang)} < ${formatMoney(Math.round(target.buyout * 0.85), lang)}).`,
+          es: `Paquete insuficiente para los 3 equipos (${formatMoney(tradeValue + cleanCash, lang)} < ${formatMoney(Math.round(target.buyout * 0.85), lang)}).`,
+          pt: `Pacote insuficiente para fechar os 3 times (${formatMoney(tradeValue + cleanCash, lang)} < ${formatMoney(Math.round(target.buyout * 0.85), lang)}).`,
+          ru: `Недостаточно ценности для 3 команд (${formatMoney(tradeValue + cleanCash, lang)} < ${formatMoney(Math.round(target.buyout * 0.85), lang)}).`,
+          de: `Paket zu klein für 3 Teams (${formatMoney(tradeValue + cleanCash, lang)} < ${formatMoney(Math.round(target.buyout * 0.85), lang)}).`
+        })
+      };
     }
 
     const incomingMate: Teammate = {
@@ -442,7 +722,7 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
       if ((d.rating >= 1.12 || d.affinity >= 70) && !nextNemesis.includes(d.name)) nextNemesis.unshift(d.name);
     }
 
-    const summary = `BLOCKBUSTER 3-TEAM TRADE : ${contract.teamName} obtient ${target.name} (${target.contractMonthsLeft}m hérités) • ${target.teamName} récupère ${bridge.name} • ${thirdTeamName} reçoit ${departing.map((d) => d.name).join(" + ")} + ${formatMoney(cleanCash)}`;
+    const summary = `BLOCKBUSTER 3-TEAM TRADE : ${contract.teamName} → ${target.name} (${target.contractMonthsLeft}m) • ${target.teamName} → ${bridge.name} • ${thirdTeamName} → ${departing.map((d) => d.name).join(" + ")} + ${formatMoney(cleanCash, lang)}`;
     const post: SocialPost = {
       id: `mercato-3t-${state.year}-${state.month}-${target.name}-${state.fans}`,
       author: "HLTV Confirmed",
@@ -469,7 +749,7 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
     for (const d of departing) {
       delete nextSellOnClauses3[normClauseKey(d.name)];
     }
-    const bridgeSettled = settleIncomingSellOnBonus(state, bridge.name, Math.max(bridge.buyout, Math.round(bridge.salary * 12)));
+    const bridgeSettled = settleIncomingSellOnBonus(state, bridge.name, Math.max(bridge.buyout, Math.round(bridge.salary * 12)), lang);
     const nextIncoming3 = { ...bridgeSettled.nextIncoming };
     delete nextIncoming3[normClauseKey(target.name)];
     const nextBiggest3 = cleanCash > 0 ? Math.max(safeNonNegFinite(state.biggestBuyoutPaid), cleanCash) : safeNonNegFinite(state.biggestBuyoutPaid);
@@ -479,7 +759,14 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
     const netDelta3 = actualBridgeBonus3 - cleanCash;
     const bridgeNote3 = actualBridgeBonus3 === bridgeSettled.bonus
       ? bridgeSettled.note
-      : `${bridgeSettled.note} [crédité : +${formatMoney(actualBridgeBonus3)}, plafond 50M]`;
+      : `${bridgeSettled.note}${pickLang(lang, {
+          fr: ` [crédité : +${formatMoney(actualBridgeBonus3, lang)}, plafond 50M]`,
+          en: ` [credited: +${formatMoney(actualBridgeBonus3, lang)}, 50M cap]`,
+          es: ` [acreditado: +${formatMoney(actualBridgeBonus3, lang)}, tope 50M]`,
+          pt: ` [creditado: +${formatMoney(actualBridgeBonus3, lang)}, teto 50M]`,
+          ru: ` [зачислено: +${formatMoney(actualBridgeBonus3, lang)}, лимит 50M]`,
+          de: ` [gutgeschrieben: +${formatMoney(actualBridgeBonus3, lang)}, Limit 50M]`
+        })}`;
     const fullSummary3 = actualBridgeBonus3 > 0 ? `${summary} • ${bridgeNote3}` : summary;
     const nextDeadline3 = clamp(
       getDeadlineDayStatus(state).active
@@ -513,7 +800,8 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
 
   function evaluateSalaryCapCrunchMonthly(
     state: PlayerState,
-    customRng?: () => number
+    customRng?: () => number,
+    lang: LangCode = "fr"
   ): { next: PlayerState; log: string | null } {
     const contract = state.contract;
     if (!contract || contract.benched || state.pendingMercatoDrama) return { next: state, log: null };
@@ -525,14 +813,28 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
 
     const market = buildProMarketProfile(state);
     if (val.isPlayerOverpaid) {
-      const msg = `⚠️ TRADE BLOCK : ${contract.teamName} estime ton salaire (${formatMoney(contract.salary)}/m) trop élevé au vu du Salary Cap (${val.capUsagePct}%) et des résultats.`;
+      const msg = pickLang(lang, {
+        fr: `⚠️ TRADE BLOCK : ${contract.teamName} estime ton salaire (${formatMoney(contract.salary, lang)}/m) trop élevé au vu du Salary Cap (${val.capUsagePct}%) et des résultats.`,
+        en: `⚠️ TRADE BLOCK: ${contract.teamName} deems your salary (${formatMoney(contract.salary, lang)}/m) too high for the Cap (${val.capUsagePct}%).`,
+        es: `⚠️ TRADE BLOCK: ${contract.teamName} ve tu salario (${formatMoney(contract.salary, lang)}/m) demasiado alto para el Cap (${val.capUsagePct}%).`,
+        pt: `⚠️ TRADE BLOCK: ${contract.teamName} vê seu salário (${formatMoney(contract.salary, lang)}/m) alto demais para o Cap (${val.capUsagePct}%).`,
+        ru: `⚠️ TRADE BLOCK: ${contract.teamName} считает зарплату (${formatMoney(contract.salary, lang)}/м) завышенной (${val.capUsagePct}% кэпа).`,
+        de: `⚠️ TRADE BLOCK: ${contract.teamName} hält dein Gehalt (${formatMoney(contract.salary, lang)}/M) für zu hoch (${val.capUsagePct}% Cap).`
+      });
       return {
         next: {
           ...state,
           onTradeBlock: true,
           pendingMercatoDrama: {
             kind: "trade_block",
-            title: "⚠️ TRADE BLOCK — Direction sous pression",
+            title: pickLang(lang, {
+              fr: "⚠️ TRADE BLOCK — Direction sous pression",
+              en: "⚠️ TRADE BLOCK — Front office under pressure",
+              es: "⚠️ TRADE BLOCK — Directiva bajo presión",
+              pt: "⚠️ TRADE BLOCK — Diretoria sob pressão",
+              ru: "⚠️ TRADE BLOCK — Давление руководства",
+              de: "⚠️ TRADE BLOCK — Management unter Druck"
+            }),
             detail: msg
           },
           socialFeed: appendSocialPosts(state.socialFeed, [{
@@ -611,12 +913,19 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
     };
     let nextWorld = syncWorldRosterMove(state.worldState, dumpable.mate.name, contract.teamName, "", dumpable.mate.role, dumpable.mate.rating);
     nextWorld = normalizeWorldRosterToFive(nextWorld, contract.teamName, state.year, state.month, getProtectedLoanNames(state), state.originFlag, dumpable.mate.role);
-    const dumpSellOn = settleSellOnClause(state, dumpable.mate.name, saleValue);
+    const dumpSellOn = settleSellOnClause(state, dumpable.mate.name, saleValue, lang);
     const prevBudgetDump = ensureOrgBudget(state);
     const nextBudgetDump = clamp(prevBudgetDump + dumpSellOn.netPrice, 0, 50_000_000);
     const actualCreditDump = Math.max(0, nextBudgetDump - prevBudgetDump);
     // Salary Dump releases to free agency (no purchasing club), so do NOT create a phantom incomingSellOnClauses receivable
-    const msg = `💸 SALARY DUMP : ${contract.teamName} vend ${dumpable.mate.name} (+${formatMoney(actualCreditDump)})${dumpSellOn.note} pour repasser sous le Salary Cap (${subName} promu).`;
+    const msg = pickLang(lang, {
+      fr: `💸 SALARY DUMP : ${contract.teamName} vend ${dumpable.mate.name} (+${formatMoney(actualCreditDump, lang)})${dumpSellOn.note} pour repasser sous le Salary Cap (${subName} promu).`,
+      en: `💸 SALARY DUMP: ${contract.teamName} offloads ${dumpable.mate.name} (+${formatMoney(actualCreditDump, lang)})${dumpSellOn.note} to clear Cap space (${subName} promoted).`,
+      es: `💸 SALARY DUMP: ${contract.teamName} libera a ${dumpable.mate.name} (+${formatMoney(actualCreditDump, lang)})${dumpSellOn.note} bajo el Cap (${subName} sube).`,
+      pt: `💸 SALARY DUMP: ${contract.teamName} vende ${dumpable.mate.name} (+${formatMoney(actualCreditDump, lang)})${dumpSellOn.note} para aliviar o Cap (${subName} sobe).`,
+      ru: `💸 SALARY DUMP: ${contract.teamName} расстаётся с ${dumpable.mate.name} (+${formatMoney(actualCreditDump, lang)})${dumpSellOn.note} ради кэпа (${subName} повышен).`,
+      de: `💸 SALARY DUMP: ${contract.teamName} trennt sich von ${dumpable.mate.name} (+${formatMoney(actualCreditDump, lang)})${dumpSellOn.note} für Cap-Raum (${subName} befördert).`
+    });
     return {
       next: {
         ...state,
@@ -641,7 +950,14 @@ export function createMercatoTradesEngine(deps: MercatoTradesDeps) {
         contract: { ...contract, teammates: nextMates },
         pendingMercatoDrama: {
           kind: "salary_dump",
-          title: `💸 Salary Dump : départ de ${dumpable.mate.name}`,
+          title: pickLang(lang, {
+            fr: `💸 Salary Dump : départ de ${dumpable.mate.name}`,
+            en: `💸 Salary Dump: exit of ${dumpable.mate.name}`,
+            es: `💸 Salary Dump: salida de ${dumpable.mate.name}`,
+            pt: `💸 Salary Dump: saída de ${dumpable.mate.name}`,
+            ru: `💸 Salary Dump: уход ${dumpable.mate.name}`,
+            de: `💸 Salary Dump: Abgang von ${dumpable.mate.name}`
+          }),
           detail: msg,
           targetName: dumpable.mate.name
         }

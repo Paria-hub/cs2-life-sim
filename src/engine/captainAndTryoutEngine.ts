@@ -476,21 +476,96 @@ export function requestCaptainCoachChange(state: PlayerState, lang: LangCode = "
 // ── LOT DJ — Pro Tryout (3 Matches) & Annual Loyalty Bonus ───────────────────
 export function startProTryout(
   state: PlayerState,
-  teamName: string
+  teamName: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
-  if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée." };
-  if (state.pendingTryout) return { ok: false, next: state, msg: "Un Tryout est déjà en cours !" };
+  if (state.banType || state.ended) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Carrière terminée.",
+        en: "Career ended.",
+        es: "Carrera terminada.",
+        pt: "Carreira encerrada.",
+        ru: "Карьера завершена.",
+        de: "Karriere beendet."
+      })
+    };
+  }
+  if (state.pendingTryout) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Un Tryout est déjà en cours !",
+        en: "A Tryout is already in progress!",
+        es: "¡Ya hay un Tryout en curso!",
+        pt: "Já existe um Tryout em andamento!",
+        ru: "Трайаут уже идёт!",
+        de: "Ein Tryout läuft bereits!"
+      })
+    };
+  }
   const currentMonthKey = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   if (state.lastTryoutMonthKey === currentMonthKey) {
-    return { ok: false, next: state, msg: "Cooldown : déjà un Tryout tenté ce mois-ci. Réessaie le mois prochain." };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Cooldown : déjà un Tryout tenté ce mois-ci. Réessaie le mois prochain.",
+        en: "Cooldown: Tryout already attempted this month. Try next month.",
+        es: "Espera: ya intentaste un Tryout este mes. Reintenta el próximo.",
+        pt: "Recarga: já tentou um Tryout neste mês. Tente no próximo.",
+        ru: "Кулдаун: трайаут уже был в этом месяце. Попробуй в следующем.",
+        de: "Cooldown: diesen Monat bereits ein Tryout versucht. Nächsten Monat erneut."
+      })
+    };
   }
   if (state.contract && state.contract.tier === 1) {
-    return { ok: false, next: state, msg: "Déjà sous contrat Tier 1 !" };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Déjà sous contrat Tier 1 !",
+        en: "Already under a Tier 1 contract!",
+        es: "¡Ya tienes contrato Tier 1!",
+        pt: "Já está sob contrato Tier 1!",
+        ru: "Уже на контракте Tier 1!",
+        de: "Bereits unter Tier-1-Vertrag!"
+      })
+    };
   }
   const team = getEraTeams(state.year).find((t) => t.name === teamName && t.tier <= 2);
-  if (!team) return { ok: false, next: state, msg: "Équipe T1/T2 introuvable pour cette ère." };
+  if (!team) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Équipe T1/T2 introuvable pour cette ère.",
+        en: "T1/T2 team not found for this era.",
+        es: "Equipo T1/T2 no encontrado en esta era.",
+        pt: "Time T1/T2 não encontrado nesta era.",
+        ru: "Команда T1/T2 для этой эпохи не найдена.",
+        de: "T1/T2-Team für diese Ära nicht gefunden."
+      })
+    };
+  }
   const minElo = team.tier === 1 ? 3100 : 2800;
-  if (state.elo < minElo) return { ok: false, next: state, msg: `${minElo}+ Elo FACEIT requis pour un Tryout ${team.name} (T${team.tier}).` };
+  if (state.elo < minElo) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: `${minElo}+ Elo FACEIT requis pour un Tryout ${team.name} (T${team.tier}).`,
+        en: `${minElo}+ FACEIT Elo required for a ${team.name} (T${team.tier}) Tryout.`,
+        es: `${minElo}+ Elo FACEIT requeridos para Tryout en ${team.name} (T${team.tier}).`,
+        pt: `${minElo}+ Elo FACEIT necessários para Tryout na ${team.name} (T${team.tier}).`,
+        ru: `Нужно ${minElo}+ Elo FACEIT для трайаута в ${team.name} (T${team.tier}).`,
+        de: `${minElo}+ FACEIT-Elo für ein ${team.name}-Tryout (T${team.tier}) nötig.`
+      })
+    };
+  }
 
   const rule = TIER_CONTRACT_RULES[team.tier];
   const eraRange = getEraScaledSalaryRange(rule.salaryRange, state.year);
@@ -510,17 +585,55 @@ export function startProTryout(
         monthKey: `${state.year}-${String(state.month + 1).padStart(2, "0")}`
       }
     },
-    msg: `🎯 Tryout 3 matchs lancé avec ${team.name} !`
+    msg: pickLang(lang, {
+      fr: `🎯 Tryout 3 matchs lancé avec ${team.name} !`,
+      en: `🎯 3-match Tryout started with ${team.name}!`,
+      es: `🎯 ¡Tryout de 3 partidos iniciado con ${team.name}!`,
+      pt: `🎯 Tryout de 3 jogos iniciado com ${team.name}!`,
+      ru: `🎯 Начат трайаут (3 матча) с ${team.name}!`,
+      de: `🎯 3-Match-Tryout bei ${team.name} gestartet!`
+    })
   };
 }
 
 export function playTryoutMatch(
   state: PlayerState,
-  customRng?: () => number
+  customRng?: () => number,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; finished: boolean; signed: boolean; msg: string } {
   const tr = state.pendingTryout;
-  if (!tr) return { ok: false, next: state, finished: false, signed: false, msg: "Aucun Tryout actif." };
-  if (state.ap < 1) return { ok: false, next: state, finished: false, signed: false, msg: "1 AP requis." };
+  if (!tr) {
+    return {
+      ok: false,
+      next: state,
+      finished: false,
+      signed: false,
+      msg: pickLang(lang, {
+        fr: "Aucun Tryout actif.",
+        en: "No active Tryout.",
+        es: "Sin Tryout activo.",
+        pt: "Nenhum Tryout ativo.",
+        ru: "Нет активного трайаута.",
+        de: "Kein aktives Tryout."
+      })
+    };
+  }
+  if (state.ap < 1) {
+    return {
+      ok: false,
+      next: state,
+      finished: false,
+      signed: false,
+      msg: pickLang(lang, {
+        fr: "1 AP requis.",
+        en: "1 AP required.",
+        es: "1 AP requerido.",
+        pt: "1 AP necessário.",
+        ru: "Требуется 1 AP.",
+        de: "1 AP erforderlich."
+      })
+    };
+  }
 
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + tr.matchesPlayed * 13 + state.month);
   const winProb = clamp(0.45 + (getCareerRating(state) - 1.0) * 0.35 + (state.stats.aim - 60) * 0.003, 0.25, 0.85);
@@ -531,6 +644,9 @@ export function playTryoutMatch(
   const ratingSum = Number((tr.ratingSum + rating).toFixed(2));
 
   if (played < 3) {
+    const resTxt = won
+      ? pickLang(lang, { fr: "✅ Victoire", en: "✅ Win", es: "✅ Victoria", pt: "✅ Vitória", ru: "✅ Победа", de: "✅ Sieg" })
+      : pickLang(lang, { fr: "❌ Défaite", en: "❌ Loss", es: "❌ Derrota", pt: "❌ Derrota", ru: "❌ Поражение", de: "❌ Niederlage" });
     return {
       ok: true,
       finished: false,
@@ -541,7 +657,7 @@ export function playTryoutMatch(
         rngStep: (state.rngStep ?? 0) + 1,
         pendingTryout: { ...tr, matchesPlayed: played, wins, ratingSum }
       },
-      msg: `Tryout ${tr.teamName} (${played}/3) : ${won ? "✅ Victoire" : "❌ Défaite"} • ${rating.toFixed(2)} R`
+      msg: `Tryout ${tr.teamName} (${played}/3): ${resTxt} • ${rating.toFixed(2)} R`
     };
   }
 
@@ -559,7 +675,14 @@ export function playTryoutMatch(
         pendingTryout: null,
         lastTryoutMonthKey: `${state.year}-${String(state.month + 1).padStart(2, "0")}`
       },
-      msg: `Tryout ${tr.teamName} non concluant (${wins}W/3, ${avgR.toFixed(2)} R moy.) — continue le grind !`
+      msg: pickLang(lang, {
+        fr: `Tryout ${tr.teamName} non concluant (${wins}W/3, ${avgR.toFixed(2)} R moy.) — continue le grind !`,
+        en: `Tryout ${tr.teamName} unsuccessful (${wins}W/3, ${avgR.toFixed(2)} avg R) — keep grinding!`,
+        es: `Tryout ${tr.teamName} no superado (${wins}W/3, ${avgR.toFixed(2)} R) — ¡sigue entrenando!`,
+        pt: `Tryout ${tr.teamName} não aprovado (${wins}W/3, ${avgR.toFixed(2)} R) — continue no grind!`,
+        ru: `Трайаут в ${tr.teamName} не пройден (${wins}W/3, ${avgR.toFixed(2)} R) — продолжай гринд!`,
+        de: `Tryout bei ${tr.teamName} nicht bestanden (${wins}W/3, ${avgR.toFixed(2)} Ø R) — bleib dran!`
+      })
     };
   }
 
@@ -613,16 +736,78 @@ export function playTryoutMatch(
         teammates: mates
       }
     },
-    msg: `🎉 TRYOUT RÉUSSI ! Signé chez ${tr.teamName} à ${formatMoney(salary)}/mois (+15% bonus essai, ${avgR.toFixed(2)} R) !`
+    msg: pickLang(lang, {
+      fr: `🎉 TRYOUT RÉUSSI ! Signé chez ${tr.teamName} à ${formatMoney(salary, lang)}/mois (+15% bonus essai, ${avgR.toFixed(2)} R) !`,
+      en: `🎉 TRYOUT PASSED! Signed with ${tr.teamName} at ${formatMoney(salary, lang)}/mo (+15% trial bonus, ${avgR.toFixed(2)} R)!`,
+      es: `🎉 ¡TRYOUT SUPERADO! Fichado por ${tr.teamName} a ${formatMoney(salary, lang)}/mes (+15% bono, ${avgR.toFixed(2)} R)!`,
+      pt: `🎉 TRYOUT APROVADO! Contratado pela ${tr.teamName} a ${formatMoney(salary, lang)}/mês (+15% bônus, ${avgR.toFixed(2)} R)!`,
+      ru: `🎉 ТРАЙАУТ ПРОЙДЕН! Контракт с ${tr.teamName} на ${formatMoney(salary, lang)}/мес. (+15%, ${avgR.toFixed(2)} R)!`,
+      de: `🎉 TRYOUT BESTANDEN! Vertrag bei ${tr.teamName} für ${formatMoney(salary, lang)}/Mon. (+15%, ${avgR.toFixed(2)} R)!`
+    })
   };
 }
 
-export function claimAnnualLoyaltyBonus(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
+export function claimAnnualLoyaltyBonus(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { ok: boolean; next: PlayerState; msg: string } {
   const c = state.contract;
-  if (!c) return { ok: false, next: state, msg: "Contrat pro actif requis." };
-  if (c.benched) return { ok: false, next: state, msg: "Indisponible sur le banc." };
-  if (c.monthsPlayed < 12) return { ok: false, next: state, msg: "12+ mois requis dans le même club." };
-  if (state.loyaltyBonusYear === state.year) return { ok: false, next: state, msg: "Bonus de fidélité déjà perçu cette année." };
+  if (!c) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Contrat pro actif requis.",
+        en: "Active pro contract required.",
+        es: "Contrato pro activo requerido.",
+        pt: "Contrato pro ativo necessário.",
+        ru: "Нужен активный про-контракт.",
+        de: "Aktiver Profivertrag erforderlich."
+      })
+    };
+  }
+  if (c.benched) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Indisponible sur le banc.",
+        en: "Unavailable while benched.",
+        es: "No disponible en el banquillo.",
+        pt: "Indisponível no banco.",
+        ru: "Недоступно на скамейке.",
+        de: "Auf der Bank nicht verfügbar."
+      })
+    };
+  }
+  if (c.monthsPlayed < 12) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "12+ mois requis dans le même club.",
+        en: "12+ months with the same club required.",
+        es: "12+ meses en el mismo club requeridos.",
+        pt: "12+ meses no mesmo clube necessários.",
+        ru: "Нужно 12+ мес. в одном клубе.",
+        de: "12+ Monate beim selben Club nötig."
+      })
+    };
+  }
+  if (state.loyaltyBonusYear === state.year) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Bonus de fidélité déjà perçu cette année.",
+        en: "Loyalty bonus already claimed this year.",
+        es: "Bono de fidelidad ya cobrado este año.",
+        pt: "Bônus de fidelidade já recebido este ano.",
+        ru: "Бонус лояльности уже получен в этом году.",
+        de: "Treuebonus dieses Jahr bereits erhalten."
+      })
+    };
+  }
 
   const bonus = Math.round(c.salary * 0.8);
   const newSalary = Math.round(c.salary * 1.04);
@@ -635,32 +820,81 @@ export function claimAnnualLoyaltyBonus(state: PlayerState): { ok: boolean; next
       totalEarned: Math.round((state.totalEarned + bonus) * 100) / 100,
       contract: { ...c, salary: newSalary, trust: clamp(c.trust + 6, 0, 100) }
     },
-    msg: `🏅 Bonus Fidélité (${c.teamName}) : +${formatMoney(bonus)} & salaire porté à ${formatMoney(newSalary)}/mois !`
+    msg: pickLang(lang, {
+      fr: `🏅 Bonus Fidélité (${c.teamName}) : +${formatMoney(bonus, lang)} & salaire porté à ${formatMoney(newSalary, lang)}/mois !`,
+      en: `🏅 Loyalty Bonus (${c.teamName}): +${formatMoney(bonus, lang)} & salary raised to ${formatMoney(newSalary, lang)}/mo!`,
+      es: `🏅 Bono Fidelidad (${c.teamName}): +${formatMoney(bonus, lang)} y salario a ${formatMoney(newSalary, lang)}/mes!`,
+      pt: `🏅 Bônus Fidelidade (${c.teamName}): +${formatMoney(bonus, lang)} e salário para ${formatMoney(newSalary, lang)}/mês!`,
+      ru: `🏅 Бонус верности (${c.teamName}): +${formatMoney(bonus, lang)} и ЗП ${formatMoney(newSalary, lang)}/мес.!`,
+      de: `🏅 Treuebonus (${c.teamName}): +${formatMoney(bonus, lang)} & Gehalt auf ${formatMoney(newSalary, lang)}/Mon.!`
+    })
   };
 }
 
-export function canHostWatchParty(state: PlayerState): { ok: boolean; reason: string } {
+export function canHostWatchParty(state: PlayerState, lang: LangCode = "fr"): { ok: boolean; reason: string } {
   if (state.contract || state.twitchSubs >= 200 || state.fans >= 1500) return { ok: true, reason: "" };
-  return { ok: false, reason: "Pro OU ≥ 200 subs Twitch OU ≥ 1 500 fans requis." };
+  return {
+    ok: false,
+    reason: pickLang(lang, {
+      fr: "Pro OU ≥ 200 subs Twitch OU ≥ 1 500 fans requis.",
+      en: "Pro OR ≥ 200 Twitch subs OR ≥ 1,500 fans required.",
+      es: "Pro O ≥ 200 subs Twitch O ≥ 1.500 fans requeridos.",
+      pt: "Pro OU ≥ 200 subs Twitch OU ≥ 1.500 fãs necessários.",
+      ru: "Нужен про-контракт, ≥ 200 сабов Twitch или ≥ 1 500 фанатов.",
+      de: "Profi ODER ≥ 200 Twitch-Subs ODER ≥ 1.500 Fans nötig."
+    })
+  };
 }
 
 // ── LOT DK — Watch Parties & Pro Video Collabs ───────────────────────────────
 export function hostMajorWatchParty(
   state: PlayerState,
-  customRng?: () => number
+  customRng?: () => number,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
-  const elig = canHostWatchParty(state);
+  const elig = canHostWatchParty(state, lang);
   if (!elig.ok) return { ok: false, next: state, msg: elig.reason };
   const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   if (state.watchPartyMonthKey === mk) {
-    return { ok: false, next: state, msg: "Watch Party déjà organisée ce mois-ci." };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Watch Party déjà organisée ce mois-ci.",
+        en: "Watch Party already hosted this month.",
+        es: "Watch Party ya realizada este mes.",
+        pt: "Watch Party já realizada neste mês.",
+        ru: "Watch Party уже была в этом месяце.",
+        de: "Watch Party diesen Monat bereits veranstaltet."
+      })
+    };
   }
-  if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis." };
+  if (state.ap < 1) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "1 AP requis.",
+        en: "1 AP required.",
+        es: "1 AP requerido.",
+        pt: "1 AP necessário.",
+        ru: "Требуется 1 AP.",
+        de: "1 AP erforderlich."
+      })
+    };
+  }
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 17);
   const activeEvents = getFullYearEvents(state.year).filter(
     (e) => e.month === state.month && (e.category === "major" || e.category === "stier")
   );
-  const eventLabel = activeEvents[0]?.name ?? "Match de la Semaine";
+  const eventLabel = activeEvents[0]?.name ?? pickLang(lang, {
+    fr: "Match de la Semaine",
+    en: "Match of the Week",
+    es: "Partido de la Semana",
+    pt: "Partida da Semana",
+    ru: "Матч недели",
+    de: "Match der Woche"
+  });
   const isMajorOrSTier = activeEvents.length > 0;
   const subsGain = isMajorOrSTier ? randIntWithRng(rng, 140, 280) : randIntWithRng(rng, 90, 180);
   const fansGain = isMajorOrSTier ? randIntWithRng(rng, 700, 1600) : randIntWithRng(rng, 350, 850);
@@ -673,7 +907,14 @@ export function hostMajorWatchParty(
     role: "fan",
     verified: false,
     category: "results",
-    text: `📺 ${state.name} casse les chiffres en Watch Party ${eventLabel} (${subsGain}+ subs, ${fansGain}+ viewers) !`,
+    text: pickLang(lang, {
+      fr: `📺 ${state.name} casse les chiffres en Watch Party ${eventLabel} (${subsGain}+ subs, ${fansGain}+ viewers) !`,
+      en: `📺 ${state.name} breaks viewership on Watch Party ${eventLabel} (${subsGain}+ subs, ${fansGain}+ viewers)!`,
+      es: `📺 ¡${state.name} rompe cifras en Watch Party ${eventLabel} (${subsGain}+ subs, ${fansGain}+ viewers)!`,
+      pt: `📺 ${state.name} bate recorde na Watch Party ${eventLabel} (${subsGain}+ subs, ${fansGain}+ viewers)!`,
+      ru: `📺 ${state.name} бьёт рекорды на Watch Party ${eventLabel} (${subsGain}+ сабов, ${fansGain}+ зрителей)!`,
+      de: `📺 ${state.name} sprengt die Zahlen in der Watch Party ${eventLabel} (${subsGain}+ Subs, ${fansGain}+ Zuschauer)!`
+    }),
     likes: isMajorOrSTier ? 680 : 390,
     retweets: isMajorOrSTier ? 110 : 54,
     date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
@@ -694,22 +935,82 @@ export function hostMajorWatchParty(
       socialFeed: appendSocialPosts(state.socialFeed, [post]),
       stats: { ...state.stats, energy: clamp(state.stats.energy - 8, 0, 100) }
     },
-    msg: `📺 Watch Party (${eventLabel}) réussie : +${subsGain} subs, +${fansGain} fans, +${formatMoney(adCash)} !`
+    msg: pickLang(lang, {
+      fr: `📺 Watch Party (${eventLabel}) réussie : +${subsGain} subs, +${fansGain} fans, +${formatMoney(adCash, lang)} !`,
+      en: `📺 Watch Party (${eventLabel}) success: +${subsGain} subs, +${fansGain} fans, +${formatMoney(adCash, lang)}!`,
+      es: `📺 Watch Party (${eventLabel}): +${subsGain} subs, +${fansGain} fans, +${formatMoney(adCash, lang)}!`,
+      pt: `📺 Watch Party (${eventLabel}): +${subsGain} subs, +${fansGain} fãs, +${formatMoney(adCash, lang)}!`,
+      ru: `📺 Watch Party (${eventLabel}): +${subsGain} сабов, +${fansGain} фанатов, +${formatMoney(adCash, lang)}!`,
+      de: `📺 Watch Party (${eventLabel}): +${subsGain} Subs, +${fansGain} Fans, +${formatMoney(adCash, lang)}!`
+    })
   };
 }
 
 export function runProVideoCollab(
   state: PlayerState,
   proId: string,
-  proName: string
+  proName: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
   const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const met = state.metPros?.[proId];
-  if (!met) return { ok: false, next: state, msg: `Rencontre d'abord ${proName} en match/LAN.` };
-  if (met.lastActionMonthKey === mk) return { ok: false, next: state, msg: `Déjà interagi avec ${proName} ce mois-ci.` };
+  if (!met) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: `Rencontre d'abord ${proName} en match/LAN.`,
+        en: `Meet ${proName} in a match/LAN first.`,
+        es: `Conoce primero a ${proName} en partido/LAN.`,
+        pt: `Encontre ${proName} primeiro em partida/LAN.`,
+        ru: `Сначала встреть ${proName} в матче/на LAN.`,
+        de: `Triff ${proName} zuerst im Match/auf LAN.`
+      })
+    };
+  }
+  if (met.lastActionMonthKey === mk) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: `Déjà interagi avec ${proName} ce mois-ci.`,
+        en: `Already interacted with ${proName} this month.`,
+        es: `Ya interactuaste con ${proName} este mes.`,
+        pt: `Já interagiu com ${proName} neste mês.`,
+        ru: `Вы уже общались с ${proName} в этом месяце.`,
+        de: `Diesen Monat bereits mit ${proName} interagiert.`
+      })
+    };
+  }
   const aff = state.affinities?.[proId] ?? 0;
-  if (aff < 25) return { ok: false, next: state, msg: `25+ affinité requise avec ${proName} (actuel : ${aff}).` };
-  if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis." };
+  if (aff < 25) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: `25+ affinité requise avec ${proName} (actuel : ${aff}).`,
+        en: `25+ affinity required with ${proName} (current: ${aff}).`,
+        es: `25+ afinidad requerida con ${proName} (actual: ${aff}).`,
+        pt: `25+ afinidade necessária com ${proName} (atual: ${aff}).`,
+        ru: `Нужно 25+ отношений с ${proName} (сейчас: ${aff}).`,
+        de: `25+ Affinität mit ${proName} nötig (aktuell: ${aff}).`
+      })
+    };
+  }
+  if (state.ap < 1) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "1 AP requis.",
+        en: "1 AP required.",
+        es: "1 AP requerido.",
+        pt: "1 AP necessário.",
+        ru: "Требуется 1 AP.",
+        de: "1 AP erforderlich."
+      })
+    };
+  }
 
   return {
     ok: true,
@@ -722,7 +1023,14 @@ export function runProVideoCollab(
       metPros: { ...(state.metPros ?? {}), [proId]: { ...met, lastActionMonthKey: mk } },
       stats: { ...state.stats, rep: clamp(state.stats.rep + 2, 0, 100), energy: clamp(state.stats.energy - 10, 0, 100) }
     },
-    msg: `🎬 Collab Vidéo avec ${proName} publiée (+180 subs, +800 fans, +10 affinité) !`
+    msg: pickLang(lang, {
+      fr: `🎬 Collab Vidéo avec ${proName} publiée (+180 subs, +800 fans, +10 affinité) !`,
+      en: `🎬 Video collab with ${proName} published (+180 subs, +800 fans, +10 affinity)!`,
+      es: `🎬 ¡Collab con ${proName} publicada (+180 subs, +800 fans, +10 afinidad)!`,
+      pt: `🎬 Collab com ${proName} publicada (+180 subs, +800 fãs, +10 afinidade)!`,
+      ru: `🎬 Коллаб-видео с ${proName} вышло (+180 сабов, +800 фанатов, +10 отн.)!`,
+      de: `🎬 Video-Collab mit ${proName} veröffentlicht (+180 Subs, +800 Fans, +10 Affinität)!`
+    })
   };
 }
 
@@ -769,13 +1077,28 @@ export function findActiveNemesisRivalry(
 export function applyNemesisRivalryOutcome(
   state: PlayerState,
   rivalName: string,
-  won: boolean
+  won: boolean,
+  lang: LangCode = "fr"
 ): { next: PlayerState; taunt: string } {
   const repDelta = won ? 2 : -1;
   const fansDelta = won ? 400 : -100;
   const taunt = won
-    ? `⚔️ ${state.name} a dominé son Némésis ${rivalName} : « La vérité est sur le serveur. »`
-    : `⚔️ ${rivalName} prend sa revanche contre ${state.name} : « Merci pour le kick, bon retour au prac. »`;
+    ? pickLang(lang, {
+        fr: `⚔️ ${state.name} a dominé son Némésis ${rivalName} : « La vérité est sur le serveur. »`,
+        en: `⚔️ ${state.name} dominated Nemesis ${rivalName}: "The truth is on the server."`,
+        es: `⚔️ ${state.name} dominó a su Némesis ${rivalName}: «La verdad está en el servidor.»`,
+        pt: `⚔️ ${state.name} dominou o Nêmesis ${rivalName}: “A verdade está no servidor.”`,
+        ru: `⚔️ ${state.name} разгромил заклятого врага ${rivalName}: «Правда на сервере.»`,
+        de: `⚔️ ${state.name} dominierte Nemesis ${rivalName}: „Die Wahrheit liegt auf dem Server.“`
+      })
+    : pickLang(lang, {
+        fr: `⚔️ ${rivalName} prend sa revanche contre ${state.name} : « Merci pour le kick, bon retour au prac. »`,
+        en: `⚔️ ${rivalName} gets revenge on ${state.name}: "Thanks for the kick, enjoy prac."`,
+        es: `⚔️ ${rivalName} se venga de ${state.name}: «Gracias por el kick, a practicar.»`,
+        pt: `⚔️ ${rivalName} se vinga de ${state.name}: “Obrigado pelo kick, bom treino.”`,
+        ru: `⚔️ ${rivalName} мстит ${state.name}: «Спасибо за кик, удачи на тренировках.»`,
+        de: `⚔️ ${rivalName} rächt sich an ${state.name}: „Danke für den Kick, viel Spaß im Prac.“`
+      });
 
   const post: SocialPost = {
     id: `nem-match-${state.year}-${state.month}-${state.matchesPlayed}-${state.fans}`,

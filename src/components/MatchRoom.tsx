@@ -353,7 +353,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   ) => {
     const { nextRecord, nextTrace, finalRating, finalEloDelta } = enrichOutcome(record, trace, rating, won);
     const nemOutcome = activeRivalry
-      ? applyNemesisRivalryOutcome(state, activeRivalry.rivalName, won)
+      ? applyNemesisRivalryOutcome(state, activeRivalry.rivalName, won, lang)
       : null;
     const nemRepDelta = nemOutcome ? nemOutcome.next.stats.rep - state.stats.rep : 0;
     const nemFanDelta = nemOutcome ? nemOutcome.next.fans - state.fans : 0;
@@ -755,7 +755,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     }
     const fin = simulateHeadlessMatchToEnd(hm, state, getRng());
     const nemOutcome = activeRivalry
-      ? applyNemesisRivalryOutcome(state, activeRivalry.rivalName, fin.record.won)
+      ? applyNemesisRivalryOutcome(state, activeRivalry.rivalName, fin.record.won, lang)
       : null;
     const nemRepDelta = nemOutcome ? nemOutcome.next.stats.rep - state.stats.rep : 0;
     const nemFanDelta = nemOutcome ? nemOutcome.next.fans - state.fans : 0;

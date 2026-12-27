@@ -579,7 +579,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               className={`btn btn-sm ${souvenirTokens > 0 ? "btn-primary" : ""}`}
               disabled={souvenirTokens < 1 && state.money < 45}
               onClick={() => {
-                const res = openPlayoffSouvenirDrop(state, mapName);
+                const res = openPlayoffSouvenirDrop(state, mapName, undefined, lang);
                 if (!res.ok) {
                   notify(res.msg);
                   return;
@@ -708,7 +708,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             style={{ whiteSpace: "normal", textAlign: "center" }}
             disabled={state.money < 2}
             onClick={() => {
-              const res = openTeamStickerCapsule(state);
+              const res = openTeamStickerCapsule(state, lang);
               if (!res.ok || !res.sticker) { notify(res.reason ?? "Error"); return; }
               onUpdate(res.next, `🏷️ Capsule : ${res.sticker.team} (${res.sticker.rarity}) !`);
               notify(`${res.sticker.team} (${res.sticker.rarity}) !`);
@@ -740,7 +740,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   style={{ whiteSpace: "normal", textAlign: "center" }}
                   title={`${st.team} (${st.rarity}) → ${sk.name}`}
                   onClick={() => {
-                    const res = applyStickerToSkin(state, st.id, sk.id);
+                    const res = applyStickerToSkin(state, st.id, sk.id, lang);
                     if (!res.ok) { notify(res.reason ?? "Error"); return; }
                     const msg = `✨ Sticker ${st.team} → ${sk.name} !`;
                     onUpdate(res.next, msg);

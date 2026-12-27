@@ -164,7 +164,7 @@ export function ContractsHeaderCard({
         </div>
         {evalInfo && (
           <span className={`tag ${evalInfo.tagClass}`} style={{ fontSize: 12 }}>
-            Coach: {evalInfo.label}
+            {pickLang(lang, { fr: "Coach", en: "Coach", es: "Coach", pt: "Coach", ru: "Тренер", de: "Coach" })}: {evalInfo.label}
           </span>
         )}
       </div>
@@ -381,7 +381,7 @@ export function ContractsHeaderCard({
             ru: "Нужно 35+ реп. или 1.06+ Rating",
             de: "Benötigt 35+ Rep oder 1.06+ Rating"
           })}
-          onClick={() => applyEngineAction(negotiateContractExtraClause(state, "mvp_bonus"))}
+          onClick={() => applyEngineAction(negotiateContractExtraClause(state, "mvp_bonus", lang))}
         >
           {contract.mvpBonus
             ? `✓ ${pickLang(lang, { fr: "Prime MVP", en: "MVP Bonus", es: "Bono MVP", pt: "Bônus MVP", ru: "Бонус MVP", de: "MVP-Bonus" })} (+${formatMoney(contract.mvpBonus, lang)})`
@@ -400,7 +400,7 @@ export function ContractsHeaderCard({
             ru: "Нужно 35+ реп. или 1.06+ Rating (+8% ЗП и выкуп +35%)",
             de: "Benötigt 35+ Rep oder 1.06+ Rating (+8% Gehalt & Buyout +35%)"
           })}
-          onClick={() => applyEngineAction(negotiateContractExtraClause(state, "anti_poach"))}
+          onClick={() => applyEngineAction(negotiateContractExtraClause(state, "anti_poach", lang))}
         >
           {contract.antiPoach
             ? `✓ ${pickLang(lang, { fr: "Clause Anti-Poach Active", en: "Anti-Poach Active", es: "Anti-Poach Activa", pt: "Anti-Poach Ativa", ru: "Анти-выкуп активен", de: "Anti-Poach aktiv" })}`
@@ -446,7 +446,7 @@ export function ContractsHeaderCard({
             className="btn btn-primary btn-sm"
             style={{ whiteSpace: "normal", maxWidth: "100%" }}
             disabled={state.loyaltyBonusYear === state.year}
-            onClick={() => applyEngineAction(claimAnnualLoyaltyBonus(state))}
+            onClick={() => applyEngineAction(claimAnnualLoyaltyBonus(state, lang))}
           >
             {state.loyaltyBonusYear === state.year
               ? `✓ ${pickLang(lang, { fr: "Bonus Fidélité perçu", en: "Loyalty Bonus Claimed", es: "Bono Fidelidad cobrado", pt: "Bônus Lealdade recebido", ru: "Бонус лояльности получен", de: "Treuebonus erhalten" })}`

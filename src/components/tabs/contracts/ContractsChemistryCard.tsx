@@ -50,7 +50,7 @@ export function ContractsChemistryCard({
           <strong style={{ fontSize: 15, color: chemV2.statusColor }}>{scorePct}%</strong>
           {(chemV2.matchBonusPct !== 0 || chemV2.tiltShieldPct !== 0) && (
             <span className={`tag ${chemV2.matchBonusPct >= 0 ? "tag-ok" : "tag-ko"}`}>
-              Match {chemV2.matchBonusPct >= 0 ? `+${chemV2.matchBonusPct}` : chemV2.matchBonusPct}% • Anti-Tilt {chemV2.tiltShieldPct >= 0 ? `+${chemV2.tiltShieldPct}` : chemV2.tiltShieldPct}%
+              {pickLang(lang, { fr: "Match", en: "Match", es: "Partido", pt: "Partida", ru: "Матч", de: "Match" })} {chemV2.matchBonusPct >= 0 ? `+${chemV2.matchBonusPct}` : chemV2.matchBonusPct}% • {pickLang(lang, { fr: "Anti-Tilt", en: "Anti-Tilt", es: "Anti-Tilt", pt: "Anti-Tilt", ru: "Анти-тильт", de: "Anti-Tilt" })} {chemV2.tiltShieldPct >= 0 ? `+${chemV2.tiltShieldPct}` : chemV2.tiltShieldPct}%
             </span>
           )}
         </div>

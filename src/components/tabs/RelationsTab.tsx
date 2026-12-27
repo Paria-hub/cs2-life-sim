@@ -169,7 +169,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 type="button"
                 className="btn btn-sm btn-primary"
                 onClick={() => {
-                  const res = activateDuoCareerPact(state);
+                  const res = activateDuoCareerPact(state, lang);
                   if (!res.ok) { notify(res.msg); return; }
                   onUpdate(res.next, res.msg);
                   notify(res.msg);
@@ -197,7 +197,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   className="btn btn-sm"
                   disabled={!selectedDuoTeam}
                   onClick={() => {
-                    const res = requestDuoPackTransfer(state, selectedDuoTeam);
+                    const res = requestDuoPackTransfer(state, selectedDuoTeam, lang);
                     if (!res.ok) { notify(res.msg); return; }
                     onUpdate(res.next, res.msg);
                     notify(res.msg);
@@ -295,7 +295,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                             disabled={(affinities[p.id] ?? 0) < 25 || onCooldown || state.ap < 1}
                             title={pickLang(lang, { fr: "25+ affinité requise • 1x/mois • -1 AP", en: "25+ affinity required • 1×/mo • -1 AP", es: "25+ afinidad • 1×/mes • -1 AP", pt: "25+ afinidade • 1×/mês • -1 AP", ru: "Нужно 25+ симпатии • 1×/мес. • -1 AP", de: "25+ Bindung nötig • 1×/M • -1 AP" })}
                             onClick={() => {
-                              const res = runProVideoCollab(state, p.id, p.name);
+                              const res = runProVideoCollab(state, p.id, p.name, lang);
                               if (!res.ok) { notify(res.msg); return; }
                               onUpdate(res.next, res.msg);
                               notify(res.msg);
@@ -371,7 +371,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         className="btn btn-sm"
                         disabled={(affinities[nexoDef.id] ?? 0) < 25 || nexoCooldown || state.ap < 1}
                         onClick={() => {
-                          const res = runProVideoCollab(state, nexoDef.id, nexoDef.name);
+                          const res = runProVideoCollab(state, nexoDef.id, nexoDef.name, lang);
                           if (!res.ok) { notify(res.msg); return; }
                           onUpdate(res.next, res.msg);
                           notify(res.msg);
@@ -446,7 +446,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
       {/* Mentors & Légendes 1-on-1 */}
       {(() => {
-        const mentorElig = canTrainWithMentor(state);
+        const mentorElig = canTrainWithMentor(state, lang);
         return (
           <div style={{ marginTop: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
@@ -465,7 +465,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       disabled={unlocked || !mentorElig.ok || state.ap < 1 || state.money < m.cost}
                       title={!mentorElig.ok ? tr(lang, mentorElig.reason) : undefined}
                       onClick={() => {
-                        const res = trainWithMentor(state, m.id);
+                        const res = trainWithMentor(state, m.id, lang);
                         if (!res.ok) { notify(res.reason ?? "Error"); return; }
                         onUpdate(res.next, pickLang(lang, {
                           fr: `🎓 Session 1-on-1 avec ${m.name} (+${m.statGain} ${m.statKey}) !`,

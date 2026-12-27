@@ -516,10 +516,10 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            disabled={state.watchPartyMonthKey === monthKey || state.ap < 1 || !canHostWatchParty(state).ok}
-            title={!canHostWatchParty(state).ok ? tr(lang, canHostWatchParty(state).reason) : undefined}
+            disabled={state.watchPartyMonthKey === monthKey || state.ap < 1 || !canHostWatchParty(state, lang).ok}
+            title={!canHostWatchParty(state, lang).ok ? tr(lang, canHostWatchParty(state, lang).reason) : undefined}
             onClick={() => {
-              const res = hostMajorWatchParty(state);
+              const res = hostMajorWatchParty(state, undefined, lang);
               if (!res.ok) { notify(res.msg); return; }
               onUpdate(res.next, res.msg);
               notify(res.msg);
@@ -527,7 +527,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           >
             {state.watchPartyMonthKey === monthKey
               ? pickLang(lang, { fr: "✓ Faite ce mois", en: "✓ Done this month", es: "✓ Hecha este mes", pt: "✓ Feita este mês", ru: "✓ Проведено", de: "✓ Diesen Monat erledigt" })
-              : !canHostWatchParty(state).ok
+              : !canHostWatchParty(state, lang).ok
                 ? pickLang(lang, { fr: "🔒 Pro / 200 abos / 1.5k fans", en: "🔒 Pro / 200 subs / 1.5k fans", es: "🔒 Pro / 200 subs / 1.5k fans", pt: "🔒 Pro / 200 insc. / 1.5k fãs", ru: "🔒 Про / 200 подп. / 1.5k фан.", de: "🔒 Pro / 200 Abos / 1.5k Fans" })
                 : pickLang(lang, { fr: "📺 Lancer (-1 AP)", en: "📺 Host (-1 AP)", es: "📺 Lanzar (-1 AP)", pt: "📺 Iniciar (-1 AP)", ru: "📺 Запустить (-1 AP)", de: "📺 Starten (-1 AP)" })}
           </button>

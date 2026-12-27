@@ -1,11 +1,12 @@
 import { getEraTeams } from "../data/gameData";
+import { pickLang } from "../i18n/uiText";
 import { getMajorRosterLockStatus } from "./grandSlamAndCareerProEngine";
 import { getProtectedLoanNames, normalizeWorldRosterToFive } from "./mercatoRosterGuard";
 import { stepSeededRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
 import { clamp, computeEraSalaryMultiplier, formatMoney } from "./utils";
 import type { MercatoHistoryItem } from "./mercatoExports";
-import type { PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
+import type { LangCode, PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
 
 type ProMarketEntry = NonNullable<PlayerState["proMarket"]>[string];
 
@@ -19,7 +20,7 @@ export interface MercatoLoanDeps {
   mateToValue: (m: Teammate, market: Record<string, ProMarketEntry>, year: number) => number;
   ratingToStars: (rating: number) => number;
   recordIncomingSellOnClause: (state: PlayerState, playerName: string, buyerClub: string, pct?: number) => Record<string, { buyerClub: string; pct: number }>;
-  settleSellOnClause: (state: PlayerState, playerName: string, grossPrice: number) => { netPrice: number; clauseCut: number; note: string; nextClauses: Record<string, { club: string; pct: number }> };
+  settleSellOnClause: (state: PlayerState, playerName: string, grossPrice: number, lang?: LangCode) => { netPrice: number; clauseCut: number; note: string; nextClauses: Record<string, { club: string; pct: number }> };
   syncWorldRosterMove: (worldState: PlayerState["worldState"], playerName: string, fromTeam: string, toTeam: string, fallbackRole: RoleId, fallbackRating: number) => PlayerState["worldState"];
 }
 
@@ -43,31 +44,112 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
     teammateName: string,
     targetTeamName: string,
     durationMonths = 6,
-    withBuyOption = false
+    withBuyOption = false,
+    lang: LangCode = "fr"
   ): { ok: boolean; next: PlayerState; msg: string } {
     const contract = state.contract;
     if (!contract || !state.captainRank) {
-      return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour prêter un joueur." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Le rôle de Capitaine est requis pour prêter un joueur.",
+          en: "Captain role is required to loan out a player.",
+          es: "Se requiere el rol de Capitán para ceder a un jugador.",
+          pt: "O papel de Capitão é necessário para emprestar um jogador.",
+          ru: "Для аренды игрока нужна роль капитана.",
+          de: "Für eine Leihe ist die Kapitänsrolle nötig."
+        })
+      };
     }
     const lock = getMajorRosterLockStatus(state.year, state.month);
     if (lock.locked) {
-      return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
+      const mj = lock.upcomingMajorName ?? pickLang(lang, { fr: "pré-Major", en: "pre-Major", es: "pre-Major", pt: "pré-Major", ru: "до Major", de: "Vor-Major" });
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Valve Roster Lock actif (${mj}).`,
+          en: `Valve Roster Lock active (${mj}).`,
+          es: `Valve Roster Lock activo (${mj}).`,
+          pt: `Valve Roster Lock ativo (${mj}).`,
+          ru: `Действует Valve Roster Lock (${mj}).`,
+          de: `Valve Roster Lock aktiv (${mj}).`
+        })
+      };
     }
     const destTeam = getEraTeams(state.year).find((t) => t.name === targetTeamName && t.tier >= 2 && t.name !== contract.teamName);
     if (!destTeam) {
-      return { ok: false, next: state, msg: "Destination invalide : choisis une équipe T2 ou T3." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Destination invalide : choisis une équipe T2 ou T3.",
+          en: "Invalid destination: pick a T2 or T3 team.",
+          es: "Destino inválido: elige un equipo T2 o T3.",
+          pt: "Destino inválido: escolha um time T2 ou T3.",
+          ru: "Неверный клуб: выберите команду T2 или T3.",
+          de: "Ungültiges Ziel: Wähle ein T2- oder T3-Team."
+        })
+      };
     }
     const mate = contract.teammates.find((m) => m.name.toLowerCase() === teammateName.toLowerCase());
-    if (!mate) return { ok: false, next: state, msg: "Coéquipier introuvable." };
+    if (!mate) {
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Coéquipier introuvable.",
+          en: "Teammate not found.",
+          es: "Compañero no encontrado.",
+          pt: "Companheiro não encontrado.",
+          ru: "Тиммейт не найден.",
+          de: "Teamkollege nicht gefunden."
+        })
+      };
+    }
     if (mate.name.startsWith("Academy ") || mate.id.startsWith("loanfill_") || mate.id.startsWith("acad_")) {
-      return { ok: false, next: state, msg: "Impossible de prêter un remplaçant Academy." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Impossible de prêter un remplaçant Academy.",
+          en: "Cannot loan out an Academy filler.",
+          es: "No se puede ceder a un suplente Academy.",
+          pt: "Não é possível emprestar um reserva Academy.",
+          ru: "Нельзя отдать в аренду игрока замены Academy.",
+          de: "Academy-Ersatzspieler kann nicht verliehen werden."
+        })
+      };
     }
     const existingLoans = state.activeLoans ?? [];
     if (existingLoans.length >= 12) {
-      return { ok: false, next: state, msg: "Limite atteinte : max 12 prêts actifs simultanés." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Limite atteinte : max 12 prêts actifs simultanés.",
+          en: "Limit reached: max 12 active loans at once.",
+          es: "Límite alcanzado: máx. 12 cesiones activas.",
+          pt: "Limite atingido: máx. 12 empréstimos ativos.",
+          ru: "Лимит: макс. 12 активных аренд одновременно.",
+          de: "Limit erreicht: max. 12 aktive Leihen gleichzeitig."
+        })
+      };
     }
     if (existingLoans.some((l) => l.playerName.toLowerCase() === mate.name.toLowerCase())) {
-      return { ok: false, next: state, msg: `${mate.name} est déjà en prêt.` };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `${mate.name} est déjà en prêt.`,
+          en: `${mate.name} is already on loan.`,
+          es: `${mate.name} ya está cedido.`,
+          pt: `${mate.name} já está emprestado.`,
+          ru: `${mate.name} уже в аренде.`,
+          de: `${mate.name} ist bereits verliehen.`
+        })
+      };
     }
 
     const months = clamp(Math.round(durationMonths), 3, 12);
@@ -143,8 +225,22 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
       ...(buyOptionPrice ? { buyOptionPrice } : {})
     };
     const summary = buyOptionPrice
-      ? `PRÊT ${months}m (Option ${formatMoney(buyOptionPrice)}) : ${mate.name} prêté à ${destTeam.name}`
-      : `PRÊT ${months}m : ${mate.name} prêté à ${destTeam.name} (xp accélérée, retour auto)`;
+      ? pickLang(lang, {
+          fr: `PRÊT ${months}m (Option ${formatMoney(buyOptionPrice, lang)}) : ${mate.name} prêté à ${destTeam.name}`,
+          en: `LOAN ${months}m (Option ${formatMoney(buyOptionPrice, lang)}): ${mate.name} loaned to ${destTeam.name}`,
+          es: `PRÉSTAMO ${months}m (Opción ${formatMoney(buyOptionPrice, lang)}): ${mate.name} cedido a ${destTeam.name}`,
+          pt: `EMPRÉSTIMO ${months}m (Opção ${formatMoney(buyOptionPrice, lang)}): ${mate.name} para ${destTeam.name}`,
+          ru: `АРЕНДА ${months}м (Опция ${formatMoney(buyOptionPrice, lang)}): ${mate.name} в ${destTeam.name}`,
+          de: `LEIHE ${months}M (Option ${formatMoney(buyOptionPrice, lang)}): ${mate.name} an ${destTeam.name}`
+        })
+      : pickLang(lang, {
+          fr: `PRÊT ${months}m : ${mate.name} prêté à ${destTeam.name} (xp accélérée, retour auto)`,
+          en: `LOAN ${months}m: ${mate.name} loaned to ${destTeam.name} (fast XP, auto return)`,
+          es: `PRÉSTAMO ${months}m: ${mate.name} cedido a ${destTeam.name} (XP rápida, regreso auto)`,
+          pt: `EMPRÉSTIMO ${months}m: ${mate.name} para ${destTeam.name} (XP rápida, retorno auto)`,
+          ru: `АРЕНДА ${months}м: ${mate.name} в ${destTeam.name} (быстрый опыт, автовозврат)`,
+          de: `LEIHE ${months}M: ${mate.name} an ${destTeam.name} (schnelle XP, Auto-Rückkehr)`
+        });
     const post: SocialPost = {
       id: `loan-out-${state.year}-${state.month}-${mate.name}`,
       author: "HLTV Confirmed",
@@ -172,8 +268,22 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
           ? {
               pendingMercatoDrama: {
                 kind: "loan_option" as const,
-                title: `📤 Prêt avec option : ${mate.name}`,
-                detail: `${mate.name} part en prêt à ${destTeam.name} (option ${formatMoney(buyOptionPrice)}). Le vestiaire réagit.`,
+                title: pickLang(lang, {
+                  fr: `📤 Prêt avec option : ${mate.name}`,
+                  en: `📤 Loan with option: ${mate.name}`,
+                  es: `📤 Préstamo con opción: ${mate.name}`,
+                  pt: `📤 Empréstimo com opção: ${mate.name}`,
+                  ru: `📤 Аренда с выкупом: ${mate.name}`,
+                  de: `📤 Leihe mit Kaufoption: ${mate.name}`
+                }),
+                detail: pickLang(lang, {
+                  fr: `${mate.name} part en prêt à ${destTeam.name} (option ${formatMoney(buyOptionPrice, lang)}). Le vestiaire réagit.`,
+                  en: `${mate.name} leaves on loan to ${destTeam.name} (option ${formatMoney(buyOptionPrice, lang)}). Locker room reacts.`,
+                  es: `${mate.name} sale cedido a ${destTeam.name} (opción ${formatMoney(buyOptionPrice, lang)}). El vestuario reacciona.`,
+                  pt: `${mate.name} vai emprestado à ${destTeam.name} (opção ${formatMoney(buyOptionPrice, lang)}). O vestiário reage.`,
+                  ru: `${mate.name} уходит в аренду в ${destTeam.name} (опция ${formatMoney(buyOptionPrice, lang)}). Команда реагирует.`,
+                  de: `${mate.name} geht leihweise zu ${destTeam.name} (Option ${formatMoney(buyOptionPrice, lang)}). Kabine reagiert.`
+                }),
                 targetName: mate.name
               }
             }
@@ -183,7 +293,7 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
     };
   }
 
-  function tickActiveLoans(state: PlayerState): { next: PlayerState; returnedNames: string[] } {
+  function tickActiveLoans(state: PlayerState, lang: LangCode = "fr"): { next: PlayerState; returnedNames: string[] } {
     const loans = state.activeLoans ?? [];
     if (loans.length === 0 && !state.pendingLoanBuyOption) return { next: state, returnedNames: [] };
 
@@ -250,7 +360,14 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
           role: "journalist",
           verified: true,
           category: "mercato",
-          text: `💰 OPTION D'ACHAT : ${l.toTeam} veut lever l'option de ${formatMoney(l.buyOptionPrice)} pour ${l.playerName} !`,
+          text: pickLang(lang, {
+            fr: `💰 OPTION D'ACHAT : ${l.toTeam} veut lever l'option de ${formatMoney(l.buyOptionPrice, lang)} pour ${l.playerName} !`,
+            en: `💰 BUY OPTION: ${l.toTeam} wants to trigger the ${formatMoney(l.buyOptionPrice, lang)} clause for ${l.playerName}!`,
+            es: `💰 OPCIÓN DE COMPRA: ¡${l.toTeam} quiere activar ${formatMoney(l.buyOptionPrice, lang)} por ${l.playerName}!`,
+            pt: `💰 OPÇÃO DE COMPRA: ${l.toTeam} quer ativar ${formatMoney(l.buyOptionPrice, lang)} por ${l.playerName}!`,
+            ru: `💰 ПРАВО ВЫКУПА: ${l.toTeam} хочет выкупить ${l.playerName} за ${formatMoney(l.buyOptionPrice, lang)}!`,
+            de: `💰 KAUFOPTION: ${l.toTeam} will die ${formatMoney(l.buyOptionPrice, lang)}-Option für ${l.playerName} ziehen!`
+          }),
           likes: 940,
           retweets: 210,
           date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
@@ -293,8 +410,22 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
           verified: true,
           category: "mercato",
           text: l.buyOptionPrice && l.buyOptionPrice > 0
-            ? `🔙 RETOUR DE PRÊT : ${l.playerName} revient chez ${l.fromTeam} (${nextRating.toFixed(2)} R — option différée, décision déjà en attente) !`
-            : `🔙 RETOUR DE PRÊT : ${l.playerName} revient chez ${l.fromTeam} (${nextRating.toFixed(2)} R) !`,
+            ? pickLang(lang, {
+                fr: `🔙 RETOUR DE PRÊT : ${l.playerName} revient chez ${l.fromTeam} (${nextRating.toFixed(2)} R — option différée, décision déjà en attente) !`,
+                en: `🔙 LOAN RETURN: ${l.playerName} returns to ${l.fromTeam} (${nextRating.toFixed(2)} R — option deferred, decision pending)!`,
+                es: `🔙 REGRESO: ${l.playerName} vuelve a ${l.fromTeam} (${nextRating.toFixed(2)} R — opción aplazada)!`,
+                pt: `🔙 RETORNO: ${l.playerName} volta à ${l.fromTeam} (${nextRating.toFixed(2)} R — opção adiada)!`,
+                ru: `🔙 ВОЗВРАТ: ${l.playerName} вернулся в ${l.fromTeam} (${nextRating.toFixed(2)} R — решение ожидается)!`,
+                de: `🔙 RÜCKKEHR: ${l.playerName} zurück bei ${l.fromTeam} (${nextRating.toFixed(2)} R — Option vertagt)!`
+              })
+            : pickLang(lang, {
+                fr: `🔙 RETOUR DE PRÊT : ${l.playerName} revient chez ${l.fromTeam} (${nextRating.toFixed(2)} R) !`,
+                en: `🔙 LOAN RETURN: ${l.playerName} returns to ${l.fromTeam} (${nextRating.toFixed(2)} R)!`,
+                es: `🔙 REGRESO: ${l.playerName} vuelve a ${l.fromTeam} (${nextRating.toFixed(2)} R)!`,
+                pt: `🔙 RETORNO: ${l.playerName} volta à ${l.fromTeam} (${nextRating.toFixed(2)} R)!`,
+                ru: `🔙 ВОЗВРАТ: ${l.playerName} вернулся в ${l.fromTeam} (${nextRating.toFixed(2)} R)!`,
+                de: `🔙 RÜCKKEHR: ${l.playerName} zurück bei ${l.fromTeam} (${nextRating.toFixed(2)} R)!`
+              }),
           likes: 760,
           retweets: 140,
           date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
@@ -324,7 +455,8 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
     price: number,
     summary: string,
     postIdPrefix: string,
-    sellOnPct: 10 | 15 | 25 = 15
+    sellOnPct: 10 | 15 | 25 = 15,
+    lang: LangCode = "fr"
   ): { ok: true; next: PlayerState; msg: string } {
     const key = opt.playerName.toLowerCase();
     const market = { ...buildProMarketProfile(state) };
@@ -351,13 +483,22 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
         market[cutKey] = { ...market[cutKey]!, teamName: "Agent Libre", contractMonthsLeft: 0, buyout: 0 };
       }
     }
-    const sellOn = settleSellOnClause(state, opt.playerName, price);
+    const sellOn = settleSellOnClause(state, opt.playerName, price, lang);
     const safeInPct: 10 | 15 | 25 = sellOnPct === 10 || sellOnPct === 25 ? sellOnPct : 15;
     const nextIncomingOnLoanSale = recordIncomingSellOnClause(state, opt.playerName, opt.toTeam, safeInPct);
     const prevBudgetLoanSale = ensureOrgBudget(state);
     const nextBudgetLoanSale = clamp(prevBudgetLoanSale + sellOn.netPrice, 0, 50_000_000);
     const actualCreditLoanSale = Math.max(0, nextBudgetLoanSale - prevBudgetLoanSale);
-    const capSuffix = actualCreditLoanSale < sellOn.netPrice ? ` [crédité : +${formatMoney(actualCreditLoanSale)}, plafond 50M]` : "";
+    const capSuffix = actualCreditLoanSale < sellOn.netPrice
+      ? pickLang(lang, {
+          fr: ` [crédité : +${formatMoney(actualCreditLoanSale, lang)}, plafond 50M]`,
+          en: ` [credited: +${formatMoney(actualCreditLoanSale, lang)}, 50M cap]`,
+          es: ` [acreditado: +${formatMoney(actualCreditLoanSale, lang)}, tope 50M]`,
+          pt: ` [creditado: +${formatMoney(actualCreditLoanSale, lang)}, teto 50M]`,
+          ru: ` [зачислено: +${formatMoney(actualCreditLoanSale, lang)}, лимит 50M]`,
+          de: ` [gutgeschrieben: +${formatMoney(actualCreditLoanSale, lang)}, Limit 50M]`
+        })
+      : "";
     const finalSummary = `${summary}${sellOn.note}${capSuffix}`;
     return {
       ok: true,
@@ -462,51 +603,140 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
   function resolveLoanBuyOption(
     state: PlayerState,
     accept: boolean,
-    sellOnPct?: 10 | 15 | 25
+    sellOnPct?: 10 | 15 | 25,
+    lang: LangCode = "fr"
   ): { ok: boolean; next: PlayerState; msg: string } {
     const opt = state.pendingLoanBuyOption;
-    if (!opt) return { ok: false, next: state, msg: "Aucune option d'achat en attente." };
+    if (!opt) {
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Aucune option d'achat en attente.",
+          en: "No pending buy option.",
+          es: "Sin opción de compra pendiente.",
+          pt: "Nenhuma opção de compra pendente.",
+          ru: "Нет ожидающей опции выкупа.",
+          de: "Keine ausstehende Kaufoption."
+        })
+      };
+    }
     if (!state.captainRank || !state.contract || state.contract.teamName !== opt.fromTeam) {
       return {
         ok: false,
         next: state,
-        msg: `Le rôle de Capitaine chez ${opt.fromTeam} est requis pour statuer sur l'option d'achat.`
+        msg: pickLang(lang, {
+          fr: `Le rôle de Capitaine chez ${opt.fromTeam} est requis pour statuer sur l'option d'achat.`,
+          en: `Captain role at ${opt.fromTeam} is required to decide on the buy option.`,
+          es: `Se requiere ser Capitán en ${opt.fromTeam} para decidir la opción.`,
+          pt: `É necessário ser Capitão na ${opt.fromTeam} para decidir a opção.`,
+          ru: `Для решения по опции выкупа нужна роль капитана в ${opt.fromTeam}.`,
+          de: `Kapitänsrolle bei ${opt.fromTeam} für Entscheidung über Kaufoption nötig.`
+        })
       };
     }
     if (!Number.isFinite(opt.price) || opt.price <= 0) {
-      return { ok: false, next: state, msg: "Montant d'option d'achat invalide." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Montant d'option d'achat invalide.",
+          en: "Invalid buy option amount.",
+          es: "Importe de opción inválido.",
+          pt: "Valor de opção inválido.",
+          ru: "Неверная сумма выкупа.",
+          de: "Ungültiger Kaufoptionsbetrag."
+        })
+      };
     }
     if (accept) {
       if (sellOnPct !== undefined && sellOnPct !== 10 && sellOnPct !== 15 && sellOnPct !== 25) {
-        return { ok: false, next: state, msg: "Palier sell-on invalide (10, 15 ou 25%)." };
+        return {
+          ok: false,
+          next: state,
+          msg: pickLang(lang, {
+            fr: "Palier sell-on invalide (10, 15 ou 25%).",
+            en: "Invalid sell-on tier (10, 15, or 25%).",
+            es: "Porcentaje sell-on inválido (10, 15 o 25%).",
+            pt: "Percentual sell-on inválido (10, 15 ou 25%).",
+            ru: "Неверный sell-on (10, 15 или 25%).",
+            de: "Ungültige Weiterverkaufsstufe (10, 15 oder 25%)."
+          })
+        };
       }
       // Explicit 10/15/25 tier selection applies price trade-off (10%: 100%, 15%: 95%, 25%: 88%); omitted keeps legacy 100% + 15%
       const safePct: 10 | 15 | 25 = sellOnPct ?? 15;
       const priceMult = sellOnPct === undefined ? 1 : safePct === 25 ? 0.88 : safePct === 15 ? 0.95 : 1;
       const finalPrice = Math.max(1, Math.round(opt.price * priceMult));
       const clauseNote = sellOnPct !== undefined ? ` [sell-on ${safePct}%]` : "";
-      const summary = `OPTION D'ACHAT LEVÉE : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(finalPrice)})${clauseNote}`;
-      return settleLoanBuyOptionSale(state, opt, finalPrice, summary, "loan-sold", safePct);
+      const summary = pickLang(lang, {
+        fr: `OPTION D'ACHAT LEVÉE : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(finalPrice, lang)})${clauseNote}`,
+        en: `BUY OPTION TRIGGERED: ${opt.playerName} sold to ${opt.toTeam} (+${formatMoney(finalPrice, lang)})${clauseNote}`,
+        es: `OPCIÓN ACTIVADA: ${opt.playerName} vendido a ${opt.toTeam} (+${formatMoney(finalPrice, lang)})${clauseNote}`,
+        pt: `OPÇÃO ATIVADA: ${opt.playerName} vendido à ${opt.toTeam} (+${formatMoney(finalPrice, lang)})${clauseNote}`,
+        ru: `ВЫКУП АКТИВИРОВАН: ${opt.playerName} продан в ${opt.toTeam} (+${formatMoney(finalPrice, lang)})${clauseNote}`,
+        de: `KAUFOPTION GEZOGEN: ${opt.playerName} an ${opt.toTeam} verkauft (+${formatMoney(finalPrice, lang)})${clauseNote}`
+      });
+      return settleLoanBuyOptionSale(state, opt, finalPrice, summary, "loan-sold", safePct, lang);
     }
-    const refSummary = `OPTION REFUSÉE : ${opt.playerName} revient de prêt chez ${opt.fromTeam}`;
+    const refSummary = pickLang(lang, {
+      fr: `OPTION REFUSÉE : ${opt.playerName} revient de prêt chez ${opt.fromTeam}`,
+      en: `OPTION DECLINED: ${opt.playerName} returns from loan to ${opt.fromTeam}`,
+      es: `OPCIÓN RECHAZADA: ${opt.playerName} regresa a ${opt.fromTeam}`,
+      pt: `OPÇÃO RECUSADA: ${opt.playerName} retorna à ${opt.fromTeam}`,
+      ru: `ВЫКУП ОТКЛОНЁН: ${opt.playerName} вернулся в ${opt.fromTeam}`,
+      de: `OPTION ABGELEHNT: ${opt.playerName} kehrt zu ${opt.fromTeam} zurück`
+    });
     return returnLoanOptionPlayer(state, opt, refSummary, "loan-opt-ref");
   }
 
   function counterLoanBuyOption(
     state: PlayerState,
-    customRng?: () => number
+    customRng?: () => number,
+    lang: LangCode = "fr"
   ): { ok: boolean; accepted?: boolean; next: PlayerState; msg: string } {
     const opt = state.pendingLoanBuyOption;
-    if (!opt) return { ok: false, next: state, msg: "Aucune option d'achat en attente." };
+    if (!opt) {
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Aucune option d'achat en attente.",
+          en: "No pending buy option.",
+          es: "Sin opción de compra pendiente.",
+          pt: "Nenhuma opção de compra pendente.",
+          ru: "Нет ожидающей опции выкупа.",
+          de: "Keine ausstehende Kaufoption."
+        })
+      };
+    }
     if (!state.captainRank || !state.contract || state.contract.teamName !== opt.fromTeam) {
       return {
         ok: false,
         next: state,
-        msg: `Le rôle de Capitaine chez ${opt.fromTeam} est requis pour contre-offrir.`
+        msg: pickLang(lang, {
+          fr: `Le rôle de Capitaine chez ${opt.fromTeam} est requis pour contre-offrir.`,
+          en: `Captain role at ${opt.fromTeam} is required to counter.`,
+          es: `Se requiere ser Capitán en ${opt.fromTeam} para contraofertar.`,
+          pt: `É necessário ser Capitão na ${opt.fromTeam} para contrapropor.`,
+          ru: `Для контрпредложения нужна роль капитана в ${opt.fromTeam}.`,
+          de: `Kapitänsrolle bei ${opt.fromTeam} für Gegenangebot nötig.`
+        })
       };
     }
     if (!Number.isFinite(opt.price) || opt.price <= 0) {
-      return { ok: false, next: state, msg: "Montant d'option d'achat invalide." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Montant d'option d'achat invalide.",
+          en: "Invalid buy option amount.",
+          es: "Importe de opción inválido.",
+          pt: "Valor de opção inválido.",
+          ru: "Неверная сумма выкупа.",
+          de: "Ungültiger Kaufoptionsbetrag."
+        })
+      };
     }
     const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 13 + state.month * 5);
     const counterPrice = Math.round(opt.price * 1.1);
@@ -521,35 +751,108 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
     const accepted = canAfford && acceptProb > 0 && rng() < acceptProb;
     const steppedState: PlayerState = { ...state, rngStep: (state.rngStep ?? 0) + 1 };
     if (accepted) {
-      const summary = `CONTRE-OFFRE ACCEPTÉE (+10%) : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(counterPrice)})`;
-      return { ...settleLoanBuyOptionSale(steppedState, opt, counterPrice, summary, "loan-cnt-ok"), accepted: true };
+      const summary = pickLang(lang, {
+        fr: `CONTRE-OFFRE ACCEPTÉE (+10%) : ${opt.playerName} vendu à ${opt.toTeam} (+${formatMoney(counterPrice, lang)})`,
+        en: `COUNTER ACCEPTED (+10%): ${opt.playerName} sold to ${opt.toTeam} (+${formatMoney(counterPrice, lang)})`,
+        es: `CONTRAOFERTA ACEPTADA (+10%): ${opt.playerName} vendido a ${opt.toTeam} (+${formatMoney(counterPrice, lang)})`,
+        pt: `CONTRAPROPOSTA ACEITA (+10%): ${opt.playerName} vendido à ${opt.toTeam} (+${formatMoney(counterPrice, lang)})`,
+        ru: `КОНТРОФФЕР ПРИНЯТ (+10%): ${opt.playerName} продан в ${opt.toTeam} (+${formatMoney(counterPrice, lang)})`,
+        de: `GEGENANGEBOT ANGENOMMEN (+10%): ${opt.playerName} an ${opt.toTeam} (+${formatMoney(counterPrice, lang)})`
+      });
+      return { ...settleLoanBuyOptionSale(steppedState, opt, counterPrice, summary, "loan-cnt-ok", 15, lang), accepted: true };
     }
-    const refSummary = `CONTRE-OFFRE REFUSÉE (${formatMoney(counterPrice)}) : ${opt.playerName} revient chez ${opt.fromTeam}`;
+    const refSummary = pickLang(lang, {
+      fr: `CONTRE-OFFRE REFUSÉE (${formatMoney(counterPrice, lang)}) : ${opt.playerName} revient chez ${opt.fromTeam}`,
+      en: `COUNTER DECLINED (${formatMoney(counterPrice, lang)}): ${opt.playerName} returns to ${opt.fromTeam}`,
+      es: `CONTRAOFERTA RECHAZADA (${formatMoney(counterPrice, lang)}): ${opt.playerName} vuelve a ${opt.fromTeam}`,
+      pt: `CONTRAPROPOSTA RECUSADA (${formatMoney(counterPrice, lang)}): ${opt.playerName} volta à ${opt.fromTeam}`,
+      ru: `КОНТРОФФЕР ОТКЛОНЁН (${formatMoney(counterPrice, lang)}): ${opt.playerName} вернулся в ${opt.fromTeam}`,
+      de: `GEGENANGEBOT ABGELEHNT (${formatMoney(counterPrice, lang)}): ${opt.playerName} zurück zu ${opt.fromTeam}`
+    });
     return { ...returnLoanOptionPlayer(steppedState, opt, refSummary, "loan-cnt-no"), accepted: false };
   }
 
   function recallLoanEarly(
     state: PlayerState,
-    playerName: string
+    playerName: string,
+    lang: LangCode = "fr"
   ): { ok: boolean; next: PlayerState; msg: string } {
     const contract = state.contract;
     if (!contract || !state.captainRank) {
-      return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour rappeler un prêt." };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: "Le rôle de Capitaine est requis pour rappeler un prêt.",
+          en: "Captain role is required to recall a loan.",
+          es: "Se requiere ser Capitán para repescar una cesión.",
+          pt: "É necessário ser Capitão para chamar um empréstimo de volta.",
+          ru: "Для досрочного возврата нужна роль капитана.",
+          de: "Kapitänsrolle für vorzeitigen Leihrückruf nötig."
+        })
+      };
     }
     const lock = getMajorRosterLockStatus(state.year, state.month);
     if (lock.locked) {
-      return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}) : rappel bloqué.` };
+      const mj = lock.upcomingMajorName ?? pickLang(lang, { fr: "pré-Major", en: "pre-Major", es: "pre-Major", pt: "pré-Major", ru: "до Major", de: "Vor-Major" });
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Valve Roster Lock actif (${mj}) : rappel bloqué.`,
+          en: `Valve Roster Lock active (${mj}): recall blocked.`,
+          es: `Valve Roster Lock activo (${mj}): regreso bloqueado.`,
+          pt: `Valve Roster Lock ativo (${mj}): retorno bloqueado.`,
+          ru: `Действует Valve Roster Lock (${mj}): возврат заблокирован.`,
+          de: `Valve Roster Lock aktiv (${mj}): Rückruf gesperrt.`
+        })
+      };
     }
     const loans = state.activeLoans ?? [];
     const target = loans.find((l) => l.playerName.toLowerCase() === playerName.toLowerCase());
-    if (!target) return { ok: false, next: state, msg: `${playerName} n'est pas en prêt actif.` };
+    if (!target) {
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `${playerName} n'est pas en prêt actif.`,
+          en: `${playerName} is not currently on loan.`,
+          es: `${playerName} no está cedido actualmente.`,
+          pt: `${playerName} não está emprestado.`,
+          ru: `${playerName} не находится в аренде.`,
+          de: `${playerName} ist derzeit nicht verliehen.`
+        })
+      };
+    }
     if (contract.teamName !== target.fromTeam) {
-      return { ok: false, next: state, msg: `Seul ${target.fromTeam} peut rappeler ${target.playerName}.` };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Seul ${target.fromTeam} peut rappeler ${target.playerName}.`,
+          en: `Only ${target.fromTeam} can recall ${target.playerName}.`,
+          es: `Solo ${target.fromTeam} puede repescar a ${target.playerName}.`,
+          pt: `Apenas ${target.fromTeam} pode chamar ${target.playerName}.`,
+          ru: `Только ${target.fromTeam} может отозвать ${target.playerName}.`,
+          de: `Nur ${target.fromTeam} kann ${target.playerName} zurückrufen.`
+        })
+      };
     }
     const fee = getLoanRecallFee(state.year);
     const budget = ensureOrgBudget(state);
     if (budget < fee) {
-      return { ok: false, next: state, msg: `Budget org insuffisant (${formatMoney(fee)} requis pour rupture de prêt).` };
+      return {
+        ok: false,
+        next: state,
+        msg: pickLang(lang, {
+          fr: `Budget org insuffisant (${formatMoney(fee, lang)} requis pour rupture de prêt).`,
+          en: `Insufficient org budget (${formatMoney(fee, lang)} required to recall).`,
+          es: `Presupuesto insuficiente (${formatMoney(fee, lang)} para repescar).`,
+          pt: `Orçamento insuficiente (${formatMoney(fee, lang)} para quebrar empréstimo).`,
+          ru: `Недостаточно бюджета (${formatMoney(fee, lang)} за разрыв аренды).`,
+          de: `Org-Budget zu niedrig (${formatMoney(fee, lang)} Rückrufgebühr).`
+        })
+      };
     }
 
     const key = target.playerName.toLowerCase();
@@ -589,7 +892,14 @@ export function createMercatoLoansEngine(deps: MercatoLoanDeps) {
     }
 
     const remaining = loans.filter((l) => l.playerName.toLowerCase() !== key);
-    const summary = `RAPPEL PRÊT : ${target.playerName} rapatrié de ${target.toTeam} (indemnité ${formatMoney(fee)})`;
+    const summary = pickLang(lang, {
+      fr: `RAPPEL PRÊT : ${target.playerName} rapatrié de ${target.toTeam} (indemnité ${formatMoney(fee, lang)})`,
+      en: `LOAN RECALL: ${target.playerName} recalled from ${target.toTeam} (fee ${formatMoney(fee, lang)})`,
+      es: `REPESCA: ${target.playerName} vuelve de ${target.toTeam} (tasa ${formatMoney(fee, lang)})`,
+      pt: `RETORNO ANTECIPADO: ${target.playerName} voltou de ${target.toTeam} (taxa ${formatMoney(fee, lang)})`,
+      ru: `ОТЗЫВ ИЗ АРЕНДЫ: ${target.playerName} возвращён из ${target.toTeam} (штраф ${formatMoney(fee, lang)})`,
+      de: `LEIHRÜCKRUF: ${target.playerName} von ${target.toTeam} zurückgeholt (Gebühr ${formatMoney(fee, lang)})`
+    });
     return {
       ok: true,
       next: {

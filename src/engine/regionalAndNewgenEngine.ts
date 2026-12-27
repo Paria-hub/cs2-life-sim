@@ -1,5 +1,6 @@
+import { pickLang } from "../i18n/uiText";
 import { clamp, formatMoney, rand } from "./utils";
-import type { CompetitiveRegion, PlayerState, RoleId } from "../types/game";
+import type { CompetitiveRegion, LangCode, PlayerState, RoleId } from "../types/game";
 
 export interface RegionalEventDef {
   id: string;
@@ -26,6 +27,21 @@ export const REGION_LABELS: Record<CompetitiveRegion, string> = {
   ASIA: "🌏 Asia-Pacific"
 };
 
+export function getRegionLabel(region: CompetitiveRegion, lang: LangCode = "fr"): string {
+  switch (region) {
+    case "EU":
+      return pickLang(lang, { fr: "🇪🇺 Europe", en: "🇪🇺 Europe", es: "🇪🇺 Europa", pt: "🇪🇺 Europa", ru: "🇪🇺 Европа", de: "🇪🇺 Europa" });
+    case "NA":
+      return pickLang(lang, { fr: "🇺🇸 Amérique du Nord", en: "🇺🇸 North America", es: "🇺🇸 Norteamérica", pt: "🇺🇸 América do Norte", ru: "🇺🇸 Северная Америка", de: "🇺🇸 Nordamerika" });
+    case "SA":
+      return pickLang(lang, { fr: "🇧🇷 Amérique du Sud", en: "🇧🇷 South America", es: "🇧🇷 Sudamérica", pt: "🇧🇷 América do Sul", ru: "🇧🇷 Южная Америка", de: "🇧🇷 Südamerika" });
+    case "CIS":
+      return pickLang(lang, { fr: "🇷🇺 CEI / CIS", en: "🇷🇺 CIS", es: "🇷🇺 CEI / CIS", pt: "🇷🇺 CEI / CIS", ru: "🇷🇺 СНГ", de: "🇷🇺 GUS / CIS" });
+    case "ASIA":
+      return pickLang(lang, { fr: "🌏 Asie-Pacifique", en: "🌏 Asia-Pacific", es: "🌏 Asia-Pacífico", pt: "🌏 Ásia-Pacífico", ru: "🌏 Азия и Тихий океан", de: "🌏 Asien-Pazifik" });
+  }
+}
+
 export function inferRegionFromOrigin(origin: string): CompetitiveRegion {
   if (origin === "BR") return "SA";
   if (origin === "RU") return "CIS";
@@ -36,15 +52,53 @@ export function inferRegionFromOrigin(origin: string): CompetitiveRegion {
 
 export function transferCompetitiveRegion(
   state: PlayerState,
-  target: CompetitiveRegion
+  target: CompetitiveRegion,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; reason?: string } {
   const current = state.competitiveRegion ?? inferRegionFromOrigin(state.origin);
-  if (current === target) return { ok: false, next: state, reason: "Déjà dans cette région." };
+  if (current === target) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Déjà dans cette région.",
+        en: "Already in this region.",
+        es: "Ya estás en esta región.",
+        pt: "Já está nesta região.",
+        ru: "Вы уже в этом регионе.",
+        de: "Bereits in dieser Region."
+      })
+    };
+  }
   if (state.elo < 1500 && !state.contract) {
-    return { ok: false, next: state, reason: "1500 Elo ou contrat pro requis pour changer de région." };
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "1500 Elo ou contrat pro requis pour changer de région.",
+        en: "1500 Elo or pro contract required to switch region.",
+        es: "1500 Elo o contrato pro requerido para cambiar de región.",
+        pt: "1500 Elo ou contrato pro necessário para mudar de região.",
+        ru: "Нужно 1500 Elo или про-контракт для смены региона.",
+        de: "1500 Elo oder Profivertrag für Regionswechsel nötig."
+      })
+    };
   }
   const cost = state.contract ? 600 : 1200;
-  if (state.money < cost) return { ok: false, next: state, reason: `${formatMoney(cost)} requis pour le déménagement.` };
+  if (state.money < cost) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `${formatMoney(cost, lang)} requis pour le déménagement.`,
+        en: `${formatMoney(cost, lang)} required to relocate.`,
+        es: `${formatMoney(cost, lang)} requeridos para mudarte.`,
+        pt: `${formatMoney(cost, lang)} necessários para mudança.`,
+        ru: `Требуется ${formatMoney(cost, lang)} для переезда.`,
+        de: `${formatMoney(cost, lang)} für den Umzug nötig.`
+      })
+    };
+  }
 
   return {
     ok: true,
@@ -60,16 +114,90 @@ export function transferCompetitiveRegion(
 
 export function playRegionalEvent(
   state: PlayerState,
-  eventId: string
+  eventId: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; won: boolean; prize: number; next: PlayerState; reason?: string } {
   const ev = REGIONAL_EVENTS.find((e) => e.id === eventId);
-  if (!ev) return { ok: false, won: false, prize: 0, next: state, reason: "Tournoi inconnu." };
+  if (!ev) {
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Tournoi inconnu.",
+        en: "Unknown tournament.",
+        es: "Torneo desconocido.",
+        pt: "Torneio desconhecido.",
+        ru: "Неизвестный турнир.",
+        de: "Unbekanntes Turnier."
+      })
+    };
+  }
   const curRegion = state.competitiveRegion ?? inferRegionFromOrigin(state.origin);
-  if (curRegion !== ev.region) return { ok: false, won: false, prize: 0, next: state, reason: `Réservé à la région ${ev.region}.` };
-  if (state.ap < 1) return { ok: false, won: false, prize: 0, next: state, reason: "1 AP requis." };
-  if (state.elo < ev.minElo) return { ok: false, won: false, prize: 0, next: state, reason: `${ev.minElo}+ Elo requis.` };
+  if (curRegion !== ev.region) {
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `Réservé à la région ${ev.region}.`,
+        en: `Restricted to ${ev.region} region.`,
+        es: `Reservado a la región ${ev.region}.`,
+        pt: `Restrito à região ${ev.region}.`,
+        ru: `Доступно только региону ${ev.region}.`,
+        de: `Nur für Region ${ev.region}.`
+      })
+    };
+  }
+  if (state.ap < 1) {
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "1 AP requis.",
+        en: "1 AP required.",
+        es: "1 AP requerido.",
+        pt: "1 AP necessário.",
+        ru: "Требуется 1 AP.",
+        de: "1 AP erforderlich."
+      })
+    };
+  }
+  if (state.elo < ev.minElo) {
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `${ev.minElo}+ Elo requis.`,
+        en: `${ev.minElo}+ Elo required.`,
+        es: `${ev.minElo}+ Elo requeridos.`,
+        pt: `${ev.minElo}+ Elo necessários.`,
+        ru: `Требуется ${ev.minElo}+ Elo.`,
+        de: `${ev.minElo}+ Elo erforderlich.`
+      })
+    };
+  }
   if ((state.academyCooldowns?.[ev.id] ?? 0) > 0) {
-    return { ok: false, won: false, prize: 0, next: state, reason: "Tournoi régional déjà joué ce mois-ci (1×/mois)." };
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Tournoi régional déjà joué ce mois-ci (1×/mois).",
+        en: "Regional event already played this month (1×/mo).",
+        es: "Torneo regional ya jugado este mes (1×/mes).",
+        pt: "Torneio regional já disputado este mês (1×/mês).",
+        ru: "Региональный турнир уже сыгран в этом месяце (1×/мес).",
+        de: "Regional-Turnier diesen Monat bereits gespielt (1×/Mon.)."
+      })
+    };
   }
 
   const barrierPenalty = (state.languageBarrierMonths ?? 0) > 0 ? -0.06 : 0;
@@ -127,18 +255,84 @@ export function generateNewgensForYear(year: number, region: CompetitiveRegion):
 
 export function draftNewgenIntoOrg(
   state: PlayerState,
-  newgenId: string
+  newgenId: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; reason?: string } {
   const org = state.ownTeam?.org;
-  if (!state.ownTeam || !org) return { ok: false, next: state, reason: "Fonde d'abord ta Structure." };
-  if (state.ownTeam.members.length >= 5) return { ok: false, next: state, reason: "Roster complet (5/5)." };
+  if (!state.ownTeam || !org) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Fonde d'abord ta Structure.",
+        en: "Found your Org first.",
+        es: "Funda primero tu club.",
+        pt: "Funde primeiro sua organização.",
+        ru: "Сначала создайте организацию.",
+        de: "Gründe zuerst deine Org."
+      })
+    };
+  }
+  if (state.ownTeam.members.length >= 5) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Roster complet (5/5).",
+        en: "Roster full (5/5).",
+        es: "Plantilla completa (5/5).",
+        pt: "Elenco completo (5/5).",
+        ru: "Состав полон (5/5).",
+        de: "Roster voll (5/5)."
+      })
+    };
+  }
   const pool = state.newgenPool ?? [];
   const ng = pool.find((n) => n.id === newgenId);
-  if (!ng) return { ok: false, next: state, reason: "Pépite introuvable." };
-  if (state.ownTeam.members.some((m) => m.name === ng.name)) return { ok: false, next: state, reason: "Déjà dans le roster." };
+  if (!ng) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Pépite introuvable.",
+        en: "Prospect not found.",
+        es: "Promesa no encontrada.",
+        pt: "Promessa não encontrada.",
+        ru: "Талант не найден.",
+        de: "Talent nicht gefunden."
+      })
+    };
+  }
+  if (state.ownTeam.members.some((m) => m.name === ng.name)) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Déjà dans le roster.",
+        en: "Already on the roster.",
+        es: "Ya está en el roster.",
+        pt: "Já está no elenco.",
+        ru: "Уже в составе.",
+        de: "Bereits im Roster."
+      })
+    };
+  }
 
   const signCost = 600;
-  if (org.treasury < signCost) return { ok: false, next: state, reason: `Trésorerie insuffisante (${formatMoney(signCost)}).` };
+  if (org.treasury < signCost) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `Trésorerie insuffisante (${formatMoney(signCost, lang)}).`,
+        en: `Insufficient treasury (${formatMoney(signCost, lang)} required).`,
+        es: `Caja insuficiente (${formatMoney(signCost, lang)} requeridos).`,
+        pt: `Caixa insuficiente (${formatMoney(signCost, lang)} necessários).`,
+        ru: `Недостаточно средств в казне (нужно ${formatMoney(signCost, lang)}).`,
+        de: `Kasse zu niedrig (${formatMoney(signCost, lang)} erforderlich).`
+      })
+    };
+  }
 
   return {
     ok: true,

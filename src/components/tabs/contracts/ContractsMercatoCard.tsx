@@ -284,7 +284,9 @@ export function ContractsMercatoCard({
                   activeSellIds,
                   mercatoCashOffer,
                   mercatoDealType,
-                  mercatoSellOnPct
+                  mercatoSellOnPct,
+                  undefined,
+                  lang
                 );
                 applyEngineAction(res);
                 if (res.ok) {
@@ -386,7 +388,8 @@ export function ContractsMercatoCard({
                     selectedTarget.name,
                     validThirdTeam,
                     activeSellIds,
-                    mercatoCashOffer
+                    mercatoCashOffer,
+                    lang
                   );
                   applyEngineAction(res);
                   if (res.ok) {

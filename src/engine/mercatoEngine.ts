@@ -28,6 +28,20 @@ import { randIntWithRng, stepSeededRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
 import { clamp, computeEraBuyoutMultiplier, computeEraSalaryMultiplier, formatMoney, getCareerRating, getEraScaledSalaryRange } from "./utils";
 import { pickLang } from "../i18n/uiText";
+import {
+  mAgentGoalMsg,
+  mDramaMsg,
+  mDuoAndWarMsg,
+  mExtendMateMsg,
+  mIncomingSellOnNote,
+  mPropMsg,
+  mRenegMsg,
+  mRosterLock,
+  mScoutMsg,
+  mSellOnNote,
+  mSignFreeMsg,
+  mTxt
+} from "../i18n/mercatoEngineText";
 import { computeBuyoutClause } from "./proCareerEngine";
 import type { LangCode, PlayerState, RoleId, SocialPost, Teammate } from "../types/game";
 
@@ -134,7 +148,7 @@ export function getAgentMercatoPerks(tier: number | undefined): {
   return { commissionPct: 0, salaryBonusPct: 0, tradeBlockShield: 0, proposalBoost: 0 };
 }
 
-export function getAgentAnnualGoal(state: PlayerState): {
+export function getAgentAnnualGoal(state: PlayerState, lang: LangCode = "fr"): {
   active: boolean;
   code: "t3" | "t2" | "t1" | "none";
   label: string;
@@ -148,21 +162,22 @@ export function getAgentAnnualGoal(state: PlayerState): {
   const eraMult = computeEraSalaryMultiplier(state.year);
   const bonusCash = Math.round((tier === 3 ? 12_000 : tier === 2 ? 5_000 : 2_000) * eraMult);
   const claimed = state.agentGoalClaimedYear === state.year;
+  const orWord = mTxt(lang, { fr: "ou", en: "or", es: "o", pt: "ou", ru: "или", de: "oder" });
   if (tier === 3) {
-    return { active: true, code: "t3", label: "Rating ≥ 1.15 ou 1 Major", met: rating >= 1.15 || state.majorsWon >= 1, claimed, bonusCash };
+    return { active: true, code: "t3", label: `Rating ≥ 1.15 ${orWord} 1 Major`, met: rating >= 1.15 || state.majorsWon >= 1, claimed, bonusCash };
   }
   if (tier === 2) {
-    return { active: true, code: "t2", label: "Elo ≥ 2600 ou 1 S-Tier", met: state.elo >= 2600 || state.sTierWins >= 1, claimed, bonusCash };
+    return { active: true, code: "t2", label: `Elo ≥ 2600 ${orWord} 1 S-Tier`, met: state.elo >= 2600 || state.sTierWins >= 1, claimed, bonusCash };
   }
   return { active: true, code: "t1", label: "Rating ≥ 1.10", met: rating >= 1.1, claimed, bonusCash };
 }
 
-export function claimAgentAnnualGoal(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
-  if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée ou suspendue." };
-  const goal = getAgentAnnualGoal(state);
-  if (!goal.active) return { ok: false, next: state, msg: "Recrute un agent pour débloquer l'objectif annuel." };
-  if (goal.claimed) return { ok: false, next: state, msg: "Bonus d'objectif agent déjà réclamé cette année." };
-  if (!goal.met) return { ok: false, next: state, msg: `Objectif non atteint : ${goal.label}.` };
+export function claimAgentAnnualGoal(state: PlayerState, lang: LangCode = "fr"): { ok: boolean; next: PlayerState; msg: string } {
+  if (state.banType || state.ended) return { ok: false, next: state, msg: mAgentGoalMsg(lang, "ended") };
+  const goal = getAgentAnnualGoal(state, lang);
+  if (!goal.active) return { ok: false, next: state, msg: mAgentGoalMsg(lang, "inactive") };
+  if (goal.claimed) return { ok: false, next: state, msg: mAgentGoalMsg(lang, "claimed") };
+  if (!goal.met) return { ok: false, next: state, msg: mAgentGoalMsg(lang, "unmet", { label: goal.label }) };
   return {
     ok: true,
     next: {
@@ -171,7 +186,7 @@ export function claimAgentAnnualGoal(state: PlayerState): { ok: boolean; next: P
       money: Math.round((state.money + goal.bonusCash) * 100) / 100,
       totalEarned: Math.round((state.totalEarned + goal.bonusCash) * 100) / 100
     },
-    msg: `🎁 Objectif agent validé : +${formatMoney(goal.bonusCash)} & -3% commission sur tes prolongations (${state.year}) !`
+    msg: mAgentGoalMsg(lang, "ok", { bonusTxt: formatMoney(goal.bonusCash, lang), year: state.year })
   };
 }
 
@@ -264,25 +279,26 @@ export function getEraProspects(
 
 export function scoutPlayerReport(
   state: PlayerState,
-  targetName: string
+  targetName: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; report?: ProMarketEntry; msg: string } {
   if (!state.contract && !state.isCoach && !state.ownTeam) {
-    return { ok: false, next: state, msg: "Contrat Pro, Coach ou Structure requis pour envoyer un Scout." };
+    return { ok: false, next: state, msg: mScoutMsg(lang, "role") };
   }
-  if (state.ap < 1) return { ok: false, next: state, msg: "1 AP requis pour envoyer un Scout." };
+  if (state.ap < 1) return { ok: false, next: state, msg: mScoutMsg(lang, "ap") };
   const budget = ensureOrgBudget(state);
   const cost = 500;
-  if (budget < cost) return { ok: false, next: state, msg: "Budget org insuffisant ($500 requis)." };
+  if (budget < cost) return { ok: false, next: state, msg: mScoutMsg(lang, "budget", { costTxt: formatMoney(cost, lang) }) };
 
   const market = buildProMarketProfile(state);
   const lower = targetName.toLowerCase();
   if ((state.scoutedPlayerNames ?? []).some((n) => n.toLowerCase() === lower)) {
-    return { ok: false, next: state, msg: `${targetName} a déjà été scouté.` };
+    return { ok: false, next: state, msg: mScoutMsg(lang, "dup", { target: targetName }) };
   }
   let found = market[lower];
   if (!found) {
     const prospect = getEraProspects(state.year, state.worldState?.rosters, state.worldState?.teams).find((p) => p.name.toLowerCase() === lower);
-    if (!prospect) return { ok: false, next: state, msg: `Joueur "${targetName}" introuvable pour cette ère (${state.year}).` };
+    if (!prospect) return { ok: false, next: state, msg: mScoutMsg(lang, "missing", { target: targetName, year: state.year }) };
     found = {
       name: prospect.name,
       teamName: prospect.team,
@@ -312,21 +328,22 @@ export function scoutPlayerReport(
       proMarket: { ...market, [lower]: found },
       scoutedPlayerNames: nextScouted
     },
-    msg: `🔎 Scout ${found.name} (${found.age}a, ${found.teamName}) : Potentiel ${found.potential.toFixed(2)} • Pic ${found.peakAge}a • Déclin ${found.declineAge}a • Buyout ${formatMoney(found.buyout)}`
+    msg: mScoutMsg(lang, "ok", { name: found.name, age: found.age, team: found.teamName, pot: found.potential.toFixed(2), peak: found.peakAge, dec: found.declineAge, buyTxt: formatMoney(found.buyout, lang) })
   };
 }
 
 export function extendTeammateContract(
   state: PlayerState,
   teammateName: string,
-  extraMonths = 12
+  extraMonths = 12,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
   const contract = state.contract;
   if (!contract || !state.captainRank) {
-    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour prolonger un coéquipier." };
+    return { ok: false, next: state, msg: mExtendMateMsg(lang, "cap") };
   }
   const mate = contract.teammates.find((m) => m.name.toLowerCase() === teammateName.toLowerCase());
-  if (!mate) return { ok: false, next: state, msg: "Coéquipier introuvable dans le roster." };
+  if (!mate) return { ok: false, next: state, msg: mExtendMateMsg(lang, "missing") };
 
   const market = buildProMarketProfile(state);
   const key = mate.name.toLowerCase();
@@ -346,13 +363,13 @@ export function extendTeammateContract(
     stars: ratingToStars(mate.rating)
   };
   if (existing.contractMonthsLeft >= 36) {
-    return { ok: false, next: state, msg: `${mate.name} est déjà prolongé au maximum (36 mois).` };
+    return { ok: false, next: state, msg: mExtendMateMsg(lang, "max", { name: mate.name }) };
   }
 
   const budget = ensureOrgBudget(state);
   const signingFee = Math.max(5_000, Math.round(existing.salary * 2.5));
   if (budget < signingFee) {
-    return { ok: false, next: state, msg: `Budget org insuffisant (${formatMoney(signingFee)} requis).` };
+    return { ok: false, next: state, msg: mExtendMateMsg(lang, "budget", { feeTxt: formatMoney(signingFee, lang) }) };
   }
 
   const newMonths = Math.min(36, existing.contractMonthsLeft + extraMonths);
@@ -373,10 +390,10 @@ export function extendTeammateContract(
       orgBudget: budget - signingFee,
       netMercatoBalance: addMercatoBalance(state, -signingFee),
       proMarket: nextMarket,
-      mercatoHistory: appendHistory(state, "counter", `Prolongation : ${mate.name} étendu à ${newMonths} mois (buyout ${formatMoney(newBuyout)})`, -signingFee),
+      mercatoHistory: appendHistory(state, "counter", mExtendMateMsg(lang, "hist", { name: mate.name, months: newMonths, buyTxt: formatMoney(newBuyout, lang) }), -signingFee),
       contract: { ...contract, teammates: nextMates }
     },
-    msg: `✍️ ${mate.name} prolongé à ${newMonths} mois (buyout ${formatMoney(newBuyout)}, prime ${formatMoney(signingFee)}) !`
+    msg: mExtendMateMsg(lang, "ok", { name: mate.name, months: newMonths, buyTxt: formatMoney(newBuyout, lang), feeTxt: formatMoney(signingFee, lang) })
   };
 }
 
@@ -668,7 +685,8 @@ export function getStructureSalaryCap(
 function settleSellOnClause(
   state: PlayerState,
   playerName: string,
-  grossPrice: number
+  grossPrice: number,
+  lang: LangCode = "fr"
 ): { netPrice: number; clauseCut: number; note: string; nextClauses: Record<string, { club: string; pct: number }> } {
   const key = normClauseKey(playerName);
   const prevClauses = state.sellOnClauses ?? {};
@@ -683,12 +701,7 @@ function settleSellOnClause(
   const netPrice = Math.max(0, grossPrice - clauseCut);
   const nextClauses = { ...prevClauses };
   delete nextClauses[key];
-  return {
-    netPrice,
-    clauseCut,
-    note: ` [clause ${safePct}% à ${clause.club} : -${formatMoney(clauseCut)}]`,
-    nextClauses
-  };
+  return { netPrice, clauseCut, note: mSellOnNote(lang, safePct, clause.club, formatMoney(clauseCut, lang)), nextClauses };
 }
 
 function recordIncomingSellOnClause(
@@ -709,7 +722,8 @@ function recordIncomingSellOnClause(
 function settleIncomingSellOnBonus(
   state: PlayerState,
   playerName: string,
-  resaleBase: number
+  resaleBase: number,
+  lang: LangCode = "fr"
 ): { bonus: number; note: string; nextIncoming: Record<string, { buyerClub: string; pct: number }> } {
   const key = normClauseKey(playerName);
   const prev = state.incomingSellOnClauses ?? {};
@@ -723,11 +737,7 @@ function settleIncomingSellOnBonus(
   const bonus = Math.round(resaleBase * (safePct / 100));
   const nextIncoming = { ...prev };
   delete nextIncoming[key];
-  return {
-    bonus,
-    note: `💰 Clause sell-on ${safePct}% encaissée sur ${playerName} (+${formatMoney(bonus)}) !`,
-    nextIncoming
-  };
+  return { bonus, note: mIncomingSellOnNote(lang, safePct, playerName, formatMoney(bonus, lang)), nextIncoming };
 }
 
 export function buildCareerEconomySummary(state: PlayerState): {
@@ -785,13 +795,48 @@ export function getLoanRecallFee(year: number): number {
   return Math.max(2_500, Math.round(15_000 * (year >= 2024 ? 1 : computeEraSalaryMultiplier(year))));
 }
 
-export function getEraInflationNewsForDate(year: number, month: number): string | null {
+export function getEraInflationNewsForDate(year: number, month: number, lang: LangCode = "fr"): string | null {
   if (month !== 0) return null;
-  if (year === 2015) return "📈 ÉCONOMIE 2015 : Les Majors explosent en audience — salaires & caps passent à ×0.55 (+57% vs 2013-2014).";
-  if (year === 2017) return "📈 ÉCONOMIE 2017 : Vague VC & ligues franchisées (ELEAGUE/ECS) — salaires pro ×0.80 (+45% vs 2016).";
-  if (year === 2020) return "📈 ÉCONOMIE 2020 : Boom online mondial & records de buyouts — salaires pro ×0.95 (ère Astralis/NAVI).";
-  if (year === 2023) return "📈 ÉCONOMIE 2023 : Arrivée de CS2 & VRS — base de référence 1.00× sur les salaires et dotations.";
-  if (year === 2025) return "📈 ÉCONOMIE 2025+ : Marché des superstars T1 (Falcons/Vitality/Spirit) — salaires & caps à 1.15× !";
+  if (year === 2015) return mTxt(lang, {
+    fr: "📈 ÉCONOMIE 2015 : Les Majors explosent en audience — salaires & caps passent à ×0.55 (+57% vs 2013-2014).",
+    en: "📈 ECONOMY 2015: Majors surge in viewership — salaries & caps rise to ×0.55 (+57% vs 2013-2014).",
+    es: "📈 ECONOMÍA 2015: Los Majors disparan la audiencia — salarios y topes suben a ×0.55 (+57% vs 2013-2014).",
+    pt: "📈 ECONOMIA 2015: Majors explodem em audiência — salários e tetos sobem para ×0.55 (+57% vs 2013-2014).",
+    ru: "📈 ЭКОНОМИКА 2015: Взрыв просмотров Major — зарплаты и потолки выросли до ×0.55 (+57% к 2013-2014).",
+    de: "📈 WIRTSCHAFT 2015: Majors boomen bei den Zuschauern — Gehälter & Caps steigen auf ×0.55 (+57% vs 2013-2014)."
+  });
+  if (year === 2017) return mTxt(lang, {
+    fr: "📈 ÉCONOMIE 2017 : Vague VC & ligues franchisées (ELEAGUE/ECS) — salaires pro ×0.80 (+45% vs 2016).",
+    en: "📈 ECONOMY 2017: VC wave & franchise leagues (ELEAGUE/ECS) — pro salaries ×0.80 (+45% vs 2016).",
+    es: "📈 ECONOMÍA 2017: Ola VC y ligas franquiciadas (ELEAGUE/ECS) — salarios pro ×0.80 (+45% vs 2016).",
+    pt: "📈 ECONOMIA 2017: Onda VC e ligas franqueadas (ELEAGUE/ECS) — salários pro ×0.80 (+45% vs 2016).",
+    ru: "📈 ЭКОНОМИКА 2017: Волна VC и франшизные лиги (ELEAGUE/ECS) — зарплаты про ×0.80 (+45% к 2016).",
+    de: "📈 WIRTSCHAFT 2017: VC-Welle & Franchise-Ligen (ELEAGUE/ECS) — Pro-Gehälter ×0.80 (+45% vs 2016)."
+  });
+  if (year === 2020) return mTxt(lang, {
+    fr: "📈 ÉCONOMIE 2020 : Boom online mondial & records de buyouts — salaires pro ×0.95 (ère Astralis/NAVI).",
+    en: "📈 ECONOMY 2020: Global online boom & record buyouts — pro salaries ×0.95 (Astralis/NAVI era).",
+    es: "📈 ECONOMÍA 2020: Boom online global y récords de buyouts — salarios pro ×0.95 (era Astralis/NAVI).",
+    pt: "📈 ECONOMIA 2020: Boom online global e recordes de buyouts — salários pro ×0.95 (era Astralis/NAVI).",
+    ru: "📈 ЭКОНОМИКА 2020: Мировой онлайн-бум и рекорды выкупов — зарплаты про ×0.95 (эра Astralis/NAVI).",
+    de: "📈 WIRTSCHAFT 2020: Globaler Online-Boom & Rekord-Buyouts — Pro-Gehälter ×0.95 (Astralis/NAVI-Ära)."
+  });
+  if (year === 2023) return mTxt(lang, {
+    fr: "📈 ÉCONOMIE 2023 : Arrivée de CS2 & VRS — base de référence 1.00× sur les salaires et dotations.",
+    en: "📈 ECONOMY 2023: CS2 & VRS launch — 1.00× baseline for salaries and prize pools.",
+    es: "📈 ECONOMÍA 2023: Llegada de CS2 y VRS — base de referencia 1.00× para salarios y premios.",
+    pt: "📈 ECONOMIA 2023: Chegada do CS2 e VRS — base de referência 1.00× para salários e premiações.",
+    ru: "📈 ЭКОНОМИКА 2023: Запуск CS2 и VRS — базовый коэффициент 1.00× для зарплат и призовых.",
+    de: "📈 WIRTSCHAFT 2023: CS2- & VRS-Start — 1.00×-Referenzwert für Gehälter und Preisgelder."
+  });
+  if (year === 2025) return mTxt(lang, {
+    fr: "📈 ÉCONOMIE 2025+ : Marché des superstars T1 (Falcons/Vitality/Spirit) — salaires & caps à 1.15× !",
+    en: "📈 ECONOMY 2025+: T1 superstar market (Falcons/Vitality/Spirit) — salaries & caps at 1.15×!",
+    es: "📈 ECONOMÍA 2025+: Mercado de superestrellas T1 (Falcons/Vitality/Spirit) — ¡salarios y topes a 1.15×!",
+    pt: "📈 ECONOMIA 2025+: Mercado de superestrelas T1 (Falcons/Vitality/Spirit) — salários e tetos a 1.15×!",
+    ru: "📈 ЭКОНОМИКА 2025+: Рынок суперзвёзд T1 (Falcons/Vitality/Spirit) — зарплаты и потолки 1.15×!",
+    de: "📈 WIRTSCHAFT 2025+: T1-Superstar-Markt (Falcons/Vitality/Spirit) — Gehälter & Caps bei 1.15×!"
+  });
   return null;
 }
 
@@ -839,34 +884,27 @@ export function getTeamCapSnapshot(
 
 export function renegotiatePlayerContract(
   state: PlayerState,
-  mode: "raise" | "extend"
+  mode: "raise" | "extend",
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
   const contract = state.contract;
   if (!contract || contract.benched || state.onTradeBlock) {
-    return { ok: false, next: state, msg: "Renégociation impossible (sans contrat, banc ou sur le Trade Block)." };
+    return { ok: false, next: state, msg: mRenegMsg(lang, "blocked") };
   }
   const val = computeTeamValuationSummary(state);
   const eraMult = computeEraSalaryMultiplier(state.year);
   const negKey = `${state.year}-H${state.month < 6 ? 1 : 2}`;
   if (mode === "raise") {
-    if (state.lastRenegotiationKey === negKey) {
-      return { ok: false, next: state, msg: "Augmentation déjà négociée ce semestre (1×/6 mois)." };
-    }
+    if (state.lastRenegotiationKey === negKey) return { ok: false, next: state, msg: mRenegMsg(lang, "cooldown") };
     const rating = getCareerRating(state);
     if (rating < 1.15 || val.capUsagePct >= 90 || contract.trust < 60) {
-      return {
-        ok: false,
-        next: state,
-        msg: `Conditions requises : Rating ≥ 1.15 (${rating.toFixed(2)}), Cap < 90% (${val.capUsagePct}%), Trust ≥ 60 (${contract.trust}).`
-      };
+      return { ok: false, next: state, msg: mRenegMsg(lang, "cond", { rating: rating.toFixed(2), cap: val.capUsagePct, trust: contract.trust }) };
     }
     const agentDef = getAgentMercatoPerks(state.agentTier);
     const maxAllowed = Math.max(contract.salary, Math.round(val.salaryCap * 0.35));
     const raiseMult = 1.15 * (1 + agentDef.salaryBonusPct / 100);
     const raised = Math.min(maxAllowed, Math.round(contract.salary * raiseMult));
-    if (raised <= contract.salary) {
-      return { ok: false, next: state, msg: "Plafond individuel du Salary Cap déjà atteint (35%)." };
-    }
+    if (raised <= contract.salary) return { ok: false, next: state, msg: mRenegMsg(lang, "capMax") };
     const market = { ...buildProMarketProfile(state) };
     const pKey = state.name.toLowerCase();
     const newBuyout = computeBuyoutClause(raised, contract.monthsLeft, contract.tier);
@@ -878,25 +916,16 @@ export function renegotiatePlayerContract(
         proMarket: market,
         lastRenegotiationKey: negKey,
         careerPeakSalary: Math.max(safeNonNegFinite(state.careerPeakSalary), raised),
-        contract: {
-          ...contract,
-          salary: raised,
-          buyoutClause: newBuyout,
-          trust: clamp(contract.trust - 4, 0, 100)
-        }
+        contract: { ...contract, salary: raised, buyoutClause: newBuyout, trust: clamp(contract.trust - 4, 0, 100) }
       },
-      msg: `💰 Augmentation signée : ${formatMoney(contract.salary)} → ${formatMoney(raised)}/mois !`
+      msg: mRenegMsg(lang, "raiseOk", { oldTxt: formatMoney(contract.salary, lang), newTxt: formatMoney(raised, lang) })
     };
   }
-  if (contract.monthsLeft > 12) {
-    return { ok: false, next: state, msg: `Prolongation disponible uniquement si ≤ 12 mois restants (${contract.monthsLeft}m).` };
-  }
+  if (contract.monthsLeft > 12) return { ok: false, next: state, msg: mRenegMsg(lang, "monthsLeft", { months: contract.monthsLeft }) };
   const tierBonus = contract.tier === 1 ? 15_000 : contract.tier === 2 ? 6_000 : 2_000;
   const signingBonus = Math.round(tierBonus * eraMult);
   const curOrgBudget = ensureOrgBudget(state);
-  if (curOrgBudget < signingBonus) {
-    return { ok: false, next: state, msg: `Budget org insuffisant pour la prime (${formatMoney(signingBonus)} requis).` };
-  }
+  if (curOrgBudget < signingBonus) return { ok: false, next: state, msg: mRenegMsg(lang, "budget", { bonusTxt: formatMoney(signingBonus, lang) }) };
   const agentDefExt = getAgentMercatoPerks(state.agentTier);
   const goalDiscount = state.agentGoalClaimedYear === state.year && agentDefExt.commissionPct > 0 ? 3 : 0;
   const effCommissionPct = Math.max(0, agentDefExt.commissionPct - goalDiscount);
@@ -906,9 +935,7 @@ export function renegotiatePlayerContract(
   const newBuyoutExt = computeBuyoutClause(contract.salary, newMonths, contract.tier);
   const marketExt = { ...buildProMarketProfile(state) };
   const pKeyExt = state.name.toLowerCase();
-  if (marketExt[pKeyExt]) {
-    marketExt[pKeyExt] = { ...marketExt[pKeyExt]!, contractMonthsLeft: newMonths, buyout: newBuyoutExt };
-  }
+  if (marketExt[pKeyExt]) marketExt[pKeyExt] = { ...marketExt[pKeyExt]!, contractMonthsLeft: newMonths, buyout: newBuyoutExt };
   return {
     ok: true,
     next: {
@@ -917,15 +944,9 @@ export function renegotiatePlayerContract(
       money: Math.round((state.money + netPlayerBonus) * 100) / 100,
       totalEarned: Math.round((state.totalEarned + netPlayerBonus) * 100) / 100,
       orgBudget: curOrgBudget - signingBonus,
-      contract: {
-        ...contract,
-        monthsLeft: newMonths,
-        yearsTotal: Math.max(contract.yearsTotal, Math.ceil(newMonths / 12)),
-        buyoutClause: newBuyoutExt,
-        trust: clamp(contract.trust + 6, 0, 100)
-      }
+      contract: { ...contract, monthsLeft: newMonths, yearsTotal: Math.max(contract.yearsTotal, Math.ceil(newMonths / 12)), buyoutClause: newBuyoutExt, trust: clamp(contract.trust + 6, 0, 100) }
     },
-    msg: `✍️ Contrat prolongé (+24m) ! Prime nette : +${formatMoney(netPlayerBonus)}${agentCommission > 0 ? ` (comm. agent ${effCommissionPct}% : -${formatMoney(agentCommission)})` : ""}.`
+    msg: mRenegMsg(lang, "extOk", { netTxt: formatMoney(netPlayerBonus, lang), pct: effCommissionPct, commTxt: agentCommission > 0 ? formatMoney(agentCommission, lang) : undefined })
   };
 }
 
@@ -1120,7 +1141,7 @@ export function buildProMarketProfile(state: PlayerState): Record<string, ProMar
   return result;
 }
 
-export function tickProPlayerDevelopment(state: PlayerState, customRng?: () => number): PlayerState {
+export function tickProPlayerDevelopment(state: PlayerState, customRng?: () => number, lang: LangCode = "fr"): PlayerState {
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.year * 17 + state.month);
   const market = buildProMarketProfile(state);
   const nextMarket: Record<string, ProMarketEntry> = {};
@@ -1198,7 +1219,14 @@ export function tickProPlayerDevelopment(state: PlayerState, customRng?: () => n
       role: "journalist",
       verified: true,
       category: "mercato",
-      text: `🆓 FIN DE CONTRAT ($0 buyout) : ${releasedNames.slice(0, 3).join(", ")} désormais Agent Libre !`,
+      text: mTxt(lang, {
+        fr: `🆓 FIN DE CONTRAT (${formatMoney(0, lang)} buyout) : ${releasedNames.slice(0, 3).join(", ")} désormais Agent Libre !`,
+        en: `🆓 END OF CONTRACT (${formatMoney(0, lang)} buyout): ${releasedNames.slice(0, 3).join(", ")} now a Free Agent!`,
+        es: `🆓 FIN DE CONTRATO (${formatMoney(0, lang)} buyout): ${releasedNames.slice(0, 3).join(", ")} ahora Agente Libre!`,
+        pt: `🆓 FIM DE CONTRATO (${formatMoney(0, lang)} buyout): ${releasedNames.slice(0, 3).join(", ")} agora Agente Livre!`,
+        ru: `🆓 КОНЕЦ КОНТРАКТА (${formatMoney(0, lang)} выкуп): ${releasedNames.slice(0, 3).join(", ")} — свободный агент!`,
+        de: `🆓 VERTRAGSENDE (${formatMoney(0, lang)} Buyout): ${releasedNames.slice(0, 3).join(", ")} jetzt Free Agent!`
+      }),
       likes: 1180,
       retweets: 245,
       date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
@@ -1227,69 +1255,68 @@ export function loanPlayerOut(
   teammateName: string,
   targetTeamName: string,
   durationMonths = 6,
-  withBuyOption = false
+  withBuyOption = false,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
-  return loansEngine.loanPlayerOut(state, teammateName, targetTeamName, durationMonths, withBuyOption);
+  return loansEngine.loanPlayerOut(state, teammateName, targetTeamName, durationMonths, withBuyOption, lang);
 }
 
-export function tickActiveLoans(state: PlayerState): { next: PlayerState; returnedNames: string[] } {
-  return loansEngine.tickActiveLoans(state);
+export function tickActiveLoans(state: PlayerState, lang: LangCode = "fr"): { next: PlayerState; returnedNames: string[] } {
+  return loansEngine.tickActiveLoans(state, lang);
 }
 
 export function resolveLoanBuyOption(
   state: PlayerState,
   accept: boolean,
-  sellOnPct?: 10 | 15 | 25
+  sellOnPct?: 10 | 15 | 25,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
-  return loansEngine.resolveLoanBuyOption(state, accept, sellOnPct);
+  return loansEngine.resolveLoanBuyOption(state, accept, sellOnPct, lang);
 }
 
 export function counterLoanBuyOption(
   state: PlayerState,
-  customRng?: () => number
+  customRng?: () => number,
+  lang: LangCode = "fr"
 ): { ok: boolean; accepted?: boolean; next: PlayerState; msg: string } {
-  return loansEngine.counterLoanBuyOption(state, customRng);
+  return loansEngine.counterLoanBuyOption(state, customRng, lang);
 }
 
 export function recallLoanEarly(
   state: PlayerState,
-  playerName: string
+  playerName: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
-  return loansEngine.recallLoanEarly(state, playerName);
+  return loansEngine.recallLoanEarly(state, playerName, lang);
 }
 
 export function signFreeAgent(
   state: PlayerState,
   playerName: string,
-  replaceTeammateId?: string
+  replaceTeammateId?: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
   const contract = state.contract;
-  if (!contract || !state.captainRank) {
-    return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour signer un Agent Libre." };
-  }
+  if (!contract || !state.captainRank) return { ok: false, next: state, msg: mSignFreeMsg(lang, "cap") };
   const lock = getMajorRosterLockStatus(state.year, state.month);
-  if (lock.locked) {
-    return { ok: false, next: state, msg: `Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
-  }
+  if (lock.locked) return { ok: false, next: state, msg: mRosterLock(lang, lock.upcomingMajorName) };
   const market = buildProMarketProfile(state);
   const key = playerName.toLowerCase();
   const target = market[key];
   if (!target || target.teamName !== "Agent Libre" || target.buyout !== 0) {
-    return { ok: false, next: state, msg: `${playerName} n'est pas disponible en Agent Libre ($0 buyout).` };
+    return { ok: false, next: state, msg: mSignFreeMsg(lang, "notFree", { name: playerName }) };
   }
 
   const budget = ensureOrgBudget(state);
   const signingBonus = Math.max(0, Math.round(target.salary * 1.5));
   if (budget < signingBonus) {
-    return { ok: false, next: state, msg: `Budget org insuffisant pour la prime de signature (${formatMoney(signingBonus)}).` };
+    return { ok: false, next: state, msg: mSignFreeMsg(lang, "budget", { bonusTxt: formatMoney(signingBonus, lang) }) };
   }
 
   let departing: Teammate | undefined;
   if (contract.teammates.length >= 4) {
     departing = contract.teammates.find((m) => m.id === replaceTeammateId);
-    if (!departing) {
-      return { ok: false, next: state, msg: "Effectif 5/5 plein : choisis le coéquipier à libérer." };
-    }
+    if (!departing) return { ok: false, next: state, msg: mSignFreeMsg(lang, "full") };
   }
 
   const incomingMate: Teammate = {
@@ -1341,8 +1368,8 @@ export function signFreeAgent(
   }
 
   const summary = departing
-    ? `Agent Libre signé ($0 buyout) : ${target.name} remplace ${departing.name} (prime ${formatMoney(signingBonus)}, contrat 24m)`
-    : `Agent Libre signé ($0 buyout) : ${target.name} rejoint ${contract.teamName} (prime ${formatMoney(signingBonus)}, contrat 24m)`;
+    ? mSignFreeMsg(lang, "sumReplace", { name: target.name, dep: departing.name, bonusTxt: formatMoney(signingBonus, lang) })
+    : mSignFreeMsg(lang, "sumJoin", { name: target.name, team: contract.teamName, bonusTxt: formatMoney(signingBonus, lang) });
   const post: SocialPost = {
     id: `fa-sign-${state.year}-${state.month}-${target.name}`,
     author: "OverDrive",
@@ -1475,9 +1502,10 @@ export function executeBuyoutOr2TeamTrade(
   cashOffer: number,
   dealType: BuyoutDealType = "full",
   sellOnPct: 10 | 15 | 25 = 15,
-  options?: { skipBiddingWar?: boolean; customRng?: () => number }
+  options?: { skipBiddingWar?: boolean; customRng?: () => number },
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; refusedForNeed?: boolean; msg: string } {
-  return tradesEngine.executeBuyoutOr2TeamTrade(state, targetName, sellIds, cashOffer, dealType, sellOnPct, options);
+  return tradesEngine.executeBuyoutOr2TeamTrade(state, targetName, sellIds, cashOffer, dealType, sellOnPct, options, lang);
 }
 
 export function findCompatibleThirdTeam(
@@ -1493,31 +1521,34 @@ export function execute3TeamTrade(
   targetName: string,
   thirdTeamName: string,
   sendIdsToThird: string[],
-  cashOffer: number
+  cashOffer: number,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
-  return tradesEngine.execute3TeamTrade(state, targetName, thirdTeamName, sendIdsToThird, cashOffer);
+  return tradesEngine.execute3TeamTrade(state, targetName, thirdTeamName, sendIdsToThird, cashOffer, lang);
 }
 
 export function evaluateSalaryCapCrunchMonthly(
   state: PlayerState,
-  customRng?: () => number
+  customRng?: () => number,
+  lang: LangCode = "fr"
 ): { next: PlayerState; log: string | null } {
-  return tradesEngine.evaluateSalaryCapCrunchMonthly(state, customRng);
+  return tradesEngine.evaluateSalaryCapCrunchMonthly(state, customRng, lang);
 }
 
 
 export function resolveMercatoDrama(
   state: PlayerState,
-  choice: "reassure" | "trophies" | "defend" | "paycut" | "force_trade"
+  choice: "reassure" | "trophies" | "defend" | "paycut" | "force_trade",
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
   const drama = state.pendingMercatoDrama;
   const contract = state.contract;
-  if (!drama || !contract) return { ok: false, next: state, msg: "Aucun événement de vestiaire en attente." };
+  if (!drama || !contract) return { ok: false, next: state, msg: mDramaMsg(lang, "none") };
 
   if (choice === "paycut") {
-    if (drama.kind !== "trade_block") return { ok: false, next: state, msg: "Baisse de salaire disponible uniquement sur Trade Block." };
+    if (drama.kind !== "trade_block") return { ok: false, next: state, msg: mDramaMsg(lang, "paycutOnly") };
     const newSal = Math.max(500, Math.round(contract.salary * 0.8));
-    const msg = `🤝 Baisse de salaire acceptée (${formatMoney(contract.salary)} → ${formatMoney(newSal)}/m) — retiré du Trade Block !`;
+    const msg = mDramaMsg(lang, "paycutOk", { oldTxt: formatMoney(contract.salary, lang), newTxt: formatMoney(newSal, lang) });
     return {
       ok: true,
       next: {
@@ -1532,7 +1563,7 @@ export function resolveMercatoDrama(
   }
 
   if (choice === "force_trade") {
-    if (drama.kind !== "trade_block") return { ok: false, next: state, msg: "Trade forcé disponible uniquement sur Trade Block." };
+    if (drama.kind !== "trade_block") return { ok: false, next: state, msg: mDramaMsg(lang, "forceOnly") };
     const eraOthers = getEraTeams(state.year).filter((t) => t.name !== contract.teamName);
     const dest =
       eraOthers.find((t) => t.tier > contract.tier) ??
@@ -1541,13 +1572,8 @@ export function resolveMercatoDrama(
     if (!dest) {
       return {
         ok: true,
-        next: {
-          ...state,
-          onTradeBlock: false,
-          pendingMercatoDrama: null,
-          contract: { ...contract, benched: true }
-        },
-        msg: "⚠️ Aucun club disponible — mis sur le banc en attendant une offre."
+        next: { ...state, onTradeBlock: false, pendingMercatoDrama: null, contract: { ...contract, benched: true } },
+        msg: mDramaMsg(lang, "noClub")
       };
     }
     const destCap = getStructureSalaryCap(dest.tier, state.year, 0, 0);
@@ -1647,7 +1673,7 @@ export function resolveMercatoDrama(
           rating: p.rating
         }))
       : [0, 1, 2, 3].map((idx) => makeFillerMate(state, ALL_ROLES[idx % ALL_ROLES.length]!, idx));
-    const msg = `🚨 TRADE FORCÉ : ${contract.teamName} t'envoie chez ${dest.name} (${dest.tier === 1 ? "T1" : dest.tier === 2 ? "T2" : "T3"}).`;
+    const msg = mDramaMsg(lang, "forceOk", { from: contract.teamName, to: dest.name, tier: dest.tier === 1 ? "T1" : dest.tier === 2 ? "T2" : "T3" });
     const moved = applyClubChangeReset(contract.teamName, {
       ...state,
       worldState: nextWorld,
@@ -1685,52 +1711,25 @@ export function resolveMercatoDrama(
     return { ok: true, next: moved, msg };
   }
 
-  if (drama.kind === "trade_block") {
-    return { ok: false, next: state, msg: "Choisis une baisse de salaire (-20%) ou un trade forcé." };
-  }
-
+  if (drama.kind === "trade_block") return { ok: false, next: state, msg: mDramaMsg(lang, "pickTb") };
   if (choice === "reassure") {
     return {
       ok: true,
-      next: {
-        ...state,
-        pendingMercatoDrama: null,
-        attitudeScore: clamp((state.attitudeScore ?? 78) + 3, 0, 100),
-        contract: {
-          ...contract,
-          trust: clamp(contract.trust + 4, 0, 100),
-          teammates: contract.teammates.map((m) => ({ ...m, affinity: clamp(m.affinity + 5, 0, 100) }))
-        }
-      },
-      msg: "🤝 Vestiaire rassuré (+5 affinité équipe, +4 Trust)."
+      next: { ...state, pendingMercatoDrama: null, attitudeScore: clamp((state.attitudeScore ?? 78) + 3, 0, 100), contract: { ...contract, trust: clamp(contract.trust + 4, 0, 100), teammates: contract.teammates.map((m) => ({ ...m, affinity: clamp(m.affinity + 5, 0, 100) })) } },
+      msg: mDramaMsg(lang, "reassure")
     };
   }
   if (choice === "trophies") {
     return {
       ok: true,
-      next: {
-        ...state,
-        pendingMercatoDrama: null,
-        stats: { ...state.stats, mental: clamp(state.stats.mental + 1, 0, 100) },
-        contract: {
-          ...contract,
-          trust: clamp(contract.trust + 6, 0, 100),
-          teammates: contract.teammates.map((m) => ({ ...m, affinity: clamp(m.affinity - 3, 0, 100) }))
-        }
-      },
-      msg: "🏆 Message ferme centré sur les titres (+6 Trust, +1 Mental, -3 affinité)."
+      next: { ...state, pendingMercatoDrama: null, stats: { ...state.stats, mental: clamp(state.stats.mental + 1, 0, 100) }, contract: { ...contract, trust: clamp(contract.trust + 6, 0, 100), teammates: contract.teammates.map((m) => ({ ...m, affinity: clamp(m.affinity - 3, 0, 100) })) } },
+      msg: mDramaMsg(lang, "trophies")
     };
   }
   return {
     ok: true,
-    next: {
-      ...state,
-      pendingMercatoDrama: null,
-      fans: state.fans + 800,
-      stats: { ...state.stats, rep: clamp(state.stats.rep + 2, 0, 100) },
-      contract: { ...contract, trust: clamp(contract.trust - 2, 0, 100) }
-    },
-    msg: "🎙️ Défense assumée en interview (+800 Fans, +2 Rép, -2 Trust)."
+    next: { ...state, pendingMercatoDrama: null, fans: state.fans + 800, stats: { ...state.stats, rep: clamp(state.stats.rep + 2, 0, 100) }, contract: { ...contract, trust: clamp(contract.trust - 2, 0, 100) } },
+    msg: mDramaMsg(lang, "defend")
   };
 }
 
@@ -1751,39 +1750,29 @@ const aiMercatoEngine = createMercatoAiEngine({
 
 export function tickAutonomousAiMercato(
   state: PlayerState,
-  customRng?: () => number
+  customRng?: () => number,
+  lang: LangCode = "fr"
 ): { next: PlayerState; news: string[] } {
-  return aiMercatoEngine.tickAutonomousAiMercato(state, customRng);
+  return aiMercatoEngine.tickAutonomousAiMercato(state, customRng, lang);
 }
 
 export function resolvePendingMercatoProposal(
   state: PlayerState,
-  decision: "accept" | "counter" | "decline"
+  decision: "accept" | "counter" | "decline",
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
   const prop = state.pendingMercatoProposal;
-  if (!prop) return { ok: false, next: state, msg: "Aucune proposition mercato en attente." };
-  if (decision === "decline") {
-    return {
-      ok: true,
-      next: { ...state, pendingMercatoProposal: null },
-      msg: `Proposition de ${prop.initiatorTeam} refusée.`
-    };
-  }
+  if (!prop) return { ok: false, next: state, msg: mPropMsg(lang, "none") };
+  if (decision === "decline") return { ok: true, next: { ...state, pendingMercatoProposal: null }, msg: mPropMsg(lang, "decline", { team: prop.initiatorTeam }) };
   if (decision === "counter") {
-    if (!state.captainRank) {
-      return { ok: false, next: state, msg: "Le rôle de Capitaine est requis pour contre-offrir." };
-    }
+    if (!state.captainRank) return { ok: false, next: state, msg: mPropMsg(lang, "cap") };
     const lock = getMajorRosterLockStatus(state.year, state.month);
-    if (lock.locked) {
-      return { ok: false, next: state, msg: `Contre-offre bloquée : Valve Roster Lock actif (${lock.upcomingMajorName ?? "pré-Major"}).` };
-    }
+    if (lock.locked) return { ok: false, next: state, msg: mPropMsg(lang, "lock", { lock: lock.upcomingMajorName ?? mTxt(lang, { fr: "pré-Major", en: "pre-Major", es: "pre-Major", pt: "pré-Major", ru: "до Major", de: "Vor-Major" }) }) };
     const tradeRes =
       prop.mode === "3team" && prop.thirdTeam
-        ? execute3TeamTrade(state, prop.giveToPlayerName, prop.thirdTeam, prop.askFromPlayerIds, 0)
-        : executeBuyoutOr2TeamTrade(state, prop.giveToPlayerName, prop.askFromPlayerIds, 0);
-    if (!tradeRes.ok) {
-      return { ok: false, next: state, msg: `Contre-offre impossible : ${tradeRes.msg}` };
-    }
+        ? execute3TeamTrade(state, prop.giveToPlayerName, prop.thirdTeam, prop.askFromPlayerIds, 0, lang)
+        : executeBuyoutOr2TeamTrade(state, prop.giveToPlayerName, prop.askFromPlayerIds, 0, "full", 15, undefined, lang);
+    if (!tradeRes.ok) return { ok: false, next: state, msg: mPropMsg(lang, "bad", { reason: tradeRes.msg }) };
     const bonusCash = clamp(Math.round(Math.max(0, prop.cashDelta) + 80_000), 0, 250_000);
     return {
       ok: true,
@@ -1792,98 +1781,62 @@ export function resolvePendingMercatoProposal(
         pendingMercatoProposal: null,
         orgBudget: ensureOrgBudget(tradeRes.next) + bonusCash,
         netMercatoBalance: addMercatoBalance(tradeRes.next, bonusCash),
-        mercatoHistory: appendHistory(tradeRes.next, "counter", `Contre-offre bouclée : ${prop.giveToPlayerName} + ${formatMoney(bonusCash)} bonus cash`, bonusCash)
+        mercatoHistory: appendHistory(tradeRes.next, "counter", mPropMsg(lang, "hist", { player: prop.giveToPlayerName, cashTxt: formatMoney(bonusCash, lang) }), bonusCash)
       },
-      msg: `💰 Contre-offre acceptée par ${prop.initiatorTeam} (${prop.giveToPlayerName} rejoint l'équipe + ${formatMoney(bonusCash)}) !`
+      msg: mPropMsg(lang, "ok", { team: prop.initiatorTeam, player: prop.giveToPlayerName, cashTxt: formatMoney(bonusCash, lang) })
     };
   }
   const baseRes =
     prop.mode === "3team" && prop.thirdTeam
-      ? execute3TeamTrade(state, prop.giveToPlayerName, prop.thirdTeam, prop.askFromPlayerIds, 0)
-      : executeBuyoutOr2TeamTrade(state, prop.giveToPlayerName, prop.askFromPlayerIds, 0);
-  if (!baseRes.ok) {
-    return { ok: false, next: { ...state, pendingMercatoProposal: null }, msg: baseRes.msg };
-  }
-  return {
-    ok: true,
-    next: { ...baseRes.next, pendingMercatoProposal: null },
-    msg: baseRes.msg
-  };
+      ? execute3TeamTrade(state, prop.giveToPlayerName, prop.thirdTeam, prop.askFromPlayerIds, 0, lang)
+      : executeBuyoutOr2TeamTrade(state, prop.giveToPlayerName, prop.askFromPlayerIds, 0, "full", 15, undefined, lang);
+  if (!baseRes.ok) return { ok: false, next: { ...state, pendingMercatoProposal: null }, msg: baseRes.msg };
+  return { ok: true, next: { ...baseRes.next, pendingMercatoProposal: null }, msg: baseRes.msg };
 }
 
 // ── LOT DV — Duo Career Pact ─────────────────────────────────────────────────
-export function activateDuoCareerPact(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
-  if (!state.duoPartnerId) return { ok: false, next: state, msg: "Choisis d'abord un Duo dans RelationsTab." };
+export function activateDuoCareerPact(state: PlayerState, lang: LangCode = "fr"): { ok: boolean; next: PlayerState; msg: string } {
+  if (!state.duoPartnerId) return { ok: false, next: state, msg: mDuoAndWarMsg(lang, "noDuo") };
   const aff = state.affinities?.[state.duoPartnerId] ?? 0;
-  if (aff < 70) return { ok: false, next: state, msg: `70+ affinité requise avec ton Duo (actuel : ${aff}).` };
-  if (state.duoPactActive) return { ok: false, next: state, msg: "Pacte de Carrière déjà actif !" };
-  return {
-    ok: true,
-    next: { ...state, duoPactActive: true },
-    msg: "🤝 Pacte de Carrière Duo activé (+3% synergie MatchRoom & transfert groupé) !"
-  };
+  if (aff < 70) return { ok: false, next: state, msg: mDuoAndWarMsg(lang, "lowAff", { aff }) };
+  if (state.duoPactActive) return { ok: false, next: state, msg: mDuoAndWarMsg(lang, "duoOn") };
+  return { ok: true, next: { ...state, duoPactActive: true }, msg: mDuoAndWarMsg(lang, "duoOk") };
 }
 
-export function requestDuoPackTransfer(state: PlayerState, targetTeamName: string): { ok: boolean; next: PlayerState; msg: string } {
-  if (!state.duoPactActive) return { ok: false, next: state, msg: "Active d'abord le Pacte de Carrière Duo." };
-  const lock = getMajorRosterLockStatus(state.year, state.month);
-  if (lock.locked) return { ok: false, next: state, msg: `Transfert groupé bloqué : Roster Lock actif.` };
-  const team = getEraTeams(state.year).find((t) => t.name === targetTeamName && t.tier <= 2);
-  if (!team) return { ok: false, next: state, msg: "Équipe T1/T2 introuvable pour cette ère." };
+export function requestDuoPackTransfer(state: PlayerState, targetTeamName: string, lang: LangCode = "fr"): { ok: boolean; next: PlayerState; msg: string } {
+  if (!state.duoPactActive) return { ok: false, next: state, msg: mDuoAndWarMsg(lang, "needPact") };
+  if (getMajorRosterLockStatus(state.year, state.month).locked) return { ok: false, next: state, msg: mDuoAndWarMsg(lang, "packLock") };
+  if (!getEraTeams(state.year).find((t) => t.name === targetTeamName && t.tier <= 2)) return { ok: false, next: state, msg: mDuoAndWarMsg(lang, "noTeam") };
   return {
     ok: true,
     next: {
       ...state,
       stats: { ...state.stats, rep: clamp(state.stats.rep + 2, 0, 100) },
-      socialFeed: appendSocialPosts(state.socialFeed, [{
-        id: `duo-pack-${state.year}-${state.month}-${targetTeamName}`,
-        author: "OverDrive",
-        handle: "@ABOverDrive",
-        role: "insider",
-        verified: true,
-        category: "mercato",
-        text: `🤝 RUMOR : ${state.name} demande un transfert groupé avec son Duo vers ${targetTeamName} !`,
-        likes: 1450,
-        retweets: 310,
-        date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
-      }])
+      socialFeed: appendSocialPosts(state.socialFeed, [{ id: `duo-pack-${state.year}-${state.month}-${targetTeamName}`, author: "OverDrive", handle: "@ABOverDrive", role: "insider", verified: true, category: "mercato", text: mDuoAndWarMsg(lang, "packPost", { name: state.name, team: targetTeamName }), likes: 1450, retweets: 310, date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}` }])
     },
-    msg: `🤝 Demande de transfert groupé envoyée à ${targetTeamName} !`
+    msg: mDuoAndWarMsg(lang, "packOk", { team: targetTeamName })
   };
 }
 
 export function resolveBiddingWar(
   state: PlayerState,
-  decision: "match" | "overpay" | "walk_away"
+  decision: "match" | "overpay" | "walk_away",
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; msg: string } {
   const war = state.pendingBiddingWar;
-  if (!war) return { ok: false, next: state, msg: "Aucune enchère en cours." };
-  if (decision === "walk_away") {
-    return {
-      ok: true,
-      next: { ...state, pendingBiddingWar: null },
-      msg: `🤝 Tu laisses ${war.rivalTeam} filer avec ${war.targetName} (budget préservé).`
-    };
-  }
+  if (!war) return { ok: false, next: state, msg: mDuoAndWarMsg(lang, "noWar") };
+  if (decision === "walk_away") return { ok: true, next: { ...state, pendingBiddingWar: null }, msg: mDuoAndWarMsg(lang, "walk", { rival: war.rivalTeam, target: war.targetName }) };
   const offerCash = clamp(decision === "overpay" ? Math.round(war.matchCash * 1.12) : war.matchCash, 1, 50_000_000);
-  const res = executeBuyoutOr2TeamTrade(
-    { ...state, pendingBiddingWar: null },
-    war.targetName,
-    war.sellIds,
-    offerCash,
-    war.dealType,
-    war.sellOnPct,
-    { skipBiddingWar: true }
-  );
+  const res = executeBuyoutOr2TeamTrade({ ...state, pendingBiddingWar: null }, war.targetName, war.sellIds, offerCash, war.dealType, war.sellOnPct, { skipBiddingWar: true }, lang);
   if (!res.ok) return res;
   if (decision === "overpay" && res.next.contract) {
     return {
       ok: true,
       next: { ...res.next, contract: { ...res.next.contract, trust: clamp(res.next.contract.trust - 5, 0, 100) } },
-      msg: `🔥 Surenchère gagnée face à ${war.rivalTeam} (${formatMoney(offerCash)}, -5 Trust vestiaire) ! ${res.msg}`
+      msg: mDuoAndWarMsg(lang, "overpay", { rival: war.rivalTeam, cashTxt: formatMoney(offerCash, lang), inner: res.msg })
     };
   }
-  return { ok: true, next: res.next, msg: `⚔️ Enchère matchée face à ${war.rivalTeam} ! ${res.msg}` };
+  return { ok: true, next: res.next, msg: mDuoAndWarMsg(lang, "match", { rival: war.rivalTeam, inner: res.msg }) };
 }
 
 export function buildCareerJsonExport(state: PlayerState): string {

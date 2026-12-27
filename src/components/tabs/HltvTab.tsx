@@ -280,7 +280,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
       : getInitialMatches(state.year)
   );
   const [rumorSeed, setRumorSeed] = useState(0);
-  const mercato = useMemo(() => buildRealHltvMercatoFeed(state, rumorSeed), [state, rumorSeed]);
+  const mercato = useMemo(() => buildRealHltvMercatoFeed(state, rumorSeed, lang), [state, rumorSeed, lang]);
   const [betStake, setBetStake] = useState<number>(100);
   const [fixtureSeq, setFixtureSeq] = useState<number>(0);
 
@@ -390,7 +390,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
     () => buildHltvYearTop20(state, effectiveTop20Year),
     [state, effectiveTop20Year]
   );
-  const majorCoin = useMemo(() => getMajorCoinProgress(state), [state]);
+  const majorCoin = useMemo(() => getMajorCoinProgress(state, lang), [state, lang]);
 
   const eraTeams = useMemo(
     () => getSortedWorldTeams(liveWorld, state.year),
@@ -818,7 +818,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: 11.5, color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Pick&apos;Em Coins</strong>
             <span className="tag tag-gold" title={majorCoin.nextHint}>
-              🪙 Coin {majorCoin.tier} ({majorCoin.pct}%)
+              🪙 {pickLang(lang, { fr: "Coin", en: "Coin", es: "Moneda", pt: "Moeda", ru: "Монета", de: "Coin" })} {majorCoin.tierLabel} ({majorCoin.pct}%)
             </span>
             {(state.pickemMedals ?? []).length === 0 ? (
               <span className="muted" style={{ fontSize: 12 }}>{pickLang(lang, { fr: "Aucune médaille", en: "No medals", es: "Sin medallas", pt: "Sem medalhas", ru: "Нет медалей", de: "Keine Medaillen" })}</span>
@@ -1226,6 +1226,14 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
               {mercato.map((tr) => {
                 const tagClass =
                   tr.tag === "OFFICIEL" ? "tag-ok" : tr.tag === "PRÊT" ? "tag-gold" : tr.tag === "TRIAL" ? "" : "tag-gold";
+                const tagLabel =
+                  tr.tag === "OFFICIEL"
+                    ? pickLang(lang, { fr: "OFFICIEL", en: "OFFICIAL", es: "OFICIAL", pt: "OFICIAL", ru: "ОФИЦ.", de: "OFFIZIELL" })
+                    : tr.tag === "PRÊT"
+                      ? pickLang(lang, { fr: "PRÊT", en: "LOAN", es: "CESIÓN", pt: "EMPRÉST.", ru: "АРЕНДА", de: "LEIHE" })
+                      : tr.tag === "TRIAL"
+                        ? pickLang(lang, { fr: "TRIAL", en: "TRIAL", es: "PRUEBA", pt: "TESTE", ru: "ТЕСТ", de: "TRIAL" })
+                        : pickLang(lang, { fr: "RUMEUR", en: "RUMOR", es: "RUMOR", pt: "RUMOR", ru: "СЛУХ", de: "GERÜCHT" });
                 return (
                   <div key={tr.id} className="schedule-box" style={{ marginBottom: 0 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -1233,7 +1241,7 @@ export function HltvTab({ state, lang = "fr", onUpdate, notify, onOpenPickem, on
                         {tr.player === state.name && <span className="tag tag-gold" style={{ marginRight: 6, fontSize: 9.5 }}>{pickLang(lang, { fr: "TOI", en: "YOU", es: "TÚ", pt: "VC", ru: "ВЫ", de: "DU" })}</span>}
                         {tr.isReal && tr.tag === "OFFICIEL" ? tr.to : `${tr.player} : ${tr.from} → ${tr.to}`}
                       </strong>
-                      <span className={`tag ${tagClass}`}>{tr.tag}</span>
+                      <span className={`tag ${tagClass}`}>{tagLabel}</span>
                     </div>
                     <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{tr.note}</div>
                   </div>

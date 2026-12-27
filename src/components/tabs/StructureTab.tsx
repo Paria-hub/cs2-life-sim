@@ -459,7 +459,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                           className="btn btn-sm"
                           style={{ padding: "2px 6px", fontSize: 10 }}
                           onClick={() => {
-                            const res = extendTeammateContract(state, e.name, 12);
+                            const res = extendTeammateContract(state, e.name, 12, lang);
                             if (!res.ok) { notify(res.msg); return; }
                             onUpdate(res.next, res.msg);
                             notify(res.msg);
@@ -765,9 +765,9 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <input className="input" style={{ width: 80 }} value={newOrgTag} onChange={(e) => setNewOrgTag(e.target.value)} placeholder="TAG" maxLength={4} />
             <button
               className="btn btn-primary btn-sm"
-              disabled={!canFoundEndgameOrg(state).ok}
+              disabled={!canFoundEndgameOrg(state, lang).ok}
               onClick={() => {
-                const res = foundEndgameOrg(state, newOrgName, newOrgTag);
+                const res = foundEndgameOrg(state, newOrgName, newOrgTag, lang);
                 if (!res.ok) { notify(res.reason ?? "Error"); return; }
                 const msg = pickLang(lang, {
                   fr: `Structure fondée : [${newOrgTag.toUpperCase()}] ${newOrgName} !`,
@@ -781,7 +781,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 notify(msg);
               }}
             >
-              {canFoundEndgameOrg(state).ok
+              {canFoundEndgameOrg(state, lang).ok
                 ? pickLang(lang, {
                     fr: `Fonder ma Structure (${formatMoney(12000, lang)})`,
                     en: `Found my Org (${formatMoney(12000, lang)})`,
@@ -807,7 +807,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => {
-                  const res = playOrgTeamMatch(state, false);
+                  const res = playOrgTeamMatch(state, false, lang);
                   if (!res.ok) { notify(res.reason ?? "Error"); return; }
                   onUpdate(
                     res.next,
@@ -828,7 +828,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 className="btn btn-sm"
                 disabled={state.ownTeam.org.prestige < 60}
                 onClick={() => {
-                  const res = playOrgTeamMatch(state, true);
+                  const res = playOrgTeamMatch(state, true, lang);
                   if (!res.ok) { notify(res.reason ?? "Error"); return; }
                   onUpdate(
                     res.next,
@@ -892,7 +892,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       <button
                         className="btn btn-sm"
                         onClick={() => {
-                          const res = recruitOrgPlayer(state, cand, 100);
+                          const res = recruitOrgPlayer(state, cand, 100, lang);
                           if (!res.ok) { notify(res.reason ?? "Error"); return; }
                           onUpdate(res.next, pickLang(lang, {
                             fr: `🤝 ${cand.name} recruté dans ${state.ownTeam?.name} !`,
@@ -918,7 +918,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                         className="btn btn-sm"
                         disabled={state.negotiationResults?.[cand.id] === "lost"}
                         onClick={() => {
-                          const res = recruitOrgPlayer(state, cand, 85);
+                          const res = recruitOrgPlayer(state, cand, 85, lang);
                           if (!res.ok) { notify(res.reason ?? "Error"); return; }
                           if (!res.accepted) {
                             onUpdate(res.next, pickLang(lang, {
@@ -969,7 +969,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       className="btn btn-sm"
                       onClick={() => {
                         const withPool = state.newgenPool ? state : { ...state, newgenPool: generateNewgensForYear(state.year, state.competitiveRegion ?? inferRegionFromOrigin(state.origin)) };
-                        const res = draftNewgenIntoOrg(withPool, ng.id);
+                        const res = draftNewgenIntoOrg(withPool, ng.id, lang);
                         if (!res.ok) { notify(res.reason ?? "Error"); return; }
                         onUpdate(res.next, pickLang(lang, {
                           fr: `🌟 Pépite draftée : ${ng.flag} ${ng.name} (${ng.age} ans, Pot. ${ng.potential}) !`,

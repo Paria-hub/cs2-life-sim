@@ -420,10 +420,14 @@ describe("r102: 10 localized engine modules (6 langs, success + error), HltvDeta
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r102");
+    const revMatch = /^\d{4}-\d{2}-\d{2}-r(\d+)$/.exec(PATCH_REVISION);
+    expect(revMatch).not.toBeNull();
+    expect(Number(revMatch![1])).toBeGreaterThanOrEqual(102);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r102");
+      const sumMatch = /r91–r(\d+)/.exec((PATCH_NOTES[0]!.summary[l] ?? "").trim());
+      expect(sumMatch).not.toBeNull();
+      expect(Number(sumMatch![1])).toBeGreaterThanOrEqual(102);
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });

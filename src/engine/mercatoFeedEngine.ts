@@ -1,7 +1,8 @@
 import { getEraTeams, isRealHltvPro, PRO_PLAYERS } from "../data/gameData";
 import { resolvePlayerEraState } from "../data/teamHistory";
+import { pickLang } from "../i18n/uiText";
 import { formatMoney } from "./utils";
-import type { PlayerState } from "../types/game";
+import type { LangCode, PlayerState } from "../types/game";
 
 export interface HltvMercatoFeedItem {
   id: string;
@@ -16,7 +17,8 @@ export interface HltvMercatoFeedItem {
 
 export function buildRealHltvMercatoFeed(
   state: PlayerState,
-  rumorSeed = 0
+  rumorSeed = 0,
+  lang: LangCode = "fr"
 ): HltvMercatoFeedItem[] {
   const items: HltvMercatoFeedItem[] = [];
   const usedPlayers = new Set<string>();
@@ -55,10 +57,10 @@ export function buildRealHltvMercatoFeed(
     items.push({
       id: `real-${mv.id}`,
       player: matched[0] ?? mv.mode.toUpperCase(),
-      from: mv.mode === "ai_trade" ? "IA ↔ IA" : mv.mode.toUpperCase(),
+      from: mv.mode === "ai_trade" ? pickLang(lang, { fr: "IA ↔ IA", en: "AI ↔ AI", es: "IA ↔ IA", pt: "IA ↔ IA", ru: "ИИ ↔ ИИ", de: "KI ↔ KI" }) : mv.mode.toUpperCase(),
       to: mv.summary,
       tag: "OFFICIEL",
-      note: `${mv.summary}${mv.cashDelta ? ` (${mv.cashDelta >= 0 ? "+" : ""}${formatMoney(mv.cashDelta)})` : ""}`,
+      note: `${mv.summary}${mv.cashDelta ? ` (${mv.cashDelta >= 0 ? "+" : ""}${formatMoney(mv.cashDelta, lang)})` : ""}`,
       isReal: true
     });
   }
@@ -68,13 +70,22 @@ export function buildRealHltvMercatoFeed(
     const pLow = ln.playerName.toLowerCase();
     if (usedPlayers.has(pLow)) continue;
     usedPlayers.add(pLow);
+    const oaLabel = pickLang(lang, { fr: "OA", en: "Buy opt.", es: "Op. compra", pt: "Op. compra", ru: "Выкуп", de: "Kaufopt." });
+    const oaTxt = ln.buyOptionPrice ? ` • ${oaLabel} ${formatMoney(ln.buyOptionPrice, lang)}` : "";
     items.push({
       id: `loan-${ln.playerName}-${ln.toTeam}`,
       player: ln.playerName,
       from: ln.fromTeam,
       to: ln.toTeam,
       tag: "PRÊT",
-      note: `Prêt actif (${ln.monthsLeft}m restants${ln.buyOptionPrice ? ` • OA ${formatMoney(ln.buyOptionPrice)}` : ""})`,
+      note: pickLang(lang, {
+        fr: `Prêt actif (${ln.monthsLeft}m restants${oaTxt})`,
+        en: `Active loan (${ln.monthsLeft}m left${oaTxt})`,
+        es: `Préstamo activo (${ln.monthsLeft}m rest.${oaTxt})`,
+        pt: `Empréstimo ativo (${ln.monthsLeft}m rest.${oaTxt})`,
+        ru: `Активная аренда (${ln.monthsLeft} мес.${oaTxt})`,
+        de: `Aktive Leihe (${ln.monthsLeft}M übrig${oaTxt})`
+      }),
       isReal: true
     });
   }
@@ -97,7 +108,7 @@ export function buildRealHltvMercatoFeed(
     usedPlayers.add(pKey);
     const liveTeam = findLiveTeam(pro.name);
     const resolvedEraTeam = resolvePlayerEraState(pro.name, pro.team, state.year, alt).displayTeam;
-    const fromTeam = liveTeam ?? (eraNames.has(resolvedEraTeam) ? resolvedEraTeam : resolvedEraTeam || "Free Agent");
+    const fromTeam = liveTeam ?? (eraNames.has(resolvedEraTeam) ? resolvedEraTeam : resolvedEraTeam || pickLang(lang, { fr: "Agent Libre", en: "Free Agent", es: "Agente Libre", pt: "Agente Livre", ru: "Свободный агент", de: "Free Agent" }));
     const destCandidates = teamPool.filter((t) => t.name !== fromTeam);
     if (destCandidates.length === 0) continue;
     const dest = destCandidates[(cursor + tries) % destCandidates.length]!;
@@ -111,8 +122,22 @@ export function buildRealHltvMercatoFeed(
       tag: isTrial ? "TRIAL" : "RUMEUR",
       confidence: isTrial ? undefined : conf,
       note: isTrial
-        ? `Essai privé évoqué avec ${dest.name} (aucun transfert acté).`
-        : `Piste suivie par des insiders HLTV (fiabilité ${conf}% — non confirmé).`,
+        ? pickLang(lang, {
+            fr: `Essai privé évoqué avec ${dest.name} (aucun transfert acté).`,
+            en: `Private trial rumored with ${dest.name} (no deal signed).`,
+            es: `Prueba privada con ${dest.name} (sin traspaso aún).`,
+            pt: `Teste privado com ${dest.name} (sem acordo ainda).`,
+            ru: `Частный трайаут с ${dest.name} (контракт не подписан).`,
+            de: `Privates Trial bei ${dest.name} im Gespräch (kein Deal fix).`
+          })
+        : pickLang(lang, {
+            fr: `Piste suivie par des insiders HLTV (fiabilité ${conf}% — non confirmé).`,
+            en: `Tracked by HLTV insiders (${conf}% reliability — unconfirmed).`,
+            es: `Seguido por insiders HLTV (${conf}% fiabilidad — sin confirmar).`,
+            pt: `Acompanhado por insiders HLTV (${conf}% confiança — não confirmado).`,
+            ru: `По данным инсайдеров HLTV (${conf}% — не подтверждено).`,
+            de: `Laut HLTV-Insidern (${conf}% — unbestätigt).`
+          }),
       isReal: false
     });
   }

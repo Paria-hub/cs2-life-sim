@@ -18,10 +18,10 @@ import {
   startMajorBracket
 } from "../../engine/majorBracketEngine";
 import { canPlayOpenQualifier, canRunMajorMediaDay, playOpenQualifierMatch, runMajorMediaDay } from "../../engine/rmrAndInvestmentsEngine";
-import { inferRegionFromOrigin, playRegionalEvent, REGION_LABELS, REGIONAL_EVENTS, transferCompetitiveRegion } from "../../engine/regionalAndNewgenEngine";
+import { getRegionLabel, inferRegionFromOrigin, playRegionalEvent, REGIONAL_EVENTS, transferCompetitiveRegion } from "../../engine/regionalAndNewgenEngine";
 import { playAllStarShowmatch } from "../../engine/mentorsAndCraftEngine";
 import { adjustSeasonFatigue, skipMinorEventForRecovery } from "../../engine/grandSlamAndCareerProEngine";
-import { getMajorCoinProgress, mintPlayerAutograph, triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
+import { getMajorCoinProgress, getMajorCoinTierLabel, mintPlayerAutograph, triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
 import { playCsfx } from "../../engine/sound";
 import type { PlayerState } from "../../types/game";
 
@@ -51,7 +51,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const localLans = getLocalLansForPlayer(state.origin);
   const currentTeam = state.contract?.teamName ?? state.ownTeam?.name ?? "Mix";
   const slamCount = (state.grandSlamProgress ?? []).filter((g) => g.won && g.teamName === currentTeam).length;
-  const coinProgress = getMajorCoinProgress(state);
+  const coinProgress = getMajorCoinProgress(state, lang);
 
   const visibleOnline = ONLINE_CUPS.filter((c) => (levelFilter === "ALL" || c.level === levelFilter) && (!c.minYear || state.year >= c.minYear));
   const visibleLans = localLans.filter((l) => levelFilter === "ALL" || l.level === levelFilter);
@@ -576,7 +576,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     (a) => a.year === nextState.year && a.majorName === nextBr.majorName
                   );
                   if (!alreadyMinted) {
-                    const mintRes = mintPlayerAutograph(nextState, nextBr.majorName);
+                    const mintRes = mintPlayerAutograph(nextState, nextBr.majorName, undefined, lang);
                     if (mintRes.ok) {
                       nextState = mintRes.next;
                       extraMsgs.push(mintRes.msg);
@@ -615,10 +615,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div className="schedule-box" style={{ marginBottom: 10, padding: "10px 12px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
             <strong style={{ fontSize: 12.5 }}>
-              🪙 Coin Major : Bronze → Argent → Or → Diamant
+              🪙 {pickLang(lang, { fr: "Coin Major", en: "Major Coin", es: "Moneda Major", pt: "Moeda Major", ru: "Монета Major", de: "Major-Coin" })} : {(["Bronze", "Argent", "Or", "Diamant"] as const).map((t) => getMajorCoinTierLabel(t, lang)).join(" → ")}
             </strong>
             <span className="tag tag-gold">
-              {coinProgress.tier} ({coinProgress.score}/{coinProgress.maxScore} • {coinProgress.pct}%)
+              {coinProgress.tierLabel} ({coinProgress.score}/{coinProgress.maxScore} • {coinProgress.pct}%)
             </span>
           </div>
           <div className="stat-bar" style={{ height: 7, marginTop: 0, marginBottom: 6 }}>
@@ -639,7 +639,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   className={`tag ${coinProgress.tier === tierLabel ? "tag-gold" : ""}`}
                   style={{ fontSize: 9.5 }}
                 >
-                  {tierLabel}
+                  {getMajorCoinTierLabel(tierLabel, lang)}
                 </span>
               ))}
             </div>
@@ -745,7 +745,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             disabled={Boolean(state.banType || state.ended) || (state.elo < 2100 && state.majorsWon === 0) || state.allStarMonthKey === String(state.year) || state.ap < 1}
             title={(state.elo < 2100 && state.majorsWon === 0) ? pickLang(lang, { fr: "2100+ Elo ou 1 Major requis", en: "2100+ Elo or 1 Major required", es: "2100+ Elo o 1 Major", pt: "2100+ Elo ou 1 Major", ru: "Нужно 2100+ Elo или 1 Major", de: "2100+ Elo oder 1 Major" }) : undefined}
             onClick={() => {
-              const res = playAllStarShowmatch(state);
+              const res = playAllStarShowmatch(state, lang);
               if (!res.ok) { notify(res.reason ?? "Error"); return; }
               onUpdate(res.next, pickLang(lang, {
                 fr: `⭐ HLTV All-Star Showmatch : ${res.won ? `Victoire (+${formatMoney(1500, lang)})` : `Joué (+${formatMoney(400, lang)})`} !`,
@@ -767,7 +767,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       <div style={{ marginTop: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <div>
-            <h3 style={{ margin: 0 }}>🌍 {pickLang(lang, { fr: "Scènes Régionales", en: "Regional Scenes", es: "Escenas Regionales", pt: "Cenários Regionais", ru: "Региональные сцены", de: "Regionale Szenen" })} ({REGION_LABELS[state.competitiveRegion ?? inferRegionFromOrigin(state.origin)]})</h3>
+            <h3 style={{ margin: 0 }}>🌍 {pickLang(lang, { fr: "Scènes Régionales", en: "Regional Scenes", es: "Escenas Regionales", pt: "Cenários Regionais", ru: "Региональные сцены", de: "Regionale Szenen" })} ({getRegionLabel(state.competitiveRegion ?? inferRegionFromOrigin(state.origin), lang)})</h3>
             {(state.languageBarrierMonths ?? 0) > 0 && (
               <div className="muted" style={{ fontSize: 11.5, color: "var(--gold)" }}>
                 🗣️ {pickLang(lang, { fr: "Barrière linguistique", en: "Language barrier", es: "Barrera idiomática", pt: "Barreira linguística", ru: "Языковой барьер", de: "Sprachbarriere" })} ({state.languageBarrierMonths} {pickLang(lang, { fr: "mois restant(s)", en: "mo left", es: "mes(es)", pt: "mês(es)", ru: "мес.", de: "M." })})
@@ -787,10 +787,11 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                   disabled={isCur || lockedMove}
                   title={isCur ? undefined : lockedMove ? (state.elo < 1500 && !state.contract ? pickLang(lang, { fr: "1500 Elo ou contrat requis", en: "1500 Elo or contract required", es: "1500 Elo o contrato", pt: "1500 Elo ou contrato", ru: "1500 Elo или контракт", de: "1500 Elo oder Vertrag" }) : formatMoney(moveCost, lang)) : `${formatMoney(moveCost, lang)}`}
                   onClick={() => {
-                    const res = transferCompetitiveRegion(state, reg);
+                    const res = transferCompetitiveRegion(state, reg, lang);
                     if (!res.ok) { notify(res.reason ?? "Error"); return; }
-                    onUpdate(res.next, `✈️ ${REGION_LABELS[reg]}`);
-                    notify(`${REGION_LABELS[reg]}`);
+                    const regLabel = getRegionLabel(reg, lang);
+                    onUpdate(res.next, `✈️ ${regLabel}`);
+                    notify(`${regLabel}`);
                   }}
                 >
                   {lockedMove ? "🔒 " : ""}{reg}
@@ -814,7 +815,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     notify("⚠️ 4/5");
                     return;
                   }
-                  const res = playRegionalEvent(state, ev.id);
+                  const res = playRegionalEvent(state, ev.id, lang);
                   if (!res.ok) { notify(res.reason ?? "Error"); return; }
                   onUpdate(res.next, `🌍 ${ev.name}: ${res.won ? "W" : "L"} (+${formatMoney(res.prize, lang)})`);
                   notify(res.won ? `🏆 Champion ${ev.name}!` : `${ev.name}`);

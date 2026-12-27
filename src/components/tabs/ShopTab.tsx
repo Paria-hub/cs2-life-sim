@@ -85,7 +85,7 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
   const gs = getTotalGearBonusSummary(state);
 
   const handleSignatureDrop = (kind: "mousepad" | "jersey" | "mouse") => {
-    const res = launchSignatureDrop(state, kind);
+    const res = launchSignatureDrop(state, kind, lang);
     if (!res.ok) {
       notify(res.msg);
       return;

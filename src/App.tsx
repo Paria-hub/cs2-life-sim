@@ -790,7 +790,7 @@ export function App() {
     const afterSponsors = tickMonthlyBrandSponsors(afterBuyoutReset);
     const afterStickers = tickMonthlyStickers(afterSponsors.next);
     const afterMania = runRosterManiaIfBreak(afterStickers.next);
-    const afterOrgPayroll = tickOrgMonthlyPayroll(afterMania);
+    const afterOrgPayroll = tickOrgMonthlyPayroll(afterMania, lang);
     const afterStreamDeal = tickExclusiveStreamDeal(afterOrgPayroll.next);
     const afterRealEstate = tickRealEstateMonthly(afterStreamDeal.next);
     const afterFatigue = applyMonthlyFatigueAndHealth(afterRealEstate.next);
@@ -804,8 +804,8 @@ export function App() {
     const afterMercatoAi = runPostMajorMercatoTransfer(afterGearSponsor.next);
     const afterGhUpgrades = tickGamingHouseUpgradesMonthly(afterMercatoAi.next, lang);
     const afterVipClub = tickVipFanClubMonthly(afterGhUpgrades.next, lang);
-    const afterSignature = tickSignatureDropMonthly(afterVipClub.next);
-    const afterAiMercato = tickAutonomousAiMercato(afterSignature.next);
+    const afterSignature = tickSignatureDropMonthly(afterVipClub.next, lang);
+    const afterAiMercato = tickAutonomousAiMercato(afterSignature.next, undefined, lang);
     const afterDialogue = rollCriticalDialogue(afterAiMercato.next, "monthly", lang);
     const afterBehavior = evaluateBehaviorConsequences(afterDialogue, lang);
     const afterBehaviorReset = applyClubChangeReset(afterAiMercato.next.contract?.teamName, afterBehavior.next);
@@ -1271,7 +1271,14 @@ export function App() {
                       verified: true,
                       category: "results",
                       date: dateStr,
-                      text: `🎬 CLIP VIRAL (${record.map} ${record.score}) : ${state.name} claque un ${hl.kind} — ${hl.label} !`,
+                      text: pickLang(lang, {
+                        fr: `🎬 CLIP VIRAL (${record.map} ${record.score}) : ${state.name} claque un ${hl.kind} — ${hl.label} !`,
+                        en: `🎬 VIRAL CLIP (${record.map} ${record.score}): ${state.name} pulls off a ${hl.kind} — ${hl.label}!`,
+                        es: `🎬 CLIP VIRAL (${record.map} ${record.score}): ¡${state.name} logra un ${hl.kind} — ${hl.label}!`,
+                        pt: `🎬 CLIPE VIRAL (${record.map} ${record.score}): ${state.name} manda um ${hl.kind} — ${hl.label}!`,
+                        ru: `🎬 ВИРУСНЫЙ КЛИП (${record.map} ${record.score}): ${state.name} делает ${hl.kind} — ${hl.label}!`,
+                        de: `🎬 VIRAL-CLIP (${record.map} ${record.score}): ${state.name} haut einen ${hl.kind} raus — ${hl.label}!`
+                      }),
                       likes: rand(950, 4200),
                       retweets: rand(180, 920)
                     }));
@@ -1287,7 +1294,14 @@ export function App() {
                     const kind = rating >= 1.38 ? "Ace" : "1v4 Clutch";
                     finalState = recordCareerHighlight(finalState, {
                       kind,
-                      label: `${kind} sur ${record.map} (${record.score})`,
+                      label: pickLang(lang, {
+                        fr: `${kind} sur ${record.map} (${record.score})`,
+                        en: `${kind} on ${record.map} (${record.score})`,
+                        es: `${kind} en ${record.map} (${record.score})`,
+                        pt: `${kind} em ${record.map} (${record.score})`,
+                        ru: `${kind} на ${record.map} (${record.score})`,
+                        de: `${kind} auf ${record.map} (${record.score})`
+                      }),
                       rating,
                       year: state.year,
                       map: record.map
@@ -2065,9 +2079,26 @@ export function App() {
                 fans: state.fans + 500,
                 pickemMedals: [...(state.pickemMedals ?? []), { year: state.year, medal }]
               },
-              { text: `🏆 Pick'Em ${state.year} : Médaille ${medal} (+500 fans)`, kind: "major" }
+              {
+                text: pickLang(lang, {
+                  fr: `🏆 Pick'Em ${state.year} : Médaille ${medal} (+500 fans)`,
+                  en: `🏆 Pick'Em ${state.year}: ${medal} Medal (+500 fans)`,
+                  es: `🏆 Pick'Em ${state.year}: Medalla ${medal} (+500 fans)`,
+                  pt: `🏆 Pick'Em ${state.year}: Medalha ${medal} (+500 fãs)`,
+                  ru: `🏆 Pick'Em ${state.year}: медаль ${medal} (+500 фанатов)`,
+                  de: `🏆 Pick'Em ${state.year}: ${medal}-Medaille (+500 Fans)`
+                }),
+                kind: "major"
+              }
             );
-            notify(`Médaille Pick'Em obtenue : ${medal} !`);
+            notify(pickLang(lang, {
+              fr: `Médaille Pick'Em obtenue : ${medal} !`,
+              en: `Pick'Em Medal unlocked: ${medal}!`,
+              es: `¡Medalla Pick'Em obtenida: ${medal}!`,
+              pt: `Medalha Pick'Em obtida: ${medal}!`,
+              ru: `Получена медаль Pick'Em: ${medal}!`,
+              de: `Pick'Em-Medaille erhalten: ${medal}!`
+            }));
           }}
         />
       )}

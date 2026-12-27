@@ -1,5 +1,6 @@
+import { pickLang } from "../i18n/uiText";
 import { clamp, formatMoney, rand } from "./utils";
-import type { OrgLedgerEntry, OwnTeamState, PlayerState, RoleId } from "../types/game";
+import type { LangCode, OrgLedgerEntry, OwnTeamState, PlayerState, RoleId } from "../types/game";
 
 export interface ScoutCandidate {
   id: string;
@@ -17,12 +18,58 @@ const SCOUT_NAMES = [
 const SCOUT_FLAGS = ["🇫🇷", "🇩🇪", "🇩🇰", "🇸🇪", "🇺🇦", "🇵🇱", "🇧🇷", "🇷🇺", "🇪🇸", "🇫🇮"];
 const ROLES: readonly RoleId[] = ["AWPer", "Entry", "IGL", "Lurker", "Support"];
 
-export function canFoundEndgameOrg(state: PlayerState): { ok: boolean; reason?: string } {
-  if (state.banType || state.ended) return { ok: false, reason: "Carrière terminée ou bannie." };
-  if (state.ownTeam?.org) return { ok: false, reason: "Tu possèdes déjà une structure." };
-  if (state.money < 12000) return { ok: false, reason: "12 000 $ requis pour fonder ta structure." };
+export function canFoundEndgameOrg(state: PlayerState, lang: LangCode = "fr"): { ok: boolean; reason?: string } {
+  if (state.banType || state.ended) {
+    return {
+      ok: false,
+      reason: pickLang(lang, {
+        fr: "Carrière terminée ou bannie.",
+        en: "Career ended or banned.",
+        es: "Carrera terminada o baneada.",
+        pt: "Carreira encerrada ou banida.",
+        ru: "Карьера завершена или бан.",
+        de: "Karriere beendet oder gebannt."
+      })
+    };
+  }
+  if (state.ownTeam?.org) {
+    return {
+      ok: false,
+      reason: pickLang(lang, {
+        fr: "Tu possèdes déjà une structure.",
+        en: "You already own an org.",
+        es: "Ya posees un club.",
+        pt: "Você já possui uma organização.",
+        ru: "У вас уже есть организация.",
+        de: "Du besitzt bereits eine Org."
+      })
+    };
+  }
+  if (state.money < 12000) {
+    return {
+      ok: false,
+      reason: pickLang(lang, {
+        fr: `${formatMoney(12000, lang)} requis pour fonder ta structure.`,
+        en: `${formatMoney(12000, lang)} required to found your org.`,
+        es: `${formatMoney(12000, lang)} requeridos para fundar tu club.`,
+        pt: `${formatMoney(12000, lang)} necessários para fundar sua org.`,
+        ru: `Требуется ${formatMoney(12000, lang)} для создания организации.`,
+        de: `${formatMoney(12000, lang)} für die Org-Gründung nötig.`
+      })
+    };
+  }
   if (state.age < 24 && !state.isCoach && state.majorsWon === 0 && state.elo < 2000) {
-    return { ok: false, reason: "Requis : 24+ ans, ou Coach HoF, ou Major, ou 2000+ Elo." };
+    return {
+      ok: false,
+      reason: pickLang(lang, {
+        fr: "Requis : 24+ ans, ou Coach HoF, ou Major, ou 2000+ Elo.",
+        en: "Required: age 24+, HoF Coach, Major win, or 2000+ Elo.",
+        es: "Requerido: 24+ años, Coach HoF, Major o 2000+ Elo.",
+        pt: "Requerido: 24+ anos, Coach HoF, Major ou 2000+ Elo.",
+        ru: "Нужно: 24+ лет, тренер HoF, Major или 2000+ Elo.",
+        de: "Erforderlich: 24+ Jahre, HoF-Coach, Major oder 2000+ Elo."
+      })
+    };
   }
   return { ok: true };
 }
@@ -30,9 +77,10 @@ export function canFoundEndgameOrg(state: PlayerState): { ok: boolean; reason?: 
 export function foundEndgameOrg(
   state: PlayerState,
   rawName: string,
-  rawTag: string
+  rawTag: string,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; reason?: string } {
-  const gate = canFoundEndgameOrg(state);
+  const gate = canFoundEndgameOrg(state, lang);
   if (!gate.ok) return { ok: false, next: state, reason: gate.reason };
 
   const name = rawName.trim().slice(0, 28) || `${state.name} Esports`;
@@ -63,7 +111,14 @@ export function foundEndgameOrg(
   const entry: OrgLedgerEntry = {
     id: `org-init-${Date.now()}`,
     date: dateStr,
-    label: `Capital initial [${tag}] ${name}`,
+    label: pickLang(lang, {
+      fr: `Capital initial [${tag}] ${name}`,
+      en: `Initial capital [${tag}] ${name}`,
+      es: `Capital inicial [${tag}] ${name}`,
+      pt: `Capital inicial [${tag}] ${name}`,
+      ru: `Начальный капитал [${tag}] ${name}`,
+      de: `Startkapital [${tag}] ${name}`
+    }),
     amount: initialTreasury,
     kind: "sponsor"
   };
@@ -103,22 +158,87 @@ export function generateOrgScoutPool(seedKey: string): ScoutCandidate[] {
 export function recruitOrgPlayer(
   state: PlayerState,
   candidate: ScoutCandidate,
-  offerPct: 85 | 100
+  offerPct: 85 | 100,
+  lang: LangCode = "fr"
 ): { ok: boolean; accepted: boolean; next: PlayerState; reason?: string } {
   const org = state.ownTeam?.org;
-  if (!state.ownTeam || !org) return { ok: false, accepted: false, next: state, reason: "Fonde d'abord ta structure." };
-  if (state.ownTeam.members.length >= 5) return { ok: false, accepted: false, next: state, reason: "Roster complet (5/5)." };
+  if (!state.ownTeam || !org) {
+    return {
+      ok: false,
+      accepted: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Fonde d'abord ta structure.",
+        en: "Found your org first.",
+        es: "Funda primero tu club.",
+        pt: "Funde primeiro sua organização.",
+        ru: "Сначала создайте организацию.",
+        de: "Gründe zuerst deine Org."
+      })
+    };
+  }
+  if (state.ownTeam.members.length >= 5) {
+    return {
+      ok: false,
+      accepted: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Roster complet (5/5).",
+        en: "Roster full (5/5).",
+        es: "Plantilla completa (5/5).",
+        pt: "Elenco completo (5/5).",
+        ru: "Состав полон (5/5).",
+        de: "Roster voll (5/5)."
+      })
+    };
+  }
   if (state.ownTeam.members.some((m) => m.name === candidate.name)) {
-    return { ok: false, accepted: false, next: state, reason: "Joueur déjà dans le roster." };
+    return {
+      ok: false,
+      accepted: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Joueur déjà dans le roster.",
+        en: "Player already on roster.",
+        es: "Jugador ya en la plantilla.",
+        pt: "Jogador já está no elenco.",
+        ru: "Игрок уже в составе.",
+        de: "Spieler bereits im Roster."
+      })
+    };
   }
 
   const signBonus = Math.round(candidate.askSalary * (offerPct / 100));
   const safeTreasury = Number.isFinite(org.treasury) ? org.treasury : 0;
   if (safeTreasury < signBonus) {
-    return { ok: false, accepted: false, next: state, reason: `Trésorerie insuffisante (${formatMoney(signBonus)}).` };
+    return {
+      ok: false,
+      accepted: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `Trésorerie insuffisante (${formatMoney(signBonus, lang)}).`,
+        en: `Insufficient treasury (${formatMoney(signBonus, lang)} required).`,
+        es: `Caja insuficiente (${formatMoney(signBonus, lang)} requeridos).`,
+        pt: `Caixa insuficiente (${formatMoney(signBonus, lang)} necessários).`,
+        ru: `Недостаточно средств (нужно ${formatMoney(signBonus, lang)}).`,
+        de: `Kasse zu niedrig (${formatMoney(signBonus, lang)} nötig).`
+      })
+    };
   }
   if (offerPct === 85 && state.negotiationResults?.[candidate.id] === "lost") {
-    return { ok: false, accepted: false, next: state, reason: `${candidate.name} a déjà refusé ta négo (-15%).` };
+    return {
+      ok: false,
+      accepted: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `${candidate.name} a déjà refusé ta négo (-15%).`,
+        en: `${candidate.name} already rejected your -15% offer.`,
+        es: `${candidate.name} ya rechazó tu oferta (-15%).`,
+        pt: `${candidate.name} já recusou sua proposta (-15%).`,
+        ru: `${candidate.name} уже отклонил скидку (-15%).`,
+        de: `${candidate.name} hat dein -15%-Angebot bereits abgelehnt.`
+      })
+    };
   }
 
   const accepted = offerPct === 100 || Math.random() < clamp(0.45 + org.prestige * 0.005, 0.45, 0.85);
@@ -127,7 +247,14 @@ export function recruitOrgPlayer(
       ok: true,
       accepted: false,
       next: { ...state, negotiationResults: { ...(state.negotiationResults ?? {}), [candidate.id]: "lost" } },
-      reason: `${candidate.name} a refusé la baisse de salaire.`
+      reason: pickLang(lang, {
+        fr: `${candidate.name} a refusé la baisse de salaire.`,
+        en: `${candidate.name} declined the pay cut.`,
+        es: `${candidate.name} rechazó la rebaja salarial.`,
+        pt: `${candidate.name} recusou a redução salarial.`,
+        ru: `${candidate.name} отказался от снижения зарплаты.`,
+        de: `${candidate.name} lehnte die Gehaltskürzung ab.`
+      })
     };
   }
 
@@ -135,7 +262,14 @@ export function recruitOrgPlayer(
   const ledgerEntry: OrgLedgerEntry = {
     id: `sign-${Date.now()}`,
     date: dateStr,
-    label: `Signature ${candidate.name} (${candidate.role})`,
+    label: pickLang(lang, {
+      fr: `Signature ${candidate.name} (${candidate.role})`,
+      en: `Signing ${candidate.name} (${candidate.role})`,
+      es: `Fichaje ${candidate.name} (${candidate.role})`,
+      pt: `Contratação ${candidate.name} (${candidate.role})`,
+      ru: `Подписание ${candidate.name} (${candidate.role})`,
+      de: `Verpflichtung ${candidate.name} (${candidate.role})`
+    }),
     amount: -signBonus,
     kind: "salary"
   };
@@ -160,15 +294,74 @@ export function recruitOrgPlayer(
 
 export function playOrgTeamMatch(
   state: PlayerState,
-  isMajorRun: boolean
+  isMajorRun: boolean,
+  lang: LangCode = "fr"
 ): { ok: boolean; won: boolean; prize: number; next: PlayerState; reason?: string } {
   const own = state.ownTeam;
   const org = own?.org;
-  if (!own || !org) return { ok: false, won: false, prize: 0, next: state, reason: "Structure requise." };
-  if (own.members.length < 3) return { ok: false, won: false, prize: 0, next: state, reason: "Recrute au moins 3 joueurs." };
-  if (state.ap < 1) return { ok: false, won: false, prize: 0, next: state, reason: "1 AP requis." };
+  if (!own || !org) {
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Structure requise.",
+        en: "Org required.",
+        es: "Club requerido.",
+        pt: "Organização necessária.",
+        ru: "Нужна организация.",
+        de: "Org erforderlich."
+      })
+    };
+  }
+  if (own.members.length < 3) {
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "Recrute au moins 3 joueurs.",
+        en: "Recruit at least 3 players.",
+        es: "Ficha al menos 3 jugadores.",
+        pt: "Contrate pelo menos 3 jogadores.",
+        ru: "Наберите минимум 3 игроков.",
+        de: "Rekrutiere mindestens 3 Spieler."
+      })
+    };
+  }
+  if (state.ap < 1) {
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "1 AP requis.",
+        en: "1 AP required.",
+        es: "1 AP requerido.",
+        pt: "1 AP necessário.",
+        ru: "Требуется 1 AP.",
+        de: "1 AP erforderlich."
+      })
+    };
+  }
   if (isMajorRun && org.prestige < 60) {
-    return { ok: false, won: false, prize: 0, next: state, reason: "60+ Prestige requis pour le circuit Major." };
+    return {
+      ok: false,
+      won: false,
+      prize: 0,
+      next: state,
+      reason: pickLang(lang, {
+        fr: "60+ Prestige requis pour le circuit Major.",
+        en: "60+ Prestige required for the Major circuit.",
+        es: "60+ Prestigio requerido para el circuito Major.",
+        pt: "60+ Prestígio necessário para o circuito Major.",
+        ru: "Нужно 60+ престижа для Major-серии.",
+        de: "60+ Prestige für die Major-Tour erforderlich."
+      })
+    };
   }
 
   const avgElo = own.members.reduce((s, m) => s + m.elo, 0) / own.members.length;
@@ -180,12 +373,15 @@ export function playOrgTeamMatch(
   const prestigeDelta = won ? (isMajorRun ? 10 : 5) : -2;
   const dateStr = `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`;
 
+  const matchLabel = isMajorRun
+    ? pickLang(lang, { fr: "Circuit Major", en: "Major Circuit", es: "Circuito Major", pt: "Circuito Major", ru: "Серия Major", de: "Major-Circuit" })
+    : pickLang(lang, { fr: "Tournoi Org", en: "Org Cup", es: "Torneo Club", pt: "Torneio Org", ru: "Турнир клуба", de: "Org-Turnier" });
   const nextLedger = basePrize > 0
     ? [
         {
           id: `org-match-${Date.now()}`,
           date: dateStr,
-          label: `${isMajorRun ? "Circuit Major" : "Tournoi Org"} (${won ? "W" : "L"})`,
+          label: `${matchLabel} (${won ? "W" : "L"})`,
           amount: orgTreasuryGain,
           kind: "prize" as const
         },
@@ -216,7 +412,10 @@ export function playOrgTeamMatch(
   };
 }
 
-export function tickOrgMonthlyPayroll(state: PlayerState): { next: PlayerState; log: string | null } {
+export function tickOrgMonthlyPayroll(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { next: PlayerState; log: string | null } {
   const org = state.ownTeam?.org;
   if (!state.ownTeam || !org || state.ownTeam.members.length === 0) return { next: state, log: null };
 
@@ -224,10 +423,18 @@ export function tickOrgMonthlyPayroll(state: PlayerState): { next: PlayerState; 
   const safeTreasury = Number.isFinite(org.treasury) ? org.treasury : 0;
   const nextTreasury = Math.max(0, safeTreasury - payroll);
   const dateStr = `1/${String(state.month + 1).padStart(2, "0")}/${state.year}`;
+  const count = state.ownTeam.members.length;
   const entry: OrgLedgerEntry = {
     id: `payroll-${state.year}-${state.month}`,
     date: dateStr,
-    label: `Salaires roster (${state.ownTeam.members.length} joueurs)`,
+    label: pickLang(lang, {
+      fr: `Salaires roster (${count} joueurs)`,
+      en: `Roster payroll (${count} players)`,
+      es: `Salarios roster (${count} jugadores)`,
+      pt: `Salários elenco (${count} jogadores)`,
+      ru: `Зарплаты состава (${count} игр.)`,
+      de: `Roster-Gehälter (${count} Spieler)`
+    }),
     amount: -payroll,
     kind: "salary"
   };
@@ -241,6 +448,13 @@ export function tickOrgMonthlyPayroll(state: PlayerState): { next: PlayerState; 
       },
       orgLedger: [entry, ...(state.orgLedger ?? [])].slice(0, 30)
     },
-    log: `🏢 Salaires Structure [${state.ownTeam.tag}] : -${formatMoney(payroll)} (Trésorerie : ${formatMoney(nextTreasury)}).`
+    log: pickLang(lang, {
+      fr: `🏢 Salaires Structure [${state.ownTeam.tag}] : -${formatMoney(payroll, lang)} (Trésorerie : ${formatMoney(nextTreasury, lang)}).`,
+      en: `🏢 Org Payroll [${state.ownTeam.tag}]: -${formatMoney(payroll, lang)} (Treasury: ${formatMoney(nextTreasury, lang)}).`,
+      es: `🏢 Nómina Club [${state.ownTeam.tag}]: -${formatMoney(payroll, lang)} (Caja: ${formatMoney(nextTreasury, lang)}).`,
+      pt: `🏢 Folha Org [${state.ownTeam.tag}]: -${formatMoney(payroll, lang)} (Caixa: ${formatMoney(nextTreasury, lang)}).`,
+      ru: `🏢 Зарплаты [${state.ownTeam.tag}]: -${formatMoney(payroll, lang)} (Казна: ${formatMoney(nextTreasury, lang)}).`,
+      de: `🏢 Org-Gehälter [${state.ownTeam.tag}]: -${formatMoney(payroll, lang)} (Kasse: ${formatMoney(nextTreasury, lang)}).`
+    })
   };
 }
