@@ -1,4 +1,5 @@
-import { resolveCriticalDialogue } from "../../engine/chemistryAndAttitudeEngine";
+import { getLocalizedCriticalDialogue, resolveCriticalDialogue } from "../../engine/chemistryAndAttitudeEngine";
+import { getCareerRating } from "../../engine/utils";
 import { pickLang } from "../../i18n/uiText";
 import type { LangCode, PlayerState } from "../../types/game";
 
@@ -10,8 +11,9 @@ interface Props {
 }
 
 export function CriticalDialogueModal({ state, lang = "fr", onCommit, notify }: Props) {
-  const dlg = state.pendingCriticalDialogue;
-  if (state.ended || !dlg) return null;
+  const rawDlg = state.pendingCriticalDialogue;
+  if (state.ended || !rawDlg) return null;
+  const dlg = getLocalizedCriticalDialogue(rawDlg, lang, getCareerRating(state));
 
   const attitude = state.attitudeScore ?? 78;
   const kindBadge =
@@ -56,11 +58,11 @@ export function CriticalDialogueModal({ state, lang = "fr", onCommit, notify }: 
                 type="button"
                 className={`dialogue-choice-btn tone-${ch.tone}`}
                 onClick={() => {
-                  const res = resolveCriticalDialogue(state, ch.id);
+                  const res = resolveCriticalDialogue(state, ch.id, lang);
                   const logKind: PlayerState["logs"][number]["kind"] =
-                    ch.tone === "toxic" || res.log.includes("KICKÉ") || res.log.includes("BENCH")
+                    ch.tone === "toxic" || res.log.includes("💥") || res.log.includes("🪑") || res.log.includes("⚠️")
                       ? "bad"
-                      : ch.tone === "leader" || res.log.includes("Capitaine")
+                      : ch.tone === "leader" || res.log.includes("🎖️") || res.log.includes("✅")
                         ? "good"
                         : "normal";
                   onCommit(res.next, { text: res.log, kind: logKind });

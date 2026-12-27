@@ -337,7 +337,7 @@ export function ContractsHeaderCard({
           className="btn btn-sm"
           style={{ whiteSpace: "normal", maxWidth: "100%" }}
           disabled={contract.monthsLeft > 6}
-          onClick={() => applyEngineAction(triggerEarlyContractExtension(state))}
+          onClick={() => applyEngineAction(triggerEarlyContractExtension(state, lang))}
           title={pickLang(lang, {
             fr: "Prolonger +12 mois (+15% salaire) quand ≤ 6 mois restants",
             en: "Extend +12 mo (+15% salary) with ≤ 6 months left",
@@ -362,7 +362,7 @@ export function ContractsHeaderCard({
             ru: "Нужен Rating ≥ 1.12, 5+ матчей и Подозрение < 20%",
             de: "Benötigt Rating ≥ 1.12, 5+ Matches & Verdacht < 20%"
           })}
-          onClick={() => applyEngineAction(claimFranchisePlayerClause(state))}
+          onClick={() => applyEngineAction(claimFranchisePlayerClause(state, lang))}
         >
           {state.franchiseTeam === contract.teamName
             ? `⭐ ${pickLang(lang, { fr: "Franchise Player Actif", en: "Franchise Player Active", es: "Jugador Franquicia Activo", pt: "Franchise Player Ativo", ru: "Франшиза активна", de: "Franchise-Player aktiv" })}`

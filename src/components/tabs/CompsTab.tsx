@@ -267,7 +267,7 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             className="btn btn-sm"
             disabled={state.ap < 1 || (state.seasonFatigue ?? 0) <= 0}
             onClick={() => {
-              const res = skipMinorEventForRecovery(state);
+              const res = skipMinorEventForRecovery(state, lang);
               if (!res.ok) { notify(res.msg); return; }
               onUpdate(res.next, res.msg);
               notify(res.msg);

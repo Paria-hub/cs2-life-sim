@@ -14,7 +14,7 @@ import {
 import { buyRealEstate, REAL_ESTATE_DEFS } from "../../engine/rmrAndInvestmentsEngine";
 import { draftNewgenIntoOrg, generateNewgensForYear, inferRegionFromOrigin } from "../../engine/regionalAndNewgenEngine";
 import { startLiveCoachBo3, stepLiveCoachBo3 } from "../../engine/coachLiveAndGearEngine";
-import { buyGamingHouseUpgrade, GAMING_HOUSE_UPGRADES } from "../../engine/overwatchAndUpgradesEngine";
+import { buyGamingHouseUpgrade, GAMING_HOUSE_UPGRADES, getGamingHouseUpgradeText } from "../../engine/overwatchAndUpgradesEngine";
 import { releaseOrgRosterMember } from "../../engine/coachRosterMgmtEngine";
 import { adjustSeasonFatigue, awardNamedMvpMedal, recordGrandSlamEventResult } from "../../engine/grandSlamAndCareerProEngine";
 import { triggerSignatureTitleSpike } from "../../engine/signatureAndAwardsEngine";
@@ -238,7 +238,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
           ? findActiveDerby(state.contract?.teamName, derbyRival, state.year)
           : null;
       if (activeDerby) {
-        finalNext = applyDerbyOutcome(finalNext, activeDerby.label, wonSTier);
+        finalNext = applyDerbyOutcome(finalNext, activeDerby.label, wonSTier, lang);
         extraTag += ` • ⚔️ ${activeDerby.label}`;
       }
     }
@@ -857,7 +857,7 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                     type="button"
                     className="btn btn-sm"
                     onClick={() => {
-                      const res = releaseOrgRosterMember(state, m.id);
+                      const res = releaseOrgRosterMember(state, m.id, lang);
                       if (!res.ok) { notify(res.msg); return; }
                       onUpdate(res.next, res.msg);
                       notify(res.msg);
@@ -1147,16 +1147,16 @@ export function StructureTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             return (
               <div key={u.id} className="schedule-box" style={{ marginBottom: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <strong>{u.name}</strong>
+                  <strong>{getGamingHouseUpgradeText(u.id, lang).name}</strong>
                   <span className="tag tag-gold">{formatMoney(u.cost, lang)}</span>
                 </div>
-                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>{u.desc}</div>
+                <div className="muted" style={{ fontSize: 11.5, margin: "4px 0" }}>{getGamingHouseUpgradeText(u.id, lang).desc}</div>
                 <button
                   type="button"
                   className="btn btn-sm"
                   disabled={owned || (!state.ownTeam && !state.contract) || state.money < u.cost}
                   onClick={() => {
-                    const res = buyGamingHouseUpgrade(state, u.id);
+                    const res = buyGamingHouseUpgrade(state, u.id, lang);
                     if (!res.ok) { notify(res.msg); return; }
                     onUpdate(res.next, res.msg);
                     notify(res.msg);

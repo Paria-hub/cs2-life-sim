@@ -448,7 +448,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       loyaltyScore: isBetrayal ? clamp((state.loyaltyScore ?? 100) - 20, 0, 100) : (state.loyaltyScore ?? 100),
       rivalDMs: betrayalDm ? [betrayalDm, newDM, ...state.rivalDMs] : [newDM, ...state.rivalDMs]
     };
-    const lockRes = applyRosterLockOnTransfer(baseSigned);
+    const lockRes = applyRosterLockOnTransfer(baseSigned, lang);
 
     onUpdate(
       lockRes.next,
@@ -651,7 +651,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               className="btn btn-primary btn-sm"
               style={{ whiteSpace: "normal", maxWidth: "100%" }}
               disabled={state.ap < 1}
-              onClick={() => applyEngineAction(performPublicRedemption(state))}
+              onClick={() => applyEngineAction(performPublicRedemption(state, lang))}
             >
               🕊️ {pickLang(lang, { fr: "Excuses publiques (-1 AP)", en: "Public Apology (-1 AP)", es: "Disculpas públicas (-1 AP)", pt: "Desculpas públicas (-1 AP)", ru: "Публ. извинения (-1 AP)", de: "Öffentl. Entschuldigung (-1 AP)" })}
             </button>
@@ -1443,7 +1443,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                 className={`btn btn-sm ${state.elo >= 2800 && !alreadyRolledThisMonth && !state.banType && !state.ended ? "btn-primary" : ""}`}
                 disabled={state.elo < 2800 || alreadyRolledThisMonth || Boolean(state.banType || state.ended)}
                 onClick={() => {
-                  const res = rollStandInOffer(state);
+                  const res = rollStandInOffer(state, lang);
                   if (!res.ok) {
                     notify(res.msg);
                     return;
@@ -1473,7 +1473,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       className="btn btn-sm"
                       disabled={state.ap < 1}
                       onClick={() => {
-                        const res = resolveStandInTournament(state, "disciplined");
+                        const res = resolveStandInTournament(state, "disciplined", lang);
                         if (!res.ok) {
                           notify(res.msg);
                           return;
@@ -1489,7 +1489,7 @@ export function ContractsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
                       className="btn btn-primary btn-sm"
                       disabled={state.ap < 1}
                       onClick={() => {
-                        const res = resolveStandInTournament(state, "carry");
+                        const res = resolveStandInTournament(state, "carry", lang);
                         if (!res.ok) {
                           notify(res.msg);
                           return;

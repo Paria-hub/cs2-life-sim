@@ -1021,14 +1021,14 @@ export function HofTab({ state, lang = "fr", onRetire, onUpdate }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
           <strong>🏆 {pickLang(lang, { fr: "Vitrine des Trophées", en: "Trophy Cabinet", es: "Vitrina de Trofeos", pt: "Vitrina de Troféus", ru: "Витрина трофеев", de: "Trophäenvitrine" })}</strong>
           {(() => {
-            const integ = getIntegrityBadge(state);
+            const integ = getIntegrityBadge(state, lang);
             return <span className={`tag tag-${integ.tone}`}>🛡️ {integ.label}</span>;
           })()}
         </div>
         {(() => {
           const cab = buildTrophyCabinetSummary(state);
           const eraCmp = getEraLegendsComparison(state);
-          const h2h = getRoleHeadToHeadComparison(state);
+          const h2h = getRoleHeadToHeadComparison(state, lang);
           const mvpMedals = state.namedMvpMedals ?? [];
           const pins = state.genuinePins ?? [];
           const highlights = state.careerHighlights ?? [];

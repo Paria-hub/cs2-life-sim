@@ -657,7 +657,7 @@ export function CasesTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             style={{ whiteSpace: "normal", textAlign: "center" }}
             disabled={state.money < 25}
             onClick={() => {
-              const res = openGenuinePinCapsule(state);
+              const res = openGenuinePinCapsule(state, undefined, lang);
               if (!res.ok) {
                 notify(res.msg);
                 return;

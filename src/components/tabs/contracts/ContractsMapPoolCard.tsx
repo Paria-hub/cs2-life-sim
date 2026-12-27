@@ -82,7 +82,7 @@ export function ContractsMapPoolCard({ state, lang, onUpdate, notify }: Props) {
                   disabled={(!state.contract && !state.academy && !state.ownTeam) || state.ap < 1 || state.stats.energy < 10 || mastery >= 100}
                   title={!state.contract && !state.academy && !state.ownTeam ? pickLang(lang, { fr: "Équipe requise", en: "Team required", es: "Equipo requerido", pt: "Time necessário", ru: "Нужна команда", de: "Team nötig" }) : undefined}
                   onClick={() => {
-                    const res = runTeamMapScrim(state, m);
+                    const res = runTeamMapScrim(state, m, lang);
                     if (!res.ok) { notify(res.msg); return; }
                     onUpdate(res.next, res.msg);
                     notify(res.msg);

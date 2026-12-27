@@ -26,6 +26,188 @@ const ALL_COMPONENT_RAWS = import.meta.glob<string>("../components/**/*.{ts,tsx}
   eager: true
 });
 
+function stripComments(src: string): string {
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === "'" || ch === '"' || ch === "`") {
+      const q = ch;
+      out += ch;
+      i++;
+      while (i < src.length) {
+        if (src[i] === "\\") { out += src.slice(i, i + 2); i += 2; continue; }
+        out += src[i];
+        i++;
+        if (src[i - 1] === q) break;
+      }
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "/") {
+      while (i < src.length && src[i] !== "\n") i++;
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "*") {
+      i += 2;
+      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) i++;
+      i += 2;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function splitTopLevel(src: string, sep: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let paren = 0, brack = 0, brace = 0;
+  let str: string | null = null;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (str) {
+      if (c === "\\") { i++; continue; }
+      if (c === str) str = null;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === "`") { str = c; continue; }
+    if (c === "(") paren++;
+    else if (c === ")") paren--;
+    else if (c === "[") brack++;
+    else if (c === "]") brack--;
+    else if (c === "{") brace++;
+    else if (c === "}") brace--;
+    else if (paren === 0 && brack === 0 && brace === 0 && src.slice(i, i + sep.length) === sep) {
+      if (sep === "?" && (src[i + 1] === "?" || src[i + 1] === "." || src[i - 1] === "?")) continue;
+      if (sep === "|" && src[i + 1] === "|") continue;
+      parts.push(src.slice(start, i));
+      start = i + sep.length;
+      i += sep.length - 1;
+    }
+  }
+  parts.push(src.slice(start));
+  return parts;
+}
+
+function stripTopLevelTypeAssertion(expr: string): string {
+  let paren = 0, brack = 0, brace = 0;
+  let str: string | null = null;
+  for (let i = 0; i < expr.length; i++) {
+    const c = expr[i];
+    if (str) {
+      if (c === "\\") { i++; continue; }
+      if (c === str) str = null;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === "`") { str = c; continue; }
+    if (c === "(") paren++;
+    else if (c === ")") paren--;
+    else if (c === "[") brack++;
+    else if (c === "]") brack--;
+    else if (c === "{") brace++;
+    else if (c === "}") brace--;
+    else if (paren === 0 && brack === 0 && brace === 0) {
+      for (const kw of ["satisfies", "as"]) {
+        const slice = expr.slice(i, i + kw.length);
+        const before = expr[i - 1] ?? " ";
+        const after = expr[i + kw.length] ?? " ";
+        if (slice === kw && /[\s)]/.test(before) && /[\s(]/.test(after)) {
+          return expr.slice(0, i).trim();
+        }
+      }
+    }
+  }
+  return expr;
+}
+
+function isBadLangExpr(raw: string): boolean {
+  let cur = stripComments(raw).trim();
+  let prev = "";
+  while (cur !== prev) {
+    prev = cur;
+    cur = cur.replace(/!+$/g, "").trim();
+    if (cur.startsWith("(") && cur.endsWith(")")) {
+      let d = 0;
+      let wrapsWhole = true;
+      let str: string | null = null;
+      for (let k = 0; k < cur.length; k++) {
+        const c = cur[k];
+        if (str) {
+          if (c === "\\") { k++; continue; }
+          if (c === str) str = null;
+          continue;
+        }
+        if (c === "'" || c === '"' || c === "`") str = c;
+        else if (c === "(") d++;
+        else if (c === ")") d--;
+        if (d === 0 && k < cur.length - 1) { wrapsWhole = false; break; }
+      }
+      if (wrapsWhole) cur = cur.slice(1, -1).trim();
+    }
+    // Check ternary BEFORE stripping trailing `as`/`satisfies`, so `c ? undefined as T : lang` keeps branch structure.
+    const qIdx = splitTopLevel(cur, "?");
+    if (qIdx.length > 1) {
+      break;
+    }
+    const afterAssert = stripTopLevelTypeAssertion(cur);
+    if (afterAssert !== cur) cur = afterAssert;
+  }
+
+  if (!cur) return true;
+  const commaParts = splitTopLevel(cur, ",");
+  if (commaParts.length > 1) {
+    return isBadLangExpr(commaParts[commaParts.length - 1]!);
+  }
+  // Top-level ternary `cond ? a : b`
+  {
+    let paren = 0, brack = 0, brace = 0, qDepth = 0, str: string | null = null;
+    let qPos = -1, cPos = -1;
+    for (let i = 0; i < cur.length; i++) {
+      const c = cur[i];
+      if (str) {
+        if (c === "\\") { i++; continue; }
+        if (c === str) str = null;
+        continue;
+      }
+      if (c === "'" || c === '"' || c === "`") { str = c; continue; }
+      if (c === "(") paren++;
+      else if (c === ")") paren--;
+      else if (c === "[") brack++;
+      else if (c === "]") brack--;
+      else if (c === "{") brace++;
+      else if (c === "}") brace--;
+      else if (paren === 0 && brack === 0 && brace === 0) {
+        if (c === "?" && cur[i + 1] !== "?" && cur[i + 1] !== "." && cur[i - 1] !== "?") {
+          if (qPos === -1) qPos = i;
+          qDepth++;
+        } else if (c === ":" && qPos !== -1) {
+          qDepth--;
+          if (qDepth === 0) { cPos = i; break; }
+        }
+      }
+    }
+    if (qPos !== -1 && cPos !== -1) {
+      return isBadLangExpr(cur.slice(qPos + 1, cPos)) || isBadLangExpr(cur.slice(cPos + 1));
+    }
+  }
+  const andParts = splitTopLevel(cur, "&&");
+  if (andParts.length > 1) {
+    return andParts.some((p) => isBadLangExpr(p));
+  }
+  const orParts = splitTopLevel(cur, "||");
+  if (orParts.length > 1) {
+    return orParts.some((p) => isBadLangExpr(p));
+  }
+  const nullParts = splitTopLevel(cur, "??");
+  if (nullParts.length > 1) {
+    return isBadLangExpr(nullParts[nullParts.length - 1]!) || nullParts.every((p) => isBadLangExpr(p));
+  }
+  if (/^void\b/.test(cur)) return true;
+  if (/^(?:undefined|null|false|0|NaN|""|''|``)$/.test(cur)) return true;
+  return false;
+}
+
 function findFormatMoneyMissingLang(src: string): string[] {
   const missing: string[] = [];
   let i = 0;
@@ -57,8 +239,8 @@ function findFormatMoneyMissingLang(src: string): string[] {
       if (parenMatch) {
         let j = i + 11 + parenMatch[0].length;
         let depth = 1;
-        let commaIdx = -1;
         let str: string | null = null;
+        const innerStart = j;
         while (j < src.length && depth > 0) {
           const c = src[j];
           if (str) {
@@ -80,24 +262,13 @@ function findFormatMoneyMissingLang(src: string): string[] {
           if (c === "'" || c === '"' || c === "`") str = c;
           else if (c === "(") depth++;
           else if (c === ")") depth--;
-          else if (c === "," && depth === 1 && commaIdx === -1) commaIdx = j;
           j++;
         }
         if (depth === 0) {
-          const rawSecond = commaIdx === -1 ? "" : src.slice(commaIdx + 1, j - 1);
-          const secondArg = rawSecond
-            .replace(/\/\*[\s\S]*?\*\//g, "")
-            .replace(/\/\/.*$/gm, "")
-            .replace(/\bas\s+\w+/g, "")
-            .trim();
-          const strippedParens = secondArg.replace(/^\((.*)\)$/, "$1").trim();
-          const isBadSecond =
-            !strippedParens ||
-            strippedParens === "undefined" ||
-            /^void\s*\(?\s*0\s*\)?$/.test(strippedParens) ||
-            /\?\s*(?:undefined|void\s*\(?\s*0\s*\)?)\s*:/.test(strippedParens) ||
-            /:\s*(?:undefined|void\s*\(?\s*0\s*\)?)$/.test(strippedParens);
-          if (isBadSecond) {
+          const inner = src.slice(innerStart, j - 1);
+          const args = splitTopLevel(inner, ",");
+          const secondArg = args.length >= 2 ? args[1]! : "";
+          if (isBadLangExpr(secondArg)) {
             missing.push(src.slice(i, j));
           }
         }
@@ -112,6 +283,28 @@ function findFormatMoneyMissingLang(src: string): string[] {
 
 describe("r100: App-wide formatMoney(lang), ContractsHeaderCard, Match Highlight & mercatoTradesEngine (<2000 l.)", () => {
   it("enforces formatMoney(..., lang) across ALL src/components/**/*.{ts,tsx} files (permanent guard)", () => {
+    expect(findFormatMoneyMissingLang("formatMoney(x, ((undefined)))")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, (void(1)))")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang('formatMoney(x, void "x")')).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, void null)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, void undefined)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, (undefined as unknown as LangCode)!)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, (undefined as LangCode | undefined))")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, lang ? undefined as LangCode | undefined : lang)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, null as unknown as LangCode)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang('formatMoney(x, "" as unknown as LangCode)')).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, false as unknown as LangCode)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, ok ? lang : null)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, ok ? lang : undefined,)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, (0, undefined))")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, undefined satisfies LangCode | undefined)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, undefined ?? undefined)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, lang || undefined)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, lang && undefined)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, undefined && lang)")).toHaveLength(1);
+    expect(findFormatMoneyMissingLang("formatMoney(x, ok && lang)")).toHaveLength(0);
+    expect(findFormatMoneyMissingLang("formatMoney(x, lang as LangCode | undefined)")).toHaveLength(0);
+    expect(findFormatMoneyMissingLang('formatMoney(x, lang ?? "fr")')).toHaveLength(0);
     const entries = Object.entries(ALL_COMPONENT_RAWS);
     expect(entries.length).toBeGreaterThanOrEqual(53);
     for (const [rel, src] of entries) {
@@ -170,7 +363,7 @@ describe("r100: App-wide formatMoney(lang), ContractsHeaderCard, Match Highlight
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toMatch(/^2026-12-27-r\d+$/);
+    expect(PATCH_REVISION).toMatch(/^\d{4}-\d{2}-\d{2}-r\d+$/);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     for (const l of ALL_LANGS) {
       expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r\d+/);

@@ -238,7 +238,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
               className="btn btn-sm"
               disabled={state.matchesPlayed < 15 || state.elo < 1500 || state.overwatchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
               onClick={() => {
-                const res = reviewOverwatchCase(state, "guilty");
+                const res = reviewOverwatchCase(state, "guilty", lang);
                 if (!res.ok) { notify(res.msg); return; }
                 onUpdate(res.next, res.msg);
                 notify(res.msg);
@@ -251,7 +251,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
               className="btn btn-sm"
               disabled={state.matchesPlayed < 15 || state.elo < 1500 || state.overwatchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
               onClick={() => {
-                const res = reviewOverwatchCase(state, "clean");
+                const res = reviewOverwatchCase(state, "clean", lang);
                 if (!res.ok) { notify(res.msg); return; }
                 onUpdate(res.next, res.msg);
                 notify(res.msg);
@@ -264,7 +264,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
               className="btn btn-sm"
               disabled={state.replayAnalyzedDayKey === `${state.year}-${state.month + 1}-${state.day}` || state.recentMatches.length === 0 || state.ap < 1}
               onClick={() => {
-                const res = analyzeLastMatchReplay(state);
+                const res = analyzeLastMatchReplay(state, lang);
                 if (!res.ok) { notify(res.msg); return; }
                 onUpdate(res.next, res.msg);
                 notify(res.msg);

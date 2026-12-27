@@ -927,7 +927,7 @@ export function AcademyTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               style={{ marginTop: 8, marginLeft: 8 }}
               disabled={state.academyBonusMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
               onClick={() => {
-                const res = claimAcademyScholarship(state);
+                const res = claimAcademyScholarship(state, lang);
                 if (!res.ok) { notify(res.msg); return; }
                 onUpdate(res.next, res.msg);
                 notify(res.msg);

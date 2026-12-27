@@ -1,21 +1,73 @@
 import { getFullYearEvents } from "../data/eventCalendar";
 import { getEraTeams, isRealHltvPro, PRO_PLAYERS, TIER_CONTRACT_RULES } from "../data/gameData";
 import { getPlayerSnapshotForYear, resolvePlayerEraState } from "../data/teamHistory";
+import { pickLang } from "../i18n/uiText";
 import { stepSeededRng, randIntWithRng } from "./seedRngEngine";
 import { appendSocialPosts } from "./socialFeedEngine";
-import { clamp, getCareerRating, getEraScaledSalaryRange } from "./utils";
-import type { PlayerState, SocialPost } from "../types/game";
+import { clamp, formatMoney, getCareerRating, getEraScaledSalaryRange } from "./utils";
+import type { LangCode, PlayerState, SocialPost } from "../types/game";
 
 // ── LOT CV — Emergency Stand-In T1/Major Engine ──────────────────────────────
-export function rollStandInOffer(state: PlayerState): { ok: boolean; next: PlayerState; msg: string } {
-  if (state.banType || state.ended) return { ok: false, next: state, msg: "Carrière terminée." };
-  if (state.elo < 2800) return { ok: false, next: state, msg: "2800+ Elo FACEIT requis (T2/T3) • 3100+ Elo pour un Stand-in T1." };
+export function rollStandInOffer(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { ok: boolean; next: PlayerState; msg: string } {
+  if (state.banType || state.ended) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Carrière terminée.",
+        en: "Career ended.",
+        es: "Carrera terminada.",
+        pt: "Carreira encerrada.",
+        ru: "Карьера завершена.",
+        de: "Karriere beendet."
+      })
+    };
+  }
+  if (state.elo < 2800) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "2800+ Elo FACEIT requis (T2/T3) • 3100+ Elo pour un Stand-in T1.",
+        en: "2800+ FACEIT Elo required (T2/T3) • 3100+ Elo for T1 Stand-in.",
+        es: "2800+ Elo FACEIT requeridos (T2/T3) • 3100+ Elo para Stand-in T1.",
+        pt: "2800+ Elo FACEIT necessários (T2/T3) • 3100+ Elo para Stand-in T1.",
+        ru: "Нужно 2800+ Elo FACEIT (T2/T3) • 3100+ Elo для Stand-in T1.",
+        de: "2800+ FACEIT-Elo erforderlich (T2/T3) • 3100+ Elo für T1-Stand-in."
+      })
+    };
+  }
   if (state.contract && state.contract.tier === 1) {
-    return { ok: false, next: state, msg: "Tu es déjà sous contrat Tier 1 !" };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Tu es déjà sous contrat Tier 1 !",
+        en: "You are already under a Tier 1 contract!",
+        es: "¡Ya tienes contrato Tier 1!",
+        pt: "Você já tem contrato Tier 1!",
+        ru: "У тебя уже контракт Tier 1!",
+        de: "Du hast bereits einen Tier-1-Vertrag!"
+      })
+    };
   }
   const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   if (state.pendingStandIn?.monthKey === mk || state.lastStandInMonthKey === mk) {
-    return { ok: false, next: state, msg: "Appel Stand-in déjà reçu ce mois-ci." };
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Appel Stand-in déjà reçu ce mois-ci.",
+        en: "Stand-in call already received this month.",
+        es: "Llamada Stand-in ya recibida este mes.",
+        pt: "Convite Stand-in já recebido este mês.",
+        ru: "Приглашение Stand-in уже получено в этом месяце.",
+        de: "Stand-in-Anruf diesen Monat bereits erhalten."
+      })
+    };
   }
 
   const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.month * 17 + 41);
@@ -26,6 +78,7 @@ export function rollStandInOffer(state: PlayerState): { ok: boolean; next: Playe
   const pickedTeam = poolTeams[randIntWithRng(rng, 0, Math.max(0, poolTeams.length - 1))]?.name ?? (isT1Eligible ? "Team Vitality" : "Mix T2");
   const evPool = getFullYearEvents(state.year).filter((e) => (isT1Eligible ? e.category === "stier" || e.category === "major" : e.category === "stier" || e.category === "stage"));
   const pickedEvent = evPool[randIntWithRng(rng, 0, Math.max(0, evPool.length - 1))]?.name ?? `IEM ${state.year}`;
+  const tierTag = isT1Eligible ? "T1" : "T2/T3";
 
   return {
     ok: true,
@@ -34,17 +87,53 @@ export function rollStandInOffer(state: PlayerState): { ok: boolean; next: Playe
       lastStandInMonthKey: mk,
       pendingStandIn: { teamName: pickedTeam, eventName: pickedEvent, monthKey: mk }
     },
-    msg: `🚨 Appel d'urgence Stand-in ${isT1Eligible ? "T1" : "T2/T3"} : ${pickedTeam} t'invite pour ${pickedEvent} !`
+    msg: pickLang(lang, {
+      fr: `🚨 Appel d'urgence Stand-in ${tierTag} : ${pickedTeam} t'invite pour ${pickedEvent} !`,
+      en: `🚨 Emergency ${tierTag} Stand-in call: ${pickedTeam} invites you to ${pickedEvent}!`,
+      es: `🚨 Llamada de emergencia Stand-in ${tierTag}: ¡${pickedTeam} te invita a ${pickedEvent}!`,
+      pt: `🚨 Convite urgente Stand-in ${tierTag}: ${pickedTeam} te convida para ${pickedEvent}!`,
+      ru: `🚨 Срочный вызов Stand-in ${tierTag}: ${pickedTeam} зовёт на ${pickedEvent}!`,
+      de: `🚨 Notfall-Stand-in ${tierTag}: ${pickedTeam} lädt dich zu ${pickedEvent} ein!`
+    })
   };
 }
 
 export function resolveStandInTournament(
   state: PlayerState,
-  style: "disciplined" | "carry"
+  style: "disciplined" | "carry",
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; wonTitle: boolean; msg: string } {
   const offer = state.pendingStandIn;
-  if (!offer) return { ok: false, next: state, wonTitle: false, msg: "Aucun appel Stand-in actif." };
-  if (state.ap < 1) return { ok: false, next: state, wonTitle: false, msg: "1 AP requis." };
+  if (!offer) {
+    return {
+      ok: false,
+      next: state,
+      wonTitle: false,
+      msg: pickLang(lang, {
+        fr: "Aucun appel Stand-in actif.",
+        en: "No active Stand-in call.",
+        es: "Ninguna llamada Stand-in activa.",
+        pt: "Nenhum convite Stand-in ativo.",
+        ru: "Нет активного вызова Stand-in.",
+        de: "Kein aktiver Stand-in-Aufruf."
+      })
+    };
+  }
+  if (state.ap < 1) {
+    return {
+      ok: false,
+      next: state,
+      wonTitle: false,
+      msg: pickLang(lang, {
+        fr: "1 AP requis.",
+        en: "1 AP required.",
+        es: "1 AP requerido.",
+        pt: "1 AP necessário.",
+        ru: "Требуется 1 AP.",
+        de: "1 AP erforderlich."
+      })
+    };
+  }
 
   const rng = stepSeededRng(state.runSeed, (state.rngStep ?? 0) + state.matchesPlayed * 11 + 77);
   const careerR = getCareerRating(state);
@@ -108,8 +197,22 @@ export function resolveStandInTournament(
     next: nextState,
     wonTitle,
     msg: wonTitle
-      ? `🦸 STAND-IN CHAMPION avec ${offer.teamName} (${offer.eventName}) ! +$${prize}, +${repDelta} Rép, offre T${teamTier} reçue !`
-      : `Stand-in honorable avec ${offer.teamName} (${rating} R • +$${prize}, +${fansDelta} fans)`
+      ? pickLang(lang, {
+          fr: `🦸 STAND-IN CHAMPION avec ${offer.teamName} (${offer.eventName}) ! +${formatMoney(prize, lang)}, +${repDelta} Rép, offre T${teamTier} reçue !`,
+          en: `🦸 STAND-IN CHAMPION with ${offer.teamName} (${offer.eventName})! +${formatMoney(prize, lang)}, +${repDelta} Rep, T${teamTier} offer received!`,
+          es: `🦸 ¡CAMPEÓN STAND-IN con ${offer.teamName} (${offer.eventName})! +${formatMoney(prize, lang)}, +${repDelta} Rep, oferta T${teamTier} recibida!`,
+          pt: `🦸 CAMPEÃO STAND-IN com ${offer.teamName} (${offer.eventName})! +${formatMoney(prize, lang)}, +${repDelta} Rep, proposta T${teamTier} recebida!`,
+          ru: `🦸 ЧЕМПИОН STAND-IN с ${offer.teamName} (${offer.eventName})! +${formatMoney(prize, lang)}, +${repDelta} Реп., оффер T${teamTier}!`,
+          de: `🦸 STAND-IN-CHAMPION mit ${offer.teamName} (${offer.eventName})! +${formatMoney(prize, lang)}, +${repDelta} Ruf, T${teamTier}-Angebot erhalten!`
+        })
+      : pickLang(lang, {
+          fr: `Stand-in honorable avec ${offer.teamName} (${rating} R • +${formatMoney(prize, lang)}, +${fansDelta} fans)`,
+          en: `Solid stand-in run with ${offer.teamName} (${rating} R • +${formatMoney(prize, lang)}, +${fansDelta} fans)`,
+          es: `Buen Stand-in con ${offer.teamName} (${rating} R • +${formatMoney(prize, lang)}, +${fansDelta} fans)`,
+          pt: `Bom Stand-in com ${offer.teamName} (${rating} R • +${formatMoney(prize, lang)}, +${fansDelta} fãs)`,
+          ru: `Достойный Stand-in за ${offer.teamName} (${rating} R • +${formatMoney(prize, lang)}, +${fansDelta} фанатов)`,
+          de: `Starker Stand-in mit ${offer.teamName} (${rating} R • +${formatMoney(prize, lang)}, +${fansDelta} Fans)`
+        })
   };
 }
 
@@ -156,7 +259,12 @@ export function getDerbyRivalForTeam(teamName: string | undefined, year: number)
   return hit.teamA === teamName ? hit.teamB : hit.teamA;
 }
 
-export function applyDerbyOutcome(state: PlayerState, derbyLabel: string, won: boolean): PlayerState {
+export function applyDerbyOutcome(
+  state: PlayerState,
+  derbyLabel: string,
+  won: boolean,
+  lang: LangCode = "fr"
+): PlayerState {
   const post: SocialPost = {
     id: `derby-${state.year}-${state.month}-${state.matchesPlayed}-${state.fans}-${state.seasonDerbyWins ?? 0}`,
     author: "HLTV Confirmed",
@@ -165,8 +273,22 @@ export function applyDerbyOutcome(state: PlayerState, derbyLabel: string, won: b
     verified: true,
     category: "results",
     text: won
-      ? `🔥 CLASSICO REMPORTÉ : ${state.name} brille lors du derby ${derbyLabel} (Fanbase ×2) !`
-      : `⚔️ Derby intense sur ${derbyLabel} — défaite courte pour ${state.name}.`,
+      ? pickLang(lang, {
+          fr: `🔥 CLASSICO REMPORTÉ : ${state.name} brille lors du derby ${derbyLabel} (Fanbase ×2) !`,
+          en: `🔥 CLASSICO WON: ${state.name} shines in the ${derbyLabel} derby (Fanbase ×2)!`,
+          es: `🔥 CLÁSICO GANADO: ¡${state.name} brilla en el derbi ${derbyLabel} (Fans ×2)!`,
+          pt: `🔥 CLÁSSICO VENCIDO: ${state.name} brilha no dérbi ${derbyLabel} (Fãs ×2)!`,
+          ru: `🔥 КЛАССИКО ВЫИГРАНО: ${state.name} блистает в дерби ${derbyLabel} (Фанаты ×2)!`,
+          de: `🔥 CLASSICO GEWONNEN: ${state.name} glänzt im Derby ${derbyLabel} (Fans ×2)!`
+        })
+      : pickLang(lang, {
+          fr: `⚔️ Derby intense sur ${derbyLabel} — défaite courte pour ${state.name}.`,
+          en: `⚔️ Intense derby in ${derbyLabel} — narrow loss for ${state.name}.`,
+          es: `⚔️ Derbi intenso en ${derbyLabel} — derrota ajustada de ${state.name}.`,
+          pt: `⚔️ Dérbi intenso em ${derbyLabel} — derrota apertada de ${state.name}.`,
+          ru: `⚔️ Напряжённое дерби ${derbyLabel} — обидное поражение для ${state.name}.`,
+          de: `⚔️ Intensives Derby in ${derbyLabel} — knappe Niederlage für ${state.name}.`
+        }),
     likes: won ? 1450 : 620,
     retweets: won ? 310 : 95,
     date: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`
@@ -200,10 +322,24 @@ export const GENUINE_PIN_DEFS: readonly GenuinePinDef[] = [
 
 export function openGenuinePinCapsule(
   state: PlayerState,
-  customRng?: () => number
+  customRng?: () => number,
+  lang: LangCode = "fr"
 ): { ok: boolean; next: PlayerState; pin?: GenuinePinDef; duplicateRefund?: number; msg: string } {
   const cost = 25;
-  if (state.money < cost) return { ok: false, next: state, msg: "$25 requis pour une Capsule Genuine Pin." };
+  if (state.money < cost) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: `${formatMoney(cost, lang)} requis pour une Capsule Genuine Pin.`,
+        en: `${formatMoney(cost, lang)} required for a Genuine Pin Capsule.`,
+        es: `${formatMoney(cost, lang)} requeridos para una Cápsula Genuine Pin.`,
+        pt: `${formatMoney(cost, lang)} necessários para uma Cápsula Genuine Pin.`,
+        ru: `Требуется ${formatMoney(cost, lang)} для капсулы Genuine Pin.`,
+        de: `${formatMoney(cost, lang)} für eine Genuine-Pin-Kapsel erforderlich.`
+      })
+    };
+  }
   const rng = customRng ?? stepSeededRng(state.runSeed, (state.rngStep ?? 0) + (state.genuinePins?.length ?? 0) * 7 + state.month);
   const picked = GENUINE_PIN_DEFS[randIntWithRng(rng, 0, GENUINE_PIN_DEFS.length - 1)]!;
   const owned = state.genuinePins ?? [];
@@ -222,12 +358,26 @@ export function openGenuinePinCapsule(
       stats: { ...state.stats, rep: clamp(state.stats.rep + (isDup ? 0 : 1)) }
     },
     msg: isDup
-      ? `${picked.icon} Doublon ${picked.name} recyclé (+$12 remboursés)`
-      : `📌 Nouveau Pin obtenu : ${picked.icon} ${picked.name} !`
+      ? pickLang(lang, {
+          fr: `${picked.icon} Doublon ${picked.name} recyclé (+${formatMoney(refund, lang)} remboursés)`,
+          en: `${picked.icon} Duplicate ${picked.name} recycled (+${formatMoney(refund, lang)} refunded)`,
+          es: `${picked.icon} Duplicado ${picked.name} reciclado (+${formatMoney(refund, lang)} devueltos)`,
+          pt: `${picked.icon} Duplicata ${picked.name} reciclada (+${formatMoney(refund, lang)} reembolsados)`,
+          ru: `${picked.icon} Дубликат ${picked.name} переработан (+${formatMoney(refund, lang)})`,
+          de: `${picked.icon} Duplikat ${picked.name} recycelt (+${formatMoney(refund, lang)} erstattet)`
+        })
+      : pickLang(lang, {
+          fr: `📌 Nouveau Pin obtenu : ${picked.icon} ${picked.name} !`,
+          en: `📌 New Pin unlocked: ${picked.icon} ${picked.name}!`,
+          es: `📌 Nuevo Pin obtenido: ${picked.icon} ${picked.name}!`,
+          pt: `📌 Novo Pin obtido: ${picked.icon} ${picked.name}!`,
+          ru: `📌 Получен новый пин: ${picked.icon} ${picked.name}!`,
+          de: `📌 Neuer Pin erhalten: ${picked.icon} ${picked.name}!`
+        })
   };
 }
 
-export function getRoleHeadToHeadComparison(state: PlayerState): {
+export function getRoleHeadToHeadComparison(state: PlayerState, lang: LangCode = "fr"): {
   role: string;
   legendName: string;
   legendFlag: string;
@@ -256,8 +406,23 @@ export function getRoleHeadToHeadComparison(state: PlayerState): {
       ? resolved.displayTeam
       : fallbackHistoric && eraTeamNames.has(fallbackHistoric)
         ? fallbackHistoric
-        : "Free / Scène Pro";
-  const legendTeam = resolved.retired ? `${eraSafeTeam} (Retraité)` : eraSafeTeam;
+        : pickLang(lang, {
+            fr: "Free / Scène Pro",
+            en: "Free Agent / Pro Scene",
+            es: "Agente libre / Escena Pro",
+            pt: "Agente livre / Cena Pro",
+            ru: "Свободный агент / Про-сцена",
+            de: "Free Agent / Pro-Szene"
+          });
+  const retiredTag = pickLang(lang, {
+    fr: "Retraité",
+    en: "Retired",
+    es: "Retirado",
+    pt: "Aposentado",
+    ru: "На пенсии",
+    de: "Im Ruhestand"
+  });
+  const legendTeam = resolved.retired ? `${eraSafeTeam} (${retiredTag})` : eraSafeTeam;
   return {
     role: state.role,
     legendName: legend.name,

@@ -802,12 +802,12 @@ export function App() {
     const afterInsider = resolveInsiderLeaksMonthly(afterKpi.next);
     const afterGearSponsor = tickGearSponsorMonthly(afterInsider.next);
     const afterMercatoAi = runPostMajorMercatoTransfer(afterGearSponsor.next);
-    const afterGhUpgrades = tickGamingHouseUpgradesMonthly(afterMercatoAi.next);
-    const afterVipClub = tickVipFanClubMonthly(afterGhUpgrades.next);
+    const afterGhUpgrades = tickGamingHouseUpgradesMonthly(afterMercatoAi.next, lang);
+    const afterVipClub = tickVipFanClubMonthly(afterGhUpgrades.next, lang);
     const afterSignature = tickSignatureDropMonthly(afterVipClub.next);
     const afterAiMercato = tickAutonomousAiMercato(afterSignature.next);
-    const afterDialogue = rollCriticalDialogue(afterAiMercato.next, "monthly");
-    const afterBehavior = evaluateBehaviorConsequences(afterDialogue);
+    const afterDialogue = rollCriticalDialogue(afterAiMercato.next, "monthly", lang);
+    const afterBehavior = evaluateBehaviorConsequences(afterDialogue, lang);
     const afterBehaviorReset = applyClubChangeReset(afterAiMercato.next.contract?.teamName, afterBehavior.next);
     const cleanBehaviorNext =
       afterBehaviorReset.contract === null && afterBehaviorReset.pendingCriticalDialogue
@@ -861,7 +861,7 @@ export function App() {
       ...afterBehavior.logs.map((text) => ({
         date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`,
         text,
-        kind: text.includes("Capitaine") || text.includes("Réintégré") ? ("good" as const) : text.includes("KICKÉ") || text.includes("BENCH") || text.includes("Avertissement") ? ("bad" as const) : ("major" as const)
+        kind: text.includes("🎖️") || text.includes("✅") ? ("good" as const) : text.includes("💥") || text.includes("🪑") || text.includes("⚠️") ? ("bad" as const) : ("major" as const)
       })),
       ...(afterRealEstate.log
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterRealEstate.log, kind: "good" as const }]
@@ -1244,7 +1244,7 @@ export function App() {
                     fans: Math.max(0, state.fans + scenarioFanDelta + (pressOutcome?.fanDelta ?? 0)),
                     recentMatches: [record, ...state.recentMatches].slice(0, 40)
                   }, "match", 1);
-                  let finalState = derbyLabel ? applyDerbyOutcome(withMatchMission, derbyLabel, won) : withMatchMission;
+                  let finalState = derbyLabel ? applyDerbyOutcome(withMatchMission, derbyLabel, won, lang) : withMatchMission;
                   if (nemesisSocialPost) {
                     finalState = { ...finalState, socialFeed: appendSocialPosts(finalState.socialFeed, [nemesisSocialPost]) };
                   }
@@ -1294,8 +1294,8 @@ export function App() {
                     });
                   }
                   const nextAttitude = clamp((finalState.attitudeScore ?? 78) + (interviewFx.attitudeDelta ?? 0) + (pressOutcome?.attitudeDelta ?? 0), 0, 100);
-                  finalState = rollCriticalDialogue({ ...finalState, attitudeScore: nextAttitude }, "post_match");
-                  const behaviorRes = evaluateBehaviorConsequences(finalState);
+                  finalState = rollCriticalDialogue({ ...finalState, attitudeScore: nextAttitude }, "post_match", lang);
+                  const behaviorRes = evaluateBehaviorConsequences(finalState, lang);
                   finalState =
                     behaviorRes.next.contract === null && behaviorRes.next.pendingCriticalDialogue
                       ? { ...behaviorRes.next, pendingCriticalDialogue: null }
@@ -1305,7 +1305,7 @@ export function App() {
                     const behLogs: PlayerState["logs"] = behaviorRes.logs.map((text) => ({
                       date: dateStr,
                       text,
-                      kind: text.includes("Capitaine") || text.includes("Réintégré") ? "good" : "bad"
+                      kind: text.includes("🎖️") || text.includes("✅") ? "good" : "bad"
                     }));
                     finalState = {
                       ...finalState,
@@ -1565,7 +1565,7 @@ export function App() {
                   style={{ gridColumn: "1 / -1" }}
                   disabled={state.ap <= 0 || state.money < 120 || state.mentalResetMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}`}
                   onClick={() => {
-                    const res = runMentalResetSession(state);
+                    const res = runMentalResetSession(state, lang);
                     if (!res.ok) { notify(res.msg); return; }
                     commit(res.next, { text: res.msg, kind: "good" });
                     notify(res.msg);

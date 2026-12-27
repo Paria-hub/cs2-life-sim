@@ -135,7 +135,7 @@ export function ContractsChemistryCard({
             className="btn btn-sm"
             style={{ whiteSpace: "normal", maxWidth: "100%" }}
             disabled={cohesionUsedThisMonth || state.ap < 1}
-            onClick={() => applyEngineAction(runTeamCohesionAction(state, "dinner"))}
+            onClick={() => applyEngineAction(runTeamCohesionAction(state, "dinner", lang))}
           >
             🍽️ {pickLang(lang, { fr: "Dîner Équipe", en: "Team Dinner", es: "Cena de Equipo", pt: "Jantar do Time", ru: "Ужин команды", de: "Team-Dinner" })} (-1 {apUnit}{dinnerCost > 0 ? ` • ${formatMoney(dinnerCost, lang)}` : ""})
           </button>
@@ -144,7 +144,7 @@ export function ContractsChemistryCard({
             className="btn btn-sm"
             style={{ whiteSpace: "normal", maxWidth: "100%" }}
             disabled={cohesionUsedThisMonth || state.ap < 1}
-            onClick={() => applyEngineAction(runTeamCohesionAction(state, "vod_5stack"))}
+            onClick={() => applyEngineAction(runTeamCohesionAction(state, "vod_5stack", lang))}
           >
             🎥 {pickLang(lang, { fr: "VOD Review 5-Stack", en: "5-Stack VOD Review", es: "VOD Review 5-Stack", pt: "VOD Review 5-Stack", ru: "Разбор демо 5-Stack", de: "5-Stack-VOD-Review" })} (-1 {apUnit})
           </button>
@@ -153,7 +153,7 @@ export function ContractsChemistryCard({
             className="btn btn-sm"
             style={{ whiteSpace: "normal", maxWidth: "100%" }}
             disabled={cohesionUsedThisMonth || state.ap < 1}
-            onClick={() => applyEngineAction(runTeamCohesionAction(state, "ego_mediation"))}
+            onClick={() => applyEngineAction(runTeamCohesionAction(state, "ego_mediation", lang))}
           >
             ⚖️ {pickLang(lang, { fr: "Médiation d'Ego", en: "Ego Mediation", es: "Mediación de Ego", pt: "Mediação de Ego", ru: "Разговор по душам", de: "Ego-Mediation" })} (-1 {apUnit})
           </button>
@@ -162,7 +162,7 @@ export function ContractsChemistryCard({
             className="btn btn-primary btn-sm"
             style={{ whiteSpace: "normal", maxWidth: "100%" }}
             disabled={bootcampActiveThisMonth || state.ap < 2}
-            onClick={() => applyEngineAction(startPreMajorBootcamp(state))}
+            onClick={() => applyEngineAction(startPreMajorBootcamp(state, undefined, lang))}
           >
             {bootcampActiveThisMonth
               ? `✓ ${pickLang(lang, { fr: "Mini-Bootcamp Actif", en: "Mini-Bootcamp Active", es: "Mini-Bootcamp Activo", pt: "Mini-Bootcamp Ativo", ru: "Мини-буткемп активен", de: "Mini-Bootcamp aktiv" })}`

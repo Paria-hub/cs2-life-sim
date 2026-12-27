@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r101";
+export const PATCH_REVISION = "2026-12-27-r102";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r101) : Grand ménage 6 langues intégral (FR/EN/ES/PT/RU/DE sur tous les onglets, modales, toasts, Match Room et ErrorBoundary), garde anti-FR permanente, parseur formatMoney(lang) durci & CI Node 24.",
-      en: "v0.0.1+ Update (r91–r101): Full 6-language UI sweep (FR/EN/ES/PT/RU/DE across all tabs, modals, toasts, Match Room and ErrorBoundary), permanent anti-FR regression guard, hardened formatMoney(lang) parser & Node 24 CI.",
-      es: "Actualización v0.0.1+ (r91–r101): Limpieza total en 6 idiomas (FR/EN/ES/PT/RU/DE en pestañas, modales, avisos, Match Room y ErrorBoundary), guardia anti-FR permanente, parser formatMoney(lang) reforzado y CI Node 24.",
-      pt: "Atualização v0.0.1+ (r91–r101): Limpeza total em 6 idiomas (FR/EN/ES/PT/RU/DE em abas, modais, avisos, Match Room e ErrorBoundary), guarda anti-FR permanente, parser formatMoney(lang) reforçado e CI Node 24.",
-      ru: "Обновление v0.0.1+ (r91–r101): Полная локализация на 6 языков (FR/EN/ES/PT/RU/DE во всех вкладках, модалках, тостах, Match Room и ErrorBoundary), постоянная защита от FR, усиленный парсер formatMoney(lang) и CI Node 24.",
-      de: "Update v0.0.1+ (r91–r101): Vollständige 6-Sprachen-Bereinigung (FR/EN/ES/PT/RU/DE in allen Tabs, Modalen, Toasts, Match Room & ErrorBoundary), dauerhafter Anti-FR-Guard, gehärteter formatMoney(lang)-Parser & Node-24-CI."
+      fr: "Mise à jour v0.0.1+ (r91–r102) : 10 moteurs traduits en 6 langues (FR/EN/ES/PT/RU/DE + câblage UI complet), extraction de HltvDetailModals (HltvTab à 1 549 l.), et gardes Vitest r100–r102 durcies.",
+      en: "v0.0.1+ Update (r91–r102): 10 gameplay engines localized in 6 languages (FR/EN/ES/PT/RU/DE + full UI caller wiring), HltvDetailModals extracted (HltvTab down to 1,549 lines), and hardened r100–r102 Vitest guards.",
+      es: "Actualización v0.0.1+ (r91–r102): 10 motores traducidos en 6 idiomas (FR/EN/ES/PT/RU/DE + cableado UI completo), HltvDetailModals extraído (HltvTab a 1.549 l.) y guardias Vitest r100–r102 reforzadas.",
+      pt: "Atualização v0.0.1+ (r91–r102): 10 motores traduzidos em 6 idiomas (FR/EN/ES/PT/RU/DE + ligação UI completa), HltvDetailModals extraído (HltvTab com 1.549 l.) e guardas Vitest r100–r102 reforçadas.",
+      ru: "Обновление v0.0.1+ (r91–r102): 10 движков переведены на 6 языков (FR/EN/ES/PT/RU/DE + передача lang в UI), вынесен HltvDetailModals (HltvTab — 1 549 стр.) и усилены тесты r100–r102.",
+      de: "Update v0.0.1+ (r91–r102): 10 Engines in 6 Sprachen übersetzt (FR/EN/ES/PT/RU/DE + vollständige UI-Verdrahtung), HltvDetailModals ausgelagert (HltvTab auf 1.549 Z.) und gehärtete r100–r102-Guards."
     },
     items: [
+      item(
+        "new",
+        "Localisation moteur 6 langues & extraction HltvDetailModals (r102) : traduction FR/EN/ES/PT/RU/DE de 10 modules moteur (coachRosterMgmtEngine, academyScholarshipEngine, overwatchAndUpgradesEngine, merchAndFanClubEngine, mentalCoachEngine, replayAnalysisEngine, charityAndPortfolioEngine, grandSlamAndCareerProEngine, chemistryAndAttitudeEngine, standInDerbyPinsEngine) + câblage de lang sur tous les appels UI et logs mensuels, extraction de HltvDetailModals.tsx (526 l., HltvTab.tsx ramené de 1 994 à 1 549 l. avec badges/aria-label 6 langues), et durcissement des gardes Vitest r100/r101 + nouvelle suite r102Features.test.ts.",
+        "6-language engine localization & HltvDetailModals split (r102): localized 10 engine modules across FR/EN/ES/PT/RU/DE (coachRosterMgmtEngine, academyScholarshipEngine, overwatchAndUpgradesEngine, merchAndFanClubEngine, mentalCoachEngine, replayAnalysisEngine, charityAndPortfolioEngine, grandSlamAndCareerProEngine, chemistryAndAttitudeEngine, standInDerbyPinsEngine) + wired lang across all UI callers and monthly ticks, extracted HltvDetailModals.tsx (526 lines, HltvTab.tsx down from 1,994 to 1,549 lines with 6-lang badges/aria-labels), and hardened r100/r101 Vitest guards plus new r102Features.test.ts.",
+        "Localización de 10 motores en 6 idiomas y extracción de HltvDetailModals (r102): traducidos 10 módulos en FR/EN/ES/PT/RU/DE (coachRosterMgmtEngine, academyScholarshipEngine, overwatchAndUpgradesEngine, merchAndFanClubEngine, mentalCoachEngine, replayAnalysisEngine, charityAndPortfolioEngine, grandSlamAndCareerProEngine, chemistryAndAttitudeEngine, standInDerbyPinsEngine) con lang conectado en toda la UI y ciclos mensuales, HltvDetailModals.tsx extraído (526 l., HltvTab.tsx baja de 1.994 a 1.549 l.), guardias Vitest r100/r101 reforzadas y r102Features.test.ts.",
+        "Localização de 10 motores em 6 idiomas e extração de HltvDetailModals (r102): traduzidos 10 módulos em FR/EN/ES/PT/RU/DE (coachRosterMgmtEngine, academyScholarshipEngine, overwatchAndUpgradesEngine, merchAndFanClubEngine, mentalCoachEngine, replayAnalysisEngine, charityAndPortfolioEngine, grandSlamAndCareerProEngine, chemistryAndAttitudeEngine, standInDerbyPinsEngine) com lang ligado em toda a UI e ticks mensais, HltvDetailModals.tsx extraído (526 l., HltvTab.tsx cai de 1.994 para 1.549 l.), guardas Vitest r100/r101 reforçadas e r102Features.test.ts.",
+        "Локализация 10 движков на 6 языков и вынос HltvDetailModals (r102): переведены 10 модулей на FR/EN/ES/PT/RU/DE (coachRosterMgmtEngine, academyScholarshipEngine, overwatchAndUpgradesEngine, merchAndFanClubEngine, mentalCoachEngine, replayAnalysisEngine, charityAndPortfolioEngine, grandSlamAndCareerProEngine, chemistryAndAttitudeEngine, standInDerbyPinsEngine) с передачей lang во все вызовы UI и ежемесячные тики, вынесен HltvDetailModals.tsx (526 стр., HltvTab.tsx снижен с 1 994 до 1 549 стр.), усилены r100/r101 и добавлен r102Features.test.ts.",
+        "6-Sprachen-Lokalisierung von 10 Engines & HltvDetailModals-Auslagerung (r102): 10 Module in FR/EN/ES/PT/RU/DE lokalisiert (coachRosterMgmtEngine, academyScholarshipEngine, overwatchAndUpgradesEngine, merchAndFanClubEngine, mentalCoachEngine, replayAnalysisEngine, charityAndPortfolioEngine, grandSlamAndCareerProEngine, chemistryAndAttitudeEngine, standInDerbyPinsEngine) inkl. lang-Verdrahtung in UI & Monats-Ticks, HltvDetailModals.tsx ausgelagert (526 Z., HltvTab.tsx von 1.994 auf 1.549 Z.), gehärtete r100/r101-Guards & neue r102Features.test.ts."
+      ),
       item(
         "new",
         "Grand ménage 6 langues définitif (r101) : traduction intégrale FR/EN/ES/PT/RU/DE sur les 25 derniers fichiers composants (StructureTab, AcademyTab, ContractsTab, CompsTab, ProTeamTab, HltvTab, CasesTab, RelationsTab, EseaTab, FaceitTab, AdminModal, PickemModal, SocialFeedTab, YoutubeTab, DarkMarketTab, HofTab, ContractsMapPoolCard, ErrorBoundary) + les 4 affichages de highlights dans MatchRoom + App.tsx:873 (stickers Major), parseur formatMoney(lang) durci (plancher 53 fichiers), et nouvelle garde Vitest permanente anti-FR hors pickLang/tr().",

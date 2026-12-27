@@ -395,7 +395,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               className="btn btn-sm"
               disabled={state.merchMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` || (state.fans < 5000 && !state.ownTeam?.org)}
               onClick={() => {
-                const res = dropTeamMerchBatch(state);
+                const res = dropTeamMerchBatch(state, lang);
                 if (!res.ok) { notify(res.msg); return; }
                 onUpdate(res.next, res.msg);
                 notify(res.msg);
@@ -408,7 +408,7 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               className={`btn btn-sm ${state.vipFanClub ? "btn-primary" : ""}`}
               disabled={Boolean(state.vipFanClub) || state.fans < 10000}
               onClick={() => {
-                const res = activateVipFanClub(state);
+                const res = activateVipFanClub(state, lang);
                 if (!res.ok) { notify(res.msg); return; }
                 onUpdate(res.next, res.msg);
                 notify(res.msg);
@@ -419,23 +419,23 @@ export function YoutubeTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             <button
               type="button"
               className="btn btn-sm"
-              disabled={state.charityYear === state.year || state.ap < 1 || !canRunCharityShowmatch(state).ok}
-              title={!canRunCharityShowmatch(state).ok ? canRunCharityShowmatch(state).reason : undefined}
+              disabled={state.charityYear === state.year || state.ap < 1 || !canRunCharityShowmatch(state, lang).ok}
+              title={!canRunCharityShowmatch(state, lang).ok ? canRunCharityShowmatch(state, lang).reason : undefined}
               onClick={() => {
-                const res = runCharityShowmatch(state);
+                const res = runCharityShowmatch(state, lang);
                 if (!res.ok) { notify(res.msg); return; }
                 onUpdate(res.next, res.msg);
                 notify(res.msg);
               }}
             >
-              {!canRunCharityShowmatch(state).ok ? "🔒" : "💖"} {pickLang(lang, { fr: "Showmatch Caritatif (1×/an)", en: "Charity Showmatch (1×/yr)", es: "Showmatch Benéfico (1×/año)", pt: "Showmatch Beneficente (1×/ano)", ru: "Благотворит. шоу-матч", de: "Charity-Showmatch (1×/J)" })}
+              {!canRunCharityShowmatch(state, lang).ok ? "🔒" : "💖"} {pickLang(lang, { fr: "Showmatch Caritatif (1×/an)", en: "Charity Showmatch (1×/yr)", es: "Showmatch Benéfico (1×/año)", pt: "Showmatch Beneficente (1×/ano)", ru: "Благотворит. шоу-матч", de: "Charity-Showmatch (1×/J)" })}
             </button>
             <button
               type="button"
               className="btn btn-sm"
               disabled={state.twitchPartnerMonthKey === `${state.year}-${String(state.month + 1).padStart(2, "0")}` || state.twitchSubs < 500}
               onClick={() => {
-                const res = claimTwitchPartnerPayout(state);
+                const res = claimTwitchPartnerPayout(state, lang);
                 if (!res.ok) { notify(res.msg); return; }
                 onUpdate(res.next, res.msg);
                 notify(res.msg);
