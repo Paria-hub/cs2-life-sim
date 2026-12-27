@@ -124,23 +124,40 @@ export function ShopTab({ state, onUpdate, notify, lang = "fr" }: Props) {
       </div>
 
       <div className="row" style={{ marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-        <span>🌐 {pickLang(lang, { fr: "Connexion :", en: "Internet:", es: "Conexión:", pt: "Conexão:", ru: "Интернет:", de: "Internet:" })} <strong>{INTERNET_TIERS[state.internetTier]?.name ?? "ADSL"}</strong></span>
-        {nextNet ? (
-          <button
-            className="btn btn-primary btn-sm"
-            disabled={state.money < nextNet.price}
-            onClick={() => onUpdate({ ...state, money: Math.round((state.money - nextNet.price) * 100) / 100, internetTier: state.internetTier + 1 }, `🌐 Upgrade ${nextNet.name}`)}
-          >
-            {pickLang(lang, {
-              fr: `Passer à ${nextNet.name} (${nextNet.price} $)`,
-              en: `Upgrade to ${nextNet.name} ($${nextNet.price})`,
-              es: `Mejorar a ${nextNet.name} ($${nextNet.price})`,
-              pt: `Atualizar para ${nextNet.name} ($${nextNet.price})`,
-              ru: `Перейти на ${nextNet.name} ($${nextNet.price})`,
-              de: `Auf ${nextNet.name} ($${nextNet.price})`
-            })}
-          </button>
-        ) : <span className="tag tag-ok">MAX</span>}
+        {(() => {
+          const getNetLabel = (tier?: typeof INTERNET_TIERS[number]) =>
+            !tier
+              ? "ADSL"
+              : tier.id === "fiber"
+                ? pickLang(lang, { fr: "Fibre Optique (10ms)", en: "Fiber Optic (10ms)", es: "Fibra Óptica (10ms)", pt: "Fibra Óptica (10ms)", ru: "Оптоволокно (10мс)", de: "Glasfaser (10ms)" })
+                : tier.id === "fiber10g"
+                  ? pickLang(lang, { fr: "Fibre 10Gbps (5ms)", en: "10Gbps Fiber (5ms)", es: "Fibra 10Gbps (5ms)", pt: "Fibra 10Gbps (5ms)", ru: "Оптоволокно 10Гбит (5мс)", de: "10Gbit-Glasfaser (5ms)" })
+                  : tier.name;
+          return <span>🌐 {pickLang(lang, { fr: "Connexion :", en: "Internet:", es: "Conexión:", pt: "Conexão:", ru: "Интернет:", de: "Internet:" })} <strong>{getNetLabel(INTERNET_TIERS[state.internetTier])}</strong></span>;
+        })()}
+        {nextNet ? (() => {
+          const netLabel = nextNet.id === "fiber"
+            ? pickLang(lang, { fr: "Fibre Optique (10ms)", en: "Fiber Optic (10ms)", es: "Fibra Óptica (10ms)", pt: "Fibra Óptica (10ms)", ru: "Оптоволокно (10мс)", de: "Glasfaser (10ms)" })
+            : nextNet.id === "fiber10g"
+              ? pickLang(lang, { fr: "Fibre 10Gbps (5ms)", en: "10Gbps Fiber (5ms)", es: "Fibra 10Gbps (5ms)", pt: "Fibra 10Gbps (5ms)", ru: "Оптоволокно 10Гбит (5мс)", de: "10Gbit-Glasfaser (5ms)" })
+              : nextNet.name;
+          return (
+            <button
+              className="btn btn-primary btn-sm"
+              disabled={state.money < nextNet.price}
+              onClick={() => onUpdate({ ...state, money: Math.round((state.money - nextNet.price) * 100) / 100, internetTier: state.internetTier + 1 }, `🌐 Upgrade ${netLabel}`)}
+            >
+              {pickLang(lang, {
+                fr: `Passer à ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                en: `Upgrade to ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                es: `Mejorar a ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                pt: `Atualizar para ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                ru: `Перейти на ${netLabel} (${formatMoney(nextNet.price, lang)})`,
+                de: `Auf ${netLabel} (${formatMoney(nextNet.price, lang)})`
+              })}
+            </button>
+          );
+        })() : <span className="tag tag-ok">MAX</span>}
       </div>
 
       {/* Unified Main Hardware Progression (PC_SLOTS) */}

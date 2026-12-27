@@ -4,6 +4,7 @@ import { buildMatchBriefing } from "../engine/matchBriefingEngine";
 import { buildBroadcastDesk } from "../engine/broadcastDeskEngine";
 import { MatchRoomBriefingCard } from "./match/MatchRoomBriefingCard";
 import { BroadcastDeskCard } from "./match/BroadcastDeskCard";
+import { MatchReplay2D } from "./match/MatchReplay2D";
 import { MatchRoomBreakdownCard } from "./match/MatchRoomBreakdownCard";
 import { recordTacticalCallStat, type TacticalCallStats } from "../engine/historyFilterEngine";
 import { pickLang } from "../i18n/uiText";
@@ -620,7 +621,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || target?.isContentEditable) return;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || target?.isContentEditable || target?.closest?.('[data-replay-box="true"]')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "1") setBuyType("full");
       else if (e.key === "2") setBuyType("force");
@@ -1351,6 +1352,14 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
 
       {phase === "play" && (
         <div>
+          <MatchReplay2D
+            mapName={pickedMap || "Mirage"}
+            roundNumber={Math.max(1, hm.us + hm.them)}
+            side={side}
+            won={hm.us >= hm.them}
+            seed={state.runSeed ?? "match"}
+            lang={lang}
+          />
           {halftimeBanner && (
             <div className="row" style={{ marginBottom: 8, padding: "5px 10px", fontSize: 12, borderColor: "var(--gold)", background: "rgba(250,204,21,0.12)" }} role="status">
               <strong>{halftimeBanner}</strong>

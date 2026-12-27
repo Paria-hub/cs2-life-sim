@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r107";
+export const PATCH_REVISION = "2026-12-27-r108";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-27",
     tag: "PRO & MAJOR+",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r107) : Boîte de réception unifiée (InboxDrawer lazy avec pastille non-lus, filtres Mercato/Tournois/Analyste/Média, Tout lire et liens directs) en 6 langues.",
-      en: "v0.0.1+ Update (r91–r107): Unified Inbox drawer (lazy InboxDrawer with unread badge, Transfers/Events/Analyst/Media filters, Mark all read & quick navigation) in 6 languages.",
-      es: "Actualización v0.0.1+ (r91–r107): Bandeja de entrada unificada (InboxDrawer lazy con insignia de no leídos, filtros Mercado/Torneos/Analista/Prensa, Leer todo y accesos directos) en 6 idiomas.",
-      pt: "Atualização v0.0.1+ (r91–r107): Caixa de entrada unificada (InboxDrawer lazy com selo de não lidos, filtros Mercado/Torneios/Analista/Mídia, Ler tudo e atalhos) em 6 idiomas.",
-      ru: "Обновление v0.0.1+ (r91–r107): Единая папка Входящие (lazy InboxDrawer со счётчиком непрочитанных, фильтрами Трансферы/Турниры/Аналитик/СМИ и быстрыми переходами) на 6 языках.",
-      de: "Update v0.0.1+ (r91–r107): Zentraler Posteingang (lazy InboxDrawer mit Ungelesen-Badge, Filtern Transfers/Turniere/Analyst/Medien, Alle lesen & Direktlinks) in 6 Sprachen."
+      fr: "Mise à jour v0.0.1+ (r91–r108) : Replay tactique 2D <canvas> dans MatchRoom (timeline, vitesses 1×/2×/4×, Space/RM) + traduction 6 langues de Private Coaches et INTERNET_TIERS.",
+      en: "v0.0.1+ Update (r91–r108): 2D tactical <canvas> replay inside MatchRoom (timeline, 1×/2×/4× speed, Space/Reduced Motion) + 6-language Private Coaches and INTERNET_TIERS.",
+      es: "Actualización v0.0.1+ (r91–r108): Replay táctico 2D <canvas> en MatchRoom (línea de tiempo, 1×/2×/4×, Espacio/RM) + Private Coaches e INTERNET_TIERS en 6 idiomas.",
+      pt: "Atualização v0.0.1+ (r91–r108): Replay tático 2D <canvas> na MatchRoom (linha do tempo, 1×/2×/4×, Espaço/RM) + Private Coaches e INTERNET_TIERS em 6 idiomas.",
+      ru: "Обновление v0.0.1+ (r91–r108): 2D тактический <canvas>-реплей в MatchRoom (таймлайн, 1×/2×/4×, Пробел/RM) + перевод Private Coaches и INTERNET_TIERS на 6 языков.",
+      de: "Update v0.0.1+ (r91–r108): 2D-Taktik-Replay (<canvas>) im MatchRoom (Zeitachse, 1×/2×/4×, Leertaste/RM) + Private Coaches & INTERNET_TIERS in 6 Sprachen."
     },
     items: [
+      item(
+        "new",
+        "Replay tactique 2D & polish i18n (r108) : nouveau composant src/components/match/MatchReplay2D.tsx (<canvas> top-down déterministe sans stockage, sites A/B, C4, smokes, tracers, pause Espace, vitesses 1×/2×/4×, mode mouvement réduit) intégré dans MatchRoom + localisation 6 langues des descriptions Private Coaches (CompsTab) et noms Fibre Optique / 10Gbps (ShopTab).",
+        "2D tactical replay & i18n polish (r108): new src/components/match/MatchReplay2D.tsx (deterministic zero-storage top-down <canvas>, A/B sites, C4, smoke, tracers, Space pause, 1×/2×/4× speed, reduced-motion toggle) in MatchRoom + 6-lang localization for Private Coaches (CompsTab) and Fiber Optic / 10Gbps labels (ShopTab).",
+        "Replay táctico 2D y pulido i18n (r108): nuevo src/components/match/MatchReplay2D.tsx (<canvas> determinista sin almacenamiento, A/B, C4, humo, tracers, Espacio, 1×/2×/4×, RM) en MatchRoom + Private Coaches y Fibra en 6 idiomas.",
+        "Replay tático 2D e polimento i18n (r108): novo src/components/match/MatchReplay2D.tsx (<canvas> determinístico sem armazenamento, A/B, C4, smoke, tracers, Espaço, 1×/2×/4×, RM) na MatchRoom + Private Coaches e Fibra em 6 idiomas.",
+        "2D тактический реплей и полировка i18n (r108): новый src/components/match/MatchReplay2D.tsx (детерминированный <canvas> без хранения, A/B, C4, смок, трассеры, Пробел, 1×/2×/4×, RM) в MatchRoom + Private Coaches и Оптоволокно на 6 языках.",
+        "2D-Taktik-Replay & i18n-Feinschliff (r108): neue src/components/match/MatchReplay2D.tsx (deterministisches <canvas> ohne Speicherbedarf, A/B, C4, Smoke, Tracer, Leertaste, 1×/2×/4×, RM) im MatchRoom + Private Coaches & Glasfaser in 6 Sprachen."
+      ),
       item(
         "new",
         "Boîte de réception unifiée (r107) : nouveau moteur src/engine/inboxEngine.ts et modale lazy src/components/modals/InboxDrawer.tsx accessibles depuis la topbar (pastille de non-lus, filtres Tout/Mercato/Tournois/Analyste/Média, Tout lire persistant en localStorage, navigation directe vers l'onglet concerné) en 6 langues.",

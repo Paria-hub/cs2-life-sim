@@ -853,13 +853,21 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
         <div className="grid-auto">
           {COACH_DEFS.map((coach) => {
             const isHired = activeCoachId === coach.id;
+            const coachName = coach.id === "coach_t1"
+              ? pickLang(lang, { fr: "Coach T1 Élite", en: "T1 Elite Coach", es: "Coach T1 Élite", pt: "Coach T1 Elite", ru: "Тренер T1 Элит", de: "T1 Elite-Coach" })
+              : coach.name;
+            const coachDesc = coach.id === "coach_t3"
+              ? pickLang(lang, { fr: "Relecture de démos & bases tactiques", en: "Demo reviews & tactical basics", es: "Revisión de demos y bases tácticas", pt: "Revisão de demos e bases táticas", ru: "Разбор демо и база тактики", de: "Demo-Reviews & Taktik-Grundlagen" })
+              : coach.id === "coach_t2"
+                ? pickLang(lang, { fr: "Préparation anti-strat & protocols", en: "Anti-strat prep & protocols", es: "Anti-strat y protocolos", pt: "Anti-strat e protocolos", ru: "Анти-страты и протоколы", de: "Anti-Strat-Vorbereitung & Protokolle" })
+                : pickLang(lang, { fr: "Staff pro, mentale & execs LAN", en: "Pro staff, mental & LAN executes", es: "Staff pro, mental y execs LAN", pt: "Staff pro, mental e execs LAN", ru: "Про-штаб, ментал и LAN-выходы", de: "Pro-Staff, Mental & LAN-Executes" });
             return (
               <div key={coach.id} className="schedule-box" style={{ marginBottom: 0, borderColor: isHired ? "var(--gold)" : undefined }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                  <strong>{coach.name}</strong>
+                  <strong>{coachName}</strong>
                   <span className={`tag ${isHired ? "tag-gold" : "tag-ok"}`}>+{coach.winBonus}% win</span>
                 </div>
-                <div className="muted" style={{ marginTop: 4 }}>{coach.monthlyCost} $/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })} • {coach.desc}</div>
+                <div className="muted" style={{ marginTop: 4 }}>{formatMoney(coach.monthlyCost, lang)}/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "M" })} • {coachDesc}</div>
                 <button
                   className={`btn btn-sm ${isHired ? "btn-danger" : "btn-primary"}`}
                   style={{ marginTop: 8 }}
