@@ -73,6 +73,23 @@ describe("r118 QA Red Team fixes", () => {
     expect(dupes).toEqual([]);
   });
 
+  it("has zero cross-team duplicates in 2020–2026 EXTRA_ROSTERS_BY_ERA (excl. NiKo/niko)", () => {
+    const dupes: string[] = [];
+    for (const era of ["2020", "2022", "2024", "2025", "2026"] as const) {
+      const seen = new Map<string, string>();
+      for (const [team, roster] of Object.entries(EXTRA_ROSTERS_BY_ERA[era])) {
+        for (const m of roster) {
+          const k = m.name.toLowerCase();
+          if (era === "2020" && k === "niko") continue;
+          const prev = seen.get(k);
+          if (prev && prev !== team) dupes.push(`${era}:${m.name} (${prev}/${team})`);
+          seen.set(k, team);
+        }
+      }
+    }
+    expect(dupes).toEqual([]);
+  });
+
   it("localizes buildHltvYearTop20 fallback and getProUnlockHint", () => {
     const s = createNewCareer({
       name: "LocTest",

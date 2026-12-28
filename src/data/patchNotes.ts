@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r119";
+export const PATCH_REVISION = "2026-12-27-r120";
 
 const item = (
   type: PatchItemType,
@@ -42,14 +42,37 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
+    tag: "ROSTERS r120",
+    summary: {
+      fr: "Suite cumulative r91–r120 : déduplication stricte des rosters 2020–2026 (0 doublon inter-équipes hors homonyme NiKo/niko).",
+      en: "Cumulative r91–r120: strict 2020–2026 roster deduplication (0 cross-team duplicates excl. NiKo/niko homonym).",
+      es: "Acumulado r91–r120: deduplicación estricta de plantillas 2020–2026 (0 duplicados entre equipos).",
+      pt: "Acumulado r91–r120: deduplicação estrita de elencos 2020–2026 (0 duplicados entre equipes).",
+      ru: "Сводка r91–r120: строгая дедупликация составов 2020–2026 (0 дублей между командами).",
+      de: "Kumulativ r91–r120: strikte Kader-Deduplizierung 2020–2026 (0 teamübergreifende Duplikate).",
+    },
+    items: [
+      item("fix",
+        "Rosters 2020–2026 nettoyés : 0 doublon inter-équipes (chelo/MIBR 2022, ICY/Cloud9 2025–2026 et équipes T3 fictives Karmine Corp Acad., Hexagone Esport, Nordic Pulse, Baguette Force) + test Vitest dédié.",
+        "Cleaned 2020–2026 rosters: 0 cross-team duplicates (chelo/MIBR 2022, ICY/Cloud9 2025–2026, and fictional T3 orgs Karmine Corp Acad., Hexagone Esport, Nordic Pulse, Baguette Force) + Vitest guard.",
+        "Plantillas 2020–2026 limpias: 0 duplicados entre equipos (chelo/MIBR 2022, ICY/Cloud9 2025–2026 y equipos T3 ficticios) + test Vitest.",
+        "Elencos 2020–2026 limpos: 0 duplicados entre equipes (chelo/MIBR 2022, ICY/Cloud9 2025–2026 e times T3 fictícios) + teste Vitest.",
+        "Составы 2020–2026 очищены: 0 дублей между командами (chelo/MIBR 2022, ICY/Cloud9 2025–2026 и вымышленные T3-клубы) + Vitest-тест.",
+        "Kader 2020–2026 bereinigt: 0 teamübergreifende Duplikate (chelo/MIBR 2022, ICY/Cloud9 2025–2026 und fiktive T3-Teams) + Vitest-Test."
+      ),
+    ],
+  },
+  {
+    version: "0.0.1+",
+    date: "2026-12-28",
     tag: "QA SWEEP r119",
     summary: {
-      fr: "Suite cumulative r91–r119 : grosse passe de nettoyage QA Red Team 3 agents + ré-audit indépendant (E2E navigateur, ères/données et boucles de gameplay).",
-      en: "Cumulative r91–r119: major cleanup pass from the 3-agent QA Red Team sweep + independent re-audit (browser E2E, eras/data, and gameplay loops).",
-      es: "Acumulado r91–r119: gran limpieza tras la campaña QA Red Team de 3 agentes + re-auditoría independiente.",
-      pt: "Acumulado r91–r119: grande limpeza após a campanha QA Red Team de 3 agentes + reauditoria independente.",
-      ru: "Сводка r91–r119: крупная очистка после QA Red Team проверки 3 агентов + независимый ре-аудит.",
-      de: "Kumulativ r91–r119: großes Cleanup nach dem 3-Agenten QA-Red-Team-Sweep + unabhängigem Re-Audit.",
+      fr: "Passe de nettoyage QA Red Team 3 agents + ré-audit indépendant (E2E navigateur, ères/données et boucles de gameplay).",
+      en: "Cleanup pass from the 3-agent QA Red Team sweep + independent re-audit (browser E2E, eras/data, and gameplay loops).",
+      es: "Limpieza tras la campaña QA Red Team de 3 agentes + re-auditoría independiente.",
+      pt: "Limpeza após a campanha QA Red Team de 3 agentes + reauditoria independente.",
+      ru: "Очистка после QA Red Team проверки 3 агентов + независимый ре-аудит.",
+      de: "Cleanup nach dem 3-Agenten QA-Red-Team-Sweep + unabhängigem Re-Audit.",
     },
     items: [
       item("fix",
