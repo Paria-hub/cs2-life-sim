@@ -1198,6 +1198,9 @@ export function App() {
                   <span className={`fm-strip-chip ${attitude >= 75 ? "ok" : attitude < 45 ? "bad" : "warn"}`}>
                     🎭 Att {attitude}%{state.captainRank ? " 🎖️" : ""}
                   </span>
+                  <span className={`fm-strip-chip ${state.stats.energy < 30 ? "bad" : state.stats.energy < 60 ? "warn" : "ok"}`}>
+                    🔋 {Math.round(state.stats.energy)}%
+                  </span>
                   <span className="fm-strip-chip">
                     ⚡ {state.ap}/{state.apMax} AP
                   </span>
@@ -1228,6 +1231,16 @@ export function App() {
                     })}
                     onClick={() => {
                       const nextDay = Math.min(30, state.day + 1);
+                      const prevE = Math.round(state.stats.energy);
+                      const nextE = clamp(prevE + 18, 0, 100);
+                      const msg = pickLang(lang, {
+                        fr: `🌙 Jour ${nextDay} — 🔋 Énergie ${prevE}% → ${nextE}% • +1 Santé • -4 Tilt (AP : 6/mois)`,
+                        en: `🌙 Day ${nextDay} — 🔋 Energy ${prevE}% → ${nextE}% • +1 Health • -4 Tilt (AP: 6/mo)`,
+                        es: `🌙 Día ${nextDay} — 🔋 Energía ${prevE}% → ${nextE}% • +1 Salud • -4 Tilt (AP: 6/mes)`,
+                        pt: `🌙 Dia ${nextDay} — 🔋 Energia ${prevE}% → ${nextE}% • +1 Saúde • -4 Tilt (AP: 6/mês)`,
+                        ru: `🌙 День ${nextDay} — 🔋 Энергия ${prevE}% → ${nextE}% • +1 Здоровье • -4 Тильт (AP: 6/мес)`,
+                        de: `🌙 Tag ${nextDay} — 🔋 Energie ${prevE}% → ${nextE}% • +1 Gesundheit • -4 Tilt (AP: 6/Mon.)`
+                      });
                       commit(
                         {
                           ...state,
@@ -1236,22 +1249,13 @@ export function App() {
                           tiltLevel: clamp(state.tiltLevel - 4, 0, 100),
                           stats: {
                             ...state.stats,
-                            energy: clamp(state.stats.energy + 18, 0, 100),
+                            energy: nextE,
                             health: clamp(state.stats.health + 1, 0, 100)
                           }
                         },
-                        {
-                          text: pickLang(lang, {
-                            fr: `🌙 Jour ${nextDay} — repos nocturne (+18 Énergie, +1 Santé, -4 Tilt)`,
-                            en: `🌙 Day ${nextDay} — rested (+18 Energy, +1 Health, -4 Tilt)`,
-                            es: `🌙 Día ${nextDay} — descanso (+18 Energía, +1 Salud, -4 Tilt)`,
-                            pt: `🌙 Dia ${nextDay} — descanso (+18 Energia, +1 Saúde, -4 Tilt)`,
-                            ru: `🌙 День ${nextDay} — отдых (+18 Энергия, +1 Здоровье, -4 Тильт)`,
-                            de: `🌙 Tag ${nextDay} — ausgeruht (+18 Energie, +1 Gesundheit, -4 Tilt)`
-                          }),
-                          kind: "good"
-                        }
+                        { text: msg, kind: "good" }
                       );
+                      notify(msg);
                     }}
                   >
                     🌙 {pickLang(lang, { fr: "Dormir (+1j)", en: "Sleep (+1d)", es: "Dormir (+1d)", pt: "Dormir (+1d)", ru: "Спать (+1д)", de: "Schlafen (+1T)" })}
