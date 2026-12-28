@@ -96,7 +96,7 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
     await loadBtn.click();
     await expect(page.locator(".fm-mobile-strip")).toBeVisible();
     await page.getByRole("tab", { name: /FACEIT/i }).first().click();
-    await expect(page.getByText(/Timeline Match/i)).toBeVisible();
+    await expect(page.getByText(/Timeline Match|Timeline du match|Match Timeline|Timeline del partido|Timeline da partida|Таймлайн матча|Match-Timeline/i)).toBeVisible();
     await page.getByRole("tab", { name: /Cases|Caisses|Cajas|Caixas|Кейсы|Kisten/i }).first().click();
     await page.getByRole("button", { name: /Capsule Genuine Pin|Genuine Pin Capsule|Cápsula Genuine Pin|капсулу Genuine Pin|Genuine-Pin-Kapsel/i }).first().click();
     await expect(page.getByText(/Playoffs Souvenir Packages/i)).toBeVisible();
