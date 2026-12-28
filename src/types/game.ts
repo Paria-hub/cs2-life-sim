@@ -347,6 +347,7 @@ export interface PlayerState {
   gearSponsorClaimed?: string[];
   podcastMonthKey?: string;
   claimedBounties?: string[];
+  claimedSeasonObjectives?: string[];
   overwatchMonthKey?: string;
   gamingHouseUpgrades?: string[];
   merchMonthKey?: string;

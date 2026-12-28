@@ -5,9 +5,10 @@ import type { LangCode, PlayerState } from "../types/game";
 interface Props {
   state: PlayerState;
   lang: LangCode;
+  onClaim?: (objectiveId: string) => void;
 }
 
-export function SeasonObjectivesCard({ state, lang }: Props) {
+export function SeasonObjectivesCard({ state, lang, onClaim }: Props) {
   const objectives = computeSeasonObjectives(state, lang);
   const nemesis = computeNemesisSummary(state, lang);
   const doneCount = objectives.filter((o) => o.done).length;
@@ -32,10 +33,27 @@ export function SeasonObjectivesCard({ state, lang }: Props) {
       <div style={{ display: "grid", gap: 6 }}>
         {objectives.map((o) => (
           <div key={o.id}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, gap: 6 }}>
-              <span>{o.done ? "✅ " : ""}{o.label}</span>
-              <span className="muted" style={{ fontFamily: "var(--mono)" }}>
-                {o.current}{o.unit}/{o.target}{o.unit} • {o.rewardLabel}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, gap: 6, flexWrap: "wrap" }}>
+              <span>{o.claimed ? "🏆 " : o.done ? "✅ " : ""}{o.label}</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span className="muted" style={{ fontFamily: "var(--mono)" }}>
+                  {o.current}{o.unit}/{o.target}{o.unit} • {o.rewardLabel}
+                </span>
+                {o.done && !o.claimed && onClaim && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ padding: "2px 8px", fontSize: 10 }}
+                    onClick={() => onClaim(o.id)}
+                  >
+                    {pickLang(lang, { fr: "Réclamer", en: "Claim", es: "Cobrar", pt: "Resgatar", ru: "Забрать", de: "Abholen" })}
+                  </button>
+                )}
+                {o.claimed && (
+                  <span className="tag tag-ok" style={{ fontSize: 9.5 }}>
+                    ✓
+                  </span>
+                )}
               </span>
             </div>
             <div className="stat-bar" style={{ height: 5, marginTop: 3 }}>

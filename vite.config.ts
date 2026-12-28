@@ -33,9 +33,13 @@ export default defineConfig({
             "./src/engine/realismMissionsExportEngine.ts",
             "./src/engine/matchRoom2Engine.ts",
             "./src/engine/careerArcsEngine.ts",
-            "./src/engine/trainingMinigamesEngine.ts"
+            "./src/engine/trainingMinigamesEngine.ts",
+            "./src/engine/em26InsightsEngine.ts",
+            "./src/engine/r110InsightsEngine.ts",
+            "./src/engine/inboxEngine.ts"
           ],
-          "i18n-pack": ["./src/i18n/index.ts", "./src/i18n/uiText.ts", "./src/i18n/creatorText.ts", "./src/i18n/matchScenariosText.ts"]
+          "i18n-pack": ["./src/i18n/index.ts", "./src/i18n/uiText.ts", "./src/i18n/creatorText.ts", "./src/i18n/matchScenariosText.ts"],
+          "save-and-auth": ["./src/engine/auth.ts", "./src/engine/supabaseStats.ts"]
         }
       }
     }

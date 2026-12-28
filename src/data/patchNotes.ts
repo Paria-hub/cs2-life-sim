@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r110";
+export const PATCH_REVISION = "2026-12-27-r111";
 
 const item = (
   type: PatchItemType,
@@ -42,16 +42,25 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
-    tag: "PRO & MAJOR+",
+    tag: "ROAD TO 0.0.2",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r110) : Objectifs de saison & Nemesis, Killfeed Replay 2D, courbe Elo/VRS 12 mois, Bilan financier CSV, split mercatoEngine/HltvTab, contraste clair Radar & correctifs S4.",
-      en: "v0.0.1+ Update (r91–r110): Season Goals & Nemesis card, 2D Replay killfeed & flash, 12-month Elo/VRS SVG chart, annual finance CSV recap, mercatoEngine/HltvTab split, light-theme Radar contrast & S4 fixes.",
-      es: "Actualización v0.0.1+ (r91–r110): Objetivos de temporada y Némesis, killfeed en Replay 2D, gráfico Elo/VRS 12 meses, balance financiero CSV, split mercatoEngine/HltvTab y contraste claro Radar.",
-      pt: "Atualização v0.0.1+ (r91–r110): Metas de temporada e Nêmesis, killfeed no Replay 2D, gráfico Elo/VRS 12 meses, balanço financeiro CSV, split mercatoEngine/HltvTab e contraste claro Radar.",
-      ru: "Обновление v0.0.1+ (r91–r110): Цели сезона и Немезис, киллфид в 2D-реплее, график Elo/VRS 12 мес., фин. итог CSV, сплит mercatoEngine/HltvTab и светлая тема Radar.",
-      de: "Update v0.0.1+ (r91–r110): Saisonziele & Nemesis, 2D-Replay-Killfeed, 12-Monats-Elo/VRS-Chart, Finanzbilanz CSV, mercatoEngine/HltvTab-Split & Hell-Kontrast im Radar."
+      fr: "Mise à jour v0.0.1+ (r91–r111) : boucles actives Objectifs de saison (réclamables) / Nemesis (+2% match) / Momentum VRS mensuel, simulation 10 saisons et split bundle core.",
+      en: "v0.0.1+ Update (r91–r111): active claimable Season Goals, Nemesis (+2% match hype), monthly VRS Momentum tick, 10-season balance simulation & core bundle split.",
+      es: "Actualización v0.0.1+ (r91–r111): objetivos reclamables, Némesis (+2%), impulso VRS mensual, simulación de 10 temporadas y split del bundle core.",
+      pt: "Atualização v0.0.1+ (r91–r111): metas resgatáveis, Nêmesis (+2%), embalo VRS mensal, simulação de 10 temporadas e split do bundle core.",
+      ru: "Обновление v0.0.1+ (r91–r111): активные цели сезона с наградами, Немезис (+2%), месячный тик VRS, симуляция 10 сезонов и сплит core-бандла.",
+      de: "Update v0.0.1+ (r91–r111): einlösbare Saisonziele, Nemesis (+2% Match-Bonus), monatlicher VRS-Tick, 10-Saisons-Simulation & Core-Bundle-Split."
     },
     items: [
+      item(
+        "new",
+        "Boucles actives & marge technique (r111 — Road to 0.0.2) : bouton Réclamer sur SeasonObjectivesCard (récompenses réelles fans/Rep persistées en sauvegarde, anti double-claim), bonus +2% face au Nemesis dans matchRoomEngine.ts, tick mensuel Momentum VRS (+100 fans Comeback / -25 fans Inactif), courbe VRS connectée à state.eloHistory, simulation d'équilibre 10 saisons (120 mois) et découpage save-and-auth / insights-engines dans vite.config.ts.",
+        "Active loops & technical headroom (r111 — Road to 0.0.2): Claim button on SeasonObjectivesCard (real persistent fans/Rep rewards, double-claim proof), +2% Nemesis bonus in matchRoomEngine.ts, monthly VRS Momentum tick (+100 Comeback / -25 Inactive fans), VRS chart backed by state.eloHistory, 10-season (120-month) balance simulation, and save-and-auth / insights-engines chunks in vite.config.ts.",
+        "Bucles activos y margen técnico (r111): botón Cobrar en SeasonObjectivesCard, bono +2% Némesis en MatchRoom, tick mensual VRS (+100/-25 fans), gráfico conectado a state.eloHistory, simulación de 10 temporadas y split de Vite.",
+        "Loops ativos e margem técnica (r111): botão Resgatar em SeasonObjectivesCard, bônus +2% Nêmesis na MatchRoom, tick mensal VRS (+100/-25 fãs), gráfico conectado a state.eloHistory, simulação de 10 temporadas e split no Vite.",
+        "Активные механики и тех. запас (r111): кнопка Забрать в SeasonObjectivesCard, бонус +2% против Немезиса в MatchRoom, месячный тик VRS (+100/-25 фанатов), график по state.eloHistory, симуляция 10 сезонов и сплит Vite.",
+        "Aktive Loops & technischer Puffer (r111): Abholen-Button in SeasonObjectivesCard, +2% Nemesis-Bonus im MatchRoom, monatlicher VRS-Tick (+100/-25 Fans), echter state.eloHistory-Chart, 10-Saisons-Simulation & Vite-Split."
+      ),
       item(
         "new",
         "Pack complet r110 (P1–P8) : fix S4 (hints cooling/decaying distincts, toasts Broadcast/Upgrade 6 langues, regex r108), split mercatoEconomyEngine.ts + HltvFantasyAndDeskCard + HltvArchivedBansCard, SeasonObjectivesCard (3 objectifs + Nemesis H2H), Killfeed HS + flash clutch dans MatchReplay2D, courbe SVG Elo/VRS 12 mois (HltvVrsHistoryCard), Bilan financier annuel + export CSV (AnnualFinanceCard) et contraste thème clair RadarChartSvg.",

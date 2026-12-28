@@ -306,6 +306,9 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
     lansPlayed: safeInt(raw.lansPlayed, 0, 0, 500),
     eseaRankIdx: safeInt((raw.esea as { classicRankIdx?: number } | undefined)?.classicRankIdx ?? raw.eseaRankIdx, 2, 0, 15),
     completedSponsors: Array.isArray(raw.completedSponsors) ? (raw.completedSponsors as string[]).slice(0, 50) : [],
+    claimedSeasonObjectives: Array.isArray(raw.claimedSeasonObjectives)
+      ? (raw.claimedSeasonObjectives as unknown[]).filter((x): x is string => typeof x === "string" && x.length <= 40).slice(0, 200)
+      : [],
     academyHypeBonus: safeNum(raw.academyHypeBonus, 0, 0, 100),
     academyCupWins: Array.isArray(raw.academyCupWins) ? (raw.academyCupWins as string[]).slice(0, 50) : [],
     academyCooldowns: (raw.academyCooldowns && typeof raw.academyCooldowns === "object" && !Array.isArray(raw.academyCooldowns)) ? (raw.academyCooldowns as Record<string, number>) : {},

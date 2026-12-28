@@ -1,4 +1,5 @@
 import { pickLang } from "../i18n/uiText";
+import { computeVrsMomentum } from "./em26InsightsEngine";
 import { clamp, formatMoney } from "./utils";
 import type { LangCode, PlayerState } from "../types/game";
 
@@ -14,17 +15,22 @@ export interface SeasonObjectiveItem {
   unit: string;
   pct: number;
   done: boolean;
+  claimed: boolean;
   rewardLabel: string;
+  rewardFans: number;
+  rewardRep: number;
 }
 
 export function computeSeasonObjectives(state: PlayerState, lang: LangCode = "fr"): SeasonObjectiveItem[] {
+  const year = Math.round(safeNum(state.year, 2026));
+  const claimedSet = new Set(Array.isArray(state.claimedSeasonObjectives) ? state.claimedSeasonObjectives : []);
   const played = Math.max(0, Math.round(safeNum(state.matchesPlayed, 0)));
   const wins = Math.min(played, Math.max(0, Math.round(safeNum(state.wins, 0))));
   const winrate = played > 0 ? Math.round((wins / played) * 100) : 0;
   const elo = Math.round(safeNum(state.elo, 1000));
-  const eloTarget = elo >= 2800 ? 3200 : elo >= 2000 ? 2800 : 2000;
+  const eloTarget = 2000;
   const lans = Math.max(0, Math.round(safeNum(state.lansPlayed, 0)));
-  const lanTarget = Math.max(2, Math.ceil((lans + 1) / 3) * 3);
+  const lanTarget = 3;
 
   return [
     {
@@ -42,7 +48,10 @@ export function computeSeasonObjectives(state: PlayerState, lang: LangCode = "fr
       unit: "%",
       pct: clamp(Math.round((winrate / 60) * 100), 0, 100),
       done: played >= 3 && winrate >= 60,
-      rewardLabel: "+1.5k fans"
+      claimed: claimedSet.has(`${year}:winrate`),
+      rewardLabel: "+1.5k fans",
+      rewardFans: 1500,
+      rewardRep: 0
     },
     {
       id: "elo",
@@ -59,7 +68,10 @@ export function computeSeasonObjectives(state: PlayerState, lang: LangCode = "fr
       unit: "",
       pct: clamp(Math.round((elo / eloTarget) * 100), 0, 100),
       done: elo >= eloTarget,
-      rewardLabel: "+3 Rep"
+      claimed: claimedSet.has(`${year}:elo`),
+      rewardLabel: "+3 Rep",
+      rewardFans: 0,
+      rewardRep: 3
     },
     {
       id: "lan",
@@ -76,9 +88,104 @@ export function computeSeasonObjectives(state: PlayerState, lang: LangCode = "fr
       unit: "",
       pct: clamp(Math.round((lans / lanTarget) * 100), 0, 100),
       done: lans >= lanTarget,
-      rewardLabel: "+2.5k fans"
+      claimed: claimedSet.has(`${year}:lan`),
+      rewardLabel: "+2.5k fans",
+      rewardFans: 2500,
+      rewardRep: 0
     }
   ];
+}
+
+export function claimSeasonObjectiveReward(
+  state: PlayerState,
+  objectiveId: string,
+  lang: LangCode = "fr"
+): { ok: boolean; next: PlayerState; msg: string } {
+  const year = Math.round(safeNum(state.year, 2026));
+  const objectives = computeSeasonObjectives(state, lang);
+  const obj = objectives.find((o) => o.id === objectiveId);
+  if (!obj) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, { fr: "Objectif introuvable.", en: "Objective not found.", es: "Objetivo no encontrado.", pt: "Objetivo não encontrado.", ru: "Цель не найдена.", de: "Ziel nicht gefunden." })
+    };
+  }
+  if (!obj.done) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, { fr: "Objectif non atteint.", en: "Objective not completed yet.", es: "Objetivo aún no completado.", pt: "Objetivo ainda não concluído.", ru: "Цель ещё не выполнена.", de: "Ziel noch nicht erreicht." })
+    };
+  }
+  const key = `${year}:${obj.id}`;
+  const prev = Array.isArray(state.claimedSeasonObjectives) ? state.claimedSeasonObjectives : [];
+  if (prev.includes(key)) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, { fr: "Récompense déjà réclamée.", en: "Reward already claimed.", es: "Recompensa ya reclamada.", pt: "Recompensa já resgatada.", ru: "Награда уже получена.", de: "Belohnung bereits abgeholt." })
+    };
+  }
+  const next: PlayerState = {
+    ...state,
+    fans: clamp(Math.round(safeNum(state.fans, 0) + obj.rewardFans), 0, 50_000_000),
+    stats: {
+      ...state.stats,
+      rep: clamp(Math.round(safeNum(state.stats.rep, 0) + obj.rewardRep), 0, 100)
+    },
+    claimedSeasonObjectives: [...prev, key].slice(-200)
+  };
+  return {
+    ok: true,
+    next,
+    msg: pickLang(lang, {
+      fr: `🎯 Objectif validé : ${obj.label} (${obj.rewardLabel}) !`,
+      en: `🎯 Goal claimed: ${obj.label} (${obj.rewardLabel})!`,
+      es: `🎯 Objetivo cobrado: ${obj.label} (${obj.rewardLabel})!`,
+      pt: `🎯 Meta resgatada: ${obj.label} (${obj.rewardLabel})!`,
+      ru: `🎯 Цель получена: ${obj.label} (${obj.rewardLabel})!`,
+      de: `🎯 Ziel abgeholt: ${obj.label} (${obj.rewardLabel})!`
+    })
+  };
+}
+
+export function applyMonthlyVrsMomentumTick(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { next: PlayerState; log: string | null; kind: "good" | "bad" | null } {
+  const played = Math.max(0, Math.round(safeNum(state.matchesPlayed, 0)));
+  if (played === 0) return { next: state, log: null, kind: null };
+  const mom = computeVrsMomentum(state, lang);
+  if (mom.comeback) {
+    return {
+      next: { ...state, fans: Math.min(50_000_000, Math.round(safeNum(state.fans, 0) + 100)) },
+      kind: "good",
+      log: pickLang(lang, {
+        fr: "📈 Momentum VRS Comeback : +100 fans",
+        en: "📈 VRS Comeback Momentum: +100 fans",
+        es: "📈 Impulso VRS Remontada: +100 fans",
+        pt: "📈 Embalo VRS Retomada: +100 fãs",
+        ru: "📈 VRS Камбэк-импульс: +100 фанатов",
+        de: "📈 VRS-Comeback-Momentum: +100 Fans"
+      })
+    };
+  }
+  if (mom.status === "decaying" || mom.status === "cooling") {
+    return {
+      next: { ...state, fans: Math.max(0, Math.round(safeNum(state.fans, 0) - 25)) },
+      kind: "bad",
+      log: pickLang(lang, {
+        fr: "⚠️ Inactivité VRS : -25 fans",
+        en: "⚠️ VRS Inactivity: -25 fans",
+        es: "⚠️ Inactividad VRS: -25 fans",
+        pt: "⚠️ Inatividade VRS: -25 fãs",
+        ru: "⚠️ Неактивность VRS: -25 фанатов",
+        de: "⚠️ VRS-Inaktivität: -25 Fans"
+      })
+    };
+  }
+  return { next: state, log: null, kind: null };
 }
 
 export interface NemesisSummary {
@@ -154,6 +261,15 @@ export interface VrsHistoryPoint {
 
 export function computeVrsEloSeries(state: PlayerState): VrsHistoryPoint[] {
   const curElo = clamp(Math.round(safeNum(state.elo, 1200)), 100, 5000);
+  const hist = Array.isArray(state.eloHistory) ? state.eloHistory : [];
+  if (hist.length >= 2) {
+    return hist.slice(-12).map((h) => {
+      const elo = clamp(Math.round(safeNum(h?.elo, curElo)), 100, 5000);
+      const mIdx = ((Math.round(safeNum(h?.month, 0))) % 12 + 12) % 12;
+      const estRank = clamp(Math.round(120 - (elo - 1200) / 18), 1, 150);
+      return { label: `M${mIdx + 1}`, elo, estRank };
+    });
+  }
   const recent = Array.isArray(state.recentMatches) ? state.recentMatches.slice(0, 12).reverse() : [];
   const points: VrsHistoryPoint[] = [];
   let running = curElo;

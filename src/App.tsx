@@ -13,6 +13,7 @@ import { StartScreen } from "./components/StartScreen";
 import { RadarChartSvg } from "./components/RadarChartSvg";
 import { PreMonthChecklistCard } from "./components/PreMonthChecklistCard";
 import { SeasonObjectivesCard } from "./components/SeasonObjectivesCard";
+import { applyMonthlyVrsMomentumTick, claimSeasonObjectiveReward } from "./engine/r110InsightsEngine";
 import { computePlayerRadarAxes } from "./engine/em26InsightsEngine";
 const MatchRoom = lazy(() => import("./components/MatchRoom").then((m) => ({ default: m.MatchRoom })));
 const FaceitTab = lazy(() => import("./components/tabs/FaceitTab").then((m) => ({ default: m.FaceitTab })));
@@ -837,16 +838,20 @@ export function App() {
         ? { ...afterBehaviorReset, pendingCriticalDialogue: null }
         : afterBehaviorReset;
     const afterChallenge = evaluateChallengeStatus(cleanBehaviorNext);
+    const afterVrsMom = applyMonthlyVrsMomentumTick(afterChallenge, lang);
     const nextHistory = [
-      ...(afterChallenge.eloHistory ?? []),
-      { year: newYear, month: newMonth, elo: afterChallenge.elo, rating: getCareerRating(afterChallenge) }
+      ...(afterVrsMom.next.eloHistory ?? []),
+      { year: newYear, month: newMonth, elo: afterVrsMom.next.elo, rating: getCareerRating(afterVrsMom.next) }
     ].slice(-48);
-    const activeRegion = afterChallenge.competitiveRegion ?? inferRegionFromOrigin(afterChallenge.origin);
+    const activeRegion = afterVrsMom.next.competitiveRegion ?? inferRegionFromOrigin(afterVrsMom.next.origin);
     const nextNewgens = newMonth === 0 && newYear >= 2027
       ? generateNewgensForYear(newYear, activeRegion)
-      : afterChallenge.newgenPool;
-    const nextBarrier = Math.max(0, (afterChallenge.languageBarrierMonths ?? 0) - 1);
+      : afterVrsMom.next.newgenPool;
+    const nextBarrier = Math.max(0, (afterVrsMom.next.languageBarrierMonths ?? 0) - 1);
     const proExtraLogs: PlayerState["logs"] = [
+      ...(afterVrsMom.log && afterVrsMom.kind
+        ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterVrsMom.log, kind: afterVrsMom.kind }]
+        : []),
       ...afterBuyout.events.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "major" as const })),
       ...afterSponsors.logs.map((text) => ({ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text, kind: "normal" as const })),
       ...(afterOrgPayroll.log
@@ -910,12 +915,12 @@ export function App() {
         ? [{ date: `1/${String(newMonth + 1).padStart(2, "0")}/${newYear}`, text: afterFatigue.warning, kind: "bad" as const }]
         : [])
     ];
-    const finalInjury = Math.max(nextInjury, afterChallenge.injuryMonthsLeft ?? 0);
-    const streamApPenalty = afterChallenge.exclusiveStreamDeal ? 1 : 0;
-    const finalAp = Math.max(2, (finalInjury > 0 && nextInjury === 0 ? afterChallenge.ap - 1 : afterChallenge.ap) - streamApPenalty);
-    const baseLogs = coachLog ? [coachLog, ...afterChallenge.logs] : afterChallenge.logs;
+    const finalInjury = Math.max(nextInjury, afterVrsMom.next.injuryMonthsLeft ?? 0);
+    const streamApPenalty = afterVrsMom.next.exclusiveStreamDeal ? 1 : 0;
+    const finalAp = Math.max(2, (finalInjury > 0 && nextInjury === 0 ? afterVrsMom.next.ap - 1 : afterVrsMom.next.ap) - streamApPenalty);
+    const baseLogs = coachLog ? [coachLog, ...afterVrsMom.next.logs] : afterVrsMom.next.logs;
     const withArc = maybeRollCareerArc({
-      ...afterChallenge,
+      ...afterVrsMom.next,
       eloHistory: nextHistory,
       newgenPool: nextNewgens,
       languageBarrierMonths: nextBarrier,
@@ -1774,7 +1779,16 @@ export function App() {
                 onNavigate={(dest) => setTab(dest)}
               />
             </div>
-            <SeasonObjectivesCard state={state} lang={lang} />
+            <SeasonObjectivesCard
+              state={state}
+              lang={lang}
+              onClaim={(objectiveId) => {
+                const res = claimSeasonObjectiveReward(state, objectiveId, lang);
+                if (!res.ok) { notify(res.msg); return; }
+                commit(res.next, { text: res.msg, kind: "good" });
+                notify(res.msg);
+              }}
+            />
 
             <div
               className="dash-kpi-strip"

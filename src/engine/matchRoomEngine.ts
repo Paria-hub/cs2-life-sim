@@ -1,6 +1,7 @@
 import { getActiveMapPoolForDate, getMatchRulesForDate, MAP_SIDE_BIAS_EXT, type OfficialMap } from "../data/mapPoolsByEra";
 import { ESEA_OFFICIAL_RANKS } from "../data/gameData";
 import { pickLang } from "../i18n/uiText";
+import { computeNemesisSummary } from "./r110InsightsEngine";
 import { computeTeamChemistryV2 } from "./chemistryAndAttitudeEngine";
 import { computeCheatRoundImpact, type BanReasonType, type CheatMatchContext } from "./integrityEngine";
 import { computeNextTeamCash, getBuyTypeWinBonus, type BuyType } from "./matchEconAndHardeningEngine";
@@ -638,6 +639,8 @@ export function resolveHeadlessMatchRound(
   const cheatBonus = cheatImpact?.winBoost ?? 0;
   const derbyBonus = m.derbyLabel ? 4 : 0;
   const duoPactBonus = player.duoPactActive ? 3 : 0;
+  const nemesis = computeNemesisSummary(player, opts.lang ?? "fr");
+  const nemesisBonus = nemesis && m.oppTeamName === nemesis.opponent ? 2 : 0;
   const pct = clamp(
     Math.round(
       50 +
@@ -655,6 +658,7 @@ export function resolveHeadlessMatchRound(
         cheatBonus +
         derbyBonus +
         duoPactBonus +
+        nemesisBonus +
         opts.bonus
     ),
     15,
