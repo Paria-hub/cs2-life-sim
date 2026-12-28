@@ -309,6 +309,7 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
     claimedSeasonObjectives: Array.isArray(raw.claimedSeasonObjectives)
       ? (raw.claimedSeasonObjectives as unknown[]).filter((x): x is string => typeof x === "string" && x.length <= 40).slice(0, 200)
       : [],
+    mentalCampMonthKey: typeof raw.mentalCampMonthKey === "string" && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(raw.mentalCampMonthKey) ? raw.mentalCampMonthKey : undefined,
     academyHypeBonus: safeNum(raw.academyHypeBonus, 0, 0, 100),
     academyCupWins: Array.isArray(raw.academyCupWins) ? (raw.academyCupWins as string[]).slice(0, 50) : [],
     academyCooldowns: (raw.academyCooldowns && typeof raw.academyCooldowns === "object" && !Array.isArray(raw.academyCooldowns)) ? (raw.academyCooldowns as Record<string, number>) : {},

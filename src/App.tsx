@@ -13,7 +13,12 @@ import { StartScreen } from "./components/StartScreen";
 import { RadarChartSvg } from "./components/RadarChartSvg";
 import { PreMonthChecklistCard } from "./components/PreMonthChecklistCard";
 import { SeasonObjectivesCard } from "./components/SeasonObjectivesCard";
-import { applyMonthlyVrsMomentumTick, claimSeasonObjectiveReward } from "./engine/r110InsightsEngine";
+import {
+  applyMonthlyVrsMomentumTick,
+  claimSeasonObjectiveReward,
+  runMentalCampSink,
+  runOvergrindRiskReward
+} from "./engine/r110InsightsEngine";
 import { computePlayerRadarAxes } from "./engine/em26InsightsEngine";
 const MatchRoom = lazy(() => import("./components/MatchRoom").then((m) => ({ default: m.MatchRoom })));
 const FaceitTab = lazy(() => import("./components/tabs/FaceitTab").then((m) => ({ default: m.FaceitTab })));
@@ -1786,6 +1791,18 @@ export function App() {
                 const res = claimSeasonObjectiveReward(state, objectiveId, lang);
                 if (!res.ok) { notify(res.msg); return; }
                 commit(res.next, { text: res.msg, kind: "good" });
+                notify(res.msg);
+              }}
+              onMentalCamp={() => {
+                const res = runMentalCampSink(state, lang);
+                if (!res.ok) { notify(res.msg); return; }
+                commit(res.next, { text: res.msg, kind: "good" });
+                notify(res.msg);
+              }}
+              onOvergrind={() => {
+                const res = runOvergrindRiskReward(state, lang);
+                if (!res.ok) { notify(res.msg); return; }
+                commit(res.next, { text: res.msg, kind: "normal" });
                 notify(res.msg);
               }}
             />

@@ -76,7 +76,7 @@ describe("r110: P1–P8 full combined pack", () => {
     expect(nem).not.toBeNull();
     expect(nem!.opponent).toBe("Spirit");
     expect(nem!.losses).toBe(2);
-    expect(nem!.hypeBonusPct).toBe(7);
+    expect(nem!.hypeBonusPct).toBe(2);
   });
 
   it("P4 & P5: builds 12-point VRS/Elo series & annual finance recap CSV safely", () => {

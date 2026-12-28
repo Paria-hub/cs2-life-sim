@@ -1658,7 +1658,17 @@ html, body {
 .cs2-round-badge-pop {
   animation: cs2NumberPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
+@keyframes r112ShineSweep {
+  0% { background-position: -120% 0; }
+  100% { background-position: 220% 0; }
+}
+.r112-shine {
+  background-image: linear-gradient(110deg, rgba(250,204,21,0.12) 25%, rgba(254,240,138,0.38) 50%, rgba(250,204,21,0.12) 75%);
+  background-size: 200% 100%;
+  animation: r112ShineSweep 2.6s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .btn:active:not(:disabled) { transform: none; }
   .cs2-round-badge-pop { animation: none; }
+  .r112-shine { animation: none; }
 }

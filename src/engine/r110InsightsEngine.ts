@@ -225,7 +225,7 @@ export function computeNemesisSummary(state: PlayerState, lang: LangCode = "fr")
   }
   if (!bestName) return null;
   const total = best.wins + best.losses;
-  const hypeBonusPct = Math.min(12, 3 + best.losses * 2);
+  const hypeBonusPct = 2;
   return {
     opponent: bestName,
     wins: best.wins,
@@ -243,12 +243,132 @@ export function computeNemesisSummary(state: PlayerState, lang: LangCode = "fr")
       de: `Nemesis: ${bestName}`
     }),
     hint: pickLang(lang, {
-      fr: `H2H ${best.wins}V–${best.losses}D • Dernier : ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% hype`,
-      en: `H2H ${best.wins}W–${best.losses}L • Last: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% hype`,
-      es: `H2H ${best.wins}V–${best.losses}D • Últ.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% hype`,
-      pt: `H2H ${best.wins}V–${best.losses}D • Últ.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% hype`,
-      ru: `H2H ${best.wins}В–${best.losses}П • Посл.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% хайп`,
-      de: `H2H ${best.wins}S–${best.losses}N • Letzt.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% Hype`
+      fr: `H2H ${best.wins}V–${best.losses}D • Dernier : ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% match`,
+      en: `H2H ${best.wins}W–${best.losses}L • Last: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% match`,
+      es: `H2H ${best.wins}V–${best.losses}D • Últ.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% partido`,
+      pt: `H2H ${best.wins}V–${best.losses}D • Últ.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% jogo`,
+      ru: `H2H ${best.wins}В–${best.losses}П • Посл.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% матч`,
+      de: `H2H ${best.wins}S–${best.losses}N • Letzt.: ${best.lastMap} (${best.lastScore}) • +${hypeBonusPct}% Match`
+    })
+  };
+}
+
+export const MENTAL_CAMP_COST = 2500;
+
+export function runMentalCampSink(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { ok: boolean; next: PlayerState; msg: string } {
+  if (state.ended || state.banType) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, { fr: "Carrière terminée.", en: "Career ended.", es: "Carrera terminada.", pt: "Carreira encerrada.", ru: "Карьера завершена.", de: "Karriere beendet." })
+    };
+  }
+  const mk = `${Math.round(safeNum(state.year, 2026))}-${String(Math.round(safeNum(state.month, 0)) + 1).padStart(2, "0")}`;
+  if (state.mentalCampMonthKey === mk) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, { fr: "Camp mental déjà effectué ce mois-ci.", en: "Mental camp already completed this month.", es: "Campamento mental ya hecho este mes.", pt: "Camp mental já feito neste mês.", ru: "Ментальный лагерь уже пройден в этом месяце.", de: "Mental-Camp diesen Monat bereits absolviert." })
+    };
+  }
+  if (safeNum(state.money, 0) < MENTAL_CAMP_COST) {
+    const costStr = formatMoney(MENTAL_CAMP_COST, lang);
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, { fr: `${costStr} requis pour le camp mental.`, en: `${costStr} required for mental camp.`, es: `Se requiere ${costStr}.`, pt: `Requer ${costStr}.`, ru: `Требуется ${costStr}.`, de: `${costStr} erforderlich.` })
+    };
+  }
+  return {
+    ok: true,
+    next: {
+      ...state,
+      money: Math.max(0, Math.round((safeNum(state.money, 0) - MENTAL_CAMP_COST) * 100) / 100),
+      tiltLevel: clamp(Math.round(safeNum(state.tiltLevel, 0) - 20), 0, 100),
+      mentalCampMonthKey: mk,
+      stats: {
+        ...state.stats,
+        mental: clamp(Math.round(safeNum(state.stats.mental, 50) + 15), 0, 100),
+        energy: clamp(Math.round(safeNum(state.stats.energy, 50) + 15), 0, 100),
+        rep: clamp(Math.round(safeNum(state.stats.rep, 0) + 2), 0, 100)
+      }
+    },
+    msg: pickLang(lang, {
+      fr: `🧘 Camp mental terminé (-${formatMoney(MENTAL_CAMP_COST, lang)} : -20 Tilt, +15 Mental/Énergie, +2 Rep)`,
+      en: `🧘 Mental camp done (-${formatMoney(MENTAL_CAMP_COST, lang)}: -20 Tilt, +15 Mental/Energy, +2 Rep)`,
+      es: `🧘 Camp mental listo (-${formatMoney(MENTAL_CAMP_COST, lang)}: -20 Tilt, +15 Mental/Energía, +2 Rep)`,
+      pt: `🧘 Camp mental feito (-${formatMoney(MENTAL_CAMP_COST, lang)}: -20 Tilt, +15 Mental/Energia, +2 Rep)`,
+      ru: `🧘 Ментальный лагерь (-${formatMoney(MENTAL_CAMP_COST, lang)}: -20 Тильт, +15 Ментал/Энерг., +2 Реп)`,
+      de: `🧘 Mental-Camp fertig (-${formatMoney(MENTAL_CAMP_COST, lang)}: -20 Tilt, +15 Mental/Energie, +2 Rep)`
+    })
+  };
+}
+
+export function runOvergrindRiskReward(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { ok: boolean; next: PlayerState; msg: string } {
+  if (state.ended || state.banType) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, { fr: "Carrière terminée.", en: "Career ended.", es: "Carrera terminada.", pt: "Carreira encerrada.", ru: "Карьера завершена.", de: "Karriere beendet." })
+    };
+  }
+  const energy = safeNum(state.stats.energy, 0);
+  if (energy < 25) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, { fr: "25 Énergie requise pour Overgrind.", en: "25 Energy required to Overgrind.", es: "25 Energía requerida.", pt: "25 Energia necessária.", ru: "Нужно 25 Энергии.", de: "25 Energie für Overgrind nötig." })
+    };
+  }
+  return {
+    ok: true,
+    next: {
+      ...state,
+      tiltLevel: clamp(Math.round(safeNum(state.tiltLevel, 0) + 6), 0, 100),
+      stats: {
+        ...state.stats,
+        energy: clamp(Math.round(energy - 25), 0, 100),
+        aim: clamp(Math.round(safeNum(state.stats.aim, 50) + 2), 0, 100),
+        sense: clamp(Math.round(safeNum(state.stats.sense, 50) + 1), 0, 100)
+      }
+    },
+    msg: pickLang(lang, {
+      fr: "🔥 Overgrind ! (+2 Aim, +1 Sense • -25 Énergie, +6 Tilt)",
+      en: "🔥 Overgrind! (+2 Aim, +1 Sense • -25 Energy, +6 Tilt)",
+      es: "🔥 ¡Overgrind! (+2 Aim, +1 Sense • -25 Energía, +6 Tilt)",
+      pt: "🔥 Overgrind! (+2 Aim, +1 Sense • -25 Energia, +6 Tilt)",
+      ru: "🔥 Оверграйнд! (+2 Aim, +1 Sense • -25 Энергия, +6 Тильт)",
+      de: "🔥 Overgrind! (+2 Aim, +1 Sense • -25 Energie, +6 Tilt)"
+    })
+  };
+}
+
+export function computeMetaPrestigeSummary(
+  state: PlayerState,
+  lang: LangCode = "fr"
+): { totalClaimed: number; peakElo: number; label: string } {
+  const totalClaimed = Array.isArray(state.claimedSeasonObjectives) ? state.claimedSeasonObjectives.length : 0;
+  const histPeak = (Array.isArray(state.eloHistory) ? state.eloHistory : []).reduce(
+    (mx, h) => Math.max(mx, safeNum(h?.elo, 0)),
+    0
+  );
+  const peakElo = Math.round(clamp(Math.max(histPeak, safeNum(state.elo, 1000)), 100, 5000));
+  return {
+    totalClaimed,
+    peakElo,
+    label: pickLang(lang, {
+      fr: `Prestige : ${totalClaimed} obj. • Record ${peakElo} Elo`,
+      en: `Prestige: ${totalClaimed} goals • Peak ${peakElo} Elo`,
+      es: `Prestigio: ${totalClaimed} obj. • Récord ${peakElo} Elo`,
+      pt: `Prestígio: ${totalClaimed} metas • Recorde ${peakElo} Elo`,
+      ru: `Престиж: ${totalClaimed} целей • Рекорд ${peakElo} Elo`,
+      de: `Prestige: ${totalClaimed} Ziele • Rekord ${peakElo} Elo`
     })
   };
 }

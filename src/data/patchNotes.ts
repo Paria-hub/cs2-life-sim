@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r111";
+export const PATCH_REVISION = "2026-12-27-r112";
 
 const item = (
   type: PatchItemType,
@@ -44,14 +44,23 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     date: "2026-12-28",
     tag: "ROAD TO 0.0.2",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r111) : boucles actives Objectifs de saison (réclamables) / Nemesis (+2% match) / Momentum VRS mensuel, simulation 10 saisons et split bundle core.",
-      en: "v0.0.1+ Update (r91–r111): active claimable Season Goals, Nemesis (+2% match hype), monthly VRS Momentum tick, 10-season balance simulation & core bundle split.",
-      es: "Actualización v0.0.1+ (r91–r111): objetivos reclamables, Némesis (+2%), impulso VRS mensual, simulación de 10 temporadas y split del bundle core.",
-      pt: "Atualização v0.0.1+ (r91–r111): metas resgatáveis, Nêmesis (+2%), embalo VRS mensal, simulação de 10 temporadas e split do bundle core.",
-      ru: "Обновление v0.0.1+ (r91–r111): активные цели сезона с наградами, Немезис (+2%), месячный тик VRS, симуляция 10 сезонов и сплит core-бандла.",
-      de: "Update v0.0.1+ (r91–r111): einlösbare Saisonziele, Nemesis (+2% Match-Bonus), monatlicher VRS-Tick, 10-Saisons-Simulation & Core-Bundle-Split."
+      fr: "Mise à jour v0.0.1+ (r91–r112) : Camp mental (currency sink), Overgrind (risk-reward), Prestige méta, shine/sound UI juice (RM-safe), parité Nemesis +2% et mémoire PROMPTCADE.md.",
+      en: "v0.0.1+ Update (r91–r112): Mental Camp currency sink, Overgrind risk-reward choice, Meta Prestige badge, RM-safe UI shine & low-latency sound, Nemesis +2% parity & PROMPTCADE.md.",
+      es: "Actualización v0.0.1+ (r91–r112): Campamento mental, Overgrind riesgo-recompensa, insignia Prestigio, brillo/sonido UI, paridad Némesis +2% y PROMPTCADE.md.",
+      pt: "Atualização v0.0.1+ (r91–r112): Camp mental, Overgrind risco-recompensa, selo Prestígio, brilho/som UI, paridade Nêmesis +2% e PROMPTCADE.md.",
+      ru: "Обновление v0.0.1+ (r91–r112): Ментальный лагерь, Оверграйнд риск-награда, значок Престижа, UI-блеск/звук, паритет Немезиса +2% и PROMPTCADE.md.",
+      de: "Update v0.0.1+ (r91–r112): Mental-Camp, Overgrind Risiko-Belohnung, Prestige-Abzeichen, UI-Shine/Sound, Nemesis +2%-Parität & PROMPTCADE.md."
     },
     items: [
+      item(
+        "new",
+        "Boucle Promptcade Niveau 4 (r112) : ajout de runMentalCampSink ($2,500, 1×/mois, -20 Tilt, +15 Mental/Énergie, +2 Rep), runOvergrindRiskReward (-25 Énergie, +2 Aim, +1 Sense, +6 Tilt), computeMetaPrestigeSummary (objectifs réclamés + record Elo), parité exacte du bonus Nemesis (+2% match), badge shine sweep RM-safe + son Web Audio sur Réclamer/Overgrind/Camp mental, et création de PROMPTCADE.md.",
+        "Promptcade Level 4 loop (r112): added runMentalCampSink ($2,500, 1×/mo, -20 Tilt, +15 Mental/Energy, +2 Rep), runOvergrindRiskReward (-25 Energy, +2 Aim, +1 Sense, +6 Tilt), computeMetaPrestigeSummary (claimed goals + peak Elo), exact Nemesis +2% match bonus parity, RM-safe shine sweep + Web Audio feedback on Claim/Overgrind/Mental Camp, and PROMPTCADE.md.",
+        "Pack Promptcade Nivel 4 (r112): Camp mental ($2,500), Overgrind (+2 Aim / -25 Energía), Prestigio méta, bonus Némesis exacto +2%, shine sweep/sonido y PROMPTCADE.md.",
+        "Pack Promptcade Nível 4 (r112): Camp mental ($2,500), Overgrind (+2 Aim / -25 Energia), Prestígio meta, bônus Nêmesis exato +2%, shine sweep/som e PROMPTCADE.md.",
+        "Пак Promptcade Уровень 4 (r112): Мент. лагерь ($2,500), Оверграйнд (+2 Aim / -25 Энергии), Престиж, точный бонус Немезиса +2%, shine sweep/звук и PROMPTCADE.md.",
+        "Promptcade Level-4-Paket (r112): Mental-Camp ($2,500), Overgrind (+2 Aim / -25 Energie), Meta-Prestige, exakter Nemesis-Bonus +2%, Shine-Sweep/Sound & PROMPTCADE.md."
+      ),
       item(
         "new",
         "Boucles actives & marge technique (r111 — Road to 0.0.2) : bouton Réclamer sur SeasonObjectivesCard (récompenses réelles fans/Rep persistées en sauvegarde, anti double-claim), bonus +2% face au Nemesis dans matchRoomEngine.ts, tick mensuel Momentum VRS (+100 fans Comeback / -25 fans Inactif), courbe VRS connectée à state.eloHistory, simulation d'équilibre 10 saisons (120 mois) et découpage save-and-auth / insights-engines dans vite.config.ts.",

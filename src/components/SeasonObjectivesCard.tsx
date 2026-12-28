@@ -1,4 +1,11 @@
-import { computeNemesisSummary, computeSeasonObjectives } from "../engine/r110InsightsEngine";
+import {
+  computeMetaPrestigeSummary,
+  computeNemesisSummary,
+  computeSeasonObjectives,
+  MENTAL_CAMP_COST
+} from "../engine/r110InsightsEngine";
+import { playBeep } from "../engine/sound";
+import { formatMoney } from "../engine/utils";
 import { pickLang } from "../i18n/uiText";
 import type { LangCode, PlayerState } from "../types/game";
 
@@ -6,12 +13,19 @@ interface Props {
   state: PlayerState;
   lang: LangCode;
   onClaim?: (objectiveId: string) => void;
+  onMentalCamp?: () => void;
+  onOvergrind?: () => void;
 }
 
-export function SeasonObjectivesCard({ state, lang, onClaim }: Props) {
+export function SeasonObjectivesCard({ state, lang, onClaim, onMentalCamp, onOvergrind }: Props) {
   const objectives = computeSeasonObjectives(state, lang);
   const nemesis = computeNemesisSummary(state, lang);
+  const prestige = computeMetaPrestigeSummary(state, lang);
   const doneCount = objectives.filter((o) => o.done).length;
+  const allDone = doneCount === objectives.length;
+  const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+  const campDone = state.mentalCampMonthKey === mk;
+  const blockedCareer = Boolean(state.ended || state.banType);
 
   return (
     <div className="schedule-box" style={{ marginTop: 0, marginBottom: 10 }}>
@@ -26,7 +40,7 @@ export function SeasonObjectivesCard({ state, lang, onClaim }: Props) {
             de: `Saisonziele ${state.year}`
           })}
         </strong>
-        <span className={`tag ${doneCount === objectives.length ? "tag-gold" : ""}`} style={{ fontSize: 10 }}>
+        <span className={`tag ${allDone ? "tag-gold r112-shine" : ""}`} style={{ fontSize: 10 }}>
           {doneCount}/{objectives.length}
         </span>
       </div>
@@ -44,13 +58,16 @@ export function SeasonObjectivesCard({ state, lang, onClaim }: Props) {
                     type="button"
                     className="btn btn-primary btn-sm"
                     style={{ padding: "2px 8px", fontSize: 10 }}
-                    onClick={() => onClaim(o.id)}
+                    onClick={() => {
+                      playBeep(660, 0.08, 0.05);
+                      onClaim(o.id);
+                    }}
                   >
                     {pickLang(lang, { fr: "Réclamer", en: "Claim", es: "Cobrar", pt: "Resgatar", ru: "Забрать", de: "Abholen" })}
                   </button>
                 )}
                 {o.claimed && (
-                  <span className="tag tag-ok" style={{ fontSize: 9.5 }}>
+                  <span className="tag tag-ok cs2-round-badge-pop" style={{ fontSize: 9.5 }}>
                     ✓
                   </span>
                 )}
@@ -68,6 +85,58 @@ export function SeasonObjectivesCard({ state, lang, onClaim }: Props) {
           <span className="muted">{nemesis.hint}</span>
         </div>
       )}
+      <div style={{ marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        <span className="muted" style={{ fontSize: 10.5, fontFamily: "var(--mono)" }}>
+          🏅 {prestige.label}
+        </span>
+        {(onMentalCamp || onOvergrind) && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {onOvergrind && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ padding: "3px 8px", fontSize: 10.5 }}
+                disabled={blockedCareer || state.stats.energy < 25}
+                title={pickLang(lang, {
+                  fr: "+2 Aim, +1 Sense • -25 Énergie, +6 Tilt",
+                  en: "+2 Aim, +1 Sense • -25 Energy, +6 Tilt",
+                  es: "+2 Aim, +1 Sense • -25 Energía, +6 Tilt",
+                  pt: "+2 Aim, +1 Sense • -25 Energia, +6 Tilt",
+                  ru: "+2 Aim, +1 Sense • -25 Энергия, +6 Тильт",
+                  de: "+2 Aim, +1 Sense • -25 Energie, +6 Tilt"
+                })}
+                onClick={() => {
+                  playBeep(520, 0.06, 0.04);
+                  onOvergrind();
+                }}
+              >
+                🔥 {pickLang(lang, { fr: "Overgrind (+2 Aim)", en: "Overgrind (+2 Aim)", es: "Overgrind (+2 Aim)", pt: "Overgrind (+2 Aim)", ru: "Оверграйнд (+2 Aim)", de: "Overgrind (+2 Aim)" })}
+              </button>
+            )}
+            {onMentalCamp && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ padding: "3px 8px", fontSize: 10.5 }}
+                disabled={blockedCareer || campDone || state.money < MENTAL_CAMP_COST}
+                onClick={() => {
+                  playBeep(440, 0.09, 0.05);
+                  onMentalCamp();
+                }}
+              >
+                🧘 {campDone ? "✓ " : ""}{pickLang(lang, {
+                  fr: `Camp mental (${formatMoney(MENTAL_CAMP_COST, lang)})`,
+                  en: `Mental Camp (${formatMoney(MENTAL_CAMP_COST, lang)})`,
+                  es: `Camp mental (${formatMoney(MENTAL_CAMP_COST, lang)})`,
+                  pt: `Camp mental (${formatMoney(MENTAL_CAMP_COST, lang)})`,
+                  ru: `Мент. лагерь (${formatMoney(MENTAL_CAMP_COST, lang)})`,
+                  de: `Mental-Camp (${formatMoney(MENTAL_CAMP_COST, lang)})`
+                })}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

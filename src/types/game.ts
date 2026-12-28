@@ -348,6 +348,7 @@ export interface PlayerState {
   podcastMonthKey?: string;
   claimedBounties?: string[];
   claimedSeasonObjectives?: string[];
+  mentalCampMonthKey?: string;
   overwatchMonthKey?: string;
   gamingHouseUpgrades?: string[];
   merchMonthKey?: string;
