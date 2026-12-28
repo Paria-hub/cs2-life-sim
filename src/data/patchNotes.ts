@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r112";
+export const PATCH_REVISION = "2026-12-27-r113";
 
 const item = (
   type: PatchItemType,
@@ -42,16 +42,25 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
-    tag: "ROAD TO 0.0.2",
+    tag: "HOTFIX HLTV",
     summary: {
-      fr: "Mise à jour v0.0.1+ (r91–r112) : Camp mental (currency sink), Overgrind (risk-reward), Prestige méta, shine/sound UI juice (RM-safe), parité Nemesis +2% et mémoire PROMPTCADE.md.",
-      en: "v0.0.1+ Update (r91–r112): Mental Camp currency sink, Overgrind risk-reward choice, Meta Prestige badge, RM-safe UI shine & low-latency sound, Nemesis +2% parity & PROMPTCADE.md.",
-      es: "Actualización v0.0.1+ (r91–r112): Campamento mental, Overgrind riesgo-recompensa, insignia Prestigio, brillo/sonido UI, paridad Némesis +2% y PROMPTCADE.md.",
-      pt: "Atualização v0.0.1+ (r91–r112): Camp mental, Overgrind risco-recompensa, selo Prestígio, brilho/som UI, paridade Nêmesis +2% e PROMPTCADE.md.",
-      ru: "Обновление v0.0.1+ (r91–r112): Ментальный лагерь, Оверграйнд риск-награда, значок Престижа, UI-блеск/звук, паритет Немезиса +2% и PROMPTCADE.md.",
-      de: "Update v0.0.1+ (r91–r112): Mental-Camp, Overgrind Risiko-Belohnung, Prestige-Abzeichen, UI-Shine/Sound, Nemesis +2%-Parität & PROMPTCADE.md."
+      fr: "Correctif v0.0.1+ (r91–r113) : un joueur Free Agent / non-pro avec 1 match n'apparaît plus dans le HLTV Top 20 Players of the Year (éligibilité pro + ≥ 5 matchs + tie-break réaliste).",
+      en: "v0.0.1+ Hotfix (r91–r113): unsigned Free Agents with 1 match no longer appear in HLTV Top 20 Players of the Year (pro eligibility + ≥ 5 matches + fair tie-breaker).",
+      es: "Corrección v0.0.1+ (r91–r113): jugadores Free Agent sin contrato ya no entran en el HLTV Top 20 (elegibilidad pro + ≥ 5 partidos).",
+      pt: "Correção v0.0.1+ (r91–r113): jogadores Free Agent sem contrato não entram mais no HLTV Top 20 (elegibilidade pro + ≥ 5 jogos).",
+      ru: "Хотфикс v0.0.1+ (r91–r113): свободные агенты с 1 матчем больше не попадают в HLTV Top 20 (про-статус + ≥ 5 матчей + честный тай-брейк).",
+      de: "Hotfix v0.0.1+ (r91–r113): Free Agents ohne Vertrag erscheinen nicht mehr in den HLTV Top 20 (Pro-Status + ≥ 5 Matches + fairer Tie-Break)."
     },
     items: [
+      item(
+        "fix",
+        "HLTV Top 20 réaliste (r113) : buildHltvYearTop20 exige désormais un contrat pro actif (ou ≥ 3 LANs / S-Tier / Major) ET ≥ 5 matchs joués ; bigEvents reflète les vrais événements (LANs + S-Tier + Majors) et le tie-break privilégie MVPs / Big Events / EVPs au lieu de favoriser artificiellement le joueur.",
+        "Realistic HLTV Top 20 (r113): buildHltvYearTop20 now requires an active pro contract (or ≥ 3 LANs / S-Tier / Major) AND ≥ 5 matches played; bigEvents counts real events (LANs + S-Tier + Majors) and tie-breaking favors MVPs / Big Events / EVPs instead of artificial player bias.",
+        "HLTV Top 20 realista (r113): exige contrato pro (o ≥ 3 LAN/S-Tier/Major) y ≥ 5 partidos; tie-break justo por MVP/BE/EVP.",
+        "HLTV Top 20 realista (r113): exige contrato pro (ou ≥ 3 LAN/S-Tier/Major) e ≥ 5 jogos; tie-break justo por MVP/BE/EVP.",
+        "Реалистичный HLTV Top 20 (r113): требуется про-контракт (или ≥ 3 LAN/S-Tier/Major) и ≥ 5 матчей; честный тай-брейк по MVP/BE/EVP.",
+        "Realistisches HLTV Top 20 (r113): erfordert aktiven Pro-Vertrag (oder ≥ 3 LANs/S-Tier/Major) und ≥ 5 Matches; fairer Tie-Break nach MVP/BE/EVP."
+      ),
       item(
         "new",
         "Boucle Promptcade Niveau 4 (r112) : ajout de runMentalCampSink ($2,500, 1×/mois, -20 Tilt, +15 Mental/Énergie, +2 Rep), runOvergrindRiskReward (-25 Énergie, +2 Aim, +1 Sense, +6 Tilt), computeMetaPrestigeSummary (objectifs réclamés + record Elo), parité exacte du bonus Nemesis (+2% match), badge shine sweep RM-safe + son Web Audio sur Réclamer/Overgrind/Camp mental, et création de PROMPTCADE.md.",

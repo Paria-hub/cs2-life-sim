@@ -420,19 +420,34 @@ export function buildHltvYearTop20(
 
   const playerR = Number(getCareerRating(state).toFixed(2));
   const playerTeam = state.contract?.teamName ?? state.ownTeam?.name ?? state.academy?.parentTeam ?? "Free Agent";
-  rows.push({
-    name: state.name,
-    team: playerTeam,
-    flag: state.originFlag,
-    rating: playerR,
-    mvps: state.mvps,
-    evps: Math.max(state.mvps, Math.round(state.sTierWins * 1.5)),
-    bigEvents: Math.max(state.lansPlayed, Math.round(state.matchesPlayed / 4)),
-    isPlayer: true
-  });
+  const hasProStatus =
+    Boolean(state.contract && !state.contract.benched) ||
+    state.lansPlayed >= 3 ||
+    state.sTierWins > 0 ||
+    state.majorsWon > 0;
+  const isTop20Eligible = hasProStatus && state.matchesPlayed >= 5;
+
+  if (isTop20Eligible) {
+    rows.push({
+      name: state.name,
+      team: playerTeam,
+      flag: state.originFlag,
+      rating: playerR,
+      mvps: state.mvps,
+      evps: Math.max(state.mvps, Math.round(state.sTierWins * 1.5)),
+      bigEvents: state.lansPlayed + state.sTierWins + state.majorsWon,
+      isPlayer: true
+    });
+  }
 
   const sorted = rows
-    .sort((a, b) => b.rating - a.rating || b.mvps - a.mvps || Number(b.isPlayer) - Number(a.isPlayer))
+    .sort(
+      (a, b) =>
+        b.rating - a.rating ||
+        b.mvps - a.mvps ||
+        b.bigEvents - a.bigEvents ||
+        b.evps - a.evps
+    )
     .slice(0, 20)
     .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
 

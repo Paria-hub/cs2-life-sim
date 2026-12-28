@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import versionJson from "../../public/version.json";
 import { PATCH_NOTES, PATCH_REVISION } from "../data/patchNotes";
 import { HISTORICAL_CHALLENGES } from "./challengesEngine";
+import { buildHltvYearTop20 } from "./signatureAndAwardsEngine";
 import { createNewCareer } from "./gameLogic";
 import {
   computeMetaPrestigeSummary,
@@ -94,7 +95,37 @@ describe("r112 (Promptcade Level 4): currency sink, risk-reward, UI juice & Neme
     expect(msgs.size).toBe(6);
   });
 
-  it("computes Meta Prestige summary, ships UI juice + PROMPTCADE.md, keeps locks & syncs r112", () => {
+  it("blocks unsigned Free Agents / 1-match players from HLTV Top 20 (r113)", () => {
+    const rookie = makeCareer("Paria");
+    const freeAgent1Match = {
+      ...rookie,
+      year: 2013,
+      startYear: 2013,
+      matchesPlayed: 1,
+      wins: 1,
+      ratingSum: 1.45,
+      lansPlayed: 0,
+      contract: null
+    };
+    const resAm = buildHltvYearTop20(freeAgent1Match, 2013);
+    expect(resAm.playerRank).toBeNull();
+    expect(resAm.entries.some((e) => e.isPlayer)).toBe(false);
+
+    const eligiblePro = {
+      ...freeAgent1Match,
+      matchesPlayed: 12,
+      wins: 9,
+      ratingSum: 15.6,
+      lansPlayed: 4,
+      majorsWon: 1,
+      mvps: 1
+    };
+    const resPro = buildHltvYearTop20(eligiblePro, 2013);
+    expect(resPro.playerRank).not.toBeNull();
+    expect(resPro.entries.find((e) => e.isPlayer)?.bigEvents).toBe(5);
+  });
+
+  it("computes Meta Prestige summary, ships UI juice + PROMPTCADE.md, keeps locks & syncs r113", () => {
     const base = makeCareer("MetaTest");
     const meta = computeMetaPrestigeSummary(
       {
@@ -121,10 +152,11 @@ describe("r112 (Promptcade Level 4): currency sink, risk-reward, UI juice & Neme
     expect(HISTORICAL_CHALLENGES.length).toBe(5);
     expect(HISTORICAL_CHALLENGES.every((c) => c.locked === true)).toBe(true);
 
-    expect(PATCH_REVISION).toBe("2026-12-27-r112");
+    const revMatch = /^2026-12-\d{2}-r(\d+)$/.exec(PATCH_REVISION);
+    expect(Number(revMatch?.[1] ?? 0)).toBeGreaterThanOrEqual(113);
     expect(versionJson.revision).toBe(PATCH_REVISION);
     for (const l of ALL_LANGS) {
-      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toContain("r91–r112");
+      expect((PATCH_NOTES[0]!.summary[l] ?? "").trim()).toMatch(/r91–r\d+/);
       expect((PATCH_NOTES[0]!.items[0]!.text[l] ?? "").trim().length).toBeGreaterThan(20);
     }
   });
