@@ -462,6 +462,7 @@ export function App() {
       }));
       if (!confirmOverwrite) return;
     }
+    try { localStorage.removeItem("cs2_life_sim_creator_draft_v1"); } catch { /* ignore */ }
     const base = createNewCareer({ ...opts, accountUsername: authProfile?.username, lang });
     const runSeed = base.runSeed || generateRunSeed(base.year, base.role);
     const fresh: PlayerState = opts.challengeId
@@ -1201,8 +1202,8 @@ export function App() {
                   <span className={`fm-strip-chip ${state.stats.energy < 30 ? "bad" : state.stats.energy < 60 ? "warn" : "ok"}`}>
                     🔋 {Math.round(state.stats.energy)}%
                   </span>
-                  <span className="fm-strip-chip">
-                    ⚡ {state.ap}/{state.apMax} AP
+                  <span className="fm-strip-chip" title={pickLang(lang, { fr: "Points d'action mensuels (rechargés au mois suivant)", en: "Monthly action points (refilled next month)", es: "Puntos de acción mensuales", pt: "Pontos de ação mensais", ru: "Очки действий на месяц", de: "Monatliche Aktionspunkte" })}>
+                    ⚡ {state.ap}/{state.apMax} AP/{pickLang(lang, { fr: "mois", en: "mo", es: "mes", pt: "mês", ru: "мес", de: "Mon" })}
                   </span>
                 </div>
                 <div className="fm-mobile-strip-actions">
@@ -1258,7 +1259,9 @@ export function App() {
                       notify(msg);
                     }}
                   >
-                    🌙 {pickLang(lang, { fr: "Dormir (+1j)", en: "Sleep (+1d)", es: "Dormir (+1d)", pt: "Dormir (+1d)", ru: "Спать (+1д)", de: "Schlafen (+1T)" })}
+                    🌙 {state.day >= 30
+                      ? pickLang(lang, { fr: "Fin du mois", en: "End of month", es: "Fin de mes", pt: "Fim do mês", ru: "Конец мес.", de: "Monatsende" })
+                      : pickLang(lang, { fr: "Dormir (+1j)", en: "Sleep (+1d)", es: "Dormir (+1d)", pt: "Dormir (+1d)", ru: "Спать (+1д)", de: "Schlafen (+1T)" })}
                   </button>
                   <button
                     type="button"

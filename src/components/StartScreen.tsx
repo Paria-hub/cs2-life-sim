@@ -734,8 +734,6 @@ export function StartScreen({
             disabled={!name.trim() || isProNicknameTaken(name)}
             onClick={() => {
               if (isProNicknameTaken(name)) return;
-              // Consume current draft only when a career is actually launched
-              try { localStorage.removeItem(CREATOR_DRAFT_KEY); } catch { /* ignore */ }
               const safeChallenge =
                 challengeId && !HISTORICAL_CHALLENGES.find((c) => c.id === challengeId)?.locked
                   ? challengeId

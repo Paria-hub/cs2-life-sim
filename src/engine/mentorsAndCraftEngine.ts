@@ -17,13 +17,14 @@ export interface MentorDef {
   cost: number;
   statKey: "aim" | "sense" | "clutch" | "mental";
   statGain: number;
+  minYear: number;
 }
 
 export const MENTOR_DEFS: readonly MentorDef[] = [
-  { id: "get_right", name: "GeT_RiGhT", flag: "🇸🇪", perkName: "Clutch Sense", cost: 450, statKey: "clutch", statGain: 3 },
-  { id: "kennys", name: "kennyS", flag: "🇫🇷", perkName: "AWP Flick", cost: 500, statKey: "aim", statGain: 3 },
-  { id: "olofmeister", name: "olofmeister", flag: "🇸🇪", perkName: "Major Composure", cost: 480, statKey: "mental", statGain: 3 },
-  { id: "gla1ve", name: "gla1ve", flag: "🇩🇰", perkName: "IGL Anti-Strat", cost: 520, statKey: "sense", statGain: 3 }
+  { id: "get_right", name: "GeT_RiGhT", flag: "🇸🇪", perkName: "Clutch Sense", cost: 450, statKey: "clutch", statGain: 3, minYear: 2021 },
+  { id: "kennys", name: "kennyS", flag: "🇫🇷", perkName: "AWP Flick", cost: 500, statKey: "aim", statGain: 3, minYear: 2023 },
+  { id: "olofmeister", name: "olofmeister", flag: "🇸🇪", perkName: "Major Composure", cost: 480, statKey: "mental", statGain: 3, minYear: 2021 },
+  { id: "gla1ve", name: "gla1ve", flag: "🇩🇰", perkName: "IGL Anti-Strat", cost: 520, statKey: "sense", statGain: 3, minYear: 2025 }
 ];
 
 export function canTrainWithMentor(state: PlayerState, lang: LangCode = "fr"): { ok: boolean; reason: string } {

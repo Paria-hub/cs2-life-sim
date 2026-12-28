@@ -318,6 +318,21 @@ export function runOvergrindRiskReward(
       msg: pickLang(lang, { fr: "Carrière terminée.", en: "Career ended.", es: "Carrera terminada.", pt: "Carreira encerrada.", ru: "Карьера завершена.", de: "Karriere beendet." })
     };
   }
+  const mk = `${Math.round(safeNum(state.year, 2026))}-${String(Math.round(safeNum(state.month, 0)) + 1).padStart(2, "0")}`;
+  if (state.overgrindMonthKey === mk) {
+    return {
+      ok: false,
+      next: state,
+      msg: pickLang(lang, {
+        fr: "Overgrind déjà effectué ce mois-ci (1×/mois).",
+        en: "Overgrind already used this month (1×/mo).",
+        es: "Overgrind ya usado este mes (1×/mes).",
+        pt: "Overgrind já usado neste mês (1×/mês).",
+        ru: "Оверграйнд уже использован в этом месяце (1×/мес).",
+        de: "Overgrind diesen Monat bereits genutzt (1×/Mon.)."
+      })
+    };
+  }
   const energy = safeNum(state.stats.energy, 0);
   if (energy < 25) {
     return {
@@ -330,6 +345,7 @@ export function runOvergrindRiskReward(
     ok: true,
     next: {
       ...state,
+      overgrindMonthKey: mk,
       tiltLevel: clamp(Math.round(safeNum(state.tiltLevel, 0) + 6), 0, 100),
       stats: {
         ...state.stats,

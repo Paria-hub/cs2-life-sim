@@ -25,6 +25,7 @@ export function SeasonObjectivesCard({ state, lang, onClaim, onMentalCamp, onOve
   const allDone = doneCount === objectives.length;
   const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
   const campDone = state.mentalCampMonthKey === mk;
+  const overgrindDone = state.overgrindMonthKey === mk;
   const blockedCareer = Boolean(state.ended || state.banType);
 
   return (
@@ -96,21 +97,21 @@ export function SeasonObjectivesCard({ state, lang, onClaim, onMentalCamp, onOve
                 type="button"
                 className="btn btn-sm"
                 style={{ padding: "3px 8px", fontSize: 10.5 }}
-                disabled={blockedCareer || state.stats.energy < 25}
+                disabled={blockedCareer || overgrindDone || state.stats.energy < 25}
                 title={pickLang(lang, {
-                  fr: "+2 Aim, +1 Sense • -25 Énergie, +6 Tilt",
-                  en: "+2 Aim, +1 Sense • -25 Energy, +6 Tilt",
-                  es: "+2 Aim, +1 Sense • -25 Energía, +6 Tilt",
-                  pt: "+2 Aim, +1 Sense • -25 Energia, +6 Tilt",
-                  ru: "+2 Aim, +1 Sense • -25 Энергия, +6 Тильт",
-                  de: "+2 Aim, +1 Sense • -25 Energie, +6 Tilt"
+                  fr: "+2 Aim, +1 Sense • -25 Énergie, +6 Tilt (1×/mois)",
+                  en: "+2 Aim, +1 Sense • -25 Energy, +6 Tilt (1×/mo)",
+                  es: "+2 Aim, +1 Sense • -25 Energía, +6 Tilt (1×/mes)",
+                  pt: "+2 Aim, +1 Sense • -25 Energia, +6 Tilt (1×/mês)",
+                  ru: "+2 Aim, +1 Sense • -25 Энергия, +6 Тильт (1×/мес)",
+                  de: "+2 Aim, +1 Sense • -25 Energie, +6 Tilt (1×/Mon.)"
                 })}
                 onClick={() => {
                   playBeep(520, 0.06, 0.04);
                   onOvergrind();
                 }}
               >
-                🔥 {pickLang(lang, { fr: "Overgrind (+2 Aim)", en: "Overgrind (+2 Aim)", es: "Overgrind (+2 Aim)", pt: "Overgrind (+2 Aim)", ru: "Оверграйнд (+2 Aim)", de: "Overgrind (+2 Aim)" })}
+                🔥 {overgrindDone ? "✓ " : ""}{pickLang(lang, { fr: "Overgrind (+2/+1 • -25🔋)", en: "Overgrind (+2/+1 • -25🔋)", es: "Overgrind (+2/+1 • -25🔋)", pt: "Overgrind (+2/+1 • -25🔋)", ru: "Оверграйнд (+2/+1 • -25🔋)", de: "Overgrind (+2/+1 • -25🔋)" })}
               </button>
             )}
             {onMentalCamp && (

@@ -454,7 +454,7 @@ export function RelationsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
               {!mentorElig.ok && <span className="tag">🔒 {tr(lang, mentorElig.reason)}</span>}
             </div>
             <div className="grid-auto">
-              {MENTOR_DEFS.map((m) => {
+              {MENTOR_DEFS.filter((m) => state.year >= m.minYear).map((m) => {
                 const unlocked = (state.mentorPerks ?? []).includes(m.id);
                 return (
                   <div key={m.id} className="schedule-box" style={{ marginBottom: 0, opacity: !unlocked && !mentorElig.ok ? 0.68 : 1 }}>

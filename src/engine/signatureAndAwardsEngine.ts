@@ -425,7 +425,7 @@ export function buildHltvYearTop20(
     state.lansPlayed >= 3 ||
     state.sTierWins > 0 ||
     state.majorsWon > 0;
-  const isTop20Eligible = hasProStatus && state.matchesPlayed >= 5;
+  const isTop20Eligible = hasProStatus && state.matchesPlayed >= 5 && targetYear === state.year;
 
   if (isTop20Eligible) {
     rows.push({
@@ -466,7 +466,7 @@ const PLAYOFF_SOUVENIRS: Record<string, string> = {
   Mirage: "Souvenir AWP | Desert Hydra",
   Dust2: "Souvenir AK-47 | Gold Arabesque",
   Inferno: "Souvenir M4A1-S | Welcome to the Jungle",
-  Overpass: "Souvenir AWP | Dragon Lore (Legacy)",
+  Overpass: "Souvenir M4A1-S | Master Piece",
   Nuke: "Souvenir M4A1-S | Control Panel",
   Ancient: "Souvenir AK-47 | Panthera Onca",
   Anubis: "Souvenir M4A4 | Eye of Horus",
@@ -619,7 +619,8 @@ export function getMajorCoinProgress(
   const playoffPts = state.activeMajorBracket?.champion ? 4 : state.activeMajorBracket?.stage && state.activeMajorBracket.stage !== "swiss" ? 2 : 0;
   const majorPts = state.majorsWon * 3;
   const score = clamp(medalPts + playoffPts + majorPts, 0, 12);
-  const tier = score >= 10 ? "Diamant" : score >= 6 ? "Or" : score >= 3 ? "Argent" : "Bronze";
+  const rawTier = score >= 10 ? "Diamant" : score >= 6 ? "Or" : score >= 3 ? "Argent" : "Bronze";
+  const tier = state.year <= 2018 && rawTier === "Diamant" ? "Or" : rawTier;
   const nextHint =
     tier === "Diamant"
       ? pickLang(lang, {

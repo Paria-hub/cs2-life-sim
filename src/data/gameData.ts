@@ -145,7 +145,7 @@ export const PRO_PLAYERS: ProPlayerDef[] = [
   { id: "karrigan", name: "karrigan", team: "Falcons", flag: "🇩🇰", role: "IGL", baseRating: 0.96, eraStart: 2013, eraEnd: 9999 },
   { id: "ropz", name: "ropz", team: "Team Vitality", flag: "🇪🇪", role: "Lurker", baseRating: 1.19, eraStart: 2017, eraEnd: 9999 },
   { id: "b1t", name: "b1t", team: "NAVI", flag: "🇺🇦", role: "Support", baseRating: 1.14, eraStart: 2020, eraEnd: 9999 },
-  { id: "s1mple", name: "s1mple", team: "Free / Légende", flag: "🇺🇦", role: "AWPer", baseRating: 1.28, eraStart: 2015, eraEnd: 9999 },
+  { id: "s1mple", name: "s1mple", team: "Free / Légende", flag: "🇺🇦", role: "AWPer", baseRating: 1.28, eraStart: 2014, eraEnd: 9999 },
   { id: "device", name: "device", team: "Astralis", flag: "🇩🇰", role: "AWPer", baseRating: 1.15, eraStart: 2013, eraEnd: 9999 },
   { id: "maka", name: "Maka", team: "3DMAX", flag: "🇫🇷", role: "AWPer", baseRating: 1.11, eraStart: 2019, eraEnd: 9999 },
   { id: "fallen", name: "FalleN", team: "FURIA", flag: "🇧🇷", role: "IGL", baseRating: 1.04, eraStart: 2014, eraEnd: 9999 },
@@ -157,7 +157,7 @@ export const PRO_PLAYERS: ProPlayerDef[] = [
   { id: "getright", name: "GeT_RiGhT", team: "Légende (Retraité)", flag: "🇸🇪", role: "Lurker", baseRating: 1.19, eraStart: 2013, eraEnd: 2019 },
   { id: "olof", name: "olofmeister", team: "Légende (Retraité)", flag: "🇸🇪", role: "Entry", baseRating: 1.20, eraStart: 2013, eraEnd: 2021 },
   { id: "coldzera", name: "coldzera", team: "Légende (Retraité)", flag: "🇧🇷", role: "Lurker", baseRating: 1.24, eraStart: 2015, eraEnd: 2023 },
-  { id: "pasha", name: "pashaBiceps", team: "Légende (Retraité)", flag: "🇵🇱", role: "AWPer", baseRating: 1.12, eraStart: 2013, eraEnd: 2018 },
+  { id: "pasha", name: "pashaBiceps", team: "Légende (Retraité)", flag: "🇵🇱", role: "AWPer", baseRating: 1.12, eraStart: 2013, eraEnd: 2019 },
   // Duo de départ
   { id: "duo_fr", name: "Nexo", team: "Ami Faceit", flag: "🇫🇷", role: "Support", baseRating: 1.03, eraStart: 2013, eraEnd: 9999 }
 ];

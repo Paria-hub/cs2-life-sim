@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r116";
+export const PATCH_REVISION = "2026-12-27-r117";
 
 const item = (
   type: PatchItemType,
@@ -39,6 +39,45 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 }
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
+  {
+    version: "0.0.1+",
+    date: "2026-12-28",
+    tag: "AUDIT FIXES r117",
+    summary: {
+      fr: "Première vague de correctifs de l'audit complet (ères 2013–2027+, sauvegardes, quotas et cohérence Top 20).",
+      en: "First batch of fixes from the full audit (2013–2027+ eras, saves, quotas, and Top 20 consistency).",
+      es: "Primera tanda de correcciones de la auditoría completa (eras 2013–2027+, guardados, cuotas y Top 20).",
+      pt: "Primeira leva de correções da auditoria completa (eras 2013–2027+, saves, cotas e Top 20).",
+      ru: "Первая серия исправлений полного аудита (эры 2013–2027+, сохранения, лимиты и Топ-20).",
+      de: "Erste Korrekturrunde aus dem Voll-Audit (Ären 2013–2027+, Saves, Quoten und Top 20).",
+    },
+    items: [
+      item("fix",
+        "Cohérence des ères : mentors filtrés par année (minYear), ères s1mple (2014+) / pashaBiceps (≤2019), souvenir Overpass (Master Piece), Pick'Em Coin plafonné à l'Or avant 2019 et joueur live exclu des Top 20 d'années passées.",
+        "Era consistency: mentors filtered by year (minYear), s1mple (2014+) / pashaBiceps (≤2019) era bounds, Overpass souvenir (Master Piece), Pick'Em Coin capped at Gold pre-2019, and live player excluded from past-year Top 20.",
+        "Coherencia de eras: mentores filtrados por año (minYear), s1mple (2014+) / pashaBiceps (≤2019), souvenir Overpass (Master Piece), Pick'Em Coin limitado a Oro antes de 2019 y jugador excluido de Top 20 pasados.",
+        "Coerência de eras: mentores filtrados por ano (minYear), s1mple (2014+) / pashaBiceps (≤2019), souvenir Overpass (Master Piece), Pick'Em Coin limitado a Ouro antes de 2019 e jogador excluído de Top 20 passados.",
+        "Согласованность эр: наставники по году (minYear), рамки s1mple (2014+) / pashaBiceps (≤2019), сувенир Overpass (Master Piece), Pick'Em Coin ограничен золотом до 2019 и исключение игрока из прошлых Топ-20.",
+        "Ären-Konsistenz: Mentoren nach Jahr (minYear), s1mple (2014+) / pashaBiceps (≤2019), Overpass-Souvenir (Master Piece), Pick'Em Coin bis 2019 auf Gold begrenzt und Live-Spieler aus vergangenen Top 20 ausgeschlossen."
+      ),
+      item("fix",
+        "Sécurité des sauvegardes & quotas : brouillon créateur conservé si annulation d'écrasement, backup protégé si contenu identique, sync cloud stricte (>) et limite mensuelle sur Overgrind (1×/mois) + quota démo (1/jour).",
+        "Save safety & quotas: creator draft preserved if overwrite is cancelled, backup untouched on identical save, strict cloud sync (>), monthly Overgrind limit (1×/mo), and daily demo quota (1/day).",
+        "Seguridad de guardados y cuotas: borrador conservado si se cancela sobrescritura, backup intacto si es idéntico, sync en la nube estricto (>), Overgrind limitado (1×/mes) y cuota diaria de demo (1/día).",
+        "Segurança de saves e cotas: rascunho mantido ao cancelar sobrescrita, backup intacto se idêntico, sync cloud estrito (>), Overgrind limitado (1×/mês) e cota diária de demo (1/dia).",
+        "Защита сохранений и лимиты: черновик сохраняется при отмене перезаписи, бэкап не перезаписывается тем же состоянием, строгий синк облака (>), Overgrind 1×/мес и лимит демо 1/день.",
+        "Save-Sicherheit & Quoten: Entwurf bleibt bei Abbruch erhalten, Backup bei identischem Stand unverändert, strikter Cloud-Sync (>), Overgrind 1×/Monat und Demo-Limit 1/Tag."
+      ),
+      item("ui",
+        "Barre rapide clarifiée : libellé explicite X/6 AP/mois et état Fin du mois affiché sur le bouton Dormir au jour 30.",
+        "Clearer quick strip: explicit X/6 AP/mo label and End of month state on the Sleep button at day 30.",
+        "Barra rápida más clara: etiqueta explícita X/6 AP/mes y estado Fin de mes en el botón Dormir el día 30.",
+        "Barra rápida mais clara: rótulo explícito X/6 AP/mês e estado Fim do mês no botão Dormir no dia 30.",
+        "Понятнее верхняя панель: явная подпись X/6 AP/мес и статус Конец месяца на кнопке сна на 30-й день.",
+        "Klarere Schnellleiste: explizites X/6 AP/Mon.-Label und Monatsende-Status am Schlafen-Button ab Tag 30."
+      ),
+    ],
+  },
   {
     version: "0.0.1+",
     date: "2026-12-28",

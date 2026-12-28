@@ -65,10 +65,10 @@ export function saveToSlot(slot: number, state: PlayerState): void {
   };
   try {
     const prev = localStorage.getItem(key);
-    if (prev) {
+    const serialized = JSON.stringify(basePayload);
+    if (prev && prev !== serialized) {
       localStorage.setItem(`${key}_backup`, prev);
     }
-    const serialized = JSON.stringify(basePayload);
     localStorage.setItem(key, serialized);
     if (!prev) {
       localStorage.setItem(`${key}_backup`, serialized);
@@ -310,6 +310,7 @@ export function normalizeLegacySave(input: Record<string, unknown>): PlayerState
       ? (raw.claimedSeasonObjectives as unknown[]).filter((x): x is string => typeof x === "string" && x.length <= 40).slice(0, 200)
       : [],
     mentalCampMonthKey: typeof raw.mentalCampMonthKey === "string" && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(raw.mentalCampMonthKey) ? raw.mentalCampMonthKey : undefined,
+    overgrindMonthKey: typeof raw.overgrindMonthKey === "string" && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(raw.overgrindMonthKey) ? raw.overgrindMonthKey : undefined,
     academyHypeBonus: safeNum(raw.academyHypeBonus, 0, 0, 100),
     academyCupWins: Array.isArray(raw.academyCupWins) ? (raw.academyCupWins as string[]).slice(0, 50) : [],
     academyCooldowns: (raw.academyCooldowns && typeof raw.academyCooldowns === "object" && !Array.isArray(raw.academyCooldowns)) ? (raw.academyCooldowns as Record<string, number>) : {},
@@ -1633,7 +1634,7 @@ export async function pullSlotsFromCloud(
       const sanitized = normalizeLegacySave((unwrapped ?? payload) as Record<string, unknown>);
       const rawTs = typeof sanitized._savedAt === "number" && Number.isFinite(sanitized._savedAt) ? sanitized._savedAt : 0;
       const local = loadFromSlot(slot);
-      if (!local || rawTs >= (local._savedAt ?? 0)) {
+      if (!local || rawTs > (local._savedAt ?? 0)) {
         saveToSlot(slot, sanitized);
         pulled += 1;
       }
