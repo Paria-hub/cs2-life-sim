@@ -2176,7 +2176,7 @@ describe("QA Red-Team Regression Guards (Lots FF-JG)", () => {
     const { openPlayoffSouvenirDrop } = await import("./signatureAndAwardsEngine");
     const souvRes = openPlayoffSouvenirDrop({ ...career, souvenirTokens: 1 }, "Cache", () => 0.4);
     expect(souvRes.ok).toBe(true);
-    expect(souvRes.next.skins[0]?.name).toContain("Radiation Hazard");
+    expect(souvRes.next.skins[0]?.name).toContain("Cerberus");
 
     // 4. splitStars separates gold filled vs muted empty stars & guards NaN
     expect(splitStars(3)).toEqual({ filled: "★★★", empty: "☆☆" });

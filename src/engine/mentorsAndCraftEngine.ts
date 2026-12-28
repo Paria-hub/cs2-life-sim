@@ -78,6 +78,20 @@ export function trainWithMentor(
       })
     };
   }
+  if (state.year < def.minYear) {
+    return {
+      ok: false,
+      next: state,
+      reason: pickLang(lang, {
+        fr: `${def.name} est disponible en coaching à partir de ${def.minYear}.`,
+        en: `${def.name} is available for mentoring starting in ${def.minYear}.`,
+        es: `${def.name} estará disponible como mentor desde ${def.minYear}.`,
+        pt: `${def.name} estará disponível como mentor a partir de ${def.minYear}.`,
+        ru: `${def.name} доступен как наставник с ${def.minYear} года.`,
+        de: `${def.name} ist ab ${def.minYear} als Mentor verfügbar.`
+      })
+    };
+  }
   const owned = state.mentorPerks ?? [];
   if (owned.includes(def.id)) {
     return {

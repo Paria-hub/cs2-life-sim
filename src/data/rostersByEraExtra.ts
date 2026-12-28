@@ -232,7 +232,7 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
       ["mikeS", "🇳🇱", "Lurker", 1.02], ["suNny", "🇫🇮", "IGL", 1.05]
     ]),
     "London Conspiracy": r([
-      ["zeves", "🇳🇴", "IGL", 0.93], ["Cromen", "🇳🇴", "Entry", 1.05], ["zEVES", "🇳🇴", "Support", 0.94],
+      ["zeves", "🇳🇴", "IGL", 0.93], ["Cromen", "🇳🇴", "Entry", 1.05], ["Skurk", "🇳🇴", "Support", 0.94],
       ["kalle", "🇳🇴", "AWPer", 1.02], ["prb", "🇳🇴", "Lurker", 1.00]
     ]),
     "Team Kinguin": r([

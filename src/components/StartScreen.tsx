@@ -512,8 +512,36 @@ export function StartScreen({
           <div className="aaa-field-group">
             <span className="aaa-field-label">{pickLang(lang, { fr: "DATE D'ANNIVERSAIRE", en: "BIRTHDAY", es: "CUMPLEAÑOS", pt: "ANIVERSÁRIO", ru: "ДАТА РОЖДЕНИЯ", de: "GEBURTSTAG" })}</span>
             <div style={{ display: "flex", gap: 10 }}>
-              <input className="aaa-underline-input" style={{ width: 64 }} type="number" min={1} max={30} value={birthDay} onChange={(e) => setBirthDay(Number(e.target.value))} aria-label={pickLang(lang, { fr: "Jour", en: "Day", es: "Día", pt: "Dia", ru: "День", de: "Tag" })} />
-              <select className="aaa-underline-select" style={{ flex: 1 }} value={birthMonth} onChange={(e) => setBirthMonth(Number(e.target.value))} aria-label={pickLang(lang, { fr: "Mois", en: "Month", es: "Mes", pt: "Mês", ru: "Месяц", de: "Monat" })}>
+              <input
+                className="aaa-underline-input"
+                style={{ width: 64 }}
+                type="number"
+                min={1}
+                max={new Date(birthYear, birthMonth + 1, 0).getDate()}
+                value={birthDay}
+                onChange={(e) => {
+                  const maxD = new Date(birthYear, birthMonth + 1, 0).getDate();
+                  const val = Number(e.target.value);
+                  if (Number.isFinite(val)) setBirthDay(Math.max(1, Math.min(maxD, Math.round(val))));
+                }}
+                onBlur={() => {
+                  const maxD = new Date(birthYear, birthMonth + 1, 0).getDate();
+                  setBirthDay((d) => Math.max(1, Math.min(maxD, Math.round(Number.isFinite(d) ? d : 1))));
+                }}
+                aria-label={pickLang(lang, { fr: "Jour", en: "Day", es: "Día", pt: "Dia", ru: "День", de: "Tag" })}
+              />
+              <select
+                className="aaa-underline-select"
+                style={{ flex: 1 }}
+                value={birthMonth}
+                onChange={(e) => {
+                  const nextM = Number(e.target.value);
+                  const maxD = new Date(birthYear, nextM + 1, 0).getDate();
+                  setBirthMonth(nextM);
+                  setBirthDay((d) => Math.max(1, Math.min(maxD, d)));
+                }}
+                aria-label={pickLang(lang, { fr: "Mois", en: "Month", es: "Mes", pt: "Mês", ru: "Месяц", de: "Monat" })}
+              >
                 {t.months.map((m, i) => <option key={m} value={i}>{m}</option>)}
               </select>
               <input
@@ -525,9 +553,18 @@ export function StartScreen({
                 value={birthYear}
                 onChange={(e) => {
                   const val = Number(e.target.value);
-                  if (Number.isFinite(val)) setBirthYear(val);
+                  if (Number.isFinite(val)) {
+                    setBirthYear(val);
+                    const maxD = new Date(val, birthMonth + 1, 0).getDate();
+                    setBirthDay((d) => Math.max(1, Math.min(maxD, d)));
+                  }
                 }}
-                onBlur={() => setBirthYear((y) => Math.max(minBirthYear, Math.min(maxBirthYear, y)))}
+                onBlur={() => setBirthYear((y) => {
+                  const clampedY = Math.max(minBirthYear, Math.min(maxBirthYear, y));
+                  const maxD = new Date(clampedY, birthMonth + 1, 0).getDate();
+                  setBirthDay((d) => Math.max(1, Math.min(maxD, d)));
+                  return clampedY;
+                })}
                 aria-label={pickLang(lang, { fr: "Année", en: "Year", es: "Año", pt: "Ano", ru: "Год", de: "Jahr" })}
               />
             </div>
@@ -696,7 +733,7 @@ export function StartScreen({
             </div>
           </div>
 
-          <div className="aaa-field-row" style={{ marginBottom: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
             <label className="muted" style={{ fontSize: 11 }} htmlFor="cs2-challenge">
               🎯 {pickLang(lang, { fr: "Mode Défi Historique (optionnel)", en: "Historical Challenge (optional)", es: "Desafío Histórico", pt: "Desafio Histórico", ru: "Исторический вызов", de: "Historische Challenge" })}
             </label>
@@ -738,13 +775,15 @@ export function StartScreen({
                 challengeId && !HISTORICAL_CHALLENGES.find((c) => c.id === challengeId)?.locked
                   ? challengeId
                   : null;
+              const maxD = new Date(birthYear, birthMonth + 1, 0).getDate();
+              const safeBirthDay = Math.max(1, Math.min(maxD, Math.round(Number.isFinite(birthDay) ? birthDay : 1)));
               onStart({
                 name,
                 originId,
-                role: role === "Coach" ? "AWPer" : role,
+                role,
                 startYear,
                 birthYear,
-                birthDay,
+                birthDay: safeBirthDay,
                 birthMonth,
                 difficulty: "normal",
                 family,

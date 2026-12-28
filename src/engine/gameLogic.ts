@@ -77,6 +77,9 @@ export function createNewCareer(opts: {
   void pingGlobalStatRpc("increment_total_careers");
   const normalizedRole: RoleId = opts.role === "Coach" ? "IGL" : opts.role;
   const isCoach = opts.role === "Coach";
+  const birthMonth = Math.max(0, Math.min(11, Math.round(opts.birthMonth ?? 0)));
+  const maxBirthDay = new Date(opts.birthYear, birthMonth + 1, 0).getDate();
+  const birthDay = Math.max(1, Math.min(maxBirthDay, Math.round(opts.birthDay ?? 14)));
   return {
     version: "20.0",
     name: safeName,
@@ -87,8 +90,8 @@ export function createNewCareer(opts: {
     isCoach,
     familyName: opts.family?.name,
     traits: (opts.traits ?? []).map((tr) => ({ id: tr.id, name: tr.name, rarity: tr.rarity })),
-    birthDay: opts.birthDay ?? 14,
-    birthMonth: opts.birthMonth ?? 0,
+    birthDay,
+    birthMonth,
     age,
     day: 1,
     month: 0,

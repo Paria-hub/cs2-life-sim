@@ -1,5 +1,6 @@
 import { isRealHltvPro, PRO_PLAYERS } from "../data/gameData";
-import type { PlayerState, ProPlayerDef, RoleId } from "../types/game";
+import { pickLang } from "../i18n/uiText";
+import type { LangCode, PlayerState, ProPlayerDef, RoleId } from "../types/game";
 import { clamp, rand } from "./utils";
 
 export type EncounterSource = "faceit" | "esea" | "prac" | "lan" | "tournoi";
@@ -40,10 +41,35 @@ export function canInteractWithPro(
 /**
  * Returns the unlock requirement hint for a locked pro player.
  */
-export function getProUnlockHint(pro: ProPlayerDef): string {
-  if (pro.baseRating >= 1.25) return "Croise-le en Tournoi T1, LAN ou ≥ 2800 Elo";
-  if (pro.baseRating >= 1.15) return "Croise-le en ESEA, Pracc ou ≥ 2300 Elo";
-  return "Croise-le sur FACEIT (≥ 1800 Elo) ou en LAN";
+export function getProUnlockHint(pro: ProPlayerDef, lang: LangCode = "fr"): string {
+  if (pro.baseRating >= 1.25) {
+    return pickLang(lang, {
+      fr: "Croise-le en Tournoi T1, LAN ou ≥ 2800 Elo",
+      en: "Meet in T1 Tournament, LAN or ≥ 2800 Elo",
+      es: "Crúzalo en Torneo T1, LAN o ≥ 2800 Elo",
+      pt: "Encontre em Torneio T1, LAN ou ≥ 2800 Elo",
+      ru: "Встреть на T1-турнире, LAN или ≥ 2800 Elo",
+      de: "In T1-Turnier, LAN oder ≥ 2800 Elo treffen"
+    });
+  }
+  if (pro.baseRating >= 1.15) {
+    return pickLang(lang, {
+      fr: "Croise-le en ESEA, Pracc ou ≥ 2300 Elo",
+      en: "Meet in ESEA, Pracc or ≥ 2300 Elo",
+      es: "Crúzalo en ESEA, Pracc o ≥ 2300 Elo",
+      pt: "Encontre em ESEA, Pracc ou ≥ 2300 Elo",
+      ru: "Встреть в ESEA, Pracc или ≥ 2300 Elo",
+      de: "In ESEA, Pracc oder ≥ 2300 Elo treffen"
+    });
+  }
+  return pickLang(lang, {
+    fr: "Croise-le sur FACEIT (≥ 1800 Elo) ou en LAN",
+    en: "Meet on FACEIT (≥ 1800 Elo) or LAN",
+    es: "Crúzalo en FACEIT (≥ 1800 Elo) o LAN",
+    pt: "Encontre na FACEIT (≥ 1800 Elo) ou LAN",
+    ru: "Встреть на FACEIT (≥ 1800 Elo) или LAN",
+    de: "Auf FACEIT (≥ 1800 Elo) oder LAN treffen"
+  });
 }
 
 /**

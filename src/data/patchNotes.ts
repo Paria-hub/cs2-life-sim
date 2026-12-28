@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r117";
+export const PATCH_REVISION = "2026-12-27-r118";
 
 const item = (
   type: PatchItemType,
@@ -39,6 +39,45 @@ export function getPatchItemText(it: PatchItem, lang: LangCode): string {
 }
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
+  {
+    version: "0.0.1+",
+    date: "2026-12-28",
+    tag: "QA SWEEP r118",
+    summary: {
+      fr: "Suite cumulative r91–r118 : grosse passe de nettoyage QA Red Team 3 agents (E2E navigateur, ères/données et boucles de gameplay).",
+      en: "Cumulative r91–r118: major cleanup pass from the 3-agent QA Red Team sweep (browser E2E, eras/data, and gameplay loops).",
+      es: "Acumulado r91–r118: gran limpieza tras la campaña QA Red Team de 3 agentes (E2E navegador, eras/datos y bucles de juego).",
+      pt: "Acumulado r91–r118: grande limpeza após a campanha QA Red Team de 3 agentes (E2E navegador, eras/dados e loops de jogo).",
+      ru: "Сводка r91–r118: крупная очистка после QA Red Team проверки 3 агентов (E2E браузер, эры/данные и игровые циклы).",
+      de: "Kumulativ r91–r118: großes Cleanup nach dem 3-Agenten QA-Red-Team-Sweep (Browser-E2E, Ären/Daten und Gameplay-Loops).",
+    },
+    items: [
+      item("fix",
+        "Premier lancement & mobile : bannière UPDATE masquée sur une nouvelle session vide, overflow StartScreen/topbar corrigé à 390px, anniversaire clampé selon le mois et espacement du sélecteur de défi corrigé.",
+        "First launch & mobile: UPDATE banner hidden on fresh empty sessions, StartScreen/topbar 390px clipping fixed, birthday clamped by month, and challenge selector spacing fixed.",
+        "Primer inicio y móvil: banner UPDATE oculto en sesiones nuevas, clipping 390px de StartScreen/topbar corregido, cumpleaños limitado por mes y espaciado del selector de desafío corregido.",
+        "Primeiro acesso e mobile: banner UPDATE oculto em sessões novas, corte 390px no StartScreen/topbar corrigido, aniversário limitado por mês e espaçamento do seletor corrigido.",
+        "Первый запуск и мобильный вид: баннер UPDATE скрыт при чистом старте, обрезка 390px на StartScreen/topbar исправлена, день рождения ограничен по месяцу и поправлены отступы.",
+        "Erststart & Mobil: UPDATE-Banner bei frischem Start ausgeblendet, 390px-Clipping auf StartScreen/Topbar behoben, Geburtstag nach Monat begrenzt und Challenge-Abstand korrigiert."
+      ),
+      item("fix",
+        "Gameplay & économie : déblocage jour 30 quand énergie < 12%, garde énergie sur CompsTab, quotas FPL/Rank S (4/mois) & Démos (1/jour), région ESEA dynamique et rencontres post-match ESEA.",
+        "Gameplay & economy: day-30 softlock escape when energy < 12%, energy guards in CompsTab, FPL/Rank S (4/mo) & Demos (1/day) quotas, dynamic ESEA region, and ESEA post-match encounters.",
+        "Gameplay y economía: salida del día 30 con energía < 12%, controles de energía en CompsTab, cuotas FPL (4/mes) y Demos (1/día), región ESEA dinámica y encuentros post-partido ESEA.",
+        "Gameplay e economia: saída no dia 30 com energia < 12%, travas de energia em CompsTab, cotas FPL (4/mês) e Demos (1/dia), região ESEA dinâmica e encontros pós-jogo ESEA.",
+        "Геймплей и экономика: выход с 30-го дня при энергии < 12%, проверки энергии в CompsTab, лимиты FPL (4/мес) и Demos (1/день), динамический регион ESEA и встречи после матчей ESEA.",
+        "Gameplay & Wirtschaft: Tag-30-Ausweg bei Energie < 12%, Energie-Checks in CompsTab, FPL- (4/Mon.) & Demo-Limits (1/Tag), dynamische ESEA-Region und ESEA-Begegnungen."
+      ),
+      item("fix",
+        "Données, ères & i18n : doublon zeves/zEVES corrigé (London Conspiracy), minYear mentor appliqué à l'exécution, bannedPros month=0, souvenirs Inferno/Cache corrigés, ratings Top 20 selon l'ère + Scène Pro/hints/FPL/Timeline localisés.",
+        "Data, eras & i18n: zeves/zEVES duplicate fixed (London Conspiracy), runtime mentor minYear check, bannedPros month=0 default, Inferno/Cache souvenirs fixed, era-based Top 20 ratings + localized Pro Scene/hints/FPL/Timeline.",
+        "Datos, eras e i18n: duplicado zeves/zEVES corregido, minYear de mentor en ejecución, bannedPros month=0, souvenirs Inferno/Cache corregidos, ratings Top 20 por era y textos localizados.",
+        "Dados, eras e i18n: duplicado zeves/zEVES corrigido, minYear de mentor em execução, bannedPros month=0, souvenirs Inferno/Cache corrigidos, ratings Top 20 por era e textos localizados.",
+        "Данные, эры и i18n: убран дубль zeves/zEVES, проверка minYear наставников, bannedPros month=0, исправлены сувениры Inferno/Cache, рейтинги Топ-20 по эре и локализация.",
+        "Daten, Ären & i18n: zeves/zEVES-Duplikat behoben, Mentor-minYear-Prüfung zur Laufzeit, bannedPros month=0, Inferno/Cache-Souvenirs korrigiert, ärenbasierte Top-20-Ratings und Lokalisierung."
+      ),
+    ],
+  },
   {
     version: "0.0.1+",
     date: "2026-12-28",

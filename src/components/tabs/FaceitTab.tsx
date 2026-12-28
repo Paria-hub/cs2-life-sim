@@ -635,23 +635,40 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
               {pickLang(lang, { fr: `Débloqué à FACEIT Lvl 10 (2001+ Elo) ou ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} pts • ${state.fplSeasonWins ?? 0} victoires`, en: `Unlocked at FACEIT Lvl 10 (2001+ Elo) or ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} pts • ${state.fplSeasonWins ?? 0} wins`, es: `FACEIT Lvl 10 o ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} pts • ${state.fplSeasonWins ?? 0} vic.`, pt: `FACEIT Lvl 10 ou ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} pts • ${state.fplSeasonWins ?? 0} vit.`, ru: `FACEIT Lvl 10 или ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} очк. • ${state.fplSeasonWins ?? 0} побед`, de: `FACEIT Lvl 10 oder ESEA Rank A+ • ${state.fplWeeklyPoints ?? 0} Pkt • ${state.fplSeasonWins ?? 0} Siege` })}
             </div>
           </div>
-          <button
-            className="btn btn-primary btn-sm"
-            disabled={!isFplEligible(state)}
-            onClick={() => {
-              const res = playFplMatch(state);
-              if (!res.ok) { notify(res.reason ?? "Error"); return; }
-              onUpdate(
-                res.next,
-                res.won
-                  ? pickLang(lang, { fr: `⚡ Victoire FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, en: `⚡ FPL/Rank S Win (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, es: `⚡ Victoria FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, pt: `⚡ Vitória FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, ru: `⚡ Победа FPL/Rank S (+${res.pointsDelta} очк., +${formatMoney(res.cash, lang)})`, de: `⚡ FPL/Rank S Sieg (+${res.pointsDelta} Pkt, +${formatMoney(res.cash, lang)})` })
-                  : pickLang(lang, { fr: `⚡ Défaite FPL/Rank S (${res.pointsDelta} pts)`, en: `⚡ FPL/Rank S Loss (${res.pointsDelta} pts)`, es: `⚡ Derrota FPL/Rank S (${res.pointsDelta} pts)`, pt: `⚡ Derrota FPL/Rank S (${res.pointsDelta} pts)`, ru: `⚡ Поражение FPL/Rank S (${res.pointsDelta} очк.)`, de: `⚡ FPL/Rank S Niederlage (${res.pointsDelta} Pkt)` })
-              );
-              notify(res.won ? `🏆 FPL Win! +${res.pointsDelta} pts` : `FPL Loss (${res.pointsDelta} pts)`);
-            }}
-          >
-            {isFplEligible(state) ? pickLang(lang, { fr: "Jouer FPL / Rank S (-1 AP)", en: "Play FPL / Rank S (-1 AP)", es: "Jugar FPL / Rank S (-1 AP)", pt: "Jogar FPL / Rank S (-1 AP)", ru: "Играть FPL / Rank S (-1 AP)", de: "FPL / Rank S spielen (-1 AP)" }) : pickLang(lang, { fr: "🔒 Lvl 10 / Rank A+ requis", en: "🔒 Lvl 10 / Rank A+ required", es: "🔒 Lvl 10 / Rank A+", pt: "🔒 Lvl 10 / Rank A+", ru: "🔒 Нужен Lvl 10 / Rank A+", de: "🔒 Lvl 10 / Rank A+ nötig" })}
-          </button>
+          {(() => {
+            const mk = `${state.year}-${String(state.month + 1).padStart(2, "0")}`;
+            const fplUsed = state.fplMonthKey === mk ? (state.fplMatchesThisMonth ?? 0) : 0;
+            const fplDisabled = !isFplEligible(state) || state.ap < 1 || state.stats.energy < 12 || fplUsed >= 4;
+            return (
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={fplDisabled}
+                onClick={() => {
+                  const res = playFplMatch(state);
+                  if (!res.ok) {
+                    notify(res.reason ?? pickLang(lang, { fr: "Indisponible.", en: "Unavailable.", es: "No disponible.", pt: "Indisponível.", ru: "Недоступно.", de: "Nicht verfügbar." }));
+                    return;
+                  }
+                  const msg = res.won
+                    ? pickLang(lang, { fr: `⚡ Victoire FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, en: `⚡ FPL/Rank S Win (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, es: `⚡ Victoria FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, pt: `⚡ Vitória FPL/Rank S (+${res.pointsDelta} pts, +${formatMoney(res.cash, lang)})`, ru: `⚡ Победа FPL/Rank S (+${res.pointsDelta} очк., +${formatMoney(res.cash, lang)})`, de: `⚡ FPL/Rank S Sieg (+${res.pointsDelta} Pkt, +${formatMoney(res.cash, lang)})` })
+                    : pickLang(lang, { fr: `⚡ Défaite FPL/Rank S (${res.pointsDelta} pts)`, en: `⚡ FPL/Rank S Loss (${res.pointsDelta} pts)`, es: `⚡ Derrota FPL/Rank S (${res.pointsDelta} pts)`, pt: `⚡ Derrota FPL/Rank S (${res.pointsDelta} pts)`, ru: `⚡ Поражение FPL/Rank S (${res.pointsDelta} очк.)`, de: `⚡ FPL/Rank S Niederlage (${res.pointsDelta} Pkt)` });
+                  onUpdate(res.next, msg);
+                  notify(msg);
+                }}
+              >
+                {isFplEligible(state)
+                  ? pickLang(lang, {
+                      fr: `Jouer FPL / Rank S (-1 AP • ${fplUsed}/4)`,
+                      en: `Play FPL / Rank S (-1 AP • ${fplUsed}/4)`,
+                      es: `Jugar FPL / Rank S (-1 AP • ${fplUsed}/4)`,
+                      pt: `Jogar FPL / Rank S (-1 AP • ${fplUsed}/4)`,
+                      ru: `Играть FPL / Rank S (-1 AP • ${fplUsed}/4)`,
+                      de: `FPL / Rank S spielen (-1 AP • ${fplUsed}/4)`
+                    })
+                  : pickLang(lang, { fr: "🔒 Lvl 10 / Rank A+ requis", en: "🔒 Lvl 10 / Rank A+ required", es: "🔒 Lvl 10 / Rank A+", pt: "🔒 Lvl 10 / Rank A+", ru: "🔒 Нужен Lvl 10 / Rank A+", de: "🔒 Lvl 10 / Rank A+ nötig" })}
+              </button>
+            );
+          })()}
         </div>
       </div>
 
@@ -659,7 +676,7 @@ export function FaceitTab({ state, onStartMatch, onUpdate, notify, lang = "fr" }
       {state.lastMatchTrace && (!state.lastMatchTrace.competition || state.lastMatchTrace.competition === "faceit") && (
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-            <h3 style={{ margin: 0 }}>🎬 Timeline Match ({state.lastMatchTrace.map} • {state.lastMatchTrace.finalScore})</h3>
+            <h3 style={{ margin: 0 }}>🎬 {pickLang(lang, { fr: "Timeline du match", en: "Match Timeline", es: "Timeline del partido", pt: "Timeline da partida", ru: "Таймлайн матча", de: "Match-Timeline" })} ({state.lastMatchTrace.map} • {state.lastMatchTrace.finalScore})</h3>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               {state.lastMatchTrace.startSide && (
                 <span className="tag" style={{ fontFamily: "var(--mono)", fontSize: 10.5 }}>

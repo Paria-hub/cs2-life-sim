@@ -173,7 +173,7 @@ export function getBanTypeLabel(banType: BanType): string {
 export function getProBanStatus(
   entry: BannedProDef,
   year: number,
-  month = 11
+  month = 0
 ): BanLifecycleStatus {
   if (year < entry.banYear || (year === entry.banYear && month < entry.banMonth)) {
     return "active";
@@ -197,7 +197,7 @@ export function getActiveScandalsForMonth(year: number, month: number): BannedPr
 /**
  * Strict Zero-Spoiler archive: returns ONLY bans that have already occurred by `year`.
  */
-export function getArchivedBansForYear(year: number, month = 11): BannedProDef[] {
+export function getArchivedBansForYear(year: number, month = 0): BannedProDef[] {
   return BANNED_PROS.filter((p) => p.banYear < year || (p.banYear === year && p.banMonth <= month));
 }
 

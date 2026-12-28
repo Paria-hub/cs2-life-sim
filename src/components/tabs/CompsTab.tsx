@@ -139,6 +139,10 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const playOnline = (c: OnlineCupDef) => {
     if (state.ap <= 0) return;
+    if (state.stats.energy < 12) {
+      notify(pickLang(lang, { fr: "Énergie trop basse (≥ 12% requis).", en: "Energy too low (≥ 12% required).", es: "Energía baja (≥ 12%).", pt: "Energia baixa (≥ 12%).", ru: "Мало энергии (нужно ≥ 12%).", de: "Energie zu niedrig (≥ 12%)." }));
+      return;
+    }
     if (c.level === "AMATEUR" && state.contract?.tier === 1) {
       notify(pickLang(lang, { fr: "🔒 Réservé hors Tier 1 Pro.", en: "🔒 Closed to Tier 1 Pros.", es: "🔒 Cerrado para Tier 1 Pro.", pt: "🔒 Fechado para Tier 1 Pro.", ru: "🔒 Закрыто для Tier 1 Pro.", de: "🔒 Für Tier-1-Profis gesperrt." }));
       return;
@@ -176,6 +180,11 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
 
   const playLan = (lan: LocalLanDef & { isLocal: boolean; travelCost: number }) => {
     if (state.ap <= 0) return;
+    const minLanEnergy = travel === "comfort" ? 12 : 20;
+    if (state.stats.energy < minLanEnergy) {
+      notify(pickLang(lang, { fr: `Énergie trop basse (≥ ${minLanEnergy}% requis).`, en: `Energy too low (≥ ${minLanEnergy}% required).`, es: `Energía baja (≥ ${minLanEnergy}%).`, pt: `Energia baixa (≥ ${minLanEnergy}%).`, ru: `Мало энергии (нужно ≥ ${minLanEnergy}%).`, de: `Energie zu niedrig (≥ ${minLanEnergy}%).` }));
+      return;
+    }
     if (lan.level === "AMATEUR" && state.contract?.tier === 1) {
       notify(pickLang(lang, { fr: "🔒 Réservé hors Tier 1 Pro.", en: "🔒 Closed to Tier 1 Pros.", es: "🔒 Cerrado para Tier 1 Pro.", pt: "🔒 Fechado para Tier 1 Pro.", ru: "🔒 Закрыто для Tier 1 Pro.", de: "🔒 Für Tier-1-Profis gesperrt." }));
       return;
@@ -728,7 +737,14 @@ export function CompsTab({ state, onUpdate, notify, lang = "fr" }: Props) {
             title={!canPlayOpenQualifier(state).ok ? canPlayOpenQualifier(state).reason : undefined}
             onClick={() => {
               if (isPlayerRosterIncomplete(state)) {
-                notify("⚠️ Effectif incomplet (4/5).");
+                notify(pickLang(lang, {
+                  fr: "⚠️ Effectif incomplet (4/5).",
+                  en: "⚠️ Incomplete roster (4/5).",
+                  es: "⚠️ Plantilla incompleta (4/5).",
+                  pt: "⚠️ Elenco incompleto (4/5).",
+                  ru: "⚠️ Неполный состав (4/5).",
+                  de: "⚠️ Unvollständiger Kader (4/5)."
+                }));
                 return;
               }
               const res = playOpenQualifierMatch(state);

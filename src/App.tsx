@@ -204,9 +204,14 @@ export function App() {
   const [remoteRevision, setRemoteRevision] = useState<string | null>(null);
   const [showUpdateBanner, setShowUpdateBanner] = useState(() => {
     try {
-      return localStorage.getItem("cs2_life_sim_seen_revision") !== PATCH_REVISION;
+      const seen = localStorage.getItem("cs2_life_sim_seen_revision");
+      if (!seen) {
+        localStorage.setItem("cs2_life_sim_seen_revision", PATCH_REVISION);
+        return false;
+      }
+      return seen !== PATCH_REVISION;
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -1069,11 +1074,11 @@ export function App() {
           <span className="pill" style={{ color: "var(--ct)" }}>LVL {getFaceitLvl(state.elo)} • {state.elo} Elo</span>
           <span className="pill" style={{ color: "var(--green)" }}>{formatMoney(state.money, lang)}</span>
           <button
-            className={`btn btn-sm ${state.ap === 0 && (state.workedToday >= 1 || state.contract) ? "btn-primary btn-ready" : ""}`}
-            disabled={state.ap > 0 || (state.workedToday < 1 && !state.contract)}
+            className={`btn btn-sm ${(state.ap === 0 || (state.day >= 30 && state.stats.energy < 12)) && (state.workedToday >= 1 || state.contract) ? "btn-primary btn-ready" : ""}`}
+            disabled={(state.ap > 0 && !(state.day >= 30 && state.stats.energy < 12)) || (state.workedToday < 1 && !state.contract)}
             onClick={nextMonth}
           >
-            {state.ap > 0 ? `${t.spendApFirst} (${state.ap})` : (state.workedToday < 1 && !state.contract) ? t.workFirst : t.nextMonth}
+            {state.ap > 0 && !(state.day >= 30 && state.stats.energy < 12) ? `${t.spendApFirst} (${state.ap})` : (state.workedToday < 1 && !state.contract) ? t.workFirst : t.nextMonth}
           </button>
           <div className="topbar-utils">
             <select className="select" style={{ padding: "4px 6px", fontSize: 11.5 }} value={lang} onChange={(e) => changeLang(e.target.value as LangCode)} aria-label="Langue">
@@ -1187,7 +1192,7 @@ export function App() {
                 : `🆓 ${pickLang(lang, { fr: "Agent Libre", en: "Free Agent", es: "Agente Libre", pt: "Agente Livre", ru: "Свободный агент", de: "Free Agent" })}`;
             const fatigue = state.seasonFatigue ?? 0;
             const attitude = state.attitudeScore ?? 78;
-            const canNextMonth = state.ap === 0 && (state.workedToday >= 1 || Boolean(state.contract));
+            const canNextMonth = (state.ap === 0 || (state.day >= 30 && state.stats.energy < 12)) && (state.workedToday >= 1 || Boolean(state.contract));
             return (
               <div className="fm-mobile-strip" role="region" aria-label={pickLang(lang, { fr: "Statut rapide", en: "Quick status", es: "Estado rápido", pt: "Status rápido", ru: "Быстрый статус", de: "Schnellstatus" })}>
                 <div className="fm-mobile-strip-stats">
@@ -1235,12 +1240,12 @@ export function App() {
                       const prevE = Math.round(state.stats.energy);
                       const nextE = clamp(prevE + 18, 0, 100);
                       const msg = pickLang(lang, {
-                        fr: `🌙 Jour ${nextDay} — 🔋 Énergie ${prevE}% → ${nextE}% • +1 Santé • -4 Tilt (AP : 6/mois)`,
-                        en: `🌙 Day ${nextDay} — 🔋 Energy ${prevE}% → ${nextE}% • +1 Health • -4 Tilt (AP: 6/mo)`,
-                        es: `🌙 Día ${nextDay} — 🔋 Energía ${prevE}% → ${nextE}% • +1 Salud • -4 Tilt (AP: 6/mes)`,
-                        pt: `🌙 Dia ${nextDay} — 🔋 Energia ${prevE}% → ${nextE}% • +1 Saúde • -4 Tilt (AP: 6/mês)`,
-                        ru: `🌙 День ${nextDay} — 🔋 Энергия ${prevE}% → ${nextE}% • +1 Здоровье • -4 Тильт (AP: 6/мес)`,
-                        de: `🌙 Tag ${nextDay} — 🔋 Energie ${prevE}% → ${nextE}% • +1 Gesundheit • -4 Tilt (AP: 6/Mon.)`
+                        fr: `🌙 Jour ${nextDay} — 🔋 Énergie ${prevE}% → ${nextE}% • +1 Santé • -4 Tilt (AP : ${state.apMax}/mois)`,
+                        en: `🌙 Day ${nextDay} — 🔋 Energy ${prevE}% → ${nextE}% • +1 Health • -4 Tilt (AP: ${state.apMax}/mo)`,
+                        es: `🌙 Día ${nextDay} — 🔋 Energía ${prevE}% → ${nextE}% • +1 Salud • -4 Tilt (AP: ${state.apMax}/mes)`,
+                        pt: `🌙 Dia ${nextDay} — 🔋 Energia ${prevE}% → ${nextE}% • +1 Saúde • -4 Tilt (AP: ${state.apMax}/mês)`,
+                        ru: `🌙 День ${nextDay} — 🔋 Энергия ${prevE}% → ${nextE}% • +1 Здоровье • -4 Тильт (AP: ${state.apMax}/мес)`,
+                        de: `🌙 Tag ${nextDay} — 🔋 Energie ${prevE}% → ${nextE}% • +1 Gesundheit • -4 Tilt (AP: ${state.apMax}/Mon.)`
                       });
                       commit(
                         {
@@ -1331,7 +1336,7 @@ export function App() {
                   const nextElo = Math.max(100, Math.min(5000, state.elo + eloDelta));
                   const newLvl = getFaceitLvl(nextElo);
                   const lvlUp = isFaceitMatch && newLvl > state.lastFaceitLvlForSkipAp;
-                  const enc = isFaceitMatch ? rollPostMatchEncounter({ ...state, elo: nextElo }, "faceit") : null;
+                  const enc = rollPostMatchEncounter({ ...state, elo: nextElo }, isFaceitMatch ? "faceit" : "esea");
                   const nextSusp = clamp(state.suspicion + cheatSuspicionDelta, 0, 100);
                   const nextHack = clamp((state.hackusations ?? 0) + cheatHackDelta + (rating >= 1.65 && cheatHackDelta === 0 ? 4 : 0), 0, 100);
                   const nextMetPros = enc?.unlockedPro
@@ -1339,7 +1344,7 @@ export function App() {
                         ...(state.metPros ?? {}),
                         [enc.unlockedPro.id]: {
                           metAt: `${state.day}/${String(state.month + 1).padStart(2, "0")}/${state.year}`,
-                          source: "faceit" as const
+                          source: (isFaceitMatch ? "faceit" : "esea") as "faceit" | "esea"
                         }
                       }
                     : state.metPros;
@@ -1602,7 +1607,7 @@ export function App() {
               <div className="fm-action-grid">
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.dm <= 0} onClick={() => doDaily("dm")}>Grind Aim ({state.dailyQ.dm}/2)</button>
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1)</button>
-                <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0} onClick={() => doDaily("demos")}>{t.home.demos}</button>
+                <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0 || (state.dailyQ.demos ?? 1) <= 0} onClick={() => doDaily("demos")}>{t.home.demos} ({state.dailyQ.demos ?? 1}/1)</button>
               </div>
               <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
                 <div className="muted" style={{ fontSize: 10.5, marginBottom: 6 }}>

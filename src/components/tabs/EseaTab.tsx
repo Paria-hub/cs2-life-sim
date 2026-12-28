@@ -67,13 +67,18 @@ const PASS_OFFERS: ReadonlyArray<{
 
 const SEASON_MATCHES_MAX = 14;
 
-function buildInitialStandings(playerTeamName: string, playerFlag: string): StandingTeam[] {
+function resolveOriginRegion(origin: string): StandingTeam["region"] {
+  if (origin === "NA" || origin === "US" || origin === "CA" || origin === "BR" || origin === "SA" || origin === "AR") return "NA";
+  return "EU";
+}
+
+function buildInitialStandings(playerTeamName: string, playerFlag: string, origin = "FR"): StandingTeam[] {
   const playerTeam: StandingTeam = {
     id: "player_team",
     name: playerTeamName,
     tag: playerTeamName.slice(0, 3).toUpperCase(),
     flag: playerFlag,
-    region: "EU",
+    region: resolveOriginRegion(origin),
     rating: 54,
     wins: 0,
     losses: 0,
@@ -109,7 +114,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
   const standings: StandingTeam[] =
     state.eseaState?.standings && state.eseaState.standings.length > 0
       ? state.eseaState.standings
-      : buildInitialStandings(playerTeamName, state.originFlag);
+      : buildInitialStandings(playerTeamName, state.originFlag, state.origin);
 
   const rankIdx = clamp(state.eseaRankIdx, 0, ESEA_OFFICIAL_RANKS.length - 1);
   const currentRank = ESEA_OFFICIAL_RANKS[rankIdx];
@@ -165,7 +170,7 @@ export function EseaTab({ state, onUpdate, onPlayMatchRoom, notify, lang = "fr" 
       return;
     }
     const nextSeason = seasonNumber + 1;
-    const nextStandings = buildInitialStandings(playerTeamName, state.originFlag);
+    const nextStandings = buildInitialStandings(playerTeamName, state.originFlag, state.origin);
     onUpdate(
       {
         ...state,

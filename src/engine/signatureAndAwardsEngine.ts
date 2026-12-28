@@ -333,7 +333,8 @@ export interface HltvTop20Entry {
 
 export function buildHltvYearTop20(
   state: PlayerState,
-  targetYear = state.year
+  targetYear = state.year,
+  lang: LangCode = "fr"
 ): { year: number; entries: HltvTop20Entry[]; playerRank: number | null; deltaToTop1: number } {
   const alt = (state.startYear ?? state.year) < 2027;
   const eraTeams = getEraTeams(targetYear);
@@ -342,17 +343,29 @@ export function buildHltvYearTop20(
   const rows: Omit<HltvTop20Entry, "rank">[] = [];
 
   const rosterTeamByPlayer = new Map<string, string>();
+  const rosterRatingByPlayer = new Map<string, number>();
   const rosterFill: Array<{ name: string; flag: string; team: string; rating: number }> = [];
   for (const t of eraTeams) {
     const roster = getTeamRosterForYear(t.name, targetYear);
     if (!roster) continue;
     for (const member of roster) {
-      if (!rosterTeamByPlayer.has(member.name.toLowerCase())) {
-        rosterTeamByPlayer.set(member.name.toLowerCase(), t.name);
+      const k = member.name.toLowerCase();
+      if (!rosterTeamByPlayer.has(k)) {
+        rosterTeamByPlayer.set(k, t.name);
+        rosterRatingByPlayer.set(k, member.rating);
       }
       rosterFill.push({ name: member.name, flag: member.flag, team: t.name, rating: member.rating });
     }
   }
+
+  const proSceneLabel = pickLang(lang, {
+    fr: "Scène Pro",
+    en: "Pro Scene",
+    es: "Escena Pro",
+    pt: "Cena Pro",
+    ru: "Про-сцена",
+    de: "Pro-Szene"
+  });
 
   for (const pro of PRO_PLAYERS) {
     if (!isRealHltvPro(pro)) continue;
@@ -361,15 +374,17 @@ export function buildHltvYearTop20(
     if (resolved.retired) continue;
     const snap = getPlayerSnapshotForYear(pro.name, targetYear, alt);
     const t20 = snap.top20.find((t) => t.year === targetYear);
+    const rosterR = rosterRatingByPlayer.get(pro.name.toLowerCase());
+    const baseEraR = rosterR !== undefined ? rosterR : pro.baseRating;
     const eraRating = Number(
-      clamp(pro.baseRating + (t20 ? (21 - t20.rank) * 0.004 : -0.04), 0.94, 1.42).toFixed(2)
+      clamp(baseEraR + (t20 ? (21 - t20.rank) * 0.004 : -0.02), 0.94, 1.42).toFixed(2)
     );
     const mvpsYear =
       snap.majors.filter((m) => m.year === targetYear && m.mvp).length +
       snap.bigEvents.filter((e) => e.year === targetYear && e.mvp).length;
     const safeTeam = eraTeamNames.has(resolved.displayTeam)
       ? resolved.displayTeam
-      : (rosterTeamByPlayer.get(pro.name.toLowerCase()) ?? "Scene Pro");
+      : (rosterTeamByPlayer.get(pro.name.toLowerCase()) ?? proSceneLabel);
     seenNames.add(pro.name.toLowerCase());
     rows.push({
       name: pro.name,
@@ -465,12 +480,12 @@ export function buildHltvYearTop20(
 const PLAYOFF_SOUVENIRS: Record<string, string> = {
   Mirage: "Souvenir AWP | Desert Hydra",
   Dust2: "Souvenir AK-47 | Gold Arabesque",
-  Inferno: "Souvenir M4A1-S | Welcome to the Jungle",
+  Inferno: "Souvenir SG 553 | Integrale",
   Overpass: "Souvenir M4A1-S | Master Piece",
   Nuke: "Souvenir M4A1-S | Control Panel",
   Ancient: "Souvenir AK-47 | Panthera Onca",
   Anubis: "Souvenir M4A4 | Eye of Horus",
-  Cache: "Souvenir M4A4 | Radiation Hazard",
+  Cache: "Souvenir Galil AR | Cerberus",
   Vertigo: "Souvenir M4A1-S | Imminent Danger",
   Train: "Souvenir M4A4 | Coalition",
   Cobblestone: "Souvenir AWP | Dragon Lore"
