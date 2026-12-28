@@ -78,14 +78,13 @@ export function rollPostMatchEncounter(
 
   let unlockedPro: ProPlayerDef | null = null;
   if (eligibleLocked.length > 0 && Math.random() < chance) {
-    // Lower-rated pros are easier to encounter early; legends require higher Elo/LAN
+    // Enforce exact Elo/source thresholds matching getProUnlockHint (no Day-1 FACEIT bypass)
     const pool = eligibleLocked.filter((p) => {
-      if (p.baseRating >= 1.25) return state.elo >= 2500 || source === "tournoi" || source === "lan";
-      if (p.baseRating >= 1.15) return state.elo >= 2000 || source !== "faceit";
-      return true;
+      if (p.baseRating >= 1.25) return state.elo >= 2800 || source === "tournoi" || source === "lan";
+      if (p.baseRating >= 1.15) return state.elo >= 2300 || source !== "faceit";
+      return state.elo >= 1800 || source !== "faceit";
     });
-    const pickPool = pool.length > 0 ? pool : eligibleLocked;
-    unlockedPro = pickPool[rand(0, pickPool.length - 1)] ?? null;
+    unlockedPro = pool.length > 0 ? (pool[rand(0, pool.length - 1)] ?? null) : null;
   }
 
   let newFriend: NonNullable<PlayerState["friendPool"]>[number] | null = null;

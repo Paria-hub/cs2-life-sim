@@ -1188,6 +1188,48 @@ export function App() {
                   </button>
                   <button
                     type="button"
+                    className="btn btn-sm"
+                    disabled={state.day >= 30 || matchOpen || state.ended}
+                    title={pickLang(lang, {
+                      fr: "Passer au jour suivant (+18 Énergie, +1 Santé, -4 Tilt, quotas quotidiens réinitialisés)",
+                      en: "Advance to next day (+18 Energy, +1 Health, -4 Tilt, daily quotas reset)",
+                      es: "Pasar al día siguiente (+18 Energía, +1 Salud, -4 Tilt)",
+                      pt: "Avançar para o próximo dia (+18 Energia, +1 Saúde, -4 Tilt)",
+                      ru: "Перейти к следующему дню (+18 Энергия, +1 Здоровье, -4 Тильт)",
+                      de: "Zum nächsten Tag (+18 Energie, +1 Gesundheit, -4 Tilt)"
+                    })}
+                    onClick={() => {
+                      const nextDay = Math.min(30, state.day + 1);
+                      commit(
+                        {
+                          ...state,
+                          day: nextDay,
+                          dailyQ: { kovaak: 1, dm: 2, stream: 1, nap: 1, demos: 1 },
+                          tiltLevel: clamp(state.tiltLevel - 4, 0, 100),
+                          stats: {
+                            ...state.stats,
+                            energy: clamp(state.stats.energy + 18, 0, 100),
+                            health: clamp(state.stats.health + 1, 0, 100)
+                          }
+                        },
+                        {
+                          text: pickLang(lang, {
+                            fr: `🌙 Jour ${nextDay} — repos nocturne (+18 Énergie, +1 Santé, -4 Tilt)`,
+                            en: `🌙 Day ${nextDay} — rested (+18 Energy, +1 Health, -4 Tilt)`,
+                            es: `🌙 Día ${nextDay} — descanso (+18 Energía, +1 Salud, -4 Tilt)`,
+                            pt: `🌙 Dia ${nextDay} — descanso (+18 Energia, +1 Saúde, -4 Tilt)`,
+                            ru: `🌙 День ${nextDay} — отдых (+18 Энергия, +1 Здоровье, -4 Тильт)`,
+                            de: `🌙 Tag ${nextDay} — ausgeruht (+18 Energie, +1 Gesundheit, -4 Tilt)`
+                          }),
+                          kind: "good"
+                        }
+                      );
+                    }}
+                  >
+                    🌙 {pickLang(lang, { fr: "Dormir (+1j)", en: "Sleep (+1d)", es: "Dormir (+1d)", pt: "Dormir (+1d)", ru: "Спать (+1д)", de: "Schlafen (+1T)" })}
+                  </button>
+                  <button
+                    type="button"
                     className={`btn btn-sm ${canNextMonth ? "btn-primary btn-ready" : ""}`}
                     disabled={!canNextMonth}
                     onClick={nextMonth}

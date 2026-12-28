@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r113";
+export const PATCH_REVISION = "2026-12-27-r114";
 
 const item = (
   type: PatchItemType,
@@ -42,16 +42,25 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
-    tag: "HOTFIX HLTV",
+    tag: "HOTFIX UX",
     summary: {
-      fr: "Correctif v0.0.1+ (r91–r113) : un joueur Free Agent / non-pro avec 1 match n'apparaît plus dans le HLTV Top 20 Players of the Year (éligibilité pro + ≥ 5 matchs + tie-break réaliste).",
-      en: "v0.0.1+ Hotfix (r91–r113): unsigned Free Agents with 1 match no longer appear in HLTV Top 20 Players of the Year (pro eligibility + ≥ 5 matches + fair tie-breaker).",
-      es: "Corrección v0.0.1+ (r91–r113): jugadores Free Agent sin contrato ya no entran en el HLTV Top 20 (elegibilidad pro + ≥ 5 partidos).",
-      pt: "Correção v0.0.1+ (r91–r113): jogadores Free Agent sem contrato não entram mais no HLTV Top 20 (elegibilidade pro + ≥ 5 jogos).",
-      ru: "Хотфикс v0.0.1+ (r91–r113): свободные агенты с 1 матчем больше не попадают в HLTV Top 20 (про-статус + ≥ 5 матчей + честный тай-брейк).",
-      de: "Hotfix v0.0.1+ (r91–r113): Free Agents ohne Vertrag erscheinen nicht mehr in den HLTV Top 20 (Pro-Status + ≥ 5 Matches + fairer Tie-Break)."
+      fr: "Correctif v0.0.1+ (r91–r114) : bouton 🌙 Dormir (+1j) dans la barre rapide (+18 Énergie, +1 Santé, -4 Tilt, quotas réinitialisés) et blocage réel des rencontres FACEIT pros avant 1800 Elo.",
+      en: "v0.0.1+ Hotfix (r91–r114): added 🌙 Sleep (+1d) button to the quick action strip (+18 Energy, +1 Health, -4 Tilt, daily quotas reset) and enforced exact 1800+ Elo threshold for FACEIT pro encounters.",
+      es: "Corrección v0.0.1+ (r91–r114): botón 🌙 Dormir (+1d) en la barra rápida y bloqueo real de encuentros pros en FACEIT antes de 1800 Elo.",
+      pt: "Correção v0.0.1+ (r91–r114): botão 🌙 Dormir (+1d) na barra rápida e bloqueio real de encontros pros na FACEIT antes de 1800 Elo.",
+      ru: "Хотфикс v0.0.1+ (r91–r114): кнопка 🌙 Спать (+1д) в быстрой панели и честный порог 1800+ Elo для встреч с про на FACEIT.",
+      de: "Hotfix v0.0.1+ (r91–r114): Button 🌙 Schlafen (+1T) in der Schnellleiste und echte 1800+ Elo-Grenze für FACEIT-Pro-Begegnungen."
     },
     items: [
+      item(
+        "fix",
+        "Repos journalier & rencontres réalistes (r114) : ajout du bouton 🌙 Dormir (+1j) à côté de Faceit et Mois suivant ; socialEngine.ts respecte strictement les seuils Elo affichés (1800/2300/2800 Elo sur FACEIT) sans jamais débloquer un pro dès le 1er match à bas Elo.",
+        "Daily rest & realistic encounters (r114): added 🌙 Sleep (+1d) next to Faceit and Next Month; socialEngine.ts strictly enforces displayed Elo thresholds (1800/2300/2800 Elo on FACEIT) with no low-Elo Day-1 bypass.",
+        "Descanso diario y encuentros realistas (r114): botón 🌙 Dormir (+1d) y umbrales Elo exactos (1800/2300/2800) en FACEIT.",
+        "Descanso diário e encontros realistas (r114): botão 🌙 Dormir (+1d) e limites Elo exatos (1800/2300/2800) na FACEIT.",
+        "Дневной отдых и реалистичные встречи (r114): кнопка 🌙 Спать (+1д) и точные пороги Elo (1800/2300/2800) на FACEIT.",
+        "Tägliche Pause & realistische Begegnungen (r114): Button 🌙 Schlafen (+1T) und exakte Elo-Grenzen (1800/2300/2800) auf FACEIT."
+      ),
       item(
         "fix",
         "HLTV Top 20 réaliste (r113) : buildHltvYearTop20 exige désormais un contrat pro actif (ou ≥ 3 LANs / S-Tier / Major) ET ≥ 5 matchs joués ; bigEvents reflète les vrais événements (LANs + S-Tier + Majors) et le tie-break privilégie MVPs / Big Events / EVPs au lieu de favoriser artificiellement le joueur.",
