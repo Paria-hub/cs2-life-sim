@@ -1514,6 +1514,21 @@ export function listSaveSlots(): Array<SaveSlotSummary | null> {
   return out;
 }
 
+export function restoreBackupFromSlot(slot: number): PlayerState | null {
+  const key = `${SLOT_PREFIX}${slot}`;
+  try {
+    const raw = localStorage.getItem(`${key}_backup`);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const restored = normalizeLegacySave(parsed as Record<string, unknown>);
+    localStorage.setItem(key, JSON.stringify(restored));
+    return restored;
+  } catch {
+    return null;
+  }
+}
+
 export function deleteSlot(slot: number): Promise<void> {
   const key = `${SLOT_PREFIX}${slot}`;
   const existing = loadFromSlot(slot);

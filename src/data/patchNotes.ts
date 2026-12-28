@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r114";
+export const PATCH_REVISION = "2026-12-27-r115";
 
 const item = (
   type: PatchItemType,
@@ -42,16 +42,25 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
-    tag: "HOTFIX UX",
+    tag: "HOTFIX SAVE",
     summary: {
-      fr: "Correctif v0.0.1+ (r91–r114) : bouton 🌙 Dormir (+1j) dans la barre rapide (+18 Énergie, +1 Santé, -4 Tilt, quotas réinitialisés) et blocage réel des rencontres FACEIT pros avant 1800 Elo.",
-      en: "v0.0.1+ Hotfix (r91–r114): added 🌙 Sleep (+1d) button to the quick action strip (+18 Energy, +1 Health, -4 Tilt, daily quotas reset) and enforced exact 1800+ Elo threshold for FACEIT pro encounters.",
-      es: "Corrección v0.0.1+ (r91–r114): botón 🌙 Dormir (+1d) en la barra rápida y bloqueo real de encuentros pros en FACEIT antes de 1800 Elo.",
-      pt: "Correção v0.0.1+ (r91–r114): botão 🌙 Dormir (+1d) na barra rápida e bloqueio real de encontros pros na FACEIT antes de 1800 Elo.",
-      ru: "Хотфикс v0.0.1+ (r91–r114): кнопка 🌙 Спать (+1д) в быстрой панели и честный порог 1800+ Elo для встреч с про на FACEIT.",
-      de: "Hotfix v0.0.1+ (r91–r114): Button 🌙 Schlafen (+1T) in der Schnellleiste und echte 1800+ Elo-Grenze für FACEIT-Pro-Begegnungen."
+      fr: "Correctif critique v0.0.1+ (r91–r115) : reprise automatique de ta partie après ↻ Actualiser, confirmation obligatoire avant d'écraser un slot occupé et helper restoreBackupFromSlot.",
+      en: "Critical hotfix v0.0.1+ (r91–r115): auto-resumes your active career after ↻ Refresh, requires confirmation before overwriting an occupied save slot, and adds restoreBackupFromSlot.",
+      es: "Corrección crítica v0.0.1+ (r91–r115): reanudación automática tras ↻ Actualizar, confirmación antes de sobrescribir un slot ocupado y helper restoreBackupFromSlot.",
+      pt: "Correção crítica v0.0.1+ (r91–r115): retomada automática após ↻ Atualizar, confirmação antes de sobrescrever slot ocupado e helper restoreBackupFromSlot.",
+      ru: "Критическое исправление v0.0.1+ (r91–r115): автовозврат к карьере после ↻ Обновить, подтверждение перед перезаписью слота и restoreBackupFromSlot.",
+      de: "Kritischer Hotfix v0.0.1+ (r91–r115): automatisches Fortsetzen nach ↻ Aktualisieren, Bestätigung vor Überschreiben belegter Slots & restoreBackupFromSlot."
     },
     items: [
+      item(
+        "fix",
+        "Protection des sauvegardes (r115) : applyUpdateRefresh sauvegarde le slot actif et le recharge automatiquement après reload ; handleStart demande désormais confirmation avant d'écraser un slot déjà occupé ; ajout de restoreBackupFromSlot dans saveManager.ts.",
+        "Save protection (r115): applyUpdateRefresh persists and auto-resumes the active slot on reload; handleStart now prompts before overwriting an occupied slot; added restoreBackupFromSlot in saveManager.ts.",
+        "Protección de guardados (r115): auto-reanudación tras actualizar, confirmación de sobrescritura y restoreBackupFromSlot.",
+        "Proteção de saves (r115): retomada automática após atualizar, confirmação de sobrescrita e restoreBackupFromSlot.",
+        "Защита сохранений (r115): автовозврат после обновления, подтверждение перезаписи и restoreBackupFromSlot.",
+        "Speicherschutz (r115): automatisches Fortsetzen nach Update, Überschreib-Bestätigung & restoreBackupFromSlot."
+      ),
       item(
         "fix",
         "Repos journalier & rencontres réalistes (r114) : ajout du bouton 🌙 Dormir (+1j) à côté de Faceit et Mois suivant ; socialEngine.ts respecte strictement les seuils Elo affichés (1800/2300/2800 Elo sur FACEIT) sans jamais débloquer un pro dès le 1er match à bas Elo.",

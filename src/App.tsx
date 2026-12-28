@@ -184,7 +184,19 @@ export function App() {
 
   const [slot, setSlot] = useState<number>(() => getActiveSlot());
   const [slots, setSlots] = useState(() => listSaveSlots());
-  const [state, setState] = useState<PlayerState | null>(null);
+  const [state, setState] = useState<PlayerState | null>(() => {
+    try {
+      const resumeRaw = sessionStorage.getItem("cs2_life_sim_resume_slot");
+      if (resumeRaw) {
+        sessionStorage.removeItem("cs2_life_sim_resume_slot");
+        const n = parseInt(resumeRaw, 10);
+        if (Number.isFinite(n) && n >= 1 && n <= 4) {
+          return loadFromSlot(n);
+        }
+      }
+    } catch { /* ignore */ }
+    return null;
+  });
   const [tab, setTab] = useState<TabId>("play");
   const [toast, setToast] = useState<string | null>(null);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
@@ -233,6 +245,10 @@ export function App() {
   const applyUpdateRefresh = async () => {
     try {
       localStorage.setItem("cs2_life_sim_seen_revision", activeRevision);
+      if (state) {
+        saveToSlot(slot, state);
+        sessionStorage.setItem("cs2_life_sim_resume_slot", String(slot));
+      }
     } catch { /* ignore */ }
     try {
       if ("caches" in window) {
@@ -434,6 +450,18 @@ export function App() {
     birthYear: number; birthDay: number; birthMonth: number; difficulty: Difficulty;
     family: FamilyOriginDef; traits: TraitDef[]; challengeId?: PlayerState["challengeId"];
   }) => {
+    const existing = loadFromSlot(slot);
+    if (existing) {
+      const confirmOverwrite = window.confirm(pickLang(lang, {
+        fr: `Le Slot ${slot} contient déjà « ${existing.name} » (${existing.role}, ${existing.year}, ${existing.elo} Elo).\nÉcraser cette sauvegarde ?`,
+        en: `Slot ${slot} already contains "${existing.name}" (${existing.role}, ${existing.year}, ${existing.elo} Elo).\nOverwrite this save?`,
+        es: `El Slot ${slot} ya contiene "${existing.name}" (${existing.role}, ${existing.year}, ${existing.elo} Elo).\n¿Sobrescribir?`,
+        pt: `O Slot ${slot} já contém "${existing.name}" (${existing.role}, ${existing.year}, ${existing.elo} Elo).\nSobrescrever?`,
+        ru: `Слот ${slot} уже содержит «${existing.name}» (${existing.role}, ${existing.year}, ${existing.elo} Elo).\nПерезаписать?`,
+        de: `Slot ${slot} enthält bereits „${existing.name}“ (${existing.role}, ${existing.year}, ${existing.elo} Elo).\nÜberschreiben?`
+      }));
+      if (!confirmOverwrite) return;
+    }
     const base = createNewCareer({ ...opts, accountUsername: authProfile?.username, lang });
     const runSeed = base.runSeed || generateRunSeed(base.year, base.role);
     const fresh: PlayerState = opts.challengeId
