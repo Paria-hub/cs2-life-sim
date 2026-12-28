@@ -58,10 +58,19 @@ describe("r118 QA Red Team fixes", () => {
     }
   });
 
-  it("removes London Conspiracy zeves/zEVES self-duplicate in 2016", () => {
-    const roster = EXTRA_ROSTERS_BY_ERA["2016"]["London Conspiracy"] ?? [];
-    const names = roster.map((m) => m.name.toLowerCase());
-    expect(new Set(names).size).toBe(names.length);
+  it("has zero same-roster self-duplicates across all eras in EXTRA_ROSTERS_BY_ERA", () => {
+    const dupes: string[] = [];
+    for (const [era, teams] of Object.entries(EXTRA_ROSTERS_BY_ERA)) {
+      for (const [team, roster] of Object.entries(teams)) {
+        const seen = new Set<string>();
+        for (const m of roster) {
+          const k = m.name.toLowerCase();
+          if (seen.has(k)) dupes.push(`${era}:${team}:${m.name}`);
+          seen.add(k);
+        }
+      }
+    }
+    expect(dupes).toEqual([]);
   });
 
   it("localizes buildHltvYearTop20 fallback and getProUnlockHint", () => {
@@ -76,7 +85,7 @@ describe("r118 QA Red Team fixes", () => {
     const topEn = buildHltvYearTop20(s, 2016, "en");
     expect(topEn.entries.length).toBeGreaterThan(0);
     expect(topEn.entries.some((e) => e.team === "Scene Pro")).toBe(false);
-    expect(getProUnlockHint(PRO_PLAYERS[0]!, "en")).not.toContain("Croise-le");
+    expect(getProUnlockHint(PRO_PLAYERS[0]!, "en")).toMatch(/Meet (on|in)/);
     expect(getProUnlockHint(PRO_PLAYERS[0]!, "fr")).toContain("Croise-le");
   });
 });

@@ -555,8 +555,10 @@ export function StartScreen({
                   const val = Number(e.target.value);
                   if (Number.isFinite(val)) {
                     setBirthYear(val);
-                    const maxD = new Date(val, birthMonth + 1, 0).getDate();
-                    setBirthDay((d) => Math.max(1, Math.min(maxD, d)));
+                    if (val >= minBirthYear && val <= maxBirthYear) {
+                      const maxD = new Date(val, birthMonth + 1, 0).getDate();
+                      setBirthDay((d) => Math.max(1, Math.min(maxD, d)));
+                    }
                   }
                 }}
                 onBlur={() => setBirthYear((y) => {

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r118";
+export const PATCH_REVISION = "2026-12-27-r119";
 
 const item = (
   type: PatchItemType,
@@ -42,14 +42,14 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
-    tag: "QA SWEEP r118",
+    tag: "QA SWEEP r119",
     summary: {
-      fr: "Suite cumulative r91–r118 : grosse passe de nettoyage QA Red Team 3 agents (E2E navigateur, ères/données et boucles de gameplay).",
-      en: "Cumulative r91–r118: major cleanup pass from the 3-agent QA Red Team sweep (browser E2E, eras/data, and gameplay loops).",
-      es: "Acumulado r91–r118: gran limpieza tras la campaña QA Red Team de 3 agentes (E2E navegador, eras/datos y bucles de juego).",
-      pt: "Acumulado r91–r118: grande limpeza após a campanha QA Red Team de 3 agentes (E2E navegador, eras/dados e loops de jogo).",
-      ru: "Сводка r91–r118: крупная очистка после QA Red Team проверки 3 агентов (E2E браузер, эры/данные и игровые циклы).",
-      de: "Kumulativ r91–r118: großes Cleanup nach dem 3-Agenten QA-Red-Team-Sweep (Browser-E2E, Ären/Daten und Gameplay-Loops).",
+      fr: "Suite cumulative r91–r119 : grosse passe de nettoyage QA Red Team 3 agents + ré-audit indépendant (E2E navigateur, ères/données et boucles de gameplay).",
+      en: "Cumulative r91–r119: major cleanup pass from the 3-agent QA Red Team sweep + independent re-audit (browser E2E, eras/data, and gameplay loops).",
+      es: "Acumulado r91–r119: gran limpieza tras la campaña QA Red Team de 3 agentes + re-auditoría independiente.",
+      pt: "Acumulado r91–r119: grande limpeza após a campanha QA Red Team de 3 agentes + reauditoria independente.",
+      ru: "Сводка r91–r119: крупная очистка после QA Red Team проверки 3 агентов + независимый ре-аудит.",
+      de: "Kumulativ r91–r119: großes Cleanup nach dem 3-Agenten QA-Red-Team-Sweep + unabhängigem Re-Audit.",
     },
     items: [
       item("fix",

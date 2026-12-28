@@ -719,7 +719,8 @@ export function App() {
   const nextMonth = () => {
     if (!state) return;
     if (matchOpen) { notify("Termine ou annule d'abord le match en cours."); return; }
-    if (state.ap > 0) { notify(`Dépense d'abord tes ${state.ap} AP !`); return; }
+    const day30ExhaustedEscape = state.day >= 30 && state.stats.energy < 12;
+    if (state.ap > 0 && !day30ExhaustedEscape) { notify(`Dépense d'abord tes ${state.ap} AP !`); return; }
     if (state.workedToday < 1 && !state.contract) { notify("🌅 Fais 1 travail le matin avant de passer au mois suivant !"); return; }
     const newMonth = (state.month + 1) % 12;
     const newYear = newMonth === 0 ? state.year + 1 : state.year;
