@@ -1647,7 +1647,7 @@ export function App() {
                   🎮 {pickLang(lang, { fr: "Mini-jeux Map Pool (-1 AP, -12⚡)", en: "Map Pool Minigames (-1 AP, -12⚡)", es: "Minijuegos Map Pool (-1 AP, -12⚡)", pt: "Minijogos Map Pool (-1 AP, -12⚡)", ru: "Мини-игры мап-пула (-1 AP, -12⚡)", de: "Map-Pool-Minispiele (-1 AP, -12⚡)" })}
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                  {(["aim", "reaction", "smoke"] as const).map((gk) => (
+                  {(["aim", "reaction", "smoke", "defuse", "peek", "spray"] as const).map((gk) => (
                     <button
                       key={gk}
                       type="button"
@@ -1659,7 +1659,13 @@ export function App() {
                         ? pickLang(lang, { fr: "🎯 Aim", en: "🎯 Aim", es: "🎯 Aim", pt: "🎯 Aim", ru: "🎯 Аим", de: "🎯 Aim" })
                         : gk === "reaction"
                           ? pickLang(lang, { fr: "⚡ Réaction", en: "⚡ Reaction", es: "⚡ Reacción", pt: "⚡ Reação", ru: "⚡ Реакция", de: "⚡ Reaktion" })
-                          : pickLang(lang, { fr: "💨 Smokes", en: "💨 Smokes", es: "💨 Humos", pt: "💨 Smokes", ru: "💨 Смоки", de: "💨 Smokes" })}
+                          : gk === "smoke"
+                            ? pickLang(lang, { fr: "💨 Smokes", en: "💨 Smokes", es: "💨 Humos", pt: "💨 Smokes", ru: "💨 Смоки", de: "💨 Smokes" })
+                            : gk === "defuse"
+                              ? pickLang(lang, { fr: "🛡️ Defuse", en: "🛡️ Defuse", es: "🛡️ Defuse", pt: "🛡️ Defuse", ru: "🛡️ Дефьюз", de: "🛡️ Defuse" })
+                              : gk === "peek"
+                                ? pickLang(lang, { fr: "👀 Peek", en: "👀 Peek", es: "👀 Peek", pt: "👀 Peek", ru: "👀 Пик", de: "👀 Peek" })
+                                : pickLang(lang, { fr: "🔫 Spray", en: "🔫 Spray", es: "🔫 Spray", pt: "🔫 Spray", ru: "🔫 Спрей", de: "🔫 Spray" })}
                     </button>
                   ))}
                 </div>

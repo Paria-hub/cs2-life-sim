@@ -2,7 +2,7 @@ import type { LangCode, PlayerState } from "../types/game";
 import { progressDailyMission } from "./realismMissionsExportEngine";
 import { clamp } from "./utils";
 
-export type TrainingMinigameKind = "aim" | "reaction" | "smoke";
+export type TrainingMinigameKind = "aim" | "reaction" | "smoke" | "defuse" | "peek" | "spray";
 
 export function applyTrainingMinigameResult(
   state: PlayerState,
@@ -36,7 +36,12 @@ export function applyTrainingMinigameResult(
   const prevMap = state.mapPool?.[mapName] ?? 42;
   const nextMap = clamp(prevMap + mapGain, 0, 100);
 
-  const statKey = kind === "aim" ? "aim" : kind === "reaction" ? "clutch" : "sense";
+  const statKey =
+    kind === "aim" || kind === "peek" || kind === "spray"
+      ? "aim"
+      : kind === "reaction" || kind === "defuse"
+        ? "clutch"
+        : "sense";
   const nextStats = {
     ...state.stats,
     energy: clamp(state.stats.energy - 12, 0, 100),
@@ -52,7 +57,14 @@ export function applyTrainingMinigameResult(
   };
   next = progressDailyMission(next, "train", 1);
 
+  const icon =
+    kind === "aim" ? "🎯"
+      : kind === "reaction" ? "⚡"
+        : kind === "smoke" ? "💨"
+          : kind === "defuse" ? "🛡️"
+            : kind === "peek" ? "👀"
+              : "🔫";
   const statLabel = statKey === "aim" ? "Aim" : statKey === "clutch" ? "Clutch" : "Game Sense";
-  const msg = `${kind === "aim" ? "🎯" : kind === "reaction" ? "⚡" : "💨"} ${mapName} +${mapGain}% (${nextMap}%) • +${statGain} ${statLabel} (${pct}%)`;
+  const msg = `${icon} ${mapName} +${mapGain}% (${nextMap}%) • +${statGain} ${statLabel} (${pct}%)`;
   return { ok: true, next, msg, mapGain, statGain };
 }

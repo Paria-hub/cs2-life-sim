@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r123";
+export const PATCH_REVISION = "2026-12-27-r124";
 
 const item = (
   type: PatchItemType,
@@ -42,14 +42,37 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
+    tag: "MINI-JEUX r124",
+    summary: {
+      fr: "Suite cumulative r91–r124 : 3 nouveaux scénarios CS2 jouables (Clutch Defuse, Counter-Strafe/Peek et Spray Control AK-47) avec vrais garde-fous.",
+      en: "Cumulative r91–r124: 3 new playable CS2 scenarios (Clutch Defuse, Counter-Strafe/Peek, and AK-47 Spray Control) with real guardrails.",
+      es: "Acumulado r91–r124: 3 nuevos escenarios CS2 jugables (Clutch Defuse, Peek y Spray Control AK-47).",
+      pt: "Acumulado r91–r124: 3 novos cenários CS2 jogáveis (Clutch Defuse, Peek e Spray Control AK-47).",
+      ru: "Сводка r91–r124: 3 новых сценария CS2 (Clutch Defuse, Peek и контроль спрея AK-47).",
+      de: "Kumulativ r91–r124: 3 neue spielbare CS2-Szenarien (Clutch Defuse, Peek und AK-47 Spray Control).",
+    },
+    items: [
+      item("new",
+        "3 nouveaux mini-jeux jouables (6 langues, souris + tactile) dans le tiroir Mini-jeux & Workshop : 🛡️ Clutch Defuse (maintiens / lâche quand l'ennemi peek), 👀 Counter-Strafe Peek (faux départ puni) et 🔫 Spray Control AK-47.",
+        "3 new playable minigames (6 langs, mouse + touch) inside the Minigames & Workshop drawer: 🛡️ Clutch Defuse (hold / release on enemy peek), 👀 Counter-Strafe Peek (false-start penalty), and 🔫 AK-47 Spray Control.",
+        "3 nuevos minijuegos jugables (ratón + táctil): Clutch Defuse, Peek (penaliza salida en falso) y Spray Control AK-47.",
+        "3 novos minijogos jogáveis (mouse + toque): Clutch Defuse, Peek (queima punida) e Spray Control AK-47.",
+        "3 новые мини-игры (мышь + тач): Clutch Defuse, Peek (штраф за фальстарт) и Spray Control AK-47.",
+        "3 neue spielbare Minispiele (Maus + Touch): Clutch Defuse, Peek (Fehlstart-Malus) und AK-47 Spray Control."
+      ),
+    ],
+  },
+  {
+    version: "0.0.1+",
+    date: "2026-12-28",
     tag: "UX & GUARDRAILS r123",
     summary: {
-      fr: "Suite cumulative r91–r123 : Accueil réellement désencombré (tiroirs repliables), hiérarchie 3 zones dans MatchRoom et garde-fous sur Jouer safe / Push agressif.",
-      en: "Cumulative r91–r123: genuinely decluttered Home (collapsible sections), 3-row MatchRoom hierarchy, and guardrails on Play Safe / Aggressive Push.",
-      es: "Acumulado r91–r123: Inicio más despejado (secciones plegables), jerarquía de 3 zonas en MatchRoom y controles en Jugar seguro / Push.",
-      pt: "Acumulado r91–r123: Início mais limpo (seções recolhíveis), hierarquia de 3 zonas no MatchRoom e travas em Jogar seguro / Push.",
-      ru: "Сводка r91–r123: разгруженный главный экран, 3-рядная иерархия MatchRoom и лимиты на Сейв / Агрессивный пуш.",
-      de: "Kumulativ r91–r123: aufgeräumtes Home (Klappbereiche), 3-Zonen-MatchRoom und Schutz für Sicher / Aggressiv.",
+      fr: "Accueil réellement désencombré (tiroirs repliables), hiérarchie 3 zones dans MatchRoom et garde-fous sur Jouer safe / Push agressif.",
+      en: "Genuinely decluttered Home (collapsible sections), 3-row MatchRoom hierarchy, and guardrails on Play Safe / Aggressive Push.",
+      es: "Inicio despejado (secciones plegables), jerarquía de 3 zonas en MatchRoom y controles en Jugar seguro / Push.",
+      pt: "Início limpo (seções recolhíveis), hierarquia de 3 zonas no MatchRoom e travas em Jogar seguro / Push.",
+      ru: "Разгруженный главный экран, 3-рядная иерархия MatchRoom и лимиты на Сейв / Агрессивный пуш.",
+      de: "Aufgeräumtes Home (Klappbereiche), 3-Zonen-MatchRoom und Schutz für Sicher / Aggressiv.",
     },
     items: [
       item("ui",
