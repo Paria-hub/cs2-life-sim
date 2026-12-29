@@ -200,6 +200,8 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const [lastCallId, setLastCallId] = useState<string | null>(null);
   const [sameCallStreak, setSameCallStreak] = useState(0);
   const [shootCooling, setShootCooling] = useState(false);
+  const [safeStreak, setSafeStreak] = useState(0);
+  const [pushCooldown, setPushCooldown] = useState(false);
   const shootCoolTimerRef = useRef<number | null>(null);
   const [weaponId, setWeaponId] = useState<WeaponLoadoutId>("rifle");
   const [utilityId, setUtilityId] = useState<UtilityKitId>("none");
@@ -601,11 +603,17 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
     playRound(choice.winBonus, `🎭 ${choice.summary}`);
   };
 
-  const shootTiming = () => {
-    if (shootCooling || roundLockRef.current) return;
+  const triggerActionLock = () => {
     setShootCooling(true);
     if (shootCoolTimerRef.current) window.clearTimeout(shootCoolTimerRef.current);
     shootCoolTimerRef.current = window.setTimeout(() => setShootCooling(false), 320);
+  };
+
+  const shootTiming = () => {
+    if (shootCooling || roundLockRef.current) return;
+    triggerActionLock();
+    setSafeStreak(0);
+    setPushCooldown(false);
     const grace = 2; // Promptcade input buffering / timing window extension for web & mobile
     const hit = cursor >= zoneLeft - grace && cursor <= zoneLeft + zoneWidth + grace;
     triggerShotFeedback(hit);
@@ -1433,7 +1441,17 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               <span className="tag" style={{ fontSize: 10, fontFamily: "var(--mono)" }}>
                 {side === "CT" ? "🛡️ CT" : "💣 T"} • {isPistolWindowAvailable(hm) !== null ? "PISTOL" : buyType.toUpperCase()}
               </span>
-              <span>
+              <span
+                title={pickLang(lang, {
+                  fr: "Taille de la zone dorée selon ton Aim, Forme, Énergie et Tilt",
+                  en: "Gold zone width scales with your Aim, Form, Energy, and Tilt",
+                  es: "Tamaño según Aim, Forma, Energía y Tilt",
+                  pt: "Tamanho conforme Aim, Forma, Energia e Tilt",
+                  ru: "Ширина зависит от Aim, формы, энергии и тильта",
+                  de: "Größe hängt von Aim, Form, Energie und Tilt ab"
+                })}
+                style={{ cursor: "help" }}
+              >
               🎯{" "}
               {pickLang(lang, {
                 fr: "Mini-jeu de timing (zone dorée :",
@@ -1492,23 +1510,70 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
               de: "[1-4] Kauf • [Leertaste] Schuss"
             })}
           </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
-            <button className="btn btn-primary btn-sm" disabled={Boolean(activeScenario) || shootCooling} onClick={shootTiming}>{pickLang(lang, { fr: "🎯 TIRER !", en: "🎯 SHOOT!", es: "🎯 ¡DISPARAR!", pt: "🎯 ATIRAR!", ru: "🎯 ВЫСТРЕЛ!", de: "🎯 SCHIESSEN!" })}</button>
-            <button className="btn btn-sm" disabled={Boolean(activeScenario)} onClick={() => playRound(6, pickLang(lang, { fr: "Clutch sécurisé", en: "Safe clutch", es: "Clutch seguro", pt: "Clutch seguro", ru: "Надёжный клатч", de: "Sicherer Clutch" }))}>{pickLang(lang, { fr: "Jouer safe", en: "Play Safe", es: "Jugar seguro", pt: "Jogar seguro", ru: "Играть сейв", de: "Sicher spielen" })}</button>
-            <button className="btn btn-sm" disabled={Boolean(activeScenario)} onClick={() => playRound(10, pickLang(lang, { fr: "Entry agressif", en: "Aggressive entry", es: "Entry agresivo", pt: "Entry agressivo", ru: "Агрессивный энтри", de: "Aggressiver Entry" }))}>{pickLang(lang, { fr: "Push agressif", en: "Aggressive Push", es: "Push agresivo", pt: "Push agressivo", ru: "Агрессивный пуш", de: "Aggressiver Push" })}</button>
-            <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
-              {timeoutUsed ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : `⏸ ${pickLang(lang, { fr: "Timeout utilisé", en: "Timeout used", es: "Timeout usado", pt: "Timeout usado", ru: "Таймаут исп.", de: "Timeout genutzt" })}`) : "⏸ Timeout"}
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${showLiveBoard ? "btn-primary" : ""}`}
-              onClick={() => setShowLiveBoard((v) => !v)}
-            >
-              📊 {pickLang(lang, { fr: "Scoreboard", en: "Scoreboard", es: "Marcador", pt: "Placar", ru: "Таблица", de: "Scoreboard" })}
-            </button>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <button className="btn btn-primary btn-sm" disabled={Boolean(activeScenario) || shootCooling} onClick={shootTiming}>
+                {pickLang(lang, { fr: "🎯 TIRER !", en: "🎯 SHOOT!", es: "🎯 ¡DISPARAR!", pt: "🎯 ATIRAR!", ru: "🎯 ВЫСТРЕЛ!", de: "🎯 SCHIESSEN!" })}
+              </button>
+              <button
+                className="btn btn-sm"
+                disabled={Boolean(activeScenario) || shootCooling}
+                title={safeStreak >= 2
+                  ? pickLang(lang, { fr: "⚠️ Jeu trop passif répété : -4% de bonus", en: "⚠️ Passive play repeated: -4% penalty", es: "⚠️ Pasivo repetido: -4%", pt: "⚠️ Passivo repetido: -4%", ru: "⚠️ Слишком пассивно: -4%", de: "⚠️ Zu passiv: -4%" })
+                  : pickLang(lang, { fr: "Option prudente (+6% • répétée 3× = -4%)", en: "Safe option (+6% • repeated 3× = -4%)", es: "Opción segura (+6%)", pt: "Opção segura (+6%)", ru: "Надёжно (+6%)", de: "Sicher (+6%)" })}
+                onClick={() => {
+                  if (shootCooling || roundLockRef.current) return;
+                  triggerActionLock();
+                  const nextSafe = safeStreak + 1;
+                  setSafeStreak(nextSafe);
+                  setPushCooldown(false);
+                  const passivePen = nextSafe >= 3 ? -4 : 0;
+                  playRound(
+                    6 + passivePen,
+                    passivePen < 0
+                      ? pickLang(lang, { fr: "Clutch sécurisé (prévisible -4%)", en: "Safe clutch (predictable -4%)", es: "Clutch seguro (predecible -4%)", pt: "Clutch seguro (previsível -4%)", ru: "Сейв-клатч (предсказуемо -4%)", de: "Sicherer Clutch (vorhersehbar -4%)" })
+                      : pickLang(lang, { fr: "Clutch sécurisé", en: "Safe clutch", es: "Clutch seguro", pt: "Clutch seguro", ru: "Надёжный клатч", de: "Sicherer Clutch" })
+                  );
+                }}
+              >
+                {pickLang(lang, { fr: "Jouer safe", en: "Play Safe", es: "Jugar seguro", pt: "Jogar seguro", ru: "Играть сейв", de: "Sicher spielen" })}{safeStreak >= 2 ? " ⚠️" : ""}
+              </button>
+              <button
+                className="btn btn-sm"
+                disabled={Boolean(activeScenario) || shootCooling || pushCooldown}
+                title={pushCooldown
+                  ? pickLang(lang, { fr: "En recharge (1 round après un push agressif)", en: "On cooldown (1 round after pushing)", es: "En recarga (1 ronda)", pt: "Em recarga (1 round)", ru: "Перезарядка (1 раунд)", de: "Abklingzeit (1 Runde)" })
+                  : pickLang(lang, { fr: "Haut risque (+10% • 1 round de recharge ensuite)", en: "High risk (+10% • 1-round cooldown after)", es: "Alto riesgo (+10% • 1 ronda de recarga)", pt: "Alto risco (+10% • recarga 1 round)", ru: "Риск (+10% • откат 1 раунд)", de: "Hohes Risiko (+10% • 1 Runde Cooldown)" })}
+                onClick={() => {
+                  if (shootCooling || pushCooldown || roundLockRef.current) return;
+                  triggerActionLock();
+                  setPushCooldown(true);
+                  setSafeStreak(0);
+                  playRound(10, pickLang(lang, { fr: "Entry agressif", en: "Aggressive entry", es: "Entry agresivo", pt: "Entry agressivo", ru: "Агрессивный энтри", de: "Aggressiver Entry" }));
+                }}
+              >
+                {pushCooldown
+                  ? pickLang(lang, { fr: "Push (recharge)", en: "Push (cooldown)", es: "Push (recarga)", pt: "Push (recarga)", ru: "Пуш (откат)", de: "Push (Pause)" })
+                  : pickLang(lang, { fr: "Push agressif", en: "Aggressive Push", es: "Push agresivo", pt: "Push agressivo", ru: "Агрессивный пуш", de: "Aggressiver Push" })}
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
+                {timeoutUsed
+                  ? (timeoutRounds > 0 ? `⏸ Timeout (${timeoutRounds})` : `⏸ ${pickLang(lang, { fr: "Timeout (0/1)", en: "Timeout (0/1)", es: "Timeout (0/1)", pt: "Timeout (0/1)", ru: "Таймаут (0/1)", de: "Timeout (0/1)" })}`)
+                  : "⏸ Timeout (1/1)"}
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${showLiveBoard ? "btn-primary" : ""}`}
+                onClick={() => setShowLiveBoard((v) => !v)}
+              >
+                📊 {pickLang(lang, { fr: "Scoreboard", en: "Scoreboard", es: "Marcador", pt: "Placar", ru: "Таблица", de: "Scoreboard" })}
+              </button>
+            </div>
           </div>
           {/* LOT IZ — Side-Specific Tactical Playbook (CT <-> T Mindgames) */}
-          <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 8, paddingTop: 8, borderTop: "1px solid var(--border)", alignItems: "center" }}>
             <span className="tag" style={{ fontSize: 10.5, fontFamily: "var(--mono)", display: "inline-flex", alignItems: "center", gap: 4 }}>
               <Crosshair size={11} aria-hidden="true" />
               {side === "CT" ? "🛡️ CT" : "💣 T"} CALLS
@@ -1545,6 +1610,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                       : undefined}
                   style={{ fontSize: 11.5, padding: "4px 8px", borderColor: isSpammed ? "rgba(248,113,113,0.55)" : undefined }}
                   onClick={() => {
+                    if (shootCooling || roundLockRef.current) return;
+                    triggerActionLock();
+                    setSafeStreak(0);
+                    setPushCooldown(false);
                     const nextStreak = lastCallId === call.id ? sameCallStreak + 1 : 1;
                     setLastCallId(call.id);
                     setSameCallStreak(nextStreak);

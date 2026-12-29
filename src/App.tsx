@@ -1626,7 +1626,23 @@ export function App() {
                 <button className="btn btn-sm" disabled={state.ap <= 0 || state.dailyQ.kovaak <= 0} onClick={() => doDaily("kovaak")}>KovaaK's ({state.dailyQ.kovaak}/1)</button>
                 <button className="btn btn-sm" style={{ gridColumn: "1 / -1" }} disabled={state.ap <= 0 || (state.dailyQ.demos ?? 1) <= 0} onClick={() => doDaily("demos")}>{t.home.demos} ({state.dailyQ.demos ?? 1}/1)</button>
               </div>
-              <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
+              <details className="home-fold" open={state.matchesPlayed >= 5} style={{ marginTop: 10, marginBottom: 0 }}>
+                <summary>
+                  <span>
+                    🎮 {pickLang(lang, {
+                      fr: "Mini-jeux & Maps Workshop (optionnel)",
+                      en: "Minigames & Workshop Maps (optional)",
+                      es: "Minijuegos y Workshop (opcional)",
+                      pt: "Minijogos e Workshop (opcional)",
+                      ru: "Мини-игры и Workshop (опционально)",
+                      de: "Minispiele & Workshop (optional)"
+                    })}
+                  </span>
+                  <span className="muted" style={{ fontSize: 10.5 }}>
+                    {pickLang(lang, { fr: "Afficher / masquer", en: "Show / hide", es: "Mostrar / ocultar", pt: "Mostrar / ocultar", ru: "Показать / скрыть", de: "Ein-/ausklappen" })}
+                  </span>
+                </summary>
+                <div className="home-fold-body">
                 <div className="muted" style={{ fontSize: 10.5, marginBottom: 6 }}>
                   🎮 {pickLang(lang, { fr: "Mini-jeux Map Pool (-1 AP, -12⚡)", en: "Map Pool Minigames (-1 AP, -12⚡)", es: "Minijuegos Map Pool (-1 AP, -12⚡)", pt: "Minijogos Map Pool (-1 AP, -12⚡)", ru: "Мини-игры мап-пула (-1 AP, -12⚡)", de: "Map-Pool-Minispiele (-1 AP, -12⚡)" })}
                 </div>
@@ -1675,7 +1691,8 @@ export function App() {
                     );
                   })}
                 </div>
-              </div>
+                </div>
+              </details>
             </div>
 
             {state.activeCareerArc && (
@@ -1864,7 +1881,24 @@ export function App() {
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))", gap: 10, alignItems: "center", marginBottom: 10 }}>
+            <details className="home-fold" open={state.matchesPlayed >= 3}>
+              <summary>
+                <span>
+                  📊 {pickLang(lang, {
+                    fr: "Profil 5 axes & Checklist",
+                    en: "5-axis Profile & Checklist",
+                    es: "Perfil 5 ejes y Checklist",
+                    pt: "Perfil 5 eixos e Checklist",
+                    ru: "Профиль и чеклист",
+                    de: "5-Achsen-Profil & Checkliste"
+                  })}
+                </span>
+                <span className="muted" style={{ fontSize: 10.5 }}>
+                  {pickLang(lang, { fr: "Afficher / masquer", en: "Show / hide", es: "Mostrar / ocultar", pt: "Mostrar / ocultar", ru: "Показать / скрыть", de: "Ein-/ausklappen" })}
+                </span>
+              </summary>
+              <div className="home-fold-body">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))", gap: 10, alignItems: "center" }}>
               <RadarChartSvg
                 axes={computePlayerRadarAxes(state.stats, state.pracLevel, lang)}
                 size={190}
@@ -1883,6 +1917,8 @@ export function App() {
                 onNavigate={(dest) => setTab(dest)}
               />
             </div>
+              </div>
+            </details>
             <details className="home-fold" open={state.matchesPlayed >= 3}>
               <summary>
                 <span>

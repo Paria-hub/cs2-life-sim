@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r122";
+export const PATCH_REVISION = "2026-12-27-r123";
 
 const item = (
   type: PatchItemType,
@@ -42,14 +42,45 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
+    tag: "UX & GUARDRAILS r123",
+    summary: {
+      fr: "Suite cumulative r91–r123 : Accueil réellement désencombré (tiroirs repliables), hiérarchie 3 zones dans MatchRoom et garde-fous sur Jouer safe / Push agressif.",
+      en: "Cumulative r91–r123: genuinely decluttered Home (collapsible sections), 3-row MatchRoom hierarchy, and guardrails on Play Safe / Aggressive Push.",
+      es: "Acumulado r91–r123: Inicio más despejado (secciones plegables), jerarquía de 3 zonas en MatchRoom y controles en Jugar seguro / Push.",
+      pt: "Acumulado r91–r123: Início mais limpo (seções recolhíveis), hierarquia de 3 zonas no MatchRoom e travas em Jogar seguro / Push.",
+      ru: "Сводка r91–r123: разгруженный главный экран, 3-рядная иерархия MatchRoom и лимиты на Сейв / Агрессивный пуш.",
+      de: "Kumulativ r91–r123: aufgeräumtes Home (Klappbereiche), 3-Zonen-MatchRoom und Schutz für Sicher / Aggressiv.",
+    },
+    items: [
+      item("ui",
+        "Accueil désencombré pour les nouveaux joueurs : Mini-jeux & Workshop, Profil 5 axes & Checklist et Objectifs de saison repliés par défaut jusqu'aux premiers matchs.",
+        "Decluttered Home for new players: Minigames & Workshop, 5-axis Profile & Checklist, and Season Objectives collapsed by default early on.",
+        "Inicio despejado para nuevos jugadores: Minijuegos/Workshop, Perfil/Checklist y Objetivos plegados al inicio.",
+        "Início limpo para novos jogadores: Minijogos/Workshop, Perfil/Checklist e Objetivos recolhidos no início.",
+        "Разгруженный главный экран: Мини-игры/Workshop, Профиль/Чеклист и Цели сезона свёрнуты в начале карьеры.",
+        "Aufgeräumtes Home für Neulinge: Minispiele/Workshop, Profil/Checkliste und Saisonziele anfangs eingeklappt."
+      ),
+      item("fix",
+        "Garde-fous complets MatchRoom : recharge de 1 round après un Push agressif, malus -4% si Jouer safe est spammé 3× de suite, verrou anti-spam 320 ms unifié, compteur Timeout (1/1 / 0/1) et séparation claire Actions / Calls / Outils.",
+        "Full MatchRoom guardrails: 1-round cooldown after Aggressive Push, -4% penalty for spamming Play Safe 3× in a row, unified 320ms anti-spam lock, explicit Timeout (1/1 / 0/1), and clear Actions / Calls / Tools separation.",
+        "Controles completos en MatchRoom: recarga de 1 ronda tras Push, malus -4% por spam seguro, bloqueo 320 ms unificado, Timeout (1/1 / 0/1) y separación clara.",
+        "Travas completas no MatchRoom: recarga de 1 round após Push, penalidade -4% por spam seguro, bloqueio 320 ms, Timeout (1/1 / 0/1) e separação clara.",
+        "Полные ограничители MatchRoom: откат 1 раунд после Пуша, штраф -4% за спам Сейва, единый блок 320 мс, Timeout (1/1 / 0/1) и чёткие блоки.",
+        "Voller MatchRoom-Schutz: 1 Runde Cooldown nach Push, -4% Malus bei 3× Sicher, 320ms-Sperre, Timeout (1/1 / 0/1) und klare Trennung."
+      ),
+    ],
+  },
+  {
+    version: "0.0.1+",
+    date: "2026-12-28",
     tag: "UX & GUARDRAILS r122",
     summary: {
-      fr: "Suite cumulative r91–r122 : guide débutant 3 étapes, Accueil/sidebar allégés et garde-fous anti-spam/adaptation dans MatchRoom.",
-      en: "Cumulative r91–r122: 3-step onboarding guide, cleaner Home/sidebar hierarchy, and anti-spam/adaptation guardrails in MatchRoom.",
-      es: "Acumulado r91–r122: guía inicial de 3 pasos, Inicio/barra lateral más claros y controles anti-spam/adaptación en MatchRoom.",
-      pt: "Acumulado r91–r122: guia inicial de 3 passos, Início/sidebar mais limpos e travas anti-spam/adaptação no MatchRoom.",
-      ru: "Сводка r91–r122: 3-шаговый гид новичка, разгруженный экран и защита от спама/адаптация в MatchRoom.",
-      de: "Kumulativ r91–r122: 3-Schritte-Guide, aufgeräumteres Home/Sidebar-Layout und Anti-Spam/Adaption in MatchRoom.",
+      fr: "Guide débutant 3 étapes, Accueil/sidebar allégés et garde-fous anti-spam/adaptation dans MatchRoom.",
+      en: "3-step onboarding guide, cleaner Home/sidebar hierarchy, and anti-spam/adaptation guardrails in MatchRoom.",
+      es: "Guía inicial de 3 pasos, Inicio/barra lateral más claros y controles anti-spam/adaptación en MatchRoom.",
+      pt: "Guia inicial de 3 passos, Início/sidebar mais limpos e travas anti-spam/adaptação no MatchRoom.",
+      ru: "3-шаговый гид новичка, разгруженный экран и защита от спама/адаптация в MatchRoom.",
+      de: "3-Schritte-Guide, aufgeräumteres Home/Sidebar-Layout und Anti-Spam/Adaption in MatchRoom.",
     },
     items: [
       item("new",
