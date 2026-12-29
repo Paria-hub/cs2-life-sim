@@ -36,8 +36,12 @@ test.describe("Level 2 Career QA E2E (Locks, ARIA/Keyboard, MatchRoom, F5, CSV, 
     await page.getByRole("button", { name: /Lancer la carrière|Start Career|Karriere starten/i }).first().click();
     await expect(page.getByText("6/6 AP", { exact: true })).toBeVisible();
 
-    // 4. Workshop map training (6 AP -> 5 AP)
-    await page.getByRole("button", { name: /Aim_Botz/i }).first().click();
+    // 4. Workshop map training (6 AP -> 5 AP) — open folded drawer first for new players
+    const workshopBtn = page.getByRole("button", { name: /Aim_Botz/i }).first();
+    if (!(await workshopBtn.isVisible().catch(() => false))) {
+      await page.getByText(/Minigames & Workshop|Mini-jeux & Maps Workshop|Minijuegos y Workshop|Minijogos e Workshop|Мини-игры и Workshop|Minispiele & Workshop/i).first().click();
+    }
+    await workshopBtn.click();
     await expect(page.getByText("5/6 AP", { exact: true })).toBeVisible();
 
     // 5. MatchRoom: Pre-match press -> Veto bans -> Knife Round -> Play (Arena audio toggle + Force Buy + Sim to End) -> Interview
