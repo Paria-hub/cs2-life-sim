@@ -89,7 +89,7 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
       { name: "Zeus", flag: "🇺🇦", role: "IGL", rating: 0.94 }
     ],
     "Team Liquid": [
-      { name: "s1mple", flag: "🇺🇦", role: "AWPer", rating: 1.24 },
+      { name: "koosta", flag: "🇺🇸", role: "AWPer", rating: 1.03 },
       { name: "EliGE", flag: "🇺🇸", role: "Entry", rating: 1.16 },
       { name: "nitr0", flag: "🇺🇸", role: "IGL", rating: 1.07 },
       { name: "Hiko", flag: "🇺🇸", role: "Lurker", rating: 1.08 },
@@ -130,21 +130,21 @@ export const REAL_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRost
       { name: "EliGE", flag: "🇺🇸", role: "Entry", rating: 1.18 },
       { name: "Twistzz", flag: "🇨🇦", role: "Support", rating: 1.17 },
       { name: "nitr0", flag: "🇺🇸", role: "IGL", rating: 1.04 },
-      { name: "Stewie2K", flag: "🇺🇸", role: "Entry", rating: 1.08 }
+      { name: "TACO", flag: "🇧🇷", role: "Support", rating: 1.01 }
     ],
     "Cloud9": [
       { name: "autimatic", flag: "🇺🇸", role: "Lurker", rating: 1.15 },
-      { name: "tarik", flag: "🇺🇸", role: "IGL", rating: 1.13 },
-      { name: "Stewie2K", flag: "🇺🇸", role: "Entry", rating: 1.12 },
+      { name: "Golden", flag: "🇸🇪", role: "IGL", rating: 0.96 },
+      { name: "kioShiMa", flag: "🇫🇷", role: "Entry", rating: 1.04 },
       { name: "Skadoodle", flag: "🇺🇸", role: "AWPer", rating: 1.07 },
       { name: "RUSH", flag: "🇺🇸", role: "Support", rating: 1.03 }
     ],
     "SK Gaming": [
-      { name: "coldzera", flag: "🇧🇷", role: "Lurker", rating: 1.19 },
-      { name: "FalleN", flag: "🇧🇷", role: "AWPer", rating: 1.11 },
-      { name: "fer", flag: "🇧🇷", role: "Entry", rating: 1.10 },
+      { name: "yel", flag: "🇧🇷", role: "AWPer", rating: 1.05 },
+      { name: "felps", flag: "🇧🇷", role: "Entry", rating: 1.08 },
+      { name: "trk", flag: "🇧🇷", role: "Lurker", rating: 1.06 },
       { name: "boltz", flag: "🇧🇷", role: "Support", rating: 1.01 },
-      { name: "Stewie2K", flag: "🇺🇸", role: "IGL", rating: 1.06 }
+      { name: "chelo", flag: "🇧🇷", role: "IGL", rating: 1.02 }
     ]
   },
   "2020": {

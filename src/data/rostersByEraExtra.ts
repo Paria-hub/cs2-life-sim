@@ -122,20 +122,20 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
       ["Polly", "🇳🇴", "AWPer", 1.01], ["Skurk", "🇳🇴", "IGL", 0.93]
     ]),
     "Hexagone Esport": r([
-      ["bodyy", "🇫🇷", "Support", 1.04], ["DEVIL", "🇫🇷", "Entry", 1.02], ["to1nou", "🇧🇪", "AWPer", 1.05],
-      ["SIXER", "🇫🇷", "Lurker", 1.03], ["fxy0", "🇫🇷", "IGL", 0.99]
+      ["hx_nova", "🇫🇷", "Support", 1.00], ["hx_sol", "🇫🇷", "Entry", 1.01], ["hx_krix", "🇧🇪", "AWPer", 1.02],
+      ["hx_milo", "🇫🇷", "Lurker", 1.00], ["hx_reyn", "🇫🇷", "IGL", 0.97]
     ]),
     "Nordic Pulse": r([
-      ["pyth", "🇸🇪", "Entry", 1.06], ["Maikelele", "🇸🇪", "AWPer", 1.08], ["SKYTTEN", "🇸🇪", "Support", 1.00],
-      ["eksem", "🇸🇪", "Lurker", 1.02], ["robiin", "🇸🇪", "IGL", 0.97]
+      ["np_axel", "🇸🇪", "Entry", 1.02], ["np_soren", "🇸🇪", "AWPer", 1.03], ["np_viggo", "🇸🇪", "Support", 0.98],
+      ["np_emil", "🇸🇪", "Lurker", 1.00], ["np_lars", "🇸🇪", "IGL", 0.96]
     ]),
     "Warsaw Five": r([
       ["MICHU", "🇵🇱", "Entry", 1.06], ["Loord", "🇵🇱", "IGL", 0.96], ["kuben", "🇵🇱", "Support", 0.95],
       ["Furlan", "🇵🇱", "Lurker", 1.01], ["peet", "🇵🇱", "AWPer", 1.00]
     ]),
     "Baguette Force": r([
-      ["RpK", "🇫🇷", "Support", 1.06], ["ScreaM", "🇧🇪", "Entry", 1.15], ["Uzzziii", "🇫🇷", "Lurker", 1.01],
-      ["B1GGY", "🇫🇷", "AWPer", 1.00], ["Lambert", "🇫🇷", "IGL", 0.94]
+      ["bf_nino", "🇫🇷", "Support", 1.00], ["bf_enzo", "🇧🇪", "Entry", 1.02], ["bf_sacha", "🇫🇷", "Lurker", 1.00],
+      ["bf_theo", "🇫🇷", "AWPer", 1.01], ["bf_leo", "🇫🇷", "IGL", 0.96]
     ])
   },
   "2016": {
@@ -272,20 +272,20 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
       ["xartE", "🇫🇮", "Support", 0.98], ["naSu", "🇫🇮", "IGL", 0.94]
     ]),
     "Hexagone Esport": r([
-      ["SIXER", "🇫🇷", "AWPer", 1.05], ["xms", "🇫🇷", "Entry", 1.04], ["Amanek", "🇫🇷", "Lurker", 1.06],
-      ["devoduvek", "🇫🇷", "Support", 1.03], ["Lambert", "🇫🇷", "IGL", 0.96]
+      ["hx_krix", "🇫🇷", "AWPer", 1.02], ["hx_nova", "🇫🇷", "Entry", 1.01], ["hx_milo", "🇫🇷", "Lurker", 1.00],
+      ["hx_reyn", "🇫🇷", "Support", 0.99], ["hx_sol", "🇫🇷", "IGL", 0.96]
     ]),
     "Nordic Pulse": r([
-      ["twist", "🇸🇪", "AWPer", 1.08], ["pauf", "🇸🇪", "Entry", 1.02], ["znajder", "🇸🇪", "Lurker", 1.05],
-      ["Brollan", "🇸🇪", "Support", 1.01], ["pronax", "🇸🇪", "IGL", 0.94]
+      ["np_soren", "🇸🇪", "AWPer", 1.03], ["np_axel", "🇸🇪", "Entry", 1.01], ["np_emil", "🇸🇪", "Lurker", 1.01],
+      ["np_viggo", "🇸🇪", "Support", 0.99], ["np_lars", "🇸🇪", "IGL", 0.95]
     ]),
     "Warsaw Five": r([
-      ["innocent", "🇵🇱", "Entry", 1.05], ["rallen", "🇵🇱", "Support", 1.04], ["SZPERO", "🇵🇱", "AWPer", 1.03],
-      ["Furlan", "🇵🇱", "Lurker", 1.02], ["Gruby", "🇵🇱", "IGL", 0.98]
+      ["wf_piotr", "🇵🇱", "Entry", 1.01], ["wf_kamil", "🇵🇱", "Support", 1.00], ["wf_marek", "🇵🇱", "AWPer", 1.02],
+      ["wf_adam", "🇵🇱", "Lurker", 1.00], ["wf_luk", "🇵🇱", "IGL", 0.96]
     ]),
     "Baguette Force": r([
-      ["to1nou", "🇧🇪", "AWPer", 1.06], ["MAJ3R", "🇹🇷", "IGL", 0.99], ["ALEX", "🇬🇧", "Entry", 1.04],
-      ["mistou", "🇫🇷", "Support", 0.97], ["BouLy", "🇫🇷", "Lurker", 1.00]
+      ["bf_theo", "🇧🇪", "AWPer", 1.02], ["bf_leo", "🇫🇷", "IGL", 0.97], ["bf_enzo", "🇫🇷", "Entry", 1.01],
+      ["bf_nino", "🇫🇷", "Support", 0.98], ["bf_sacha", "🇫🇷", "Lurker", 1.00]
     ])
   },
   "2018": {
@@ -402,20 +402,20 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
       ["mouz", "🇵🇱", "Lurker", 1.03], ["reatz", "🇵🇱", "Support", 1.02]
     ]),
     "Hexagone Esport": r([
-      ["AmaNEk", "🇫🇷", "Lurker", 1.07], ["devoduvek", "🇫🇷", "Entry", 1.04], ["to1nou", "🇧🇪", "AWPer", 1.06],
-      ["SIXER", "🇫🇷", "Support", 1.01], ["Ex6TenZ", "🇧🇪", "IGL", 0.95]
+      ["hx_milo", "🇫🇷", "Lurker", 1.02], ["hx_nova", "🇫🇷", "Entry", 1.01], ["hx_krix", "🇧🇪", "AWPer", 1.02],
+      ["hx_reyn", "🇫🇷", "Support", 0.99], ["hx_sol", "🇧🇪", "IGL", 0.95]
     ]),
     "Nordic Pulse": r([
-      ["draken", "🇸🇪", "AWPer", 1.09], ["hampus", "🇸🇪", "IGL", 1.02], ["Nawwk", "🇸🇪", "Lurker", 1.07],
-      ["Plopski", "🇸🇪", "Entry", 1.06], ["disco doplan", "🇸🇪", "Support", 1.03]
+      ["np_soren", "🇸🇪", "AWPer", 1.03], ["np_lars", "🇸🇪", "IGL", 0.97], ["np_emil", "🇸🇪", "Lurker", 1.02],
+      ["np_axel", "🇸🇪", "Entry", 1.01], ["np_viggo", "🇸🇪", "Support", 0.99]
     ]),
     "Warsaw Five": r([
-      ["Furlan", "🇵🇱", "IGL", 1.01], ["Gruby", "🇵🇱", "Support", 1.00], ["SZPERO", "🇵🇱", "AWPer", 1.04],
-      ["phr", "🇵🇱", "Entry", 1.03], ["TOAO", "🇵🇱", "Lurker", 1.02]
+      ["wf_luk", "🇵🇱", "IGL", 0.97], ["wf_kamil", "🇵🇱", "Support", 0.99], ["wf_marek", "🇵🇱", "AWPer", 1.02],
+      ["wf_piotr", "🇵🇱", "Entry", 1.01], ["wf_adam", "🇵🇱", "Lurker", 1.00]
     ]),
     "Baguette Force": r([
-      ["kioShiMa", "🇫🇷", "Lurker", 1.05], ["xms", "🇫🇷", "Entry", 1.03], ["Lambert", "🇫🇷", "IGL", 0.96],
-      ["PetitSkel", "🇫🇷", "AWPer", 1.01], ["Maka", "🇫🇷", "Support", 1.04]
+      ["bf_sacha", "🇫🇷", "Lurker", 1.01], ["bf_enzo", "🇫🇷", "Entry", 1.01], ["bf_leo", "🇫🇷", "IGL", 0.96],
+      ["bf_theo", "🇫🇷", "AWPer", 1.02], ["bf_nino", "🇫🇷", "Support", 0.99]
     ])
   },
   "2020": {
@@ -533,7 +533,7 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
     ]),
     "Baguette Force": r([
       ["Nivera", "🇧🇪", "AWPer", 1.12], ["Hadji", "🇫🇷", "Entry", 1.06], ["NBK-", "🇫🇷", "IGL", 1.01],
-      ["RpK", "🇫🇷", "Support", 1.00], ["Lambert", "🇫🇷", "Lurker", 0.97]
+      ["bf_nino", "🇫🇷", "Support", 1.00], ["Lambert", "🇫🇷", "Lurker", 0.97]
     ])
   },
   "2022": {
@@ -554,7 +554,7 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
       ["oSee", "🇺🇸", "AWPer", 1.09], ["nitr0", "🇺🇸", "IGL", 0.96]
     ]),
     "ENCE": r([
-      ["Spinx", "🇮🇱", "Lurker", 1.17], ["SunPayus", "🇪🇸", "AWPer", 1.14], ["dycha", "🇵🇱", "Entry", 1.09],
+      ["valde", "🇩🇰", "Lurker", 1.09], ["SunPayus", "🇪🇸", "AWPer", 1.14], ["dycha", "🇵🇱", "Entry", 1.09],
       ["Maden", "🇲🇪", "Support", 1.06], ["Snappi", "🇩🇰", "IGL", 0.96]
     ]),
     "MOUZ": r([
@@ -618,8 +618,8 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
       ["Ex3rcice", "🇫🇷", "Support", 1.04], ["Graviti", "🇫🇷", "IGL", 0.99]
     ]),
     "Gambit": r([
-      ["sh1ro", "🇷🇺", "AWPer", 1.24], ["Ax1Le", "🇷🇺", "Entry", 1.18], ["HObbit", "🇰🇿", "Lurker", 1.10],
-      ["interz", "🇷🇺", "Support", 0.97], ["nafany", "🇷🇺", "IGL", 1.00]
+      ["gmb_art", "🇷🇺", "AWPer", 1.04], ["gmb_nik", "🇷🇺", "Entry", 1.03], ["gmb_max", "🇰🇿", "Lurker", 1.01],
+      ["gmb_dan", "🇷🇺", "Support", 0.98], ["gmb_tim", "🇷🇺", "IGL", 0.97]
     ]),
     "North": r([
       ["aizy", "🇩🇰", "Entry", 1.06], ["gade", "🇩🇰", "Support", 1.02], ["Kristou", "🇩🇰", "AWPer", 1.04],
@@ -815,7 +815,7 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
     ]),
     "Cloud9": r([
       ["Ax1Le", "🇷🇺", "Lurker", 1.12], ["zorte", "🇷🇺", "AWPer", 1.08], ["interz", "🇷🇺", "Support", 1.00],
-      ["Boombl4", "🇷🇺", "IGL", 1.02], ["tN1R", "🇧🇾", "Entry", 1.13]
+      ["Boombl4", "🇷🇺", "IGL", 1.02], ["magnojez", "🇷🇺", "Entry", 1.09]
     ]),
     "TyLoo": r([
       ["JamYoung", "🇨🇳", "Entry", 1.15], ["Mercury", "🇨🇳", "IGL", 1.05], ["Moseyuh", "🇨🇳", "Lurker", 1.09],
@@ -917,7 +917,7 @@ export const EXTRA_ROSTERS_BY_ERA: Record<EraKey, Record<string, readonly EraRos
     ]),
     "Cloud9": r([
       ["Ax1Le", "🇷🇺", "Lurker", 1.12], ["Boombl4", "🇷🇺", "IGL", 1.02], ["interz", "🇷🇺", "Support", 1.00],
-      ["HeavyGod", "🇮🇱", "Entry", 1.13], ["zorte", "🇷🇺", "AWPer", 1.08]
+      ["magnojez", "🇷🇺", "Entry", 1.09], ["zorte", "🇷🇺", "AWPer", 1.08]
     ]),
     "TyLoo": r([
       ["JamYoung", "🇨🇳", "Entry", 1.16], ["Mercury", "🇨🇳", "IGL", 1.06], ["Moseyuh", "🇨🇳", "Lurker", 1.10],

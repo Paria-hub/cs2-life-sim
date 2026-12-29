@@ -5,6 +5,7 @@ import { getArchivedBansForYear, getProBanStatus, BANNED_PROS } from "../data/ba
 import { buildHltvYearTop20 } from "./signatureAndAwardsEngine";
 import { getProUnlockHint } from "./socialEngine";
 import { PRO_PLAYERS } from "../data/gameData";
+import { REAL_ROSTERS_BY_ERA } from "../data/rostersByEra";
 import { EXTRA_ROSTERS_BY_ERA } from "../data/rostersByEraExtra";
 
 describe("r118 QA Red Team fixes", () => {
@@ -73,11 +74,12 @@ describe("r118 QA Red Team fixes", () => {
     expect(dupes).toEqual([]);
   });
 
-  it("has zero cross-team duplicates in 2020–2026 EXTRA_ROSTERS_BY_ERA (excl. NiKo/niko)", () => {
+  it("has zero cross-team duplicates in merged REAL+EXTRA 2020–2026 rosters (excl. NiKo/niko)", () => {
     const dupes: string[] = [];
     for (const era of ["2020", "2022", "2024", "2025", "2026"] as const) {
+      const merged = { ...EXTRA_ROSTERS_BY_ERA[era], ...REAL_ROSTERS_BY_ERA[era] };
       const seen = new Map<string, string>();
-      for (const [team, roster] of Object.entries(EXTRA_ROSTERS_BY_ERA[era])) {
+      for (const [team, roster] of Object.entries(merged)) {
         for (const m of roster) {
           const k = m.name.toLowerCase();
           if (era === "2020" && k === "niko") continue;

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r120";
+export const PATCH_REVISION = "2026-12-27-r121";
 
 const item = (
   type: PatchItemType,
@@ -42,14 +42,37 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
+    tag: "ROSTERS r121",
+    summary: {
+      fr: "Suite cumulative r91–r121 : déduplication complète REAL+EXTRA sur 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 et équipes T3 fictives 2014–2026.",
+      en: "Cumulative r91–r121: full REAL+EXTRA deduplication for 2020–2026, Liquid 2016/2018, Cloud9/SK 2018, and fictional T3 orgs 2014–2026.",
+      es: "Acumulado r91–r121: deduplicación completa REAL+EXTRA en 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 y equipos T3 ficticios 2014–2026.",
+      pt: "Acumulado r91–r121: deduplicação completa REAL+EXTRA em 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 e times T3 fictícios 2014–2026.",
+      ru: "Сводка r91–r121: полная дедупликация REAL+EXTRA 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 и вымышленные T3-клубы 2014–2026.",
+      de: "Kumulativ r91–r121: vollständige REAL+EXTRA-Deduplizierung 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 und fiktive T3-Teams 2014–2026.",
+    },
+    items: [
+      item("fix",
+        "Corrections historiques REAL+EXTRA : 0 doublon sur 2020–2026 fusionnés (Spinx/ENCE → valde, Gambit 2022, tN1R/HeavyGod Cloud9 → magnojez, RpK/Baguette Force 2020), s1mple Liquid 2016 → koosta, Stewie2K Liquid/Cloud9/SK 2018 → TACO / Golden+kioShiMa / yel+felps+trk+chelo, et T3 fictives nettoyées sur 2014–2026.",
+        "Historical REAL+EXTRA fixes: 0 duplicates across merged 2020–2026 (Spinx/ENCE → valde, Gambit 2022, tN1R/HeavyGod Cloud9 → magnojez, RpK/Baguette Force 2020), Liquid 2016 s1mple → koosta, Liquid/Cloud9/SK 2018 Stewie2K → TACO / Golden+kioShiMa / yel+felps+trk+chelo, and fictional T3 rosters cleaned 2014–2026.",
+        "Correcciones históricas REAL+EXTRA: 0 duplicados en 2020–2026 fusionado, Liquid 2016/2018, Cloud9/SK 2018 y T3 ficticios 2014–2026 limpios.",
+        "Correções históricas REAL+EXTRA: 0 duplicados em 2020–2026 mesclado, Liquid 2016/2018, Cloud9/SK 2018 e T3 fictícios 2014–2026 limpos.",
+        "Исторические правки REAL+EXTRA: 0 дублей в объединённых 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 и очищенные T3-клубы 2014–2026.",
+        "Historische REAL+EXTRA-Korrekturen: 0 Duplikate in 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 und bereinigte fiktive T3-Teams 2014–2026."
+      ),
+    ],
+  },
+  {
+    version: "0.0.1+",
+    date: "2026-12-28",
     tag: "ROSTERS r120",
     summary: {
-      fr: "Suite cumulative r91–r120 : déduplication stricte des rosters 2020–2026 (0 doublon inter-équipes hors homonyme NiKo/niko).",
-      en: "Cumulative r91–r120: strict 2020–2026 roster deduplication (0 cross-team duplicates excl. NiKo/niko homonym).",
-      es: "Acumulado r91–r120: deduplicación estricta de plantillas 2020–2026 (0 duplicados entre equipos).",
-      pt: "Acumulado r91–r120: deduplicação estrita de elencos 2020–2026 (0 duplicados entre equipes).",
-      ru: "Сводка r91–r120: строгая дедупликация составов 2020–2026 (0 дублей между командами).",
-      de: "Kumulativ r91–r120: strikte Kader-Deduplizierung 2020–2026 (0 teamübergreifende Duplikate).",
+      fr: "Déduplication stricte des rosters 2020–2026 (0 doublon inter-équipes hors homonyme NiKo/niko).",
+      en: "Strict 2020–2026 roster deduplication (0 cross-team duplicates excl. NiKo/niko homonym).",
+      es: "Deduplicación estricta de plantillas 2020–2026 (0 duplicados entre equipos).",
+      pt: "Deduplicação estrita de elencos 2020–2026 (0 duplicados entre equipes).",
+      ru: "Строгая дедупликация составов 2020–2026 (0 дублей между командами).",
+      de: "Strikte Kader-Deduplizierung 2020–2026 (0 teamübergreifende Duplikate).",
     },
     items: [
       item("fix",
