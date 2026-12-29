@@ -13,6 +13,7 @@ import { StartScreen } from "./components/StartScreen";
 import { RadarChartSvg } from "./components/RadarChartSvg";
 import { PreMonthChecklistCard } from "./components/PreMonthChecklistCard";
 import { SeasonObjectivesCard } from "./components/SeasonObjectivesCard";
+import { FirstStepsGuide } from "./components/FirstStepsGuide";
 import {
   applyMonthlyVrsMomentumTick,
   claimSeasonObjectiveReward,
@@ -1157,13 +1158,20 @@ export function App() {
           {SIDEBAR_GROUPS.map((group) => (
             <div key={group.label} className="fm-nav-group">
               <div className="fm-nav-label">{group.label}</div>
-              {group.ids.map((id) => (
+              {group.ids.map((id) => {
+                const isLater =
+                  !state.contract &&
+                  !state.ownTeam &&
+                  !state.academy &&
+                  state.elo < 1500 &&
+                  (id === "esea" || id === "academy" || id === "proteam" || id === "structure" || id === "seek" || id === "dark");
+                return (
                 <button
                   key={id}
                   type="button"
                   role="tab"
                   aria-selected={tab === id}
-                  className={`fm-nav-btn ${tab === id ? "active" : ""}`}
+                  className={`fm-nav-btn ${tab === id ? "active" : ""} ${isLater ? "is-later" : ""}`}
                   onClick={() => {
                     if (id !== "play" && (matchOpen || pendingEseaOpp)) clearPendingMatch();
                     setTab(id);
@@ -1171,7 +1179,8 @@ export function App() {
                 >
                   {t.tabs[id]}
                 </button>
-              ))}
+                );
+              })}
             </div>
           ))}
         </aside>
@@ -1539,6 +1548,13 @@ export function App() {
               </LazyErrorBoundary>
             )}
 
+            <FirstStepsGuide
+              state={state}
+              lang={lang}
+              canNextMonth={(state.ap === 0 || (state.day >= 30 && state.stats.energy < 12)) && (state.workedToday >= 1 || Boolean(state.contract))}
+              onPlayFaceit={() => startFaceitMatch()}
+              onNextMonth={nextMonth}
+            />
             <div className={`dash-section ${state.workedToday < 1 ? "priority" : ""}`}>
               <div className="dash-label">
                 <span>{t.home.morning}</span>
@@ -1867,6 +1883,23 @@ export function App() {
                 onNavigate={(dest) => setTab(dest)}
               />
             </div>
+            <details className="home-fold" open={state.matchesPlayed >= 3}>
+              <summary>
+                <span>
+                  🎯 {pickLang(lang, {
+                    fr: "Objectifs de saison & Préparation",
+                    en: "Season Objectives & Prep",
+                    es: "Objetivos de temporada y Prep",
+                    pt: "Objetivos da temporada e Prep",
+                    ru: "Цели сезона и подготовка",
+                    de: "Saisonziele & Vorbereitung"
+                  })}
+                </span>
+                <span className="muted" style={{ fontSize: 10.5 }}>
+                  {pickLang(lang, { fr: "Afficher / masquer", en: "Show / hide", es: "Mostrar / ocultar", pt: "Mostrar / ocultar", ru: "Показать / скрыть", de: "Ein-/ausklappen" })}
+                </span>
+              </summary>
+              <div className="home-fold-body">
             <SeasonObjectivesCard
               state={state}
               lang={lang}
@@ -1889,6 +1922,8 @@ export function App() {
                 notify(res.msg);
               }}
             />
+              </div>
+            </details>
 
             <div
               className="dash-kpi-strip"

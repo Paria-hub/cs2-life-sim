@@ -1524,6 +1524,50 @@ html, body {
 /* =========================================================
    Mobile Quick Status Strip, Log Filters, Match Highlights & Dialogues
    ========================================================= */
+.first-steps-card {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(232, 154, 44, 0.42);
+  background: linear-gradient(135deg, rgba(232, 154, 44, 0.10), rgba(14, 18, 28, 0.92));
+}
+.home-fold {
+  margin: 10px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.home-fold > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+}
+.home-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.home-fold[open] > summary {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+.home-fold-body {
+  padding: 10px 12px;
+}
+.fm-nav-btn.is-later {
+  opacity: 0.62;
+}
+.fm-nav-btn.is-later:hover,
+.fm-nav-btn.is-later.active {
+  opacity: 1;
+}
+
 .fm-mobile-strip {
   display: flex;
   align-items: center;

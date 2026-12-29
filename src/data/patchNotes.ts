@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r121";
+export const PATCH_REVISION = "2026-12-27-r122";
 
 const item = (
   type: PatchItemType,
@@ -42,14 +42,53 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
+    tag: "UX & GUARDRAILS r122",
+    summary: {
+      fr: "Suite cumulative r91–r122 : guide débutant 3 étapes, Accueil/sidebar allégés et garde-fous anti-spam/adaptation dans MatchRoom.",
+      en: "Cumulative r91–r122: 3-step onboarding guide, cleaner Home/sidebar hierarchy, and anti-spam/adaptation guardrails in MatchRoom.",
+      es: "Acumulado r91–r122: guía inicial de 3 pasos, Inicio/barra lateral más claros y controles anti-spam/adaptación en MatchRoom.",
+      pt: "Acumulado r91–r122: guia inicial de 3 passos, Início/sidebar mais limpos e travas anti-spam/adaptação no MatchRoom.",
+      ru: "Сводка r91–r122: 3-шаговый гид новичка, разгруженный экран и защита от спама/адаптация в MatchRoom.",
+      de: "Kumulativ r91–r122: 3-Schritte-Guide, aufgeräumteres Home/Sidebar-Layout und Anti-Spam/Adaption in MatchRoom.",
+    },
+    items: [
+      item("new",
+        "Guide rapide 3 étapes en haut de l'Accueil (matin → 1er Faceit → mois suivant), masquable et masqué automatiquement après 3 matchs.",
+        "3-step Quick Guide card at the top of Home (morning → 1st Faceit → next month), dismissible and auto-hidden after 3 matches.",
+        "Guía rápida de 3 pasos arriba del Inicio (mañana → 1er Faceit → siguiente mes), ocultable.",
+        "Guia rápido de 3 passos no topo do Início (manhã → 1º Faceit → próximo mês), ocultável.",
+        "Быстрый гид из 3 шагов сверху (утро → 1-й Faceit → след. месяц), можно скрыть.",
+        "3-Schritte-Kurzguide oben auf Home (Morgen → 1. Faceit → nächster Monat), ausblendbar."
+      ),
+      item("ui",
+        "Accueil & sidebar allégés : Objectifs de saison repliés par défaut pour les nouveaux joueurs (< 3 matchs) et onglets avancés adoucis visuellement au départ.",
+        "Calmer Home & sidebar: Season Objectives collapsed by default for new players (< 3 matches) and late-game tabs visually softened at start.",
+        "Inicio y barra lateral más limpios: Objetivos de temporada plegados al inicio y pestañas avanzadas suavizadas.",
+        "Início e sidebar mais limpos: Objetivos da temporada recolhidos no início e abas avançadas suavizadas.",
+        "Чище главный экран и меню: цели сезона свёрнуты для новичков (< 3 матчей), поздние вкладки приглушены.",
+        "Ruhigeres Home & Sidebar: Saisonziele für Neulinge eingeklappt (< 3 Matches), späte Tabs dezent dargestellt."
+      ),
+      item("fix",
+        "Garde-fous MatchRoom : verrou anti-double-clic de 320 ms après un tir, pénalité d'adaptation ennemie (-6% / -12%) si tu spammes le même call tactique, et badge de contexte (CT/T • PISTOL/BUY/ECO).",
+        "MatchRoom guardrails: 320ms anti-spam lock after shooting, enemy adaptation penalty (-6% / -12%) for repeating the same tactical call, and round context badge (CT/T • PISTOL/BUY/ECO).",
+        "Controles en MatchRoom: bloqueo anti-spam de 320 ms tras disparar, penalización por repetir call (-6% / -12%) y etiqueta de contexto.",
+        "Travas no MatchRoom: bloqueio anti-spam de 320 ms após atirar, penalidade por repetir call (-6% / -12%) e tag de contexto.",
+        "Ограничители MatchRoom: блок 320 мс после выстрела, штраф за повтор колла (-6% / -12%) и бейдж контекста раунда.",
+        "MatchRoom-Schutz: 320ms-Sperre nach dem Schuss, Anpassungsmalus (-6% / -12%) bei wiederholtem Call und Rundenkontext-Badge."
+      ),
+    ],
+  },
+  {
+    version: "0.0.1+",
+    date: "2026-12-28",
     tag: "ROSTERS r121",
     summary: {
-      fr: "Suite cumulative r91–r121 : déduplication complète REAL+EXTRA sur 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 et équipes T3 fictives 2014–2026.",
-      en: "Cumulative r91–r121: full REAL+EXTRA deduplication for 2020–2026, Liquid 2016/2018, Cloud9/SK 2018, and fictional T3 orgs 2014–2026.",
-      es: "Acumulado r91–r121: deduplicación completa REAL+EXTRA en 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 y equipos T3 ficticios 2014–2026.",
-      pt: "Acumulado r91–r121: deduplicação completa REAL+EXTRA em 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 e times T3 fictícios 2014–2026.",
-      ru: "Сводка r91–r121: полная дедупликация REAL+EXTRA 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 и вымышленные T3-клубы 2014–2026.",
-      de: "Kumulativ r91–r121: vollständige REAL+EXTRA-Deduplizierung 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 und fiktive T3-Teams 2014–2026.",
+      fr: "Déduplication complète REAL+EXTRA sur 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 et équipes T3 fictives 2014–2026.",
+      en: "Full REAL+EXTRA deduplication for 2020–2026, Liquid 2016/2018, Cloud9/SK 2018, and fictional T3 orgs 2014–2026.",
+      es: "Deduplicación completa REAL+EXTRA en 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 y equipos T3 ficticios.",
+      pt: "Deduplicação completa REAL+EXTRA em 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 e times T3 fictícios.",
+      ru: "Полная дедупликация REAL+EXTRA 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 и вымышленные T3-клубы.",
+      de: "Vollständige REAL+EXTRA-Deduplizierung 2020–2026, Liquid 2016/2018, Cloud9/SK 2018 und fiktive T3-Teams.",
     },
     items: [
       item("fix",

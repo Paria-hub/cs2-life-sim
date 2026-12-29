@@ -197,6 +197,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   const [showLiveBoard, setShowLiveBoard] = useState(false);
   const [lastCallInfo, setLastCallInfo] = useState<{ text: string; outcome: TacticalOutcomeKind } | null>(null);
   const [tacticalStats, setTacticalStats] = useState<TacticalCallStats>({ reads: 0, countered: 0, total: 0 });
+  const [lastCallId, setLastCallId] = useState<string | null>(null);
+  const [sameCallStreak, setSameCallStreak] = useState(0);
+  const [shootCooling, setShootCooling] = useState(false);
+  const shootCoolTimerRef = useRef<number | null>(null);
   const [weaponId, setWeaponId] = useState<WeaponLoadoutId>("rifle");
   const [utilityId, setUtilityId] = useState<UtilityKitId>("none");
   const [enemyCash, setEnemyCash] = useState(800);
@@ -598,6 +602,10 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
   };
 
   const shootTiming = () => {
+    if (shootCooling || roundLockRef.current) return;
+    setShootCooling(true);
+    if (shootCoolTimerRef.current) window.clearTimeout(shootCoolTimerRef.current);
+    shootCoolTimerRef.current = window.setTimeout(() => setShootCooling(false), 320);
     const grace = 2; // Promptcade input buffering / timing window extension for web & mobile
     const hit = cursor >= zoneLeft - grace && cursor <= zoneLeft + zoneWidth + grace;
     triggerShotFeedback(hit);
@@ -1421,7 +1429,11 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             );
           })()}
           <div className="muted" style={{ marginBottom: 6, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-            <span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <span className="tag" style={{ fontSize: 10, fontFamily: "var(--mono)" }}>
+                {side === "CT" ? "🛡️ CT" : "💣 T"} • {isPistolWindowAvailable(hm) !== null ? "PISTOL" : buyType.toUpperCase()}
+              </span>
+              <span>
               🎯{" "}
               {pickLang(lang, {
                 fr: "Mini-jeu de timing (zone dorée :",
@@ -1444,6 +1456,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
                   ❄️ ×{Math.abs(roundStreak)}
                 </span>
               )}
+              </span>
             </span>
             {roundFlash && (
               <span
@@ -1480,7 +1493,7 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             })}
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
-            <button className="btn btn-primary btn-sm" disabled={Boolean(activeScenario)} onClick={shootTiming}>{pickLang(lang, { fr: "🎯 TIRER !", en: "🎯 SHOOT!", es: "🎯 ¡DISPARAR!", pt: "🎯 ATIRAR!", ru: "🎯 ВЫСТРЕЛ!", de: "🎯 SCHIESSEN!" })}</button>
+            <button className="btn btn-primary btn-sm" disabled={Boolean(activeScenario) || shootCooling} onClick={shootTiming}>{pickLang(lang, { fr: "🎯 TIRER !", en: "🎯 SHOOT!", es: "🎯 ¡DISPARAR!", pt: "🎯 ATIRAR!", ru: "🎯 ВЫСТРЕЛ!", de: "🎯 SCHIESSEN!" })}</button>
             <button className="btn btn-sm" disabled={Boolean(activeScenario)} onClick={() => playRound(6, pickLang(lang, { fr: "Clutch sécurisé", en: "Safe clutch", es: "Clutch seguro", pt: "Clutch seguro", ru: "Надёжный клатч", de: "Sicherer Clutch" }))}>{pickLang(lang, { fr: "Jouer safe", en: "Play Safe", es: "Jugar seguro", pt: "Jogar seguro", ru: "Играть сейв", de: "Sicher spielen" })}</button>
             <button className="btn btn-sm" disabled={Boolean(activeScenario)} onClick={() => playRound(10, pickLang(lang, { fr: "Entry agressif", en: "Aggressive entry", es: "Entry agresivo", pt: "Entry agressivo", ru: "Агрессивный энтри", de: "Aggressiver Entry" }))}>{pickLang(lang, { fr: "Push agressif", en: "Aggressive Push", es: "Push agresivo", pt: "Push agressivo", ru: "Агрессивный пуш", de: "Aggressiver Push" })}</button>
             <button className="btn btn-sm" disabled={timeoutUsed} onClick={callTimeout}>
@@ -1518,28 +1531,41 @@ export function MatchRoom({ state, lang = "fr", context = "online", oppOverrideN
             )}
             {TACTICAL_CALLS_BY_SIDE[side].map((call: TacticalCallDef) => {
               const awpLocked = call.id === "double_awp" && (isPistolWindowAvailable(hm) !== null || hm.teamCash < 3800);
+              const isSpammed = lastCallId === call.id && sameCallStreak >= 1;
               return (
                 <button
                   key={call.id}
                   type="button"
                   className="btn btn-sm"
-                  disabled={awpLocked || Boolean(activeScenario)}
-                  title={awpLocked ? pickLang(lang, { fr: "Double AWP indisponible en pistol/éco ($3,800+)", en: "Double AWP unavailable on pistol/eco ($3,800+)", es: "Doble AWP no disponible en pistol/eco", pt: "Dupla AWP indisponível no pistol/eco", ru: "Дабл AWP недоступен в пистол/эко", de: "Doppel-AWP nicht in Pistol/Eco" }) : undefined}
-                  style={{ fontSize: 11.5, padding: "4px 8px" }}
+                  disabled={awpLocked || Boolean(activeScenario) || shootCooling}
+                  title={awpLocked
+                    ? pickLang(lang, { fr: "Double AWP indisponible en pistol/éco ($3,800+)", en: "Double AWP unavailable on pistol/eco ($3,800+)", es: "Doble AWP no disponible en pistol/eco", pt: "Dupla AWP indisponível no pistol/eco", ru: "Дабл AWP недоступен в пистол/эко", de: "Doppel-AWP nicht in Pistol/Eco" })
+                    : isSpammed
+                      ? pickLang(lang, { fr: "⚠️ Répété : l'adversaire s'adapte (malus -6% à -12%)", en: "⚠️ Repeated: enemy adapts (-6% to -12% penalty)", es: "⚠️ Repetido: el rival se adapta (-6% a -12%)", pt: "⚠️ Repetido: rival se adapta (-6% a -12%)", ru: "⚠️ Повтор: враг адаптируется (-6% до -12%)", de: "⚠️ Wiederholt: Gegner passt sich an (-6% bis -12%)" })
+                      : undefined}
+                  style={{ fontSize: 11.5, padding: "4px 8px", borderColor: isSpammed ? "rgba(248,113,113,0.55)" : undefined }}
                   onClick={() => {
+                    const nextStreak = lastCallId === call.id ? sameCallStreak + 1 : 1;
+                    setLastCallId(call.id);
+                    setSameCallStreak(nextStreak);
+                    const adaptPenalty = nextStreak >= 3 ? -12 : nextStreak === 2 ? -6 : 0;
                     const res = resolveTacticalCallOutcome(side, call.id, state.role, getRng(), undefined, lang);
+                    const finalBonus = res.bonusPct + adaptPenalty;
                     if (call.id.includes("smoke") || call.id.includes("exec") || call.id.includes("default")) {
                       playWeaponSfx("smoke");
                     } else if (call.id.includes("flash") || call.id.includes("rush")) {
                       playWeaponSfx("flash");
                     }
-                    const detail = `${call.label[lang]} vs ${res.enemyCallLabel}${res.badge ? ` → ${res.badge}` : ` (${res.bonusPct >= 0 ? `+${res.bonusPct}` : res.bonusPct}%)`}`;
-                    setLastCallInfo({ text: detail, outcome: res.outcome });
+                    const adaptTag = adaptPenalty < 0
+                      ? ` • ⚠️ ${pickLang(lang, { fr: "Lu", en: "Read", es: "Leído", pt: "Lido", ru: "Прочитано", de: "Gelesen" })} ${adaptPenalty}%`
+                      : "";
+                    const detail = `${call.label[lang]} vs ${res.enemyCallLabel}${res.badge ? ` → ${res.badge}` : ` (${finalBonus >= 0 ? `+${finalBonus}` : finalBonus}%)`}${adaptTag}`;
+                    setLastCallInfo({ text: detail, outcome: adaptPenalty < 0 ? "countered" : res.outcome });
                     setTacticalStats((prev) => recordTacticalCallStat(prev, res.outcome));
-                    playRound(res.bonusPct, `${call.icon} ${detail}`);
+                    playRound(finalBonus, `${call.icon} ${detail}`);
                   }}
                 >
-                  {call.icon} {call.label[lang]}
+                  {call.icon} {call.label[lang]}{isSpammed ? " ⚠️" : ""}
                 </button>
               );
             })}
