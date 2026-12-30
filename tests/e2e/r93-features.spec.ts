@@ -49,7 +49,8 @@ test.describe("r92/r93 Features E2E (6-Lang Utility Kit & Timeline Filters)", ()
     if (onT) await expect(kitBtn).toBeDisabled();
     else await expect(kitBtn).toBeEnabled();
 
-    // Fire 1 tactical call and assert efficiency badge renders (✓X / ✕Y (1))
+    // Fire 1 tactical call after pistol round lock clears and assert efficiency badge renders (✓X / ✕Y (1))
+    await page.waitForTimeout(200);
     const callBtn = onT
       ? page.getByRole("button", { name: /Default/i }).first()
       : page.getByRole("button", { name: /2-1-2 Std/i }).first();
