@@ -1,4 +1,5 @@
 import type { LangCode, PlayerState } from "../types/game";
+import { getAgeStatCaps, getEloStatCap } from "./balanceEngine";
 import { progressDailyMission } from "./realismMissionsExportEngine";
 import { clamp } from "./utils";
 
@@ -42,10 +43,17 @@ export function applyTrainingMinigameResult(
       : kind === "reaction" || kind === "defuse"
         ? "clutch"
         : "sense";
+  const ageCaps = getAgeStatCaps(state.age);
+  const eloCap = getEloStatCap(state.elo);
+  const prevVal = state.stats[statKey];
+  const hardCap = Math.min(ageCaps[statKey], eloCap);
+  const effectiveCap = prevVal > hardCap ? prevVal : hardCap;
+  const nextVal = clamp(prevVal + statGain, 0, effectiveCap);
+  const appliedGain = nextVal - prevVal;
   const nextStats = {
     ...state.stats,
     energy: clamp(state.stats.energy - 12, 0, 100),
-    [statKey]: clamp(state.stats[statKey] + statGain, 0, 100),
+    [statKey]: nextVal,
     form: clamp(state.stats.form + (pct >= 70 ? 2 : 1), 0, 100)
   };
 
@@ -65,6 +73,9 @@ export function applyTrainingMinigameResult(
             : kind === "peek" ? "👀"
               : "🔫";
   const statLabel = statKey === "aim" ? "Aim" : statKey === "clutch" ? "Clutch" : "Game Sense";
-  const msg = `${icon} ${mapName} +${mapGain}% (${nextMap}%) • +${statGain} ${statLabel} (${pct}%)`;
-  return { ok: true, next, msg, mapGain, statGain };
+  const capSuffix = appliedGain < statGain && prevVal >= eloCap && eloCap < 100
+    ? ` • 🔒 Cap Elo ${eloCap}`
+    : "";
+  const msg = `${icon} ${mapName} +${mapGain}% (${nextMap}%) • +${appliedGain} ${statLabel} (${pct}%)${capSuffix}`;
+  return { ok: true, next, msg, mapGain, statGain: appliedGain };
 }

@@ -18,7 +18,7 @@ export interface PatchNoteEntry {
 
 export const APP_VERSION = "0.0.1";
 /** Incremented on every deployed patch while APP_VERSION stays 0.0.1 (drives the yellow update banner). */
-export const PATCH_REVISION = "2026-12-27-r124";
+export const PATCH_REVISION = "2026-12-27-r125";
 
 const item = (
   type: PatchItemType,
@@ -42,14 +42,37 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "0.0.1+",
     date: "2026-12-28",
+    tag: "ÉQUILIBRAGE r125",
+    summary: {
+      fr: "Suite cumulative r91–r125 : plafond de stats indexé sur l'Elo FACEIT (68 à 100) + documentation d'architecture Promptcade.",
+      en: "Cumulative r91–r125: FACEIT Elo-based stat cap (68 to 100) + Promptcade architecture docs.",
+      es: "Acumulado r91–r125: límite de stats según Elo FACEIT (68 a 100) + docs de arquitectura.",
+      pt: "Acumulado r91–r125: limite de stats por Elo FACEIT (68 a 100) + docs de arquitetura.",
+      ru: "Сводка r91–r125: лимит характеристик по Elo FACEIT (68–100) + документация архитектуры.",
+      de: "Kumulativ r91–r125: Stat-Limit nach FACEIT-Elo (68 bis 100) + Architektur-Docs.",
+    },
+    items: [
+      item("balance",
+        "Nouveau verrou Cap Elo sur Aim, Clutch et Game Sense (<1200: 68 • 1200+: 75 • 1500+: 82 • 1800+: 88 • 2001+: 94 • 2500+: 100), sans baisser les anciennes sauvegardes déjà au-dessus.",
+        "New Elo Cap lock on Aim, Clutch, and Game Sense (<1200: 68 • 1200+: 75 • 1500+: 82 • 1800+: 88 • 2001+: 94 • 2500+: 100), preserving legacy saves already above cap.",
+        "Nuevo límite Elo Cap en Aim, Clutch y Game Sense (68 a 100), sin reducir partidas antiguas.",
+        "Novo limite Elo Cap em Aim, Clutch e Game Sense (68 a 100), sem reduzir saves antigos.",
+        "Новый лимит Elo Cap для Aim, Clutch и Game Sense (68–100) без понижения старых сохранений.",
+        "Neues Elo-Limit für Aim, Clutch und Game Sense (68 bis 100), ohne alte Saves zu senken."
+      ),
+    ],
+  },
+  {
+    version: "0.0.1+",
+    date: "2026-12-28",
     tag: "MINI-JEUX r124",
     summary: {
-      fr: "Suite cumulative r91–r124 : 3 nouveaux scénarios CS2 jouables (Clutch Defuse, Counter-Strafe/Peek et Spray Control AK-47) avec vrais garde-fous.",
-      en: "Cumulative r91–r124: 3 new playable CS2 scenarios (Clutch Defuse, Counter-Strafe/Peek, and AK-47 Spray Control) with real guardrails.",
-      es: "Acumulado r91–r124: 3 nuevos escenarios CS2 jugables (Clutch Defuse, Peek y Spray Control AK-47).",
-      pt: "Acumulado r91–r124: 3 novos cenários CS2 jogáveis (Clutch Defuse, Peek e Spray Control AK-47).",
-      ru: "Сводка r91–r124: 3 новых сценария CS2 (Clutch Defuse, Peek и контроль спрея AK-47).",
-      de: "Kumulativ r91–r124: 3 neue spielbare CS2-Szenarien (Clutch Defuse, Peek und AK-47 Spray Control).",
+      fr: "3 nouveaux scénarios CS2 jouables (Clutch Defuse, Counter-Strafe/Peek et Spray Control AK-47) avec vrais garde-fous.",
+      en: "3 new playable CS2 scenarios (Clutch Defuse, Counter-Strafe/Peek, and AK-47 Spray Control) with real guardrails.",
+      es: "3 nuevos escenarios CS2 jugables (Clutch Defuse, Peek y Spray Control AK-47).",
+      pt: "3 novos cenários CS2 jogáveis (Clutch Defuse, Peek e Spray Control AK-47).",
+      ru: "3 новых сценария CS2 (Clutch Defuse, Peek и контроль спрея AK-47).",
+      de: "3 neue spielbare CS2-Szenarien (Clutch Defuse, Peek und AK-47 Spray Control).",
     },
     items: [
       item("new",

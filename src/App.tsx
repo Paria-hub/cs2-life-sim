@@ -91,7 +91,9 @@ import { getCareerRating } from "./engine/utils";
 import {
   applyYearlyAgeDecline,
   clampStatsToAgeCaps,
+  clampStatsToEloCap,
   getAgeStatCaps,
+  getEloStatCap,
   getMonthlyLivingCost,
   getRoleTrainingBonus
 } from "./engine/balanceEngine";
@@ -665,7 +667,7 @@ export function App() {
     if (isTraining) {
       rawStats[roleBonus.stat] = clamp(rawStats[roleBonus.stat] + 1);
     }
-    const cappedStats = clampStatsToAgeCaps(rawStats, state.age);
+    const cappedStats = clampStatsToEloCap(clampStatsToAgeCaps(rawStats, state.age), state.elo, state.stats);
     const baseNext: PlayerState = {
       ...state,
       ap: state.ap - 1,
@@ -2055,8 +2057,25 @@ export function App() {
 
             {(() => {
               const ageCaps = getAgeStatCaps(state.age);
+              const eloCap = getEloStatCap(state.elo);
               return (
                 <>
+                  {eloCap < 100 && (
+                    <div
+                      className="tag"
+                      style={{ display: "inline-block", marginBottom: 8, marginRight: 6, fontSize: 10.5 }}
+                      title={pickLang(lang, {
+                        fr: "Monte ton Elo FACEIT pour débloquer des plafonds Aim / Clutch / Game Sense plus élevés.",
+                        en: "Climb FACEIT Elo to unlock higher Aim / Clutch / Game Sense caps.",
+                        es: "Sube Elo en FACEIT para desbloquear límites más altos.",
+                        pt: "Suba Elo na FACEIT para liberar limites maiores.",
+                        ru: "Поднимай Elo на FACEIT, чтобы открыть лимит статов выше.",
+                        de: "Steigere FACEIT-Elo für höhere Stat-Limits."
+                      })}
+                    >
+                      🔒 {pickLang(lang, { fr: "Cap Elo", en: "Elo Cap", es: "Tope Elo", pt: "Teto Elo", ru: "Лимит Elo", de: "Elo-Limit" })}: {eloCap}
+                    </div>
+                  )}
                   {ageCaps.stage !== "prime" && (
                     <div className={`tag ${ageCaps.stage === "decline" ? "tag-ko" : "tag-gold"}`} style={{ display: "inline-block", marginBottom: 8, marginRight: 6 }}>
                       {ageCaps.stage === "decline"

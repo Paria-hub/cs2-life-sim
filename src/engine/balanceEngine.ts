@@ -47,6 +47,32 @@ export function getAgeStatCaps(age: number): AgeStatCaps {
   };
 }
 
+export function getEloStatCap(elo: number): number {
+  const safeElo = Number.isFinite(elo) ? elo : 1000;
+  if (safeElo < 1200) return 68;
+  if (safeElo < 1500) return 75;
+  if (safeElo < 1800) return 82;
+  if (safeElo < 2001) return 88;
+  if (safeElo < 2500) return 94;
+  return 100;
+}
+
+export function clampStatsToEloCap(stats: Stats, elo: number, prevStats?: Stats): Stats {
+  const cap = getEloStatCap(elo);
+  const capStat = (key: "aim" | "clutch" | "sense") => {
+    const val = stats[key];
+    const prev = prevStats?.[key];
+    const effectiveMax = prev !== undefined && prev > cap ? prev : cap;
+    return clamp(val, 0, effectiveMax);
+  };
+  return {
+    ...stats,
+    aim: capStat("aim"),
+    clutch: capStat("clutch"),
+    sense: capStat("sense")
+  };
+}
+
 export function clampStatsToAgeCaps(stats: Stats, age: number): Stats {
   const caps = getAgeStatCaps(age);
   return {
